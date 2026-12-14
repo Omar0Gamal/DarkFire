@@ -69,14 +69,14 @@
           "fogHeightFalloff": 0.04,
           "fogSunScattering": 0.7,
           "bloomThreshold": 1.5,
-          "exposure": 5.5,
+          "exposure": 14.0,
           "skyLightingScale": 1.0
         },
         "PostProcessingComponent": {
           "enableShadows": true,
           "enableTonemapping": true,
           "tonemapper": 3,
-          "exposure": 5.5,
+          "exposure": 14.0,
           "gamma": 2.2,
           "enableTAA": true,
           "enableClusteredLighting": true,
@@ -122,7 +122,7 @@
           "ssrThickness": 0.85,
           "ssrRoughnessCutoff": 0.42,
           "ssrIntensity": 1.0,
-          "localExposure": 0.5
+          "localExposure": 0.8
         },
         "DDGIProbeVolumeComponent": {
           "enabled": true,

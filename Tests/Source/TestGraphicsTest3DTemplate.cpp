@@ -4,10 +4,15 @@
 #include "Engine/Core/Scene/Components.h"
 #include "Engine/Core/Scene/SceneRendererBridge.h"
 #include "Engine/Core/Serialization/SceneSerializer.h"
+#include "Engine/Runtime/Module.h"
+#include "Engine/Core/Scripting/ScriptRegistry.h"
+#include "Engine/Core/Memory/MemoryTracker.h"
+#include "Engine/Core/Profiling/Profiler.h"
 #include "Engine/RHI/Null/NullRHI.h"
 #include "Engine/Renderer/RenderScene.h"
 #include "Engine/Renderer/SceneRenderer.h"
 #include "Engine/Renderer/ShaderLibrary.h"
+#include <windows.h>
 
 #ifdef _MSC_VER
 #pragma warning(disable: 5285)
@@ -35,7 +40,7 @@ TEST_SUITE("Phase 9: GraphicsTest3D Dual Showcase Benchmark Scenes")
 		CHECK(envComp->enableFog == false);
 		CHECK(envComp->fogDensity == doctest::Approx(0.0015f));
 		CHECK(envComp->skyType == Core::SkyType::SkyboxTexture);
-		CHECK(envComp->skyboxTexturePath == "Assets/Textures/05-18_Day_D.hdr");
+		CHECK(envComp->skyboxTexturePath == "Assets/Textures/05-18_Day_D.dds");
 
 		auto* ppComp = envEntity.tryGetComponent<PostProcessingComponent>();
 		REQUIRE(ppComp != nullptr);
@@ -48,7 +53,7 @@ TEST_SUITE("Phase 9: GraphicsTest3D Dual Showcase Benchmark Scenes")
 		CHECK(ppComp->enablePCSS == true);
 		CHECK(ppComp->enableContactShadows == true);
 		CHECK(ppComp->enableBoxProjectedIBL == true);
-		CHECK(ppComp->exposure == doctest::Approx(0.98f));
+		CHECK(ppComp->exposure == doctest::Approx(1.05f));
 
 		auto* hudComp = envEntity.tryGetComponent<HUDTelemetryComponent>();
 		REQUIRE(hudComp != nullptr);
@@ -59,7 +64,7 @@ TEST_SUITE("Phase 9: GraphicsTest3D Dual Showcase Benchmark Scenes")
 		auto* camComp = camEntity.tryGetComponent<CameraComponent>();
 		REQUIRE(camComp != nullptr);
 		CHECK(camComp->isPrimary == true);
-		CHECK(camComp->fov == doctest::Approx(40.0f));
+		CHECK(camComp->fov == doctest::Approx(51.0f));
 
 		auto probeEntity = scene.findEntityByName("Sponza Central Reflection Probe");
 		if (!probeEntity.isValid()) {
@@ -69,13 +74,13 @@ TEST_SUITE("Phase 9: GraphicsTest3D Dual Showcase Benchmark Scenes")
 		auto* probeComp = probeEntity.tryGetComponent<ReflectionProbeComponent>();
 		REQUIRE(probeComp != nullptr);
 		CHECK(probeComp->boxProjection == true);
-		CHECK(probeComp->intensity == doctest::Approx(1.0f));
+		CHECK(probeComp->intensity == doctest::Approx(0.16f));
 
 		auto sunEntity = scene.findEntityByName("Daylight Sun (5500K)");
 		REQUIRE(sunEntity.isValid());
 		auto* sunLight = sunEntity.tryGetComponent<LightComponent>();
 		REQUIRE(sunLight != nullptr);
-		CHECK(sunLight->intensity == doctest::Approx(4.2f));
+		CHECK(sunLight->intensity == doctest::Approx(19.5f));
 
 		auto sponzaEntity = scene.findEntityByName("Sponza Atrium Architecture");
 		REQUIRE(sponzaEntity.isValid());
@@ -124,109 +129,6 @@ TEST_SUITE("Phase 9: GraphicsTest3D Dual Showcase Benchmark Scenes")
 		CHECK(renderer.getDrawCallCount() > 0);
 	}
 
-	TEST_CASE("Phase 9.2: TropicalIsland.scene Deserialization & NullRHI Pipeline Render")
-	{
-		Scene scene;
-		SceneSerializer serializer(&scene);
-		bool deserialized = serializer.deserializeFromFile("Templates/GraphicsTest3D/Scenes/TropicalIsland.scene");
-		REQUIRE(deserialized);
-
-		// Verify World Environment
-		auto envEntity = scene.findEntityByName("World Environment");
-		REQUIRE(envEntity.isValid());
-		auto* envComp = envEntity.tryGetComponent<EnvironmentComponent>();
-		REQUIRE(envComp != nullptr);
-		CHECK(envComp->enableFog == false);
-		CHECK(envComp->fogDensity == doctest::Approx(0.0045f));
-		CHECK(envComp->fogHeightFalloff == doctest::Approx(0.06f));
-
-		auto* ppComp = envEntity.tryGetComponent<PostProcessingComponent>();
-		REQUIRE(ppComp != nullptr);
-		CHECK(ppComp->enableShadows == true);
-		CHECK(ppComp->enableTonemapping == true);
-		CHECK(ppComp->enableFXAA == true);
-		CHECK(ppComp->enableSSAO == false);
-		CHECK(ppComp->enableBloom == false);
-
-		// Verify Procedural Volcanic Island
-		auto terrainEntity = scene.findEntityByName("Procedural Volcanic Island");
-		REQUIRE(terrainEntity.isValid());
-		auto* tc = terrainEntity.tryGetComponent<TerrainComponent>();
-		REQUIRE(tc != nullptr);
-		CHECK(tc->resolution == 160);
-		CHECK(tc->worldSize == doctest::Approx(220.0f));
-		CHECK(tc->maxHeight == doctest::Approx(34.0f));
-		CHECK(tc->isIsland == true);
-		CHECK(tc->islandRadius == doctest::Approx(90.0f));
-
-		// Verify Foliage Field (45,000 grass blades)
-		auto foliageEntity = scene.findEntityByName("Island Meadow Grass Field");
-		REQUIRE(foliageEntity.isValid());
-		auto* fc = foliageEntity.tryGetComponent<FoliageComponent>();
-		REQUIRE(fc != nullptr);
-		CHECK(fc->bladeCount == 45000);
-		CHECK(fc->snapToTerrain == true);
-		CHECK(fc->windSpeed == doctest::Approx(2.4f));
-
-		// Verify Tropical Gerstner Ocean
-		auto oceanEntity = scene.findEntityByName("Tropical Gerstner Ocean");
-		REQUIRE(oceanEntity.isValid());
-		auto* wc = oceanEntity.tryGetComponent<WaterComponent>();
-		REQUIRE(wc != nullptr);
-		CHECK(wc->gridResolution == 160);
-		CHECK(wc->waveAmplitude == doctest::Approx(0.32f));
-		CHECK(wc->waveSteepness == doctest::Approx(0.62f));
-		CHECK(wc->buoyancyDensity == doctest::Approx(2.6f));
-
-		// Verify Audio Sources
-		auto surfAudio = scene.findEntityByName("Ocean Surf Audio");
-		REQUIRE(surfAudio.isValid());
-		auto* acSurf = surfAudio.tryGetComponent<AudioSourceComponent>();
-		REQUIRE(acSurf != nullptr);
-		CHECK(acSurf->clipPath == "builtin:ocean_waves");
-		CHECK(acSurf->spatialize3D == true);
-
-		auto windAudio = scene.findEntityByName("Island Wind Audio");
-		REQUIRE(windAudio.isValid());
-		auto* acWind = windAudio.tryGetComponent<AudioSourceComponent>();
-		REQUIRE(acWind != nullptr);
-		CHECK(acWind->clipPath == "builtin:wind");
-
-		// Verify dynamic buoyant crates & rolling spheres
-		auto crateAlpha = scene.findEntityByName("Buoyant Crate Alpha");
-		REQUIRE(crateAlpha.isValid());
-		CHECK(crateAlpha.tryGetComponent<RigidbodyComponent>() != nullptr);
-		CHECK(crateAlpha.tryGetComponent<ColliderComponent>() != nullptr);
-
-		auto sphereWest = scene.findEntityByName("Rolling Chrome Sphere West");
-		REQUIRE(sphereWest.isValid());
-		CHECK(sphereWest.tryGetComponent<RigidbodyComponent>() != nullptr);
-
-		scene.updateTransforms();
-
-		// Extract to RenderScene
-		RenderScene renderScene;
-		ExtractRenderScene(scene, renderScene);
-
-		CHECK(renderScene.terrains.size() == 1);
-		CHECK(renderScene.foliage.size() == 1);
-		CHECK(renderScene.waters.size() == 1);
-		CHECK(!renderScene.meshes.empty());
-		CHECK(renderScene.environment.enableShadows == true);
-		CHECK(renderScene.environment.enableTonemapping == true);
-		CHECK(renderScene.environment.enableFXAA == true);
-
-		// Execute full render pass suite with NullRHI
-		NullRHIDevice device;
-		SceneRenderer renderer(device);
-		RenderView view{};
-		view.width = 1600;
-		view.height = 900;
-		renderer.render(renderScene, view);
-
-		CHECK(renderer.getDrawCallCount() > 0);
-	}
-
 	TEST_CASE("Phase 9.3: Pipeline Shaders Verification (GBufferPS, DeferredLightingPS, StandardHS, StandardDS)")
 	{
 		NullRHIDevice device;
@@ -247,5 +149,74 @@ TEST_SUITE("Phase 9: GraphicsTest3D Dual Showcase Benchmark Scenes")
 		auto standardDS = shaderLib.getOrCreateDomainShader("StandardDS.hlsl");
 		CHECK(standardDS.isOk());
 		CHECK(*standardDS != nullptr);
+	}
+
+	TEST_CASE("Phase 9.4: GraphicsTest3D Dynamic Module Loading & All Milestones M0-M12 Verification")
+	{
+#if defined(DF_DEBUG)
+		const char* modPath = "bin/Debug-windows-x86_64/Templates/GraphicsTest3D/GraphicsTest3D.dll";
+#else
+		const char* modPath = "bin/Release-windows-x86_64/Templates/GraphicsTest3D/GraphicsTest3D.dll";
+#endif
+		HMODULE hMod = LoadLibraryA(modPath);
+		REQUIRE(hMod != nullptr);
+
+		auto pfnGetInfo = reinterpret_cast<PFN_DF_GetModuleInfo>(GetProcAddress(hMod, "DF_GetModuleInfo"));
+		auto pfnRegister = reinterpret_cast<PFN_DF_RegisterTypes>(GetProcAddress(hMod, "DF_RegisterTypes"));
+		auto pfnOnLoad = reinterpret_cast<PFN_DF_OnLoad>(GetProcAddress(hMod, "DF_OnLoad"));
+		auto pfnOnUnload = reinterpret_cast<PFN_DF_OnUnload>(GetProcAddress(hMod, "DF_OnUnload"));
+
+		REQUIRE(pfnGetInfo != nullptr);
+		REQUIRE(pfnRegister != nullptr);
+		REQUIRE(pfnOnLoad != nullptr);
+
+		auto info = pfnGetInfo();
+		CHECK(std::string(info.name) == "GraphicsTest3D");
+		CHECK(info.apiVersion == Core::DARKFIRE_API_VERSION);
+
+		pfnRegister(Core::EngineContext::Get());
+		pfnOnLoad(Core::EngineContext::Get());
+
+		{
+			auto benchScript = Core::ScriptRegistry::Get().instantiate("BenchmarkController");
+			REQUIRE(benchScript != nullptr);
+
+			Scene scene;
+			auto ctrlEnt = scene.createEntity("TestControllerEntity");
+			benchScript->bind(ctrlEnt, &scene);
+			benchScript->onCreate();
+			benchScript->onStart();
+
+			// Warmup
+			for (int i = 0; i < 5; ++i)
+			{
+				benchScript->onUpdate(0.016f);
+			}
+
+			// Steady-state zero heap allocation verification across all milestones M0-M12
+#if !defined(DF_DEBUG)
+			for (int frame = 0; frame < 10; ++frame)
+			{
+				Core::ScopedZeroHeapScope zeroHeap(false);
+				benchScript->onUpdate(0.016f);
+				CHECK_MESSAGE(zeroHeap.getAllocationDelta() == 0, "BenchmarkController::onUpdate allocated heap memory in steady state!");
+				CHECK_FALSE(zeroHeap.hasAllocations());
+			}
+#else
+			for (int frame = 0; frame < 10; ++frame)
+			{
+				benchScript->onUpdate(0.016f);
+			}
+#endif
+
+			benchScript->onDestroy();
+		}
+
+		if (pfnOnUnload)
+		{
+			pfnOnUnload();
+		}
+
+		FreeLibrary(hMod);
 	}
 }

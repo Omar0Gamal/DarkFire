@@ -3,7 +3,12 @@
 #include "Engine/Core/Scene/Scene.h"
 #include "Engine/Core/Scene/Components.h"
 #include "Engine/Core/Serialization/SceneSerializer.h"
+#include "Engine/Core/Scene/SceneRendererBridge.h"
+#include "Engine/RHI/Null/NullRHI.h"
 #include "Engine/Renderer/Material.h"
+#include "Engine/Renderer/Passes/DDGIBVHBuilder.h"
+#include "Engine/Renderer/Passes/DDGIInternal.h"
+#include "Engine/Renderer/SceneRenderer.h"
 #include "Engine/Shaders/Shared/Bindings.h"
 #include <cmath>
 #include <algorithm>
@@ -259,5 +264,114 @@ TEST_SUITE("Tier2Tier3Rendering")
 		CHECK(loadedPP.enableSSS == true);
 		CHECK(loadedPP.sssRadius == doctest::Approx(2.0f));
 		CHECK(loadedPP.sssMaxDepthDiff == doctest::Approx(0.15f));
+	}
+
+	TEST_CASE("DDGI: Per-Submesh Decomposition, Hollow-Container Guard & Min-Size Filter")
+	{
+		CHECK(SceneRenderer::kMaxDDGIPrimitives >= 1024);
+
+		RHI::NullRHIDevice device;
+		SceneRenderer renderer(device);
+
+		RenderScene renderScene;
+		renderScene.environment.enableDDGI = true;
+		renderScene.environment.ddgiOrigin = Vector3(0.0f, 5.0f, 0.0f);
+		renderScene.environment.ddgiProbeCounts = Vector3(4.0f, 4.0f, 4.0f);
+		renderScene.environment.ddgiProbeSpacing = 2.0f;
+
+		auto makeCubeInst = [](const Vector3& pos, const Vector3& scale) {
+			RenderMeshInstance m{};
+			m.meshPath = "builtin:cube";
+			m.world = Matrix::CreateScale(scale) * Matrix::CreateTranslation(pos);
+			m.prevWorld = m.world;
+			m.material = std::make_shared<Material>("TestMat");
+			return m;
+		};
+
+		// 1. Hollow parent container spanning entire scene bounds (>60% scene volume) -> skipped
+		renderScene.meshes.push_back(makeCubeInst(Vector3(0.0f, 5.0f, 0.0f), Vector3(12.0f, 10.0f, 12.0f)));
+		// 2. Tiny decorative mesh (max extent < 0.15m) -> skipped
+		renderScene.meshes.push_back(makeCubeInst(Vector3(0.0f, 1.0f, 0.0f), Vector3(0.08f, 0.08f, 0.08f)));
+		// 3. Valid structural walls -> retained
+		renderScene.meshes.push_back(makeCubeInst(Vector3(-4.0f, 2.0f, 0.0f), Vector3(0.5f, 4.0f, 8.0f)));
+		renderScene.meshes.push_back(makeCubeInst(Vector3(4.0f, 2.0f, 0.0f), Vector3(0.5f, 4.0f, 8.0f)));
+
+		RenderView view{};
+		view.width = 640;
+		view.height = 360;
+		renderer.render(renderScene, view);
+
+		const auto& filteredPrims = renderer.getCachedDDGIPrimitives();
+		CHECK(filteredPrims.size() == 2);
+
+		// 4. Verify SponzaAtrium.scene reflection probe tightening & multi-submesh decomposition
+		Scene sponzaScene;
+		SceneSerializer serializer(&sponzaScene);
+		REQUIRE(serializer.deserializeFromFile("Templates/GraphicsTest3D/Scenes/SponzaAtrium.scene"));
+
+		auto probeEntity = sponzaScene.findEntityByName("Sponza Central Reflection Probe");
+		REQUIRE(probeEntity.isValid());
+		const auto& probe = probeEntity.getComponent<ReflectionProbeComponent>();
+		CHECK(probe.boxExtents.x == doctest::Approx(15.5f));
+		CHECK(probe.boxExtents.y == doctest::Approx(7.5f));
+		CHECK(probe.boxExtents.z == doctest::Approx(5.2f));
+		CHECK(probe.intensity == doctest::Approx(0.16f));
+
+		RenderScene sponzaRender;
+		ExtractRenderScene(sponzaScene, sponzaRender);
+		renderer.render(sponzaRender, view);
+
+		const auto& sponzaPrims = renderer.getCachedDDGIPrimitives();
+		CHECK(sponzaPrims.size() > 1);
+		CHECK(sponzaPrims.size() <= SceneRenderer::kMaxDDGIPrimitives);
+	}
+
+	TEST_CASE("DDGI: Sponza Triangle BVH Open Courtyard & Relocation")
+	{
+		RHI::NullRHIDevice device;
+		SceneRenderer renderer(device);
+
+		const GpuMesh& sponzaGpu = renderer.getOrCreateMesh("Assets/Models/Sponza/Sponza.fbx");
+		REQUIRE(!sponzaGpu.ddgiTriangles.empty());
+		REQUIRE(!sponzaGpu.ddgiBvhNodes.empty());
+
+		// Open atrium sky ray straight up must miss all triangles (previously blocked by solid roof1/ceiling1 AABBs)
+		float skyHitT = 0.0f;
+		Vector3 skyHitN(0.0f, 1.0f, 0.0f);
+		bool skyBack = false;
+		const bool hitSkyCeiling = Detail::TraceDDGIBVHRay(
+			sponzaGpu.ddgiBvhNodes, sponzaGpu.ddgiTriangles,
+			Vector3(0.0f, 3.0f, 0.0f), Vector3(0.0f, 1.0f, 0.0f), 100.0f,
+			skyHitT, skyHitN, skyBack);
+		CHECK_FALSE(hitSkyCeiling);
+
+		// Downward courtyard floor ray must hit near y=0 with upward front-face normal
+		float floorT = 0.0f;
+		Vector3 floorN(0.0f, 0.0f, 0.0f);
+		bool floorBack = false;
+		const bool hitFloor = Detail::TraceDDGIBVHRay(
+			sponzaGpu.ddgiBvhNodes, sponzaGpu.ddgiTriangles,
+			Vector3(0.0f, 3.0f, 0.0f), Vector3(0.0f, -1.0f, 0.0f), 20.0f,
+			floorT, floorN, floorBack);
+		REQUIRE(hitFloor);
+		CHECK(floorT == doctest::Approx(3.0f).epsilon(0.15f));
+		CHECK(floorN.y > 0.9f);
+		CHECK_FALSE(floorBack);
+
+		// Builtin primitives must NOT build triangle BVHs (preserves Validation Tests 1-6 fallback)
+		const GpuMesh& cubeGpu = renderer.getOrCreateMesh("builtin:cube");
+		CHECK(cubeGpu.ddgiBvhNodes.empty());
+		CHECK(cubeGpu.ddgiTriangles.empty());
+
+		// Probe relocation with BVH keeps open atrium probes active instead of deactivating all interior probes
+		auto offsets = Detail::ComputeDDGIProbeOffsets(
+			Vector3(-0.5f, 5.5f, 0.0f), 16u, 8u, 8u, 2.0f,
+			{}, sponzaGpu.ddgiBvhNodes, sponzaGpu.ddgiTriangles, 1024u);
+		uint32_t activeProbes = 0u;
+		for (uint32_t i = 0; i < 16u * 8u * 8u; ++i)
+		{
+			if (offsets[i].w > 0.5f) ++activeProbes;
+		}
+		CHECK(activeProbes > 100u);
 	}
 }

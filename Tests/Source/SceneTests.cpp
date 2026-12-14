@@ -8,6 +8,7 @@
 #include "Engine/Core/Scene/Components.h"
 #include "Engine/Core/Reflection/Reflection.h"
 #include "Engine/Core/Serialization/SceneSerializer.h"
+#include "Engine/Core/Scene/WorldSectorStreamer.h"
 #include <unordered_set>
 
 using namespace Core;
@@ -286,4 +287,29 @@ TEST_CASE("Scene::DeepCopy - Byte-Identical and Zero Runtime State Leakage")
 	copiedChild.getComponent<Core::RigidbodyComponent>().mass = 1234.0f;
 	CHECK(child.getComponent<Core::RigidbodyComponent>().mass == 50.0f);
 	CHECK(copiedChild.getComponent<Core::RigidbodyComponent>().mass == 1234.0f);
+}
+
+TEST_CASE("WorldSectorStreamer: Grid Residency & Hysteresis Unload")
+{
+	Core::WorldSectorStreamer streamer;
+	Core::WorldSectorStreamerConfig cfg{};
+	cfg.sectorSize = 64.0f;
+	cfg.loadRadius = 128.0f;
+	cfg.hysteresisRatio = 0.25f;
+	cfg.maxLoadsPerFrame = 8;
+	cfg.maxUnloadsPerFrame = 8;
+	streamer.init(cfg);
+	streamer.createGrid(-2, 2, -2, 2); // 25 sectors
+
+	CHECK(streamer.getResidentCount() == 0);
+
+	// Camera at origin: sectors within 128m transition to resident
+	streamer.update(Core::Vector3(0.0f, 0.0f, 0.0f), 0.016f);
+	CHECK(streamer.getResidentCount() > 0);
+	CHECK(streamer.getTotalResidentBytes() > 0);
+
+	// Move camera beyond unload boundary and tick twice to complete unload
+	streamer.update(Core::Vector3(500.0f, 0.0f, 500.0f), 0.016f);
+	streamer.update(Core::Vector3(500.0f, 0.0f, 500.0f), 0.016f);
+	CHECK(streamer.getResidentCount() < 25);
 }

@@ -8,7 +8,7 @@
     "Module": "bin/%CONFIG%-windows-x86_64/Templates/GraphicsTest3D/GraphicsTest3D.dll"
   },
   "Window": {
-    "Title": "DarkFire Engine 2.0 - GraphicsTest3D Benchmark [F1/F2: Scene | F12/T: TAA | L: Clustered Lights | 0-7: Debug Views | Tab: Menu]",
+    "Title": "DarkFire Engine 2.0 - GraphicsTest3D Sponza Atrium [F1: Reload Scene | R: Reset Camera | F12: TAA | 0-8: Debug Views | Tab: Menu]",
     "Width": 1920,
     "Height": 1080,
     "VSync": false,

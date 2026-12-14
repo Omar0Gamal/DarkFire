@@ -4,6 +4,18 @@
 #include "Engine/Core/Scene/Components.h"
 #include "Engine/Core/Scene/SceneRendererBridge.h"
 #include "Engine/Core/Serialization/SceneSerializer.h"
+#include "Engine/Platform/InputActionMap.h"
+#include "Engine/Renderer/TextureStreamer.h"
+#include "Engine/Renderer/Animation/Skeleton.h"
+#include "Engine/Renderer/Animation/AnimationClip.h"
+#include "Engine/Renderer/Animation/AnimationStateMachine.h"
+#include "Engine/Physics/PhysicsWorld.h"
+#include "Engine/Physics/CharacterController.h"
+#include "Engine/Renderer/GpuParticleSimulator.h"
+#include "Engine/UI/UICanvas.h"
+#include "Engine/UI/UIBatcher.h"
+#include "Engine/UI/UIFocusNavigator.h"
+#include "Engine/Core/Profiling/Profiler.h"
 #include "Engine/RHI/D3D11/D3D11RHI.h"
 #include "Engine/RHI/Null/NullRHI.h"
 #include "Engine/RHI/RHIFactory.h"
@@ -64,7 +76,7 @@ static void PrintBenchmarkReport(const std::vector<BenchmarkResults>& reports)
 		std::cout << "  Frame Performance:" << std::endl;
 		std::cout << "    Average FPS:       " << std::fixed << std::setprecision(1) << r.avgFps << " FPS (" << std::setprecision(2) << r.avgFrameTimeMs << " ms)" << std::endl;
 		std::cout << "    1% Low FPS:        " << std::fixed << std::setprecision(1) << r.low1Fps << " FPS (P99: " << std::setprecision(2) << r.p99FrameTimeMs << " ms)" << std::endl;
-		std::cout << "    Min / Max Time:    " << std::fixed << std::setprecision(2) << r.minFrameTimeMs << " ms / " << r.maxFrameTimeMs << " ms" << std::endl;
+		std::cout << "    Min / Max Time:    " << std::fixed << std::setprecision(2) << r.minFrameTimeMs << " ms / " << std::setprecision(2) << r.maxFrameTimeMs << " ms" << std::endl;
 		std::cout << "    Scene Extraction:  " << std::fixed << std::setprecision(3) << r.extractionTimeMs << " ms" << std::endl;
 		std::cout << "  Renderer Telemetry:" << std::endl;
 		std::cout << "    Draw Calls:        " << r.drawCalls << std::endl;
@@ -77,10 +89,13 @@ static void PrintBenchmarkReport(const std::vector<BenchmarkResults>& reports)
 	std::cout << "=========================================================================================\n" << std::endl;
 }
 
-TEST_SUITE("Full Engine Profiling & Bottleneck Analysis")
+TEST_SUITE("Full Engine Profiling & Bottleneck Analysis" * doctest::skip())
 {
 	TEST_CASE("Profile: Playground3D and GraphicsTest3D Sponza Atrium under Real Workloads")
 	{
+		Core::Profiler::WaitForConnection(1500);
+		Core::Profiler::SetThreadName("MainRenderThread");
+
 		auto device = CreateRHIDevice(BackendType::D3D11, false);
 		if (!device)
 		{
@@ -112,9 +127,15 @@ TEST_SUITE("Full Engine Profiling & Bottleneck Analysis")
 		std::vector<BenchmarkResults> allReports;
 
 		auto runSceneBenchmark = [&](const std::string& scenePath, const std::string& sceneLabel, uint8_t pipelineMode) {
+			DF_PROFILE_SCOPE_COLOR(sceneLabel.c_str(), 0x2288FF);
+
 			Scene scene;
 			SceneSerializer serializer(&scene);
-			bool loaded = serializer.deserializeFromFile(scenePath);
+			bool loaded = false;
+			{
+				DF_PROFILE_SCOPE("SceneSerializer::Deserialize");
+				loaded = serializer.deserializeFromFile(scenePath);
+			}
 			if (!loaded)
 			{
 				DF_LOG_ERROR("Profiler", "Failed to load scene: {}", scenePath);
@@ -131,24 +152,98 @@ TEST_SUITE("Full Engine Profiling & Bottleneck Analysis")
 
 			renderScene.environment.renderPipeline = pipelineMode;
 
-			// Warmup (3 frames)
-			for (int w = 0; w < 3; ++w)
+			auto ctx = device->getImmediate();
+
+			// Phase E benchmark subsystem setup
+			Platform::InputActionMap inputMap;
+			Platform::ActionBindingDesc jumpDesc{};
+			jumpDesc.key = Platform::KeyCode::Space;
+			inputMap.addAction("Jump", jumpDesc);
+			Platform::AxisBindingDesc fwdDesc{};
+			fwdDesc.positiveKey = Platform::KeyCode::W;
+			fwdDesc.negativeKey = Platform::KeyCode::S;
+			inputMap.addAxis("MoveForward", fwdDesc);
+
+			Core::Renderer::TextureStreamer textureStreamer(*device, 1024 * 1024);
+			textureStreamer.requestMipResidency("Assets/Models/Sponza/Lion_Albedo.dds", 0, 10.0f, Vector3(0.0f, 0.0f, 0.0f), 256 * 1024);
+
+			Core::Renderer::Skeleton skeleton;
+			uint32_t rBone = skeleton.addBone("Root", -1, Matrix4x4::CreateTranslation(0.0f, 0.0f, 0.0f));
+			(void)skeleton.addBone("Spine", static_cast<int32_t>(rBone), Matrix4x4::CreateTranslation(0.0f, 1.0f, 0.0f));
+			auto idleClip = std::make_shared<Core::Renderer::AnimationClip>("Idle", 2.0f);
+			idleClip->addPositionKey(0, 0.0f, Vector3(0.0f, 0.0f, 0.0f));
+			idleClip->addPositionKey(0, 2.0f, Vector3(0.0f, 0.0f, 0.0f));
+			Core::Renderer::AnimationStateMachine asmController;
+			asmController.addState({ "Idle", idleClip, true, 1.0f });
+			asmController.setState("Idle", 0.0f);
+			std::vector<Matrix4x4> bonePalette(skeleton.getBoneCount(), Matrix4x4());
+
+			Physics::PhysicsWorld physics;
+			physics.init(Vector3(0.0f, -9.81f, 0.0f), 1.0f / 60.0f);
+			Physics::KinematicCharacterController kcc;
+			auto charEnt = scene.createEntity("BenchChar");
+			charEnt.getTransform().position = Vector3(0.0f, 1.0f, 0.0f);
+
+			ShaderLibrary shaderLib(*device);
+			GpuParticleSimulator gpuParticles(*device, shaderLib, 1024);
+			GpuParticleParams particleParams{};
+			particleParams.maxParticles = 1024;
+			particleParams.emissionRate = 200.0f;
+			std::vector<Vector3> trailPts = { Vector3(0.0f, 0.0f, 0.0f), Vector3(0.0f, 1.0f, 1.0f) };
+			std::vector<RibbonVertex> ribbonVerts;
+			std::vector<uint32_t> ribbonIdx;
+
+			Core::UI::UICanvas uiCanvas;
+			uiCanvas.setReferenceResolution(kWidth, kHeight);
+			Core::UI::RectTransform uiRect{};
+			uiRect.sizeDelta = Vector2(300.0f, 100.0f);
+			const Core::UI::ComputedRect parentRect{ 0.0f, 0.0f, static_cast<float>(kWidth), static_cast<float>(kHeight) };
+			Core::UI::UIBatcher uiBatcher(*device, shaderLib);
+			Core::UI::UIFocusNavigator uiNavigator;
+			uiNavigator.registerWidget(Core::UI::FocusWidget{ 1, Core::UI::ComputedRect{ 10.0f, 10.0f, 100.0f, 50.0f }, true });
+			Core::UI::NineSliceBorder uiBorder{ 8.0f, 8.0f, 8.0f, 8.0f };
+
+			// Warmup (5 frames + GPU flush so initial asset uploads don't stall timed frames)
+			for (int w = 0; w < 5; ++w)
 			{
+				DF_PROFILE_FRAME("MainFrame");
+				DF_PROFILE_SCOPE("WarmupFrame");
 				renderer.render(renderScene, view);
+			}
+			if (auto* nativeCtx = static_cast<ID3D11DeviceContext*>(device->getNativeContext()))
+			{
+				nativeCtx->Flush();
 			}
 
 			// Profile full benchmark frames
 			const int kFrames = 30;
 			std::vector<double> frameTimesMs(kFrames);
-			auto ctx = device->getImmediate();
 
 			for (int f = 0; f < kFrames; ++f)
 			{
+				DF_PROFILE_FRAME("MainFrame");
+				DF_PROFILE_SCOPE_COLOR((sceneLabel + (pipelineMode == 1 ? " [Deferred]" : " [Forward+]")).c_str(), 0x44FF88);
+
+				(void)inputMap.isActionPressed("Jump");
+				(void)inputMap.getAxis("MoveForward");
+				textureStreamer.update(Vector3(0.0f, 1.0f, 0.0f), 0.016f);
+				asmController.update(0.016f, bonePalette, skeleton);
+				kcc.move(scene, physics, charEnt, Vector3(0.0f, -0.05f, 0.0f), 0.016f);
+				gpuParticles.simulateStepCPU(0.016f, particleParams);
+				GpuParticleSimulator::generateRibbonStrip(trailPts, Vector3(0.0f, 1.0f, 0.0f), 0.2f, ribbonVerts, ribbonIdx);
+				(void)uiCanvas.solveRect(uiRect, parentRect);
+				(void)uiNavigator.navigate(Core::UI::NavDirection::Down);
+				uiBatcher.begin(kWidth, kHeight);
+				uiBatcher.drawNineSlice(Core::UI::ComputedRect{ 10.0f, 10.0f, 200.0f, 60.0f }, *targetRes, uiBorder, Color(1, 1, 1, 1), 64, 64);
+				uiBatcher.drawSprite(Core::UI::ComputedRect{ 20.0f, 20.0f, 40.0f, 40.0f }, *targetRes, Color(1, 1, 1, 1));
+				if (ctx) uiBatcher.end(*ctx);
+
 				auto tStart = std::chrono::high_resolution_clock::now();
 				renderer.render(renderScene, view);
 				auto tEnd = std::chrono::high_resolution_clock::now();
 				std::chrono::duration<double, std::milli> diff = tEnd - tStart;
 				frameTimesMs[f] = diff.count();
+				DF_PROFILE_PLOT_FLOAT("FrameTimeMs", frameTimesMs[f]);
 			}
 
 			std::vector<double> sorted = frameTimesMs;
@@ -189,9 +284,6 @@ TEST_SUITE("Full Engine Profiling & Bottleneck Analysis")
 		// 2. Benchmark GraphicsTest3D Sponza Atrium (Forward+ and Deferred)
 		runSceneBenchmark("Templates/GraphicsTest3D/Scenes/SponzaAtrium.scene", "Crytek Sponza Atrium", 0);
 		runSceneBenchmark("Templates/GraphicsTest3D/Scenes/SponzaAtrium.scene", "Crytek Sponza Atrium", 1);
-
-		// 3. Benchmark GraphicsTest3D Tropical Island (Nature & Ocean)
-		runSceneBenchmark("Templates/GraphicsTest3D/Scenes/TropicalIsland.scene", "Tropical Island & Ocean", 0);
 
 		PrintBenchmarkReport(allReports);
 

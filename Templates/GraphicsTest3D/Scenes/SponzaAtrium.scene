@@ -33,31 +33,31 @@
         "EnvironmentComponent": {
           "skyType": 1,
           "skyColor": [
-            0.55,
-            0.65,
-            0.78,
+            0.62,
+            0.74,
+            0.92,
             1.0
           ],
           "horizonColor": [
-            0.76,
-            0.82,
-            0.88,
+            0.78,
+            0.84,
+            0.92,
             1.0
           ],
           "groundColor": [
             0.42,
-            0.35,
-            0.26,
+            0.36,
+            0.3,
             1.0
           ],
           "ambientColor": [
-            0.22,
-            0.2,
-            0.18,
+            0.55,
+            0.72,
+            0.98,
             1.0
           ],
-          "ambientEnergy": 0.15,
-          "skyboxTexturePath": "Assets/Textures/05-18_Day_D.hdr",
+          "ambientEnergy": 0.16,
+          "skyboxTexturePath": "Assets/Textures/05-18_Day_D.dds",
           "enableFog": false,
           "fogColor": [
             0.78,
@@ -68,72 +68,77 @@
           "fogDensity": 0.0015,
           "fogHeightFalloff": 0.04,
           "fogSunScattering": 0.7,
-          "bloomThreshold": 1.1,
-          "exposure": 0.98
+          "bloomThreshold": 1.5,
+          "exposure": 1.05
         },
         "PostProcessingComponent": {
           "enableShadows": true,
           "enableTonemapping": true,
-          "tonemapper": 0,
-          "exposure": 0.98,
+          "tonemapper": 3,
+          "exposure": 1.05,
           "gamma": 2.2,
           "enableTAA": true,
           "enableClusteredLighting": true,
           "enableGpuCulling": true,
-          "enableAutoExposure": false,
-          "contrast": 1.05,
-          "saturation": 1.02,
-          "colorTemperature": 0.14,
+          "enableAutoExposure": true,
+          "autoExposureMinEV": -5.0,
+          "autoExposureMaxEV": 2.0,
+          "minExposure": 0.85,
+          "maxExposure": 1.65,
+          "exposureSpeed": 1.5,
+          "contrast": 1.08,
+          "saturation": 1.05,
+          "colorTemperature": 0.06,
           "vignetteIntensity": 0.12,
           "enableFXAA": false,
           "fxaaSubpix": 0.85,
           "fxaaEdgeThreshold": 0.125,
           "fxaaEdgeThresholdMin": 0.04,
-          "casSharpening": 0.4,
+          "casSharpening": 0.12,
           "enablePCSS": true,
           "enableContactShadows": true,
           "enableSSAO": true,
           "ssaoRadius": 0.55,
-          "ssaoBias": 0.015,
-          "ssaoIntensity": 0.65,
+          "ssaoBias": 0.02,
+          "ssaoIntensity": 0.8,
           "ssaoDirectLightInfluence": 0.25,
           "enableBloom": true,
-          "bloomThreshold": 1.1,
-          "bloomIntensity": 0.08,
+          "bloomThreshold": 1.5,
+          "bloomIntensity": 0.04,
           "enableBoxProjectedIBL": true,
           "iblBoxExtents": [
-            19.0,
-            14.0,
-            12.0
+            18.8,
+            8.0,
+            11.6
           ],
           "iblBoxCenter": [
-            0.0,
-            8.5,
-            -0.35
+            -0.6,
+            6.5,
+            0.4
           ],
           "enableSSR": true,
           "ssrMaxDistance": 50.0,
           "ssrThickness": 0.85,
-          "ssrRoughnessCutoff": 0.55,
+          "ssrRoughnessCutoff": 0.42,
           "ssrIntensity": 1.0
         },
         "DDGIProbeVolumeComponent": {
           "enabled": true,
           "origin": [
             0.0,
-            8.5,
-            -0.35
+            5.8,
+            0.0
           ],
           "probeCounts": [
-            16.0,
-            10.0,
-            8.0
+            20.0,
+            7.0,
+            12.0
           ],
-          "probeSpacing": 2.1,
-          "normalBias": 0.15,
-          "hysteresis": 0.95,
-          "intensity": 1.0,
-          "energyPreservation": 0.85
+          "probeSpacing": 2.0,
+          "normalBias": 0.25,
+          "hysteresis": 0.97,
+          "intensity": 1.35,
+          "energyPreservation": 0.92
         },
         "HUDTelemetryComponent": {
           "showOverlay": true,
@@ -150,15 +155,15 @@
       "components": {
         "TransformComponent": {
           "position": [
-            -11.68,
-            0.75,
+            -12.7,
+            1.42,
             0.356
           ],
           "rotation": [
-            -0.077287,
-            0.70287,
-            0.077287,
-            0.70287
+            -0.056706,
+            0.704829,
+            0.056706,
+            0.704829
           ],
           "scale": [
             1.0,
@@ -166,13 +171,13 @@
             1.0
           ],
           "eulerDegrees": [
-            -12.55,
+            -9.2,
             90.0,
             0.0
           ]
         },
         "CameraComponent": {
-          "fov": 40.0,
+          "fov": 51.0,
           "nearZ": 0.1,
           "farZ": 500.0,
           "isPrimary": true,
@@ -207,10 +212,10 @@
             0.0
           ],
           "rotation": [
-            0.488472,
-            0.370935,
-            -0.240888,
-            0.752181
+            0.473545,
+            0.360341,
+            -0.220817,
+            0.772754
           ],
           "scale": [
             1.0,
@@ -218,8 +223,8 @@
             1.0
           ],
           "eulerDegrees": [
-            66.0,
-            52.5,
+            63.0,
+            50.0,
             0.0
           ]
         },
@@ -227,18 +232,18 @@
           "type": 0,
           "color": [
             1.0,
-            0.943137,
-            0.9,
+            0.97,
+            0.92,
             1.0
           ],
-          "intensity": 4.2,
+          "intensity": 19.5,
           "range": 100.0,
           "spotInnerAngle": 30.0,
           "spotOuterAngle": 45.0,
           "castShadows": true,
           "shadowBias": 0.0005,
           "shadowNormalBias": 0.015,
-          "shadowSoftness": 1.35,
+          "shadowSoftness": 0.90,
           "shadowDistance": 60.0
         }
       }
@@ -251,9 +256,9 @@
       "components": {
         "TransformComponent": {
           "position": [
-            0.0,
+            -0.6,
             6.5,
-            -0.35
+            0.4
           ],
           "rotation": [
             0.0,
@@ -274,11 +279,11 @@
         },
         "ReflectionProbeComponent": {
           "boxExtents": [
-            19.0,
-            14.0,
-            12.0
+            15.5,
+            7.5,
+            5.2
           ],
-          "intensity": 1.0,
+          "intensity": 0.16,
           "boxProjection": true,
           "captureSceneGeometry": true,
           "resolution": 128,

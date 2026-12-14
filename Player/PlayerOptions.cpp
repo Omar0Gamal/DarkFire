@@ -1,0 +1,71 @@
+#include "PlayerOptions.h"
+#include "Engine/Runtime/EngineContext.h"
+#include "Engine/Renderer/Validation/ImageMetrics.h"
+#include <fstream>
+
+PlayerOptions ParsePlayerOptions(int argc, char** argv)
+{
+	PlayerOptions o;
+	for (int i = 1; i < argc; ++i)
+	{
+		const std::string arg = argv[i];
+		const bool hasValue = i + 1 < argc;
+		if (arg == "--project" && hasValue) o.projectPath = argv[++i];
+		else if ((arg == "--frames" || arg == "--max-frames") && hasValue) o.maxFrames = std::stoi(argv[++i]);
+		else if (arg == "--scene" && hasValue) o.overrideScene = argv[++i];
+		else if (arg == "--screenshot" && hasValue) o.screenshotPath = argv[++i];
+		else if (arg == "--debug-view" && hasValue) o.overrideDebugView = std::stoi(argv[++i]);
+		else if (arg == "--validate-gfx" && hasValue) o.validateGfxArg = argv[++i];
+		else if (arg == "--validate-out" && hasValue) o.validateOutDir = argv[++i];
+		else if (arg == "--compare-ref" && hasValue) o.compareRefPath = argv[++i];
+		else if (arg == "--metrics-out" && hasValue) o.metricsOutPath = argv[++i];
+		else if (arg == "--gate") o.gateOnMetrics = true;
+		else if (arg == "--server" || arg == "--headless") o.isServerMode = true;
+		else if (arg == "--instance-id" && hasValue) o.instanceId = std::stoi(argv[++i]);
+		else if (arg == "--user-dir" && hasValue) o.userDir = argv[++i];
+	}
+	if (!o.compareRefPath.empty() && o.metricsOutPath.empty() && !o.screenshotPath.empty())
+	{
+		o.metricsOutPath = std::filesystem::path(o.screenshotPath).replace_extension(".metrics.json").string();
+	}
+	return o;
+}
+
+bool RunReferenceComparison(const PlayerOptions& options)
+{
+	using namespace Core::Renderer::Validation;
+	auto& log = Core::EngineContext::Get().log;
+	if (options.compareRefPath.empty())
+	{
+		return true;
+	}
+	if (options.screenshotPath.empty())
+	{
+		log.error("Player", "--compare-ref requires --screenshot.");
+		return !options.gateOnMetrics;
+	}
+
+	std::string error;
+	const auto comparison = ImageMetrics::CompareFiles(options.screenshotPath, options.compareRefPath, &error);
+	if (!comparison)
+	{
+		log.error("Player", "Reference comparison failed: {}", error);
+		return !options.gateOnMetrics;
+	}
+
+	const auto checks = ImageMetrics::Evaluate(*comparison);
+	log.info("Player", "\n{}", ImageMetrics::ToTextReport(*comparison, checks));
+
+	if (!options.metricsOutPath.empty())
+	{
+		std::error_code ec;
+		const std::filesystem::path out(options.metricsOutPath);
+		if (out.has_parent_path()) std::filesystem::create_directories(out.parent_path(), ec);
+		std::ofstream(out) << ImageMetrics::ToJson(*comparison, checks);
+		log.info("Player", "Wrote reference metrics to '{}'", options.metricsOutPath);
+	}
+
+	bool passed = true;
+	for (const auto& c : checks) passed = passed && c.passed;
+	return passed || !options.gateOnMetrics;
+}

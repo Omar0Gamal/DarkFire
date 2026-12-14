@@ -103,7 +103,7 @@ namespace Core::Renderer
 			);
 			cbPP.gamma = scene.environment.gamma > 0.1f ? scene.environment.gamma : 2.2f;
 			cbPP.pad0 = useGpuAutoExposure ? 1.0f : 0.0f;
-			cbPP.localExposure = Math::Vector4(useLocalExposure ? std::clamp(scene.environment.localExposure, 0.0f, 1.0f) : 0.0f, 1.5f, 0.0f, 0.0f);
+			cbPP.localExposure = Math::Vector4(useLocalExposure ? std::clamp(scene.environment.localExposure, 0.0f, 1.0f) : 0.0f, 3.0f, 0.0f, 0.0f); // y: stops above surroundings at which shadow lift stops (halo guard)
 
 			if (m_cbPostProcess)
 			{

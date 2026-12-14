@@ -7,6 +7,7 @@ Texture2D g_TextureShadowMap              : register(t13);
 Texture2D g_TextureNormalRoughness        : register(t15);
 Texture2D<float> g_TextureLocalExposureFine   : register(t17); // log2 luminance, 1/16 res
 Texture2D<float> g_TextureLocalExposureCoarse : register(t18); // log2 luminance, 1/64 res
+
 Texture2D g_TextureAlbedoMetallic         : register(t16);
 Texture3D g_TextureColorLUT               : register(t20);
 Texture2D g_TextureVelocity               : register(t21);
@@ -294,6 +295,31 @@ float3 RenderDDGIProbeDebugSpheres(float2 uv, float3 backgroundHDR)
 	return irradVis;
 }
 
+// Cubic B-spline sample of the coarse log-luminance level with 4 bilinear taps (Sigg & Hadwiger 2005).
+float SampleLocalExposureBSpline(float2 uv)
+{
+	float w, h;
+	g_TextureLocalExposureCoarse.GetDimensions(w, h);
+	float2 size = float2(w, h);
+	float2 p = uv * size - 0.5f;
+	float2 i = floor(p);
+	float2 f = p - i;
+	float2 f2 = f * f;
+	float2 f3 = f2 * f;
+	float2 w0 = (-f3 + 3.0f * f2 - 3.0f * f + 1.0f) / 6.0f;
+	float2 w1 = (3.0f * f3 - 6.0f * f2 + 4.0f) / 6.0f;
+	float2 w2 = (-3.0f * f3 + 3.0f * f2 + 3.0f * f + 1.0f) / 6.0f;
+	float2 w3 = f3 / 6.0f;
+	float2 g0 = w0 + w1;
+	float2 g1 = w2 + w3;
+	float2 t0 = (i - 0.5f + w1 / g0) / size;
+	float2 t1 = (i + 1.5f + w3 / g1) / size;
+	return g0.y * (g0.x * g_TextureLocalExposureCoarse.SampleLevel(g_SamplerLinearClamp, float2(t0.x, t0.y), 0)
+	             + g1.x * g_TextureLocalExposureCoarse.SampleLevel(g_SamplerLinearClamp, float2(t1.x, t0.y), 0))
+	     + g1.y * (g0.x * g_TextureLocalExposureCoarse.SampleLevel(g_SamplerLinearClamp, float2(t0.x, t1.y), 0)
+	             + g1.x * g_TextureLocalExposureCoarse.SampleLevel(g_SamplerLinearClamp, float2(t1.x, t1.y), 0));
+}
+
 float4 main(FullscreenVSOutput input) : SV_Target
 {
 	// Phase 3 Debug Views:
@@ -406,21 +432,21 @@ float4 main(FullscreenVSOutput input) : SV_Target
 	float3 color = hdr * max(g_Post.exposure, 0.0001f) * autoExposure;
 
 	// Local exposure: compress large-scale brightness differences (sunlit courtyard vs shaded arcade) toward
-	// mid-grey while keeping each pixel's local contrast, like the eye's local adaptation. The base layer blends
-	// a fine and a coarse log-luminance level; near strong edges it trusts the fine level to avoid halos.
+	// mid-grey while keeping each pixel's local contrast, like the eye's local adaptation.
 	if (g_Post.localExposure.x > 0.001f)
 	{
+		// Base layer = 1/64-res log luminance, B-spline filtered so it is smooth (C2) and slides stably under
+		// camera motion. (Switching per pixel to a finer level made the exposure field swim, seen as waves.)
 		float exposureLog = log2(max(g_Post.exposure * autoExposure, 1e-4f));
-		float fineLog = g_TextureLocalExposureFine.SampleLevel(g_SamplerLinearClamp, input.texcoord, 0) + exposureLog;
-		float coarseLog = g_TextureLocalExposureCoarse.SampleLevel(g_SamplerLinearClamp, input.texcoord, 0) + exposureLog;
+		float baseLog = SampleLocalExposureBSpline(input.texcoord) + exposureLog;
 		float pixelLog = log2(max(dot(color, float3(0.2126f, 0.7152f, 0.0722f)), 1e-6f));
-		float edge = saturate(abs(pixelLog - coarseLog) / max(g_Post.localExposure.y, 0.1f));
-		float baseLog = lerp(coarseLog, fineLog, edge);
 		const float midGreyLog = -2.473931f; // log2(0.18)
 		float targetLog = midGreyLog + (baseLog - midGreyLog) * (1.0f - g_Post.localExposure.x);
-		// Asymmetric: lift shadows fully, compress highlights gently so sunlight and sky keep their brightness.
 		float deltaLog = targetLog - baseLog;
-		deltaLog = (deltaLog < 0.0f) ? deltaLog * 0.35f : deltaLog;
+		// Highlights are compressed gently so sunlight and sky keep their brightness. Shadows are lifted, but a pixel
+		// much brighter than its surroundings (sky seen through a dark arch) is not, which prevents glowing halos.
+		float aboveBase = max(pixelLog - baseLog, 0.0f) / max(g_Post.localExposure.y, 0.1f);
+		deltaLog = (deltaLog < 0.0f) ? deltaLog * 0.35f : deltaLog * saturate(1.0f - aboveBase);
 		color *= exp2(clamp(deltaLog, -2.0f, 3.0f));
 	}
 

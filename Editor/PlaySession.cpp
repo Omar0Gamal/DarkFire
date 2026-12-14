@@ -14,6 +14,13 @@
 
 namespace Editor
 {
+	PlaySession::PlaySession() = default;
+
+	PlaySession::~PlaySession()
+	{
+		stopMultiInstances();
+	}
+
 	void PlaySession::onPlay(std::shared_ptr<Core::Scene>& activeScene, std::function<void()> onSceneChanged)
 	{
 		if (m_playState == PlayState::Playing) return;
@@ -235,6 +242,14 @@ namespace Editor
 			CloseHandle(hProcess);
 		}
 		m_spawnedProcessHandles.clear();
+
+#ifdef _WIN32
+		if (m_jobObjectHandle)
+		{
+			CloseHandle(static_cast<HANDLE>(m_jobObjectHandle));
+			m_jobObjectHandle = nullptr;
+		}
+#endif
 		Core::Log::Get().info("Editor", "Stopped all multi-instance PIE sessions.");
 	}
 
@@ -242,6 +257,15 @@ namespace Editor
 	{
 		stopMultiInstances();
 		if (mode == PIEMode::SinglePlayer) return;
+
+		std::vector<std::string> instanceArgs = buildInstanceLaunchArgs(projectPath, mode, m_instanceUserDirs);
+		if (instanceArgs.empty()) return;
+
+		for (const auto& userDir : m_instanceUserDirs)
+		{
+			std::error_code ec;
+			std::filesystem::create_directories(userDir, ec);
+		}
 
 		std::string playerExe = "bin/Debug-windows-x86_64/Player/Player.exe";
 		if (!std::filesystem::exists(playerExe))
@@ -254,39 +278,43 @@ namespace Editor
 			return;
 		}
 
-		auto spawnProcess = [&](const std::string& extraArgs) -> HANDLE {
-			std::string cmd = "\"" + playerExe + "\" --project \"" + projectPath.string() + "\" " + extraArgs;
+#ifdef _WIN32
+		if (!m_jobObjectHandle)
+		{
+			m_jobObjectHandle = CreateJobObjectA(nullptr, nullptr);
+			if (m_jobObjectHandle)
+			{
+				JOBOBJECT_EXTENDED_LIMIT_INFORMATION jeli{};
+				jeli.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+				SetInformationJobObject(
+					static_cast<HANDLE>(m_jobObjectHandle),
+					JobObjectExtendedLimitInformation,
+					&jeli,
+					sizeof(jeli)
+				);
+			}
+		}
+#endif
+
+		for (size_t i = 0; i < instanceArgs.size(); ++i)
+		{
+			std::string cmd = "\"" + playerExe + "\" " + instanceArgs[i];
+#ifdef _WIN32
 			STARTUPINFOA si{};
 			si.cb = sizeof(si);
 			PROCESS_INFORMATION pi{};
 			if (CreateProcessA(nullptr, cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &pi))
 			{
 				CloseHandle(pi.hThread);
-				return pi.hProcess;
+				if (m_jobObjectHandle)
+				{
+					AssignProcessToJobObject(static_cast<HANDLE>(m_jobObjectHandle), pi.hProcess);
+				}
+				m_spawnedProcessHandles.push_back(pi.hProcess);
 			}
-			return nullptr;
-		};
-
-		if (mode == PIEMode::ServerAnd1Client)
-		{
-			Core::Log::Get().info("Editor", "Spawning 1 Server + 1 Client PIE session...");
-			HANDLE hServer = spawnProcess("--server");
-			if (hServer) m_spawnedProcessHandles.push_back(hServer);
-
-			HANDLE hClient = spawnProcess("");
-			if (hClient) m_spawnedProcessHandles.push_back(hClient);
+#endif
 		}
-		else if (mode == PIEMode::ServerAnd2Clients)
-		{
-			Core::Log::Get().info("Editor", "Spawning 1 Server + 2 Clients PIE session...");
-			HANDLE hServer = spawnProcess("--server");
-			if (hServer) m_spawnedProcessHandles.push_back(hServer);
 
-			HANDLE hClient1 = spawnProcess("");
-			if (hClient1) m_spawnedProcessHandles.push_back(hClient1);
-
-			HANDLE hClient2 = spawnProcess("");
-			if (hClient2) m_spawnedProcessHandles.push_back(hClient2);
-		}
+		Core::Log::Get().info("Editor", "Launched {} multi-instance PIE sessions in isolated job object.", m_spawnedProcessHandles.size());
 	}
 }

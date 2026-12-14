@@ -6,6 +6,8 @@
 #include "Engine/Core/Jobs/ThreadPool.h"
 #include "Engine/Core/Random.h"
 #include "Engine/Core/Memory/FrameArena.h"
+#include "Engine/Core/Memory/DoubleBufferedArena.h"
+#include "Engine/Core/Memory/MemorySystem.h"
 
 namespace Core
 {
@@ -16,6 +18,8 @@ namespace Core
 		ThreadPool& threadPool;
 		Random& random;
 		FrameArena& frameArena;
+		DoubleBufferedArena& doubleBufferedArena;
+		MemorySystem& memorySystem;
 
 		static EngineContext& Get();
 	};

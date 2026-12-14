@@ -31,6 +31,29 @@ namespace Runtime
 
 			ProjectConfig config;
 
+			uint32_t fileSchemaVersion = 1;
+			if (j.contains("schemaVersion"))
+			{
+				fileSchemaVersion = j["schemaVersion"].get<uint32_t>();
+			}
+
+			if (fileSchemaVersion == 0 || fileSchemaVersion > kCurrentSchemaVersion)
+			{
+				return Core::Result<ProjectConfig, std::string>::Err(
+					"Unsupported schema version: " + std::to_string(fileSchemaVersion) +
+					" (engine supports up to version " + std::to_string(kCurrentSchemaVersion) + ")"
+				);
+			}
+
+			if (fileSchemaVersion < kCurrentSchemaVersion)
+			{
+				config.schemaVersion = kCurrentSchemaVersion;
+			}
+			else
+			{
+				config.schemaVersion = fileSchemaVersion;
+			}
+
 			if (j.contains("Project"))
 			{
 				const auto& p = j["Project"];
@@ -95,6 +118,7 @@ namespace Runtime
 		try
 		{
 			nlohmann::ordered_json j;
+			j["schemaVersion"] = schemaVersion;
 			j["Project"]["Name"] = name;
 			j["Project"]["Version"] = version;
 			j["Project"]["EngineVersion"] = engineVersion;

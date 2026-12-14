@@ -1,6 +1,8 @@
+#include "Engine/Runtime/SceneRuntimeAdvancedUI.h"
 #include "Engine/Runtime/SceneRuntimeLayer.h"
 #include "Engine/Runtime/Application.h"
 #include "Engine/Renderer/SceneRenderer.h"
+#include "Engine/Renderer/Validation/GraphicsValidationSuite.h"
 #include "Engine/Platform/Input.h"
 #include "Engine/Platform/KeyCodes.h"
 #include <imgui.h>
@@ -9,10 +11,19 @@
 
 namespace Runtime
 {
-static int s_screenshotCountdown = 0;
-static std::string s_screenshotDestination = "Docs/images/engine.png";
+static const char* kScreenshotDestination = "Docs/images/engine.png";
 static float s_screenshotToastTimer = 0.0f;
 static std::string s_screenshotToastText;
+
+// Capture happens in Application before ImGui/Present, so UI and overlays never end up in the image.
+static void RequestRuntimeScreenshot()
+{
+	Application::Get().requestScreenshot(kScreenshotDestination, [](bool ok, const std::string& path)
+	{
+		s_screenshotToastText = ok ? ("Screenshot saved to " + path) : std::string("Failed to save screenshot!");
+		s_screenshotToastTimer = 3.5f;
+	});
+}
 
 	void SceneRuntimeLayer::onImGuiRender()
 	{
@@ -21,33 +32,7 @@ static std::string s_screenshotToastText;
 		// [F12] Take Screenshot
 		if (Platform::Input::isKeyJustPressed(Platform::KeyCode::F12))
 		{
-			s_screenshotCountdown = 2;
-			s_screenshotDestination = "Docs/images/engine.png";
-		}
-
-		// Brief ImGui deactivation: skip UI rendering for the capture frame so only the 3D scene is captured
-		if (s_screenshotCountdown > 0)
-		{
-			--s_screenshotCountdown;
-			if (s_screenshotCountdown == 0)
-			{
-				auto& app = Application::Get();
-				bool ok = app.getRenderer().saveScreenshot(s_screenshotDestination, app.getSwapChain());
-				if (!ok)
-				{
-					ok = app.getRenderer().saveScreenshot(s_screenshotDestination, nullptr);
-				}
-				if (ok)
-				{
-					s_screenshotToastText = "Screenshot saved to " + s_screenshotDestination;
-				}
-				else
-				{
-					s_screenshotToastText = "Failed to save screenshot!";
-				}
-				s_screenshotToastTimer = 3.5f;
-			}
-			return; // Briefly deactivate ImGui for pristine capture
+			RequestRuntimeScreenshot();
 		}
 
 		if (Platform::Input::isKeyJustPressed(Platform::KeyCode::G) ||
@@ -55,6 +40,36 @@ static std::string s_screenshotToastText;
 		{
 			m_showEffectsMenu = !m_showEffectsMenu;
 		}
+
+		if (!ImGui::GetIO().WantCaptureKeyboard)
+		{
+			if (Platform::Input::isKeyJustPressed(Platform::KeyCode::H))
+			{
+				m_showDDGIProbesGizmo = !m_showDDGIProbesGizmo;
+			}
+			if (Platform::Input::isKeyJustPressed(Platform::KeyCode::J))
+			{
+				m_showReflectionProbeGizmo = !m_showReflectionProbeGizmo;
+			}
+
+			const Platform::KeyCode valKeys[6] = {
+				Platform::KeyCode::F1, Platform::KeyCode::F2, Platform::KeyCode::F3,
+				Platform::KeyCode::F4, Platform::KeyCode::F5, Platform::KeyCode::F6
+			};
+			for (int k = 0; k < 6; ++k)
+			{
+				if (Platform::Input::isKeyJustPressed(valKeys[k]))
+				{
+					int requested = k + 1;
+					m_activeValidationTestId = (m_activeValidationTestId == requested) ? 0 : requested;
+					m_validationSceneDirty = true;
+					Application::Get().getRenderer().resetDDGIHistory();
+					break;
+				}
+			}
+		}
+
+		DrawProbePlacementGizmos(*m_scene, m_showDDGIProbesGizmo, m_showReflectionProbeGizmo);
 
 		if (Platform::Input::isKeyJustPressed(Platform::KeyCode::R))
 		{
@@ -65,9 +80,9 @@ static std::string s_screenshotToastText;
 				if (cc.isPrimary)
 				{
 					auto& tc = camView.get<Core::TransformComponent>(ce);
-					tc.position = Core::Vector3(-11.68f, 0.75f, 0.356f);
-					tc.setEulerDegrees(Core::Vector3(-12.55f, 90.0f, 0.0f));
-					cc.fov = 40.0f;
+					tc.position = Core::Vector3(-12.70f, 1.42f, 0.356f);
+					tc.setEulerDegrees(Core::Vector3(-9.2f, 90.0f, 0.0f));
+					cc.fov = 51.0f;
 					break;
 				}
 			}
@@ -104,8 +119,7 @@ static std::string s_screenshotToastText;
 				ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.15f, 0.5f, 0.28f, 1.0f));
 				if (ImGui::Button("Take Screenshot [F12]", ImVec2(-1.0f, 28.0f)))
 				{
-					s_screenshotCountdown = 2;
-					s_screenshotDestination = "Docs/images/engine.png";
+					RequestRuntimeScreenshot();
 				}
 				ImGui::PopStyleColor(3);
 
@@ -122,11 +136,10 @@ static std::string s_screenshotToastText;
 					ImGui::BulletText("WASD + RMB: Flycam Movement / Look");
 					ImGui::BulletText("Shift: Sprint (Flycam)");
 					ImGui::BulletText("[R]: Reset Camera to Screenshot Pose");
-					ImGui::BulletText("[F1 / F2]: Switch Showcase Scene");
+					ImGui::BulletText("[F1]: Reload Sponza Scene");
 					ImGui::BulletText("[G / Tab]: Toggle Effects Menu | [F3 - F12]: Toggle Effects");
-					ImGui::BulletText("[F9]: Toggle Hi-Z SSR | [P]: Toggle DDGI Probes | [B]: Toggle Baked IBL");
-					ImGui::BulletText("[V]: Toggle VSync | [C]: Toggle GPU Culling | [L]: Toggle Dynamic Lights");
-					ImGui::BulletText("[T]: Cycle AA (TAA / FXAA / Off) | [0 - 8]: Debug Views (8 = SSR)");
+					ImGui::BulletText("[H]: Show DDGI Probe Grid | [J]: Show Baked Probe Box");
+					ImGui::BulletText("[F9]: Toggle Hi-Z SSR | [C]: Toggle GPU Culling | [0 - 8]: Debug Views");
 				}
 			}
 			ImGui::End();
@@ -298,36 +311,7 @@ static std::string s_screenshotToastText;
 								ImGui::Checkbox("Ambient Occlusion (SSAO)", &pp->enableSSAO);
 								ImGui::Checkbox("Screen-Space Reflections (SSR)", &pp->enableSSR);
 
-								auto probeView = m_scene->view<Core::ReflectionProbeComponent>();
-								for (auto pe : probeView)
-								{
-									auto& pr = probeView.get<Core::ReflectionProbeComponent>(pe);
-									bool hasProbe = !pr.bakedCubemapPath.empty();
-									if (ImGui::Checkbox("Baked Reflection Probe [B]", &hasProbe))
-									{
-										pr.bakedCubemapPath = hasProbe ? "Assets/Textures/SponzaAtrium_BakedProbe.dds" : "";
-										pr.boxProjection = hasProbe;
-									}
-									if (hasProbe)
-									{
-										ImGui::Indent();
-										ImGui::SliderFloat("Probe Specular Intensity", &pr.intensity, 0.0f, 2.0f, "%.2f");
-										ImGui::Unindent();
-									}
-								}
-
-								auto ddgiView = m_scene->view<Core::DDGIProbeVolumeComponent>();
-								for (auto de : ddgiView)
-								{
-									auto& ddgi = ddgiView.get<Core::DDGIProbeVolumeComponent>(de);
-									ImGui::Checkbox("Dynamic Global Illumination (DDGI)", &ddgi.enabled);
-									if (ddgi.enabled)
-									{
-										ImGui::Indent();
-										ImGui::SliderFloat("GI Bounce Intensity", &ddgi.intensity, 0.0f, 3.0f, "%.2f");
-										ImGui::Unindent();
-									}
-								}
+								RenderProbeLiveEditingControls(m_scene, pp, m_showDDGIProbesGizmo, m_showReflectionProbeGizmo, true);
 
 								if (env)
 								{
@@ -366,137 +350,7 @@ static std::string s_screenshotToastText;
 						// =========================================================================
 						if (ImGui::BeginTabItem("Advanced"))
 						{
-							ImGui::Spacing();
-							if (ImGui::Button("Reset Camera to Screenshot Pose [R]", ImVec2(-1.0f, 26.0f)))
-							{
-								auto camView = m_scene->view<Core::CameraComponent, Core::TransformComponent>();
-								for (auto ce : camView)
-								{
-									auto& cc = camView.get<Core::CameraComponent>(ce);
-									if (cc.isPrimary)
-									{
-										auto& tc = camView.get<Core::TransformComponent>(ce);
-										tc.position = Core::Vector3(-11.68f, 0.75f, 0.356f);
-										tc.setEulerDegrees(Core::Vector3(-12.55f, 90.0f, 0.0f));
-										cc.fov = 40.0f;
-										break;
-									}
-								}
-							}
-
-							if (pp)
-							{
-								ImGui::Separator();
-								ImGui::TextColored(ImVec4(0.4f, 0.9f, 1.0f, 1.0f), "Debug Buffer Views [Keys 0 - 7]:");
-								int curDbg = static_cast<int>(pp->debugView);
-								if (curDbg < 0 || curDbg > 7) curDbg = 0;
-								if (ImGui::Combo("Debug Buffer", &curDbg, "Lit (Final)\0SSAO\0Bloom\0Shadow Map\0World Normals\0Albedo\0Metallic / Roughness\0Velocity (Motion Vectors)\0\0"))
-								{
-									pp->debugView = static_cast<uint32_t>(curDbg);
-								}
-
-								static const char* const s_dbgLabels[] = {
-									"0: Lit", "1: SSAO", "2: Bloom", "3: Shadows", "4: Normals",
-									"5: Albedo", "6: Metal/Rough", "7: Velocity"
-								};
-								for (uint32_t i = 0; i < 8; ++i)
-								{
-									if (i % 4 != 0) ImGui::SameLine();
-									bool active = (pp->debugView == i);
-									if (active) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.20f, 0.55f, 0.85f, 1.0f));
-									if (ImGui::Button(s_dbgLabels[i], ImVec2(92.0f, 22.0f)))
-									{
-										pp->debugView = i;
-									}
-									if (active) ImGui::PopStyleColor();
-								}
-
-								ImGui::Separator();
-								ImGui::TextColored(ImVec4(0.4f, 0.9f, 1.0f, 1.0f), "Geometry & Culling:");
-								ImGui::Combo("Mesh LOD Mode", &pp->meshLodBias, "Auto (Distance LOD0-LOD2)\0Force LOD0 (Full Detail)\0Force LOD1 (Medium ~50%)\0Force LOD2 (Coarse ~25%)\0\0");
-								ImGui::Checkbox("Hardware Tessellation (PN-Triangles)", &pp->enableTessellation);
-								if (pp->enableTessellation)
-								{
-									ImGui::Indent();
-									ImGui::SliderFloat("Tessellation Factor", &pp->tessellationFactor, 1.0f, 12.0f, "%.1f");
-									ImGui::Unindent();
-								}
-								ImGui::Checkbox("GPU-Driven Frustum Culling", &pp->enableGpuCulling);
-								ImGui::Checkbox("Clustered Light Culling (16x16x24)", &pp->enableClusteredLighting);
-
-								ImGui::Separator();
-								ImGui::TextColored(ImVec4(0.4f, 0.9f, 1.0f, 1.0f), "Directional Sun:");
-								auto lightView = m_scene->view<Core::LightComponent, Core::TransformComponent>();
-								for (auto le : lightView)
-								{
-									auto& lc = lightView.get<Core::LightComponent>(le);
-									if (lc.type == Core::LightType::Directional)
-									{
-										auto& tc = lightView.get<Core::TransformComponent>(le);
-										Core::Vector3 degs = tc.eulerDegrees;
-										bool changed = false;
-										if (ImGui::SliderFloat("Elevation (Pitch)", &degs.x, 5.0f, 89.0f, "%.1f deg")) changed = true;
-										if (ImGui::SliderFloat("Azimuth (Yaw)", &degs.y, 0.0f, 360.0f, "%.1f deg")) changed = true;
-										if (changed) tc.setEulerDegrees(degs);
-										ImGui::SliderFloat("Sun Radiance Intensity", &lc.intensity, 0.0f, 12.0f, "%.2f");
-										break;
-									}
-								}
-
-								ImGui::Separator();
-								ImGui::TextColored(ImVec4(0.4f, 0.9f, 1.0f, 1.0f), "SSAO & Micro-Occlusion:");
-								ImGui::SliderFloat("SSAO Radius", &pp->ssaoRadius, 0.1f, 2.0f, "%.2f m");
-								ImGui::SliderFloat("SSAO Bias", &pp->ssaoBias, 0.001f, 0.1f, "%.4f");
-								ImGui::SliderFloat("SSAO Direct Influence", &pp->ssaoDirectLightInfluence, 0.0f, 1.0f, "%.2f");
-
-								ImGui::Separator();
-								ImGui::TextColored(ImVec4(0.4f, 0.9f, 1.0f, 1.0f), "Screen-Space Reflections (SSR):");
-								ImGui::SliderFloat("SSR Max Distance", &pp->ssrMaxDistance, 5.0f, 150.0f, "%.1f m");
-								ImGui::SliderFloat("SSR Thickness", &pp->ssrThickness, 0.05f, 2.0f, "%.2f");
-								ImGui::SliderFloat("SSR Roughness Cutoff", &pp->ssrRoughnessCutoff, 0.1f, 1.0f, "%.2f");
-								ImGui::SliderFloat("SSR Intensity", &pp->ssrIntensity, 0.0f, 2.0f, "%.2f");
-
-								ImGui::Separator();
-								ImGui::TextColored(ImVec4(0.4f, 0.9f, 1.0f, 1.0f), "DDGI Advanced Parameters:");
-								auto ddgiView = m_scene->view<Core::DDGIProbeVolumeComponent>();
-								for (auto de : ddgiView)
-								{
-									auto& ddgi = ddgiView.get<Core::DDGIProbeVolumeComponent>(de);
-									ImGui::SliderFloat("Normal Bias", &ddgi.normalBias, 0.01f, 0.5f, "%.2f m");
-									ImGui::SliderFloat("Temporal Hysteresis", &ddgi.hysteresis, 0.5f, 0.99f, "%.2f");
-									ImGui::SliderFloat("Energy Preservation", &ddgi.energyPreservation, 0.1f, 1.0f, "%.2f");
-								}
-
-								ImGui::Separator();
-								ImGui::TextColored(ImVec4(0.4f, 0.9f, 1.0f, 1.0f), "Motion Blur & Bloom:");
-								ImGui::SliderFloat("Shutter Angle", &pp->motionBlurShutterAngle, 0.0f, 1.0f, "%.2f");
-								ImGui::SliderFloat("Max Blur Radius", &pp->motionBlurMaxRadius, 1.0f, 64.0f, "%.0f px");
-								ImGui::SliderFloat("Bloom Threshold", &pp->bloomThreshold, 0.1f, 4.0f, "%.2f");
-								ImGui::SliderFloat("Bloom Intensity", &pp->bloomIntensity, 0.0f, 0.5f, "%.3f");
-
-								ImGui::Separator();
-								ImGui::TextColored(ImVec4(0.4f, 0.9f, 1.0f, 1.0f), "Color Grading:");
-								ImGui::SliderFloat("Contrast", &pp->contrast, 0.5f, 1.8f, "%.2f");
-								ImGui::SliderFloat("Saturation", &pp->saturation, 0.0f, 2.0f, "%.2f");
-								ImGui::SliderFloat("Color Temperature", &pp->colorTemperature, -1.0f, 1.0f, "%.2f");
-								ImGui::SliderFloat("Optical Vignette", &pp->vignetteIntensity, 0.0f, 1.0f, "%.2f");
-							}
-
-							if (env)
-							{
-								ImGui::Separator();
-								ImGui::TextColored(ImVec4(0.4f, 0.9f, 1.0f, 1.0f), "Environment & Atmosphere:");
-								int skyMode = (env->skyType == Core::SkyType::SkyboxTexture) ? 1 : 0;
-								if (ImGui::Combo("Sky Type", &skyMode, "Procedural Physical Sky\0HDRI Skybox (05-18_Day_D.hdr)\0\0"))
-								{
-									env->skyType = (skyMode == 1) ? Core::SkyType::SkyboxTexture : Core::SkyType::ProceduralGradient;
-									if (skyMode == 1) env->skyboxTexturePath = "Assets/Textures/05-18_Day_D.hdr";
-								}
-								ImGui::SliderFloat("Ambient Energy", &env->ambientEnergy, 0.0f, 3.0f, "%.2f");
-								ImGui::SliderFloat("Fog Sun Scattering", &env->fogSunScattering, 0.0f, 2.0f, "%.2f");
-								ImGui::SliderFloat("Fog Height Falloff", &env->fogHeightFalloff, 0.001f, 0.5f, "%.3f");
-							}
-
+							RenderAdvancedDeveloperToolsTab(m_scene, pp, env, m_showDDGIProbesGizmo, m_showReflectionProbeGizmo);
 							ImGui::EndTabItem();
 						}
 
@@ -505,6 +359,51 @@ static std::string s_screenshotToastText;
 				}
 				ImGui::End();
 			}
+		}
+
+		{
+			auto ppView = m_scene->view<Core::PostProcessingComponent>();
+			if (auto it = ppView.begin(); it != ppView.end())
+			{
+				auto& activePP = ppView.get<Core::PostProcessingComponent>(*it);
+				m_validationDebugView = activePP.debugView;
+			}
+		}
+
+		if (m_activeValidationTestId >= 1 && m_activeValidationTestId <= 6)
+		{
+			ImGui::SetNextWindowPos(ImVec2(16.0f, 320.0f), ImGuiCond_FirstUseEver);
+			ImGui::SetNextWindowBgAlpha(0.85f);
+			if (ImGui::Begin("Graphics Validation HUD [F1-F6]", nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings))
+			{
+				ImGui::TextColored(ImVec4(0.35f, 1.0f, 0.55f, 1.0f), "%s",
+					Core::Renderer::Validation::GraphicsValidationSuite::GetTestDisplayName(static_cast<uint32_t>(m_activeValidationTestId)).c_str());
+				ImGui::Text("Debug View: %s",
+					Core::Renderer::Validation::GraphicsValidationSuite::GetDebugViewDisplayName(m_validationDebugView).c_str());
+				int dv = static_cast<int>(m_validationDebugView);
+				const char* valViews[] = {
+					"0: Final Lit + Tonemapped",
+					"1: Albedo Clay Override (0.8)",
+					"2: Raw SSAO Buffer",
+					"3: Raw DDGI Irradiance",
+					"4: DDGI Probe Debug Spheres",
+					"5: White Furnace Heatmap"
+				};
+				if (ImGui::Combo("Validation Debug View", &dv, valViews, 6))
+				{
+					m_validationDebugView = static_cast<uint32_t>(dv);
+					auto ppView = m_scene->view<Core::PostProcessingComponent>();
+					for (auto e : ppView)
+					{
+						ppView.get<Core::PostProcessingComponent>(e).debugView = m_validationDebugView;
+					}
+				}
+				if (ImGui::Button("Restore World Scene"))
+				{
+					m_activeValidationTestId = 0;
+				}
+			}
+			ImGui::End();
 		}
 
 		if (s_screenshotToastTimer > 0.0f)

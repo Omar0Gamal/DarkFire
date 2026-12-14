@@ -13,6 +13,9 @@ namespace Runtime
 
 	struct DF_API ProjectConfig
 	{
+		static constexpr uint32_t kCurrentSchemaVersion = 2;
+		uint32_t schemaVersion = kCurrentSchemaVersion;
+
 		std::string name = "DarkFireProject";
 		std::string version = "1.0.0";
 		std::string engineVersion = "2.0.0";
@@ -27,6 +30,7 @@ namespace Runtime
 		bool fullscreen = false;
 		bool enableImGui = false;
 		bool headless = false;
+		bool showLoadingScreen = true;
 
 		Vector3 gravity = Vector3(0.0f, -9.81f, 0.0f);
 		float fixedTimeStep = 1.0f / 60.0f;

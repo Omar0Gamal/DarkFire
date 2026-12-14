@@ -288,4 +288,84 @@ namespace Editor
 		}
 		return total;
 	}
+
+	// -------------------------------------------------------------
+	// GroupEntitiesCommand
+	// -------------------------------------------------------------
+	GroupEntitiesCommand::GroupEntitiesCommand(
+		Core::Scene* scene,
+		const std::vector<Core::Entity>& entitiesToGroup,
+		std::string groupName)
+		: m_scene(scene)
+		, m_entities(entitiesToGroup)
+		, m_groupName(std::move(groupName))
+	{
+	}
+
+	void GroupEntitiesCommand::execute()
+	{
+		if (!m_scene || m_entities.empty()) return;
+
+		Core::Vector3 centroid(0.0f, 0.0f, 0.0f);
+		float validCount = 0.0f;
+		for (const auto& e : m_entities)
+		{
+			if (e.isValid())
+			{
+				centroid += e.getTransform().position;
+				validCount += 1.0f;
+			}
+		}
+		if (validCount > 0.0f)
+		{
+			centroid /= validCount;
+		}
+
+		m_groupEntity = m_scene->createEntity(m_groupName);
+		m_groupEntity.getTransform().position = centroid;
+
+		m_previousParents.clear();
+		m_previousTransforms.clear();
+		m_previousParents.reserve(m_entities.size());
+		m_previousTransforms.reserve(m_entities.size());
+
+		for (auto& e : m_entities)
+		{
+			if (e.isValid())
+			{
+				m_previousParents.push_back(e.getParent());
+				m_previousTransforms.push_back(e.getTransform());
+				m_scene->reparent(e, m_groupEntity, true);
+			}
+		}
+	}
+
+	void GroupEntitiesCommand::undo()
+	{
+		if (!m_scene || !m_groupEntity.isValid()) return;
+
+		for (size_t i = 0; i < m_entities.size(); ++i)
+		{
+			auto& e = m_entities[i];
+			if (e.isValid() && i < m_previousParents.size() && i < m_previousTransforms.size())
+			{
+				m_scene->reparent(e, m_previousParents[i], false);
+				e.getTransform() = m_previousTransforms[i];
+			}
+		}
+
+		m_groupEntity.destroy();
+		m_groupEntity = Core::Entity{};
+		m_previousParents.clear();
+		m_previousTransforms.clear();
+	}
+
+	size_t GroupEntitiesCommand::getMemorySize() const
+	{
+		return sizeof(*this) +
+			m_entities.capacity() * sizeof(Core::Entity) +
+			m_previousParents.capacity() * sizeof(Core::Entity) +
+			m_previousTransforms.capacity() * sizeof(Core::TransformComponent) +
+			m_groupName.capacity();
+	}
 }

@@ -3,9 +3,13 @@
 #include "Engine/Runtime/Config.h"
 #include "Engine/Runtime/GameModuleLoader.h"
 #include "Engine/Runtime/SceneRuntimeLayer.h"
+#include "Engine/RHI/RHIFactory.h"
+#include "Engine/Renderer/SceneRenderer.h"
+#include "Engine/Renderer/Validation/GraphicsValidationSuite.h"
 #include "Engine/Core/Assets/AssetManager.h"
 #include "Engine/Platform/CrashHandler.h"
 #include <iostream>
+#include <fstream>
 #include <string>
 #include <filesystem>
 
@@ -77,9 +81,13 @@ int main(int argc, char** argv)
 		std::string overrideScene;
 		std::string screenshotPath;
 		int overrideDebugView = -1;
+		std::string validateGfxArg;
+		std::string validateOutDir = "artifacts/gfx_validation";
 
 		int maxFrames = -1;
 		bool isServerMode = false;
+		int instanceId = -1;
+		std::filesystem::path userDir;
 
 		for (int i = 1; i < argc; ++i)
 		{
@@ -88,7 +96,7 @@ int main(int argc, char** argv)
 			{
 				projectPath = argv[++i];
 			}
-			else if (arg == "--frames" && i + 1 < argc)
+			else if ((arg == "--frames" || arg == "--max-frames") && i + 1 < argc)
 			{
 				maxFrames = std::stoi(argv[++i]);
 			}
@@ -104,10 +112,84 @@ int main(int argc, char** argv)
 			{
 				overrideDebugView = std::stoi(argv[++i]);
 			}
+			else if (arg == "--validate-gfx" && i + 1 < argc)
+			{
+				validateGfxArg = argv[++i];
+			}
+			else if (arg == "--validate-out" && i + 1 < argc)
+			{
+				validateOutDir = argv[++i];
+			}
 			else if (arg == "--server" || arg == "--headless")
 			{
 				isServerMode = true;
 			}
+			else if (arg == "--instance-id" && i + 1 < argc)
+			{
+				instanceId = std::stoi(argv[++i]);
+			}
+			else if (arg == "--user-dir" && i + 1 < argc)
+			{
+				userDir = argv[++i];
+			}
+		}
+
+		if (!validateGfxArg.empty())
+		{
+			ctx.log.info("Player", "Starting Graphics Validation Suite (--validate-gfx {})...", validateGfxArg);
+			auto rhiDevice = Core::RHI::CreateRHIDevice(Core::RHI::BackendType::D3D11, false);
+			if (!rhiDevice)
+			{
+				ctx.log.fatal("Player", "Failed to initialize D3D11 RHI device for headless graphics validation.");
+				return 1;
+			}
+
+			Core::Renderer::SceneRenderer renderer(*rhiDevice);
+			if (validateGfxArg == "all" || validateGfxArg == "ALL")
+			{
+				auto report = Core::Renderer::Validation::GraphicsValidationSuite::RunAll(renderer, validateOutDir);
+				ctx.log.info("Player", "Graphics Validation Suite complete: {} (report: {})",
+					report.allPassed ? "ALL TESTS PASSED" : "FAILURES DETECTED",
+					report.reportMarkdownPath);
+				return report.allPassed ? 0 : 1;
+			}
+
+			int singleId = std::stoi(validateGfxArg);
+			auto res = Core::Renderer::Validation::GraphicsValidationSuite::RunSingleTest(
+				static_cast<uint32_t>(singleId), renderer, validateOutDir);
+			Core::Renderer::Validation::ValidationSuiteReport singleReport{};
+			singleReport.allPassed = res.passed;
+			singleReport.results.push_back(res);
+			Core::Renderer::Validation::GraphicsValidationSuite::WriteReportMarkdown(
+				singleReport, validateOutDir + "/validation_report.md");
+			Core::Renderer::Validation::GraphicsValidationSuite::WriteReportMarkdown(
+				singleReport, "validation_report.md");
+
+			if (overrideDebugView >= 0)
+			{
+				Core::Renderer::RenderScene dvScene{};
+				if (Core::Renderer::Validation::GraphicsValidationSuite::BuildTestScene(
+					static_cast<uint32_t>(singleId), renderer, dvScene))
+				{
+					dvScene.environment.debugView = static_cast<uint32_t>(overrideDebugView);
+					Core::Renderer::RenderView rv{};
+					rv.width = Core::Renderer::Validation::GraphicsValidationSuite::kDefaultWidth;
+					rv.height = Core::Renderer::Validation::GraphicsValidationSuite::kDefaultHeight;
+					uint32_t warmups = (singleId == 4 || singleId == 5) ? 120u : 4u;
+					if (singleId == 4 || singleId == 5) renderer.resetDDGIHistory();
+					for (uint32_t f = 0; f < warmups; ++f) renderer.render(dvScene, rv);
+					renderer.saveScreenshot(validateOutDir + "/cli_test" + std::to_string(singleId) + "_view" + std::to_string(overrideDebugView) + ".png", nullptr);
+				}
+			}
+
+			return res.passed ? 0 : 1;
+		}
+
+		if (!userDir.empty())
+		{
+			std::error_code ec;
+			std::filesystem::create_directories(userDir, ec);
+			ctx.log.info("Player", "User directory configured: {} (Instance ID: {})", userDir.string(), instanceId);
 		}
 
 		// If no explicit project path, look in exeDir
@@ -142,6 +224,15 @@ int main(int argc, char** argv)
 		Runtime::ProjectConfig config{};
 		bool configLoaded = false;
 		std::filesystem::path projectDir = exeDir;
+
+		if (!projectPath.empty() && !std::filesystem::exists(projectPath))
+		{
+			std::filesystem::path alt = std::filesystem::path(projectPath).parent_path() / "Project.dfproj";
+			if (std::filesystem::exists(alt))
+			{
+				projectPath = alt.string();
+			}
+		}
 
 		// 1. Try loading from physical disk file
 		if (!projectPath.empty() && std::filesystem::exists(projectPath))
@@ -235,6 +326,7 @@ int main(int argc, char** argv)
 		if (isServerMode)
 		{
 			config.headless = true;
+			config.showLoadingScreen = false;
 			ctx.log.info("Player", "Running in Headless Dedicated Server mode (0 GPU allocations, <50 MB RAM)...");
 		}
 
@@ -310,6 +402,11 @@ int main(int argc, char** argv)
 		ctx.log.info("Player", "Loaded Module: '{}' (v{})", gameModule.getInfo().name, gameModule.getInfo().version);
 
 		// Create and initialize Application
+		if (!screenshotPath.empty())
+		{
+			config.enableImGui = false;
+			config.showLoadingScreen = false;
+		}
 		Runtime::Application app(config);
 		if (!app.init())
 		{
@@ -341,21 +438,50 @@ int main(int argc, char** argv)
 			}
 		}
 
+		if (!screenshotPath.empty() && sceneLayer->getScene())
+		{
+			auto hudView = sceneLayer->getScene()->view<Core::HUDTelemetryComponent>();
+			for (auto e : hudView)
+			{
+				hudView.get<Core::HUDTelemetryComponent>(e).showOverlay = false;
+			}
+		}
+
 		app.pushLayer(sceneLayer);
 
 		if (maxFrames > 0)
 		{
 			ctx.log.info("Player", "Running in bounded frame test mode (maxFrames = {})...", maxFrames);
-			app.run(maxFrames);
+			bool screenshotOk = true;
 			if (!screenshotPath.empty())
 			{
-				app.getRenderer().saveScreenshot(screenshotPath, app.getSwapChain());
+				// Captured inside the final frame before Present (see Application::requestScreenshot)
+				screenshotOk = false;
+				app.requestScreenshot(screenshotPath, [&screenshotOk](bool ok, const std::string&) { screenshotOk = ok; }, maxFrames);
+			}
+			app.run(maxFrames);
+			if (!screenshotOk)
+			{
+				ctx.log.error("Player", "Failed to capture screenshot '{}'.", screenshotPath);
 			}
 			ctx.log.info("Player", "Bounded frame execution completed successfully.");
 		}
 		else
 		{
 			app.run();
+		}
+
+		if (!userDir.empty())
+		{
+			std::ofstream instLog(userDir / "Player.log");
+			if (instLog.is_open())
+			{
+				instLog << "DarkFire Player Instance " << instanceId << " Log\n";
+				for (const auto& msg : ctx.log.getRecentMessages(1000))
+				{
+					instLog << "[" << msg.timestamp << "] [" << msg.category << "] " << msg.text << "\n";
+				}
+			}
 		}
 
 		ctx.log.info("Player", "Player shutting down cleanly.");

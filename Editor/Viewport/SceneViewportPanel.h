@@ -6,6 +6,9 @@
 #include "Editor/EditorCamera.h"
 #include "Editor/SelectionContext.h"
 #include "Editor/Commands/CommandHistory.h"
+#include "Engine/Core/Math/Math.h"
+#include <algorithm>
+#include <cmath>
 #include <memory>
 #include <filesystem>
 #include <functional>
@@ -46,6 +49,42 @@ namespace Editor
 		bool isFXAAEnabled() const noexcept { return m_enableFXAA; }
 		void setFXAAEnabled(bool enabled) noexcept { m_enableFXAA = enabled; }
 
+		// Framing & PIE Eject
+		static Core::Vector3 computeSelectionFramingPosition(
+			const Core::Vector3& boundsCenter,
+			const Core::Vector3& boundsExtents,
+			float fovDegrees,
+			const Core::Vector3& cameraForward
+		)
+		{
+			float radius = boundsExtents.Length();
+			if (radius < 0.1f) radius = 1.0f;
+
+			float fovRad = Core::Math::toRadians(std::clamp(fovDegrees, 10.0f, 150.0f));
+			float halfFov = fovRad * 0.5f;
+			float sinHalfFov = std::sin(halfFov);
+			if (sinHalfFov < 0.001f) sinHalfFov = 0.001f;
+
+			float distance = (radius / sinHalfFov) * 1.2f;
+
+			Core::Vector3 fwd = cameraForward;
+			float lenSq = fwd.LengthSquared();
+			if (lenSq < 0.0001f)
+			{
+				fwd = Core::Vector3(0.0f, 0.0f, 1.0f);
+			}
+			else
+			{
+				fwd.Normalize();
+			}
+
+			return boundsCenter - (fwd * distance);
+		}
+
+		bool isPIEEjected() const noexcept { return m_pieEjected; }
+		void setPIEEjected(bool ejected) noexcept { m_pieEjected = ejected; }
+		void togglePIEEject() noexcept { m_pieEjected = !m_pieEjected; }
+
 		void setOnOpenScene(std::function<void(const std::filesystem::path&)> cb) { m_onOpenScene = std::move(cb); }
 		void setOnNewSandboxScene(std::function<void()> cb) { m_onNewSandboxScene = std::move(cb); }
 		void setOnSceneModified(std::function<void()> cb) { m_onSceneModified = std::move(cb); }
@@ -82,6 +121,7 @@ namespace Editor
 		bool m_showWireframeMode = false;
 		bool m_showGrid = true;
 		bool m_showPiP = true;
+		bool m_pieEjected = false;
 
 		std::function<void(const std::filesystem::path&)> m_onOpenScene;
 		std::function<void()> m_onNewSandboxScene;

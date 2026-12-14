@@ -116,4 +116,29 @@ namespace Editor
 		std::string m_name;
 		std::vector<std::unique_ptr<ICommand>> m_commands;
 	};
+
+	class GroupEntitiesCommand : public ICommand
+	{
+	public:
+		GroupEntitiesCommand(
+			Core::Scene* scene,
+			const std::vector<Core::Entity>& entitiesToGroup,
+			std::string groupName = "Group"
+		);
+
+		void execute() override;
+		void undo() override;
+		size_t getMemorySize() const override;
+		std::string_view getName() const override { return "Group Entities"; }
+
+		Core::Entity getGroupEntity() const noexcept { return m_groupEntity; }
+
+	private:
+		Core::Scene* m_scene = nullptr;
+		std::vector<Core::Entity> m_entities;
+		std::string m_groupName;
+		Core::Entity m_groupEntity{};
+		std::vector<Core::Entity> m_previousParents;
+		std::vector<Core::TransformComponent> m_previousTransforms;
+	};
 }

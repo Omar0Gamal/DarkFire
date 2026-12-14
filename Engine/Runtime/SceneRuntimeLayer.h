@@ -39,7 +39,13 @@ namespace Runtime
 		Core::Renderer::RenderScene m_renderScene;
 		std::unique_ptr<Audio::AudioSystem> m_audioSystem;
 		bool m_isUpdatingScripts = false;
-		bool m_showEffectsMenu = true;
+		bool m_showEffectsMenu = false;
+		bool m_showDDGIProbesGizmo = false;
+		bool m_showReflectionProbeGizmo = false;
+		int m_activeValidationTestId = 0;
+		uint32_t m_validationDebugView = 0;
+		bool m_validationSceneDirty = false;
+		float m_validationBuiltAspect = 0.0f;
 		std::filesystem::path m_pendingScenePath;
 	};
 }

@@ -136,6 +136,22 @@ namespace Editor
 		);
 
 		// 7. Camera PiP Preview (bottom-right) - only when a Camera entity is selected
+		if (m_viewportFocused)
+		{
+			if (ImGui::IsKeyPressed(ImGuiKey_F8))
+			{
+				togglePIEEject();
+			}
+			if (ImGui::IsKeyPressed(ImGuiKey_F) && selectionContext.hasSelection())
+			{
+				auto primary = selectionContext.getPrimary();
+				if (primary.isValid())
+				{
+					camera.focusOn(primary.getTransform().position, 5.0f);
+				}
+			}
+		}
+
 		if (m_showPiP && selectionContext.hasSelection())
 		{
 			Core::Entity selectedEntity = selectionContext.getPrimary();

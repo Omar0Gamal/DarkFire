@@ -7,6 +7,7 @@
 #include "Editor/Commands/CommandHistory.h"
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace Editor
 {
@@ -34,11 +35,15 @@ namespace Editor
 			}
 		}
 
+		void groupSelectedEntities();
+
 	private:
 		void drawEntityNode(Core::Entity entity);
 		void drawContextMenu(Core::Entity entity);
 		void drawPanelContextMenu();
 		void drawAddNodeModal();
+		void handleEntityDragDrop(Core::Entity entity);
+		void handlePanelDragDrop();
 		std::string generateUniqueName(const std::string& baseName);
 		static const char* getEntityTypeName(Core::Entity entity);
 
@@ -50,5 +55,9 @@ namespace Editor
 		bool m_showAddNodeModal = false;
 		char m_addNodeFilter[64]{};
 		int m_selectedNodeType = 0;
+
+		// Traversal cache to avoid per-frame allocations and support Shift range selection
+		std::vector<Core::Entity> m_traversalCache;
+		Core::Entity m_lastClickedEntity{};
 	};
 }

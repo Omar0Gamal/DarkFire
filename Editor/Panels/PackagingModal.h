@@ -22,7 +22,7 @@ namespace Editor
 		bool m_isOpen = false;
 		std::filesystem::path m_projectPath;
 		std::string m_projectName;
-		std::string m_outputDir = "Package/Windows";
+		std::string m_outputDir = "Build";
 		int m_configIndex = 0; // 0: Release, 1: Debug, 2: Dist
 		bool m_useCookCache = true;
 

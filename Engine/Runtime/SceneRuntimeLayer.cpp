@@ -1,5 +1,6 @@
 #include "Engine/Runtime/SceneRuntimeLayer.h"
 #include "Engine/Runtime/Application.h"
+#include "Engine/Renderer/Validation/GraphicsValidationSuite.h"
 #include "Engine/Core/Scene/SceneRendererBridge.h"
 #include "Engine/Core/Serialization/SceneSerializer.h"
 #include "Engine/Core/Scripting/ScriptableEntity.h"
@@ -86,6 +87,34 @@ namespace Runtime
 
 	bool SceneRuntimeLayer::loadSceneImmediate(const std::filesystem::path& scenePath)
 	{
+		const std::string sceneFile = scenePath.filename().string();
+		const bool hasApp = Application::HasInstance() && !Application::Get().getConfig().headless && Application::Get().hasWindow();
+		const float baseProg = (hasApp && Application::Get().getLoadingScreen().isActive()) ? 0.65f : 0.0f;
+		if (hasApp)
+		{
+			Application::Get().beginLoadingScreen(Application::Get().getConfig().name);
+			Application::Get().updateLoadingProgress(baseProg, "Scene & Scripts", sceneFile.c_str(), true);
+		}
+
+		auto finishPreload = [&]() {
+			if (!hasApp || !m_scene)
+			{
+				return;
+			}
+			auto& app = Application::Get();
+			app.updateLoadingProgress(std::max(baseProg, 0.68f), "Scene & Scripts", "Scripts initialized");
+			m_scene->updateTransforms();
+			const float aspect = app.getWindow().getAspectRatio();
+			Core::ExtractRenderScene(*m_scene, m_renderScene, aspect, 1.0f);
+			const float assetStart = (baseProg > 0.0f) ? 0.70f : 0.10f;
+			const float assetSpan = 0.99f - assetStart;
+			app.getRenderer().preloadSceneAssets(m_renderScene, [&](float frac, const char* stage, const char* detail) {
+				app.updateLoadingProgress(assetStart + frac * assetSpan, stage, detail);
+			});
+			app.updateLoadingProgress(1.0f, "Ready", sceneFile.c_str(), true);
+			app.finishLoadingScreen();
+		};
+
 		auto newScene = std::make_shared<Core::Scene>();
 		Core::SceneSerializer serializer(newScene.get());
 
@@ -95,6 +124,7 @@ namespace Runtime
 			if (serializer.deserializeFromFile(scenePath))
 			{
 				setScene(std::move(newScene));
+				finishPreload();
 				return true;
 			}
 		}
@@ -119,10 +149,15 @@ namespace Runtime
 			if (serializer.deserializeFromString(textRes.value()))
 			{
 				setScene(std::move(newScene));
+				finishPreload();
 				return true;
 			}
 		}
 
+		if (hasApp)
+		{
+			Application::Get().finishLoadingScreen();
+		}
 		Core::Log::Get().error("Runtime", "Failed to deserialize scene from: {}", scenePath.string());
 		return false;
 	}
@@ -255,18 +290,39 @@ namespace Runtime
 		// Render Snapshot & Extraction with window aspect
 		float aspect = Application::Get().getWindow().getAspectRatio();
 		float alpha = Application::Get().getFrameAlpha();
-		Core::ExtractRenderScene(*m_scene, m_renderScene, aspect, alpha);
-		m_renderScene.camera.aspect = aspect;
-		m_renderScene.camera.projMatrix = (m_renderScene.camera.isOrthographic)
-			? Core::Math::orthographicLH_ReversedZ(10.0f, 10.0f / aspect, m_renderScene.camera.nearZ, m_renderScene.camera.farZ)
-			: Core::Math::perspectiveFovLH_ReversedZ(m_renderScene.camera.fov, aspect, m_renderScene.camera.nearZ, m_renderScene.camera.farZ);
-		m_renderScene.camera.viewProjMatrix = m_renderScene.camera.viewMatrix * m_renderScene.camera.projMatrix;
-		m_renderScene.camera.invProjMatrix = m_renderScene.camera.projMatrix.Invert();
-		m_renderScene.camera.invViewProjMatrix = m_renderScene.camera.viewProjMatrix.Invert();
+		uint32_t vpW = Application::Get().getWindow().getWidth();
+		uint32_t vpH = Application::Get().getWindow().getHeight();
+		if (m_activeValidationTestId >= 1 && m_activeValidationTestId <= 6)
+		{
+			if (m_validationSceneDirty || std::abs(m_validationBuiltAspect - aspect) > 0.01f)
+			{
+				Core::Renderer::Validation::GraphicsValidationSuite::BuildTestScene(
+					static_cast<uint32_t>(m_activeValidationTestId),
+					Application::Get().getRenderer(),
+					m_renderScene,
+					vpW,
+					vpH);
+				Application::Get().getRenderer().resetDDGIHistory();
+				m_validationSceneDirty = false;
+				m_validationBuiltAspect = aspect;
+			}
+			m_renderScene.environment.debugView = m_validationDebugView;
+		}
+		else
+		{
+			Core::ExtractRenderScene(*m_scene, m_renderScene, aspect, alpha);
+			m_renderScene.camera.aspect = aspect;
+			m_renderScene.camera.projMatrix = (m_renderScene.camera.isOrthographic)
+				? Core::Math::orthographicLH_ReversedZ(10.0f, 10.0f / aspect, m_renderScene.camera.nearZ, m_renderScene.camera.farZ)
+				: Core::Math::perspectiveFovLH_ReversedZ(m_renderScene.camera.fov, aspect, m_renderScene.camera.nearZ, m_renderScene.camera.farZ);
+			m_renderScene.camera.viewProjMatrix = m_renderScene.camera.viewMatrix * m_renderScene.camera.projMatrix;
+			m_renderScene.camera.invProjMatrix = m_renderScene.camera.projMatrix.Invert();
+			m_renderScene.camera.invViewProjMatrix = m_renderScene.camera.viewProjMatrix.Invert();
+		}
 
 		Core::Renderer::RenderView renderView;
-		renderView.width = Application::Get().getWindow().getWidth();
-		renderView.height = Application::Get().getWindow().getHeight();
+		renderView.width = vpW;
+		renderView.height = vpH;
 		renderView.swapChain = Application::Get().getSwapChainShared();
 		renderView.isEditorView = false;
 

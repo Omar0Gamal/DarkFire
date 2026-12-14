@@ -2,11 +2,17 @@
 #include "Engine/RHI/RHIFactory.h"
 #include "Engine/Physics/PhysicsWorld.h"
 #include "Engine/Core/Log/Log.h"
+#include "Engine/Runtime/EngineContext.h"
+#include "Engine/Core/Profiling/Profiler.h"
 
 #include <imgui.h>
 #include <imgui_impl_win32.h>
 #include <imgui_impl_dx11.h>
 #include <ImGuizmo.h>
+#include <algorithm>
+#include <cmath>
+#include <thread>
+#include <chrono>
 
 namespace Runtime
 {
@@ -78,6 +84,7 @@ namespace Runtime
 				if (scRes.isOk())
 				{
 					m_swapChain = std::move(scRes.value());
+					m_swapChain->setMaximumFrameLatency(1);
 				}
 				else
 				{
@@ -85,10 +92,19 @@ namespace Runtime
 				}
 			}
 
+			// 3b. Initialize ImGui early so the startup loading screen can render progress live
+			initImGui();
+			beginLoadingScreen(m_config.name);
+			updateLoadingProgress(0.08f, "Platform & RHI", "Window, D3D11 SwapChain & UI initialized", true);
+
 			// 4. Initialize SceneRenderer
 			if (m_device)
 			{
-				m_sceneRenderer = std::make_unique<Core::Renderer::SceneRenderer>(*m_device);
+				m_sceneRenderer = std::make_unique<Core::Renderer::SceneRenderer>(
+					*m_device,
+					[this](float frac, const char* stage, const char* detail) {
+						updateLoadingProgress(0.10f + frac * 0.52f, stage, detail);
+					});
 				m_sceneRenderer->resize(m_config.windowWidth, m_config.windowHeight);
 			}
 		}
@@ -102,14 +118,40 @@ namespace Runtime
 		m_physicsWorld->init(m_config.gravity, m_config.fixedTimeStep);
 		m_physicsWorld->setCollisionMatrix(m_config.collisionMatrix);
 
-		if (!m_config.headless)
+		if (m_device)
 		{
-			initImGui();
+			m_device->setLowLatencyMode(Core::RHI::LowLatencyMode::On);
 		}
 
+		updateLoadingProgress(0.64f, "Platform & RHI", "Physics initialized");
 		onInit();
 		Core::Log::Get().info("Runtime", "Application initialized successfully.");
 		return true;
+	}
+
+	void Application::beginLoadingScreen(const std::string& projectName)
+	{
+		if (m_config.headless || m_loadingScreen.isActive())
+		{
+			return;
+		}
+		m_loadingScreen.begin(
+			projectName,
+			m_window.get(),
+			m_device.get(),
+			m_swapChain.get(),
+			m_imguiInitialized,
+			m_config.showLoadingScreen);
+	}
+
+	void Application::updateLoadingProgress(float progress, const char* stage, const char* detail, bool forcePresent)
+	{
+		m_loadingScreen.update(progress, stage, detail, forcePresent);
+	}
+
+	void Application::finishLoadingScreen()
+	{
+		m_loadingScreen.finish();
 	}
 
 	void Application::pushLayer(std::shared_ptr<Layer> layer)
@@ -155,6 +197,7 @@ namespace Runtime
 
 	void Application::run(int maxFrames)
 	{
+		finishLoadingScreen();
 		m_running = true;
 		Core::Timer timer;
 		float accumulator = 0.0f;
@@ -175,17 +218,32 @@ namespace Runtime
 			}
 			++frameCount;
 
+			FrameLatencySample sample{};
+
+			auto& engCtx = Core::EngineContext::Get();
+			engCtx.frameArena.reset();
+			engCtx.doubleBufferedArena.swapAndReset();
+
 			if (m_window)
 			{
 				if (m_swapChain)
 				{
 					m_swapChain->waitForNextFrame();
 				}
+				sample.waitCompleteTimeMs = timer.getElapsedMilliseconds();
 				m_window->pollEvents();
+				sample.inputSampleTimeMs = timer.getElapsedMilliseconds();
 			}
 			else
 			{
+				sample.waitCompleteTimeMs = timer.getElapsedMilliseconds();
 				std::this_thread::sleep_for(std::chrono::milliseconds(1));
+				sample.inputSampleTimeMs = timer.getElapsedMilliseconds();
+			}
+
+			if (m_device)
+			{
+				m_device->setLowLatencyMarker(Core::RHI::LowLatencyMarker::InputSample, static_cast<uint64_t>(frameCount));
 			}
 
 			double currentTime = timer.getElapsedSeconds();
@@ -203,6 +261,11 @@ namespace Runtime
 
 			accumulator += frameTime;
 
+			if (m_device)
+			{
+				m_device->setLowLatencyMarker(Core::RHI::LowLatencyMarker::SimulationStart, static_cast<uint64_t>(frameCount));
+			}
+			sample.simStartTimeMs = timer.getElapsedMilliseconds();
 			// 60 Hz Deterministic Fixed Update
 			while (accumulator >= fixedDeltaTime)
 			{
@@ -212,14 +275,27 @@ namespace Runtime
 				}
 				accumulator -= fixedDeltaTime;
 			}
+			sample.simEndTimeMs = timer.getElapsedMilliseconds();
+			if (m_device)
+			{
+				m_device->setLowLatencyMarker(Core::RHI::LowLatencyMarker::SimulationEnd, static_cast<uint64_t>(frameCount));
+			}
 
 			m_frameAlpha = accumulator / fixedDeltaTime;
 
+			if (m_device)
+			{
+				m_device->setLowLatencyMarker(Core::RHI::LowLatencyMarker::RenderSubmitStart, static_cast<uint64_t>(frameCount));
+			}
+			sample.renderSubmitTimeMs = timer.getElapsedMilliseconds();
 			// Variable Frame Update
 			for (auto& layer : m_layerStack)
 			{
 				layer->onUpdate(frameTime);
 			}
+
+			// Scene is fully rendered; capture now, before ImGui draws on top and before Present.
+			servicePendingScreenshots(frameCount);
 
 			// ImGui Rendering (Editor DockSpace or In-Game HUD Overlay)
 			if (m_imguiInitialized)
@@ -231,14 +307,30 @@ namespace Runtime
 				}
 				endImGuiFrame();
 			}
+			if (m_device)
+			{
+				m_device->setLowLatencyMarker(Core::RHI::LowLatencyMarker::RenderSubmitEnd, static_cast<uint64_t>(frameCount));
+			}
 
+			if (m_device)
+			{
+				m_device->setLowLatencyMarker(Core::RHI::LowLatencyMarker::PresentStart, static_cast<uint64_t>(frameCount));
+			}
 			// Present to display
 			if (m_swapChain)
 			{
 				m_swapChain->present(m_config.vsync);
 			}
+			sample.presentCompleteTimeMs = timer.getElapsedMilliseconds();
+			if (m_device)
+			{
+				m_device->setLowLatencyMarker(Core::RHI::LowLatencyMarker::PresentEnd, static_cast<uint64_t>(frameCount));
+			}
+
+			m_latencyTelemetry.pushSample(sample);
 
 			Platform::Input::newFrame();
+			DF_PROFILE_FRAME("MainFrame");
 		}
 
 		Core::Log::Get().info("Runtime", "Application loop terminated.");

@@ -2,6 +2,7 @@
 #include "Editor/UI/DockLayout.h"
 #include "Engine/Runtime/Application.h"
 #include "Engine/Runtime/EngineContext.h"
+#include "Engine/Core/Memory/MemorySystem.h"
 #include "Engine/Core/Log/Log.h"
 #include <imgui.h>
 #include <numeric>
@@ -169,6 +170,82 @@ namespace Editor
 			ImGui::NextColumn();
 			ImGui::Text("Reversed-Z (D32_FLOAT)");
 			ImGui::NextColumn();
+
+			ImGui::Columns(1);
+		}
+
+		if (ImGui::CollapsingHeader("Memory Subsystem & Tag Telemetry", ImGuiTreeNodeFlags_DefaultOpen))
+		{
+			auto& engCtx = Core::EngineContext::Get();
+			auto& dbArena = engCtx.doubleBufferedArena;
+			auto& memSys = Core::MemorySystem::Get();
+
+			ImGui::Columns(2, "MemoryColumns", false);
+			ImGui::SetColumnWidth(0, 240.0f);
+
+			// DoubleBufferedArena telemetry
+			uint32_t bufIdx = dbArena.getCurrentBufferIndex();
+			const auto& curArena = dbArena.getCurrentArena();
+			size_t dbUsed = curArena.getUsedBytes();
+			size_t dbHWM = curArena.getHighWaterMark();
+			size_t dbCap = curArena.getCapacity();
+
+			ImGui::Text("DoubleBuffered Buffer:");
+			ImGui::NextColumn();
+			ImGui::Text("Buffer [%u] (Alternating)", bufIdx);
+			ImGui::NextColumn();
+
+			ImGui::Text("DoubleBuffered Usage (Peak):");
+			ImGui::NextColumn();
+			ImGui::Text("%.2f KB (Peak: %.2f KB) / %.2f MB",
+				static_cast<float>(dbUsed) / 1024.0f,
+				static_cast<float>(dbHWM) / 1024.0f,
+				static_cast<float>(dbCap) / (1024.0f * 1024.0f));
+			ImGui::NextColumn();
+
+			// Total Tracked Memory
+			auto totalStats = memSys.getTotalStats();
+			ImGui::Text("Total Tracked Active:");
+			ImGui::NextColumn();
+			ImGui::Text("%.2f KB (Peak: %.2f KB)",
+				static_cast<float>(totalStats.activeBytes) / 1024.0f,
+				static_cast<float>(totalStats.peakBytes) / 1024.0f);
+			ImGui::NextColumn();
+
+			ImGui::Text("Total Tracked Allocs:");
+			ImGui::NextColumn();
+			ImGui::Text("%llu active (%llu total)",
+				static_cast<unsigned long long>(totalStats.activeAllocationCount),
+				static_cast<unsigned long long>(totalStats.totalAllocationCount));
+			ImGui::NextColumn();
+
+			ImGui::Separator();
+			ImGui::NextColumn();
+			ImGui::Separator();
+			ImGui::NextColumn();
+
+			// Per-tag breakdown
+			constexpr Core::MemoryTag tags[] = {
+				Core::MemoryTag::Default,
+				Core::MemoryTag::Core,
+				Core::MemoryTag::Renderer,
+				Core::MemoryTag::Physics,
+				Core::MemoryTag::Audio,
+				Core::MemoryTag::ECS,
+				Core::MemoryTag::UI
+			};
+
+			for (auto tag : tags)
+			{
+				auto stats = memSys.getTagStats(tag);
+				ImGui::Text("Tag [%s]:", Core::GetMemoryTagName(tag));
+				ImGui::NextColumn();
+				ImGui::Text("%.2f KB (Peak: %.2f KB) | %llu allocs",
+					static_cast<float>(stats.activeBytes) / 1024.0f,
+					static_cast<float>(stats.peakBytes) / 1024.0f,
+					static_cast<unsigned long long>(stats.activeAllocationCount));
+				ImGui::NextColumn();
+			}
 
 			ImGui::Columns(1);
 		}

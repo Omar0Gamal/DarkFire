@@ -53,7 +53,7 @@ namespace Editor
 		m_statusMessage = "Starting packaging pipeline...";
 
 		std::string configName = (m_configIndex == 0) ? "Release" : ((m_configIndex == 1) ? "Debug" : "Dist");
-		std::filesystem::path stagingDir = std::filesystem::path(m_outputDir) / m_projectName;
+		std::filesystem::path stagingDir = std::filesystem::path(m_outputDir) / m_projectName / "Package";
 		m_finalOutputDir = stagingDir.string();
 
 		std::thread([this, stagingDir, configName]() {
@@ -62,9 +62,9 @@ namespace Editor
 				std::error_code ec;
 				std::filesystem::create_directories(stagingDir, ec);
 
-				// Step 1: Run dfcook to create Engine.pak and Game.pak
+				// Step 1: Run dfcook to cook incrementally, create .paks, and stage runtime files by hash
 				m_progress = 0.25f;
-				m_statusMessage = "Cooking assets and building PAK archives...";
+				m_statusMessage = "Cooking assets, building PAK archives & staging...";
 
 				std::string dfcookPath = "bin/" + configName + "-windows-x86_64/Tools/dfcook/dfcook.exe";
 				if (!std::filesystem::exists(dfcookPath))
@@ -72,66 +72,34 @@ namespace Editor
 					dfcookPath = "bin/Debug-windows-x86_64/Tools/dfcook/dfcook.exe";
 				}
 
-				if (std::filesystem::exists(dfcookPath))
+				if (!std::filesystem::exists(dfcookPath))
 				{
-					std::string cmd = "\"" + dfcookPath + "\" \"" + m_projectPath.string() + "\" \"" + stagingDir.string() + "\" --all";
-					if (m_useCookCache) cmd += " --cache";
-
-					STARTUPINFOA si{};
-					si.cb = sizeof(si);
-					si.dwFlags |= STARTF_USESHOWWINDOW;
-					si.wShowWindow = SW_HIDE;
-					PROCESS_INFORMATION pi{};
-
-					if (CreateProcessA(nullptr, cmd.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi))
-					{
-						WaitForSingleObject(pi.hProcess, 60000);
-						CloseHandle(pi.hProcess);
-						CloseHandle(pi.hThread);
-					}
+					throw std::runtime_error("dfcook.exe not found. Please build Tools/dfcook first.");
 				}
 
-				// Step 2: Copy Player runtime and rename to <GameName>.exe
-				m_progress = 0.65f;
-				m_statusMessage = "Staging standalone runtime executable...";
+				std::string cmd = "\"" + dfcookPath + "\" --project \"" + m_projectPath.string() + "\" --output \"" + stagingDir.string() + "\" --all --stage " + configName;
+				cmd += m_useCookCache ? " --cache" : " --force";
 
-				std::string playerExePath = "bin/" + configName + "-windows-x86_64/Player/Player.exe";
-				if (!std::filesystem::exists(playerExePath))
+				STARTUPINFOA si{};
+				si.cb = sizeof(si);
+				si.dwFlags |= STARTF_USESHOWWINDOW;
+				si.wShowWindow = SW_HIDE;
+				PROCESS_INFORMATION pi{};
+
+				if (!CreateProcessA(nullptr, cmd.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi))
 				{
-					playerExePath = "bin/Debug-windows-x86_64/Player/Player.exe";
+					throw std::runtime_error("Failed to launch dfcook.exe.");
 				}
 
-				if (std::filesystem::exists(playerExePath))
+				WaitForSingleObject(pi.hProcess, INFINITE);
+				DWORD exitCode = 1;
+				GetExitCodeProcess(pi.hProcess, &exitCode);
+				CloseHandle(pi.hProcess);
+				CloseHandle(pi.hThread);
+
+				if (exitCode != 0)
 				{
-					std::filesystem::path targetExe = stagingDir / (m_projectName + ".exe");
-					std::filesystem::copy_file(playerExePath, targetExe, std::filesystem::copy_options::overwrite_existing, ec);
-				}
-
-				// Step 3: Copy required DLLs
-				m_progress = 0.85f;
-				m_statusMessage = "Copying runtime DLL dependencies...";
-
-				std::vector<std::string> searchDirs = {
-					"bin/" + configName + "-windows-x86_64/DarkFire",
-					"bin/Debug-windows-x86_64/DarkFire",
-					"bin/" + configName + "-windows-x86_64/Templates/" + m_projectName,
-					"bin/Debug-windows-x86_64/Templates/" + m_projectName,
-					"bin/" + configName + "-windows-x86_64/Player",
-					"bin/Debug-windows-x86_64/Player"
-				};
-
-				for (const auto& sDir : searchDirs)
-				{
-					if (std::filesystem::exists(sDir))
-					{
-						for (const auto& entry : std::filesystem::directory_iterator(sDir))
-						{
-							if (entry.is_regular_file() && entry.path().extension() == ".dll")
-							{
-								std::filesystem::copy_file(entry.path(), stagingDir / entry.path().filename(), std::filesystem::copy_options::overwrite_existing, ec);
-							}
-						}
-					}
+					throw std::runtime_error("dfcook failed with exit code " + std::to_string(exitCode));
 				}
 
 				m_progress = 1.0f;

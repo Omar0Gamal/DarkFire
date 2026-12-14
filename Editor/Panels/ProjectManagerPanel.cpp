@@ -283,7 +283,7 @@ namespace Editor
 			ImGui::Text("Template:");
 			ImGui::RadioButton("Playground3D (Sample Physics & Scripts)", &m_newProjectTemplate, 0);
 			ImGui::RadioButton("Empty3D (Clean Blank Slate)", &m_newProjectTemplate, 1);
-			ImGui::RadioButton("GraphicsTest3D (AAA Sponza & Tropical Island Benchmark)", &m_newProjectTemplate, 2);
+			ImGui::RadioButton("GraphicsTest3D (AAA Sponza Atrium Benchmark)", &m_newProjectTemplate, 2);
 
 			ImGui::Separator();
 

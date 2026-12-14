@@ -1,8 +1,10 @@
 #pragma once
 
 #include "Engine/Core/Defines.h"
+#include "Engine/Core/Scene/Scene.h"
 #include "Engine/Core/Scene/Entity.h"
 #include "Editor/Commands/CommandHistory.h"
+#include <memory>
 
 namespace Editor
 {
@@ -17,6 +19,9 @@ namespace Editor
 
 	private:
 		void drawComponents(Core::Entity entity);
+		void drawEnvironmentTab();
+		void drawHistoryTab();
+		void drawPrefabHeader(Core::Entity entity);
 
 		CommandHistory* m_history = nullptr;
 		std::shared_ptr<Core::Scene> m_scene;

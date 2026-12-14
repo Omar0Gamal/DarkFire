@@ -103,6 +103,9 @@ float3 TonemapAgX(float3 val)
 	val = clamp(log2(max(val, 1e-6f)) * (1.0f / (maxEV - minEV)) - (minEV / (maxEV - minEV)), 0.0f, 1.0f);
 	val = clamp(AgXDefaultContrastApprox(val), 0.0f, 1.0f);
 	val = mul(AgX_OutputMatrix, val);
+	// The AgX curve outputs display-encoded values; linearize (EOTF 2.2) so the caller's sRGB encode
+	// is not applied twice (which lifted shadows and washed out color).
+	val = pow(max(val, 0.0f), 2.2f);
 	return saturate(val);
 }
 

@@ -42,6 +42,23 @@ float filterShadowPCF5x5(float2 uv, float texelStep, float compareDepth)
 	return filterShadowPCF5x5Clamped(uv, texelStep, compareDepth, float2(0.0f, 0.0f), float2(1.0f, 1.0f));
 }
 
+float4x4 getCascadeViewProj(int cascadeIndex)
+{
+	if (cascadeIndex == 0) return g_Shadow.lightViewProj;
+	if (cascadeIndex == 1) return g_Shadow.cascadeViewProj1;
+	if (cascadeIndex == 2) return g_Shadow.cascadeViewProj2;
+	return g_Shadow.cascadeViewProj3;
+}
+
+// World-space size of one shadow texel in a cascade, read from its orthographic projection (x scale = 2 / width).
+float cascadeTexelWorldSize(int cascadeIndex)
+{
+	float4x4 m = getCascadeViewProj(cascadeIndex);
+	float atlasScale = (g_Shadow.shadowParams.z < 0.00035f) ? 0.5f : 1.0f;
+	float cascadeTexels = 0.5f * atlasScale / g_Shadow.shadowParams.z;
+	return 2.0f / (max(length(float3(m._11, m._21, m._31)), 1e-6f) * cascadeTexels);
+}
+
 // Sample single cascade slice from the 2x2 shadow atlas
 float sampleCascadeSlice(float3 biasedPos, int cascadeIndex, float2 screenPos, float NdotL)
 {
@@ -84,11 +101,15 @@ float sampleCascadeSlice(float3 biasedPos, int cascadeIndex, float2 screenPos, f
 	float softness = clamp(g_Shadow.shadowParams.w, 0.65f, 1.25f);
 	float texelStep = invSize * softness * (1.0f + float(cascadeIndex) * 0.15f);
 
-	// Slope-scaled & filter-radius-aware receiver depth bias
+	// Receiver depth bias in metres, scaled by this cascade's texel size and the receiver slope, then converted to the
+	// cascade's normalised depth. A fixed normalised bias meant over a metre in the far cascades (each spans ~200 m of
+	// depth), which erased the shadows of thin casters such as hanging banners once the camera moved away.
+	float4x4 cascadeM = getCascadeViewProj(cascadeIndex);
+	float depthPerMeter = length(float3(cascadeM._13, cascadeM._23, cascadeM._33));
+	float texelWorld = cascadeTexelWorldSize(cascadeIndex);
 	float slopeFactor = sqrt(max(0.0f, 1.0f - NdotL * NdotL)) / max(NdotL, 0.1f);
-	float kernelBias = texelStep * 0.85f * (1.0f + min(slopeFactor, 2.5f));
-	float depthBias = (g_Shadow.shadowParams.x + g_Shadow.shadowParams.x * min(slopeFactor, 3.5f)) * (1.0f + float(cascadeIndex) * 0.5f) + kernelBias;
-	float compareDepth = shadowCoord.z - depthBias;
+	float biasMeters = texelWorld * (0.6f + 1.5f * min(slopeFactor, 3.0f)) + g_Shadow.shadowParams.x;
+	float compareDepth = shadowCoord.z - biasMeters * depthPerMeter;
 
 	// Deterministic 3x3 PCSS blocker search when enabled (no random rotation noise)
 	if (g_Pass.fogParams.z > 0.5f && cascadeIndex <= 2)
@@ -226,8 +247,8 @@ float evaluateDirectionalShadow(float3 worldPos, float3 N, float3 L, float2 scre
 			prevSplit = g_Shadow.cascadeSplits.x;
 		}
 
-		float normalBiasScale = g_Shadow.shadowParams.y * (1.0f + float(cascadeIdx) * 0.5f);
-		float normalBias = normalBiasScale * sqrt(max(0.0f, 1.0f - NdotL * NdotL));
+		float sinL = sqrt(max(0.0f, 1.0f - NdotL * NdotL));
+		float normalBias = (g_Shadow.shadowParams.y + cascadeTexelWorldSize(cascadeIdx)) * sinL;
 		float3 biasedPos = worldPos + geomN * normalBias;
 
 		float shadowTerm = sampleCascadeSlice(biasedPos, cascadeIdx, screenPos, NdotL);
@@ -237,7 +258,7 @@ float evaluateDirectionalShadow(float3 worldPos, float3 N, float3 L, float2 scre
 		float distToNext = nextSplit - viewDepth;
 		if (distToNext < blendBand && cascadeIdx < 3)
 		{
-			float normalBiasNext = g_Shadow.shadowParams.y * (1.0f + float(cascadeIdx + 1) * 0.5f) * sqrt(max(0.0f, 1.0f - NdotL * NdotL));
+			float normalBiasNext = (g_Shadow.shadowParams.y + cascadeTexelWorldSize(cascadeIdx + 1)) * sinL;
 			float3 biasedPosNext = worldPos + geomN * normalBiasNext;
 			float shadowNext = sampleCascadeSlice(biasedPosNext, cascadeIdx + 1, screenPos, NdotL);
 			float alpha = 1.0f - saturate(distToNext / blendBand);

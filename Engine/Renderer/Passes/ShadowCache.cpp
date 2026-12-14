@@ -236,7 +236,10 @@ namespace Core::Renderer
 					else
 					{
 						m_context->setPixelShader(nullptr);
-						bool isTwoSided = mat ? (mat->isTwoSided() || mat->getCullMode() == RHI::CullMode::None) : false;
+						// Thin surfaces (cloth, transmissive leaves) block light from both sides. Culling their back faces
+						// dropped hanging banners from the shadow map whenever their back faced the sun; up close contact
+						// shadows hid it, but at a distance the banner had no shadow at all.
+						bool isTwoSided = mat ? (mat->isTwoSided() || mat->getCullMode() == RHI::CullMode::None || mat->isCloth() || mat->isTransmission()) : false;
 						m_context->setRasterizerState(isTwoSided ? m_rsCullNone : m_rsSolid);
 					}
 

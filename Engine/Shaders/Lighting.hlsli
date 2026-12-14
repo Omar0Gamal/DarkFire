@@ -473,10 +473,7 @@ float3 evaluateDirectLighting(
 			specularIBL = lerp(specularIBL, ssrSample.rgb * F_spec, ssrWeight);
 		}
 	}
-	if (matFlags & DF_MAT_FLAG_CLOTH)
-	{
-		specularIBL *= metallic;
-	}
+	// Cloth keeps the regular dielectric specular IBL (F0 = 0.04): fabric still reflects its environment.
 
 	if (hasClearCoat)
 	{

@@ -86,8 +86,8 @@ TEST_SUITE("Phase 9: GraphicsTest3D Dual Showcase Benchmark Scenes")
 
 		auto* ddgiComp = envEntity.tryGetComponent<DDGIProbeVolumeComponent>();
 		REQUIRE(ddgiComp != nullptr);
-		CHECK(ddgiComp->albedoBoost >= 1.0f);
-		CHECK(ddgiComp->unoccludedSkyFraction > 0.0f);
+		CHECK(ddgiComp->albedoBoost == doctest::Approx(1.0f)); // physical bounce: no albedo exaggeration
+		CHECK(ddgiComp->unoccludedSkyFraction == doctest::Approx(0.0f)); // physical: sky light only through DDGI visibility
 
 		auto sponzaEntity = scene.findEntityByName("Sponza Atrium Architecture");
 		REQUIRE(sponzaEntity.isValid());

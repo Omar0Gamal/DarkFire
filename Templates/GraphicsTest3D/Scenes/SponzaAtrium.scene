@@ -56,7 +56,7 @@
             0.98,
             1.0
           ],
-          "skyIntensity": 60.0,
+          "skyIntensity": 4.0,
           "skyboxTexturePath": "Assets/Textures/05-18_Day_D.dds",
           "enableFog": false,
           "fogColor": [
@@ -69,14 +69,14 @@
           "fogHeightFalloff": 0.04,
           "fogSunScattering": 0.7,
           "bloomThreshold": 1.5,
-          "exposure": 8.6,
-          "skyLightingScale": 0.12
+          "exposure": 16.0,
+          "skyLightingScale": 1.0
         },
         "PostProcessingComponent": {
           "enableShadows": true,
           "enableTonemapping": true,
           "tonemapper": 3,
-          "exposure": 8.6,
+          "exposure": 16.0,
           "gamma": 2.2,
           "enableTAA": true,
           "enableClusteredLighting": true,
@@ -88,7 +88,7 @@
           "maxExposure": 1.65,
           "exposureSpeed": 1.5,
           "contrast": 1.0,
-          "saturation": 0.85,
+          "saturation": 1.0,
           "colorTemperature": 0.06,
           "vignetteIntensity": 0.12,
           "enableFXAA": false,
@@ -138,10 +138,10 @@
           "probeSpacing": 2.0,
           "normalBias": 0.25,
           "hysteresis": 0.97,
-          "intensity": 0.6,
-          "energyPreservation": 0.92,
-          "albedoBoost": 2.4,
-          "unoccludedSkyFraction": 0.14
+          "intensity": 1.0,
+          "energyPreservation": 1.0,
+          "albedoBoost": 1.0,
+          "unoccludedSkyFraction": 0.0
         },
         "HUDTelemetryComponent": {
           "showOverlay": true,
@@ -286,7 +286,7 @@
             7.5,
             5.2
           ],
-          "intensity": 0.13,
+          "intensity": 1.0,
           "boxProjection": true,
           "captureSceneGeometry": true,
           "resolution": 128,

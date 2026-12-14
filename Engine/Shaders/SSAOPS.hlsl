@@ -18,18 +18,17 @@ float3 GetViewPos(float2 uv, float depth)
 	return viewH.xyz / viewH.w;
 }
 
-// 4x4 spatial Bayer dither pattern for noise decorrelation
-static const float s_bayer4x4[16] = {
-	 0.0f / 16.0f,  8.0f / 16.0f,  2.0f / 16.0f, 10.0f / 16.0f,
-	12.0f / 16.0f,  4.0f / 16.0f, 14.0f / 16.0f,  6.0f / 16.0f,
-	 3.0f / 16.0f, 11.0f / 16.0f,  1.0f / 16.0f,  9.0f / 16.0f,
-	15.0f / 16.0f,  7.0f / 16.0f, 13.0f / 16.0f,  5.0f / 16.0f
-};
-
-// GTAO inner horizon integral (Jimenez et al. 2016)
-float GTAO_IntegrateHorizon(float h, float gamma)
+// Interleaved gradient noise (Jimenez 2014): decorrelates slice angles and step offsets between neighbouring
+// pixels so the bilateral blur averages them into a smooth result.
+float InterleavedGradientNoise(float2 pixel)
 {
-	return -cos(2.0f * h - gamma) + cos(gamma) + 2.0f * h * sin(gamma);
+	return frac(52.9829189f * frac(dot(pixel, float2(0.06711056f, 0.00583715f))));
+}
+
+// Integral of cos(theta - n) * |sin(theta)| over [n, h] for one side of a GTAO slice (Jimenez et al. 2016).
+float GTAO_IntegrateArc(float h, float n)
+{
+	return 0.25f * (-cos(2.0f * h - n) + cos(n) + 2.0f * h * sin(n));
 }
 
 float4 main(FullscreenVSOutput input) : SV_Target
@@ -85,55 +84,100 @@ float4 main(FullscreenVSOutput input) : SV_Target
 		normalVS = -normalVS;
 	}
 
+	// Ground-truth ambient occlusion (Jimenez et al. 2016, XeGTAO formulation): for each screen-space slice find the
+	// highest unoccluded horizon on both sides, then integrate the cosine-weighted visible arc analytically. Each
+	// slice is normalised by its own unoccluded integral, so open flat surfaces are exactly 1 at any slice count.
 	float worldRadius = max(g_SSAO.radius, 0.10f);
-	float biasMeters = clamp(g_SSAO.bias, 0.005f, 0.10f);
-	uint sampleCount = clamp(g_SSAO.sampleCount, 1u, 16u);
-
-	uint2 pixCoord = (uint2)input.positionCS.xy % 4u;
-	float angle = s_bayer4x4[pixCoord.y * 4u + pixCoord.x] * (2.0f * PI);
-	float3 up = (abs(normalVS.z) < 0.999f) ? float3(0.0f, 0.0f, 1.0f) : float3(1.0f, 0.0f, 0.0f);
-	float3 T0 = normalize(cross(up, normalVS));
-	float3 B0 = cross(normalVS, T0);
-	float c = cos(angle);
-	float s = sin(angle);
-	float3 tangent = T0 * c + B0 * s;
-	float3 bitangent = -T0 * s + B0 * c;
-
-	float occlusion = 0.0f;
-	[loop]
-	for (uint i = 0u; i < sampleCount; ++i)
+	float3 viewVec = normalize(-viewPos);
+	float viewZ = max(viewPos.z, 1e-3f);
+	float radiusPixels = worldRadius * g_View.projMatrix._11 * 0.5f / (g_SSAO.invResolution.x * viewZ);
+	if (radiusPixels < 1.0f)
 	{
-		float3 k = g_SSAO.kernel[i].xyz;
-		float3 sampleDirVS = tangent * k.x + bitangent * k.y + normalVS * k.z;
-		float3 samplePosVS = viewPos + sampleDirVS * worldRadius;
-
-		float4 clipOffset = mul(float4(samplePosVS, 1.0f), g_View.projMatrix);
-		if (clipOffset.w <= 1e-5f) continue;
-
-		float2 sampleUV = (clipOffset.xy / clipOffset.w) * float2(0.5f, -0.5f) + 0.5f;
-		if (sampleUV.x < 0.0f || sampleUV.x > 1.0f || sampleUV.y < 0.0f || sampleUV.y > 1.0f)
-		{
-			continue;
-		}
-
-		float sampleDepth = g_TextureDepth.SampleLevel(g_SamplerPointClamp, sampleUV, 0).r;
-		if (sampleDepth <= 0.00001f)
-		{
-			continue;
-		}
-
-		float3 sampleSurfVS = GetViewPos(sampleUV, sampleDepth);
-		float zDelta = abs(viewPos.z - sampleSurfVS.z);
-		float rangeCheck = 1.0f - smoothstep(worldRadius * 0.4f, worldRadius, zDelta);
-
-		// In Left-Handed view space (+Z forward), smaller Z is closer to camera (in front of samplePosVS)
-		if (sampleSurfVS.z <= samplePosVS.z - biasMeters && zDelta < worldRadius)
-		{
-			occlusion += rangeCheck;
-		}
+		return float4(1.0f, 1.0f, 1.0f, 1.0f);
 	}
 
-	float visibility = saturate(1.0f - (occlusion / float(sampleCount)) * g_SSAO.intensity);
+	// Occluders fade out over the outer 60% of the radius so distant geometry never darkens (no halos).
+	const float falloffRange = 0.6f * worldRadius;
+	const float falloffMul = -1.0f / falloffRange;
+	const float falloffAdd = (worldRadius - falloffRange) / falloffRange + 1.0f;
+	const float minStep = 1.3f / radiusPixels; // skip the centre pixel itself
+
+	uint stepCount = clamp(g_SSAO.sampleCount / 4u, 2u, 8u);
+	const uint sliceCount = 2u;
+	float noiseSlice = InterleavedGradientNoise(input.positionCS.xy);
+	float noiseStep = InterleavedGradientNoise(input.positionCS.yx + 17.0f);
+
+	float visible = 0.0f;
+	float unoccluded = 0.0f;
+	[unroll]
+	for (uint slice = 0u; slice < sliceCount; ++slice)
+	{
+		float phi = (float(slice) + noiseSlice) * (PI / float(sliceCount));
+		float3 dirVS = float3(cos(phi), sin(phi), 0.0f);
+		float2 omegaUV = float2(dirVS.x, -dirVS.y) * radiusPixels * g_SSAO.invResolution; // screen y points down
+
+		float3 orthoDir = dirVS - dot(dirVS, viewVec) * viewVec;
+		float3 axis = normalize(cross(orthoDir, viewVec));
+		float3 projN = normalVS - axis * dot(normalVS, axis);
+		float projNLen = length(projN);
+		if (projNLen < 1e-4f) continue;
+		float cosN = saturate(dot(projN, viewVec) / projNLen);
+		float n = sign(dot(orthoDir, projN)) * acos(cosN);
+
+		float lowCos0 = cos(n + 0.5f * PI);
+		float lowCos1 = cos(n - 0.5f * PI);
+		float horizonCos0 = lowCos0;
+		float horizonCos1 = lowCos1;
+
+		[loop]
+		for (uint step = 0u; step < stepCount; ++step)
+		{
+			float t = (float(step) + noiseStep) / float(stepCount);
+			t = t * t + minStep; // denser near the pixel, where occlusion matters most
+			float2 offset = omegaUV * t;
+
+			float2 uv0 = input.texcoord + offset;
+			float2 uv1 = input.texcoord - offset;
+			float d0 = g_TextureDepth.SampleLevel(g_SamplerPointClamp, uv0, 0).r;
+			float d1 = g_TextureDepth.SampleLevel(g_SamplerPointClamp, uv1, 0).r;
+			bool in0 = all(uv0 >= 0.0f) && all(uv0 <= 1.0f) && d0 > 0.00001f;
+			bool in1 = all(uv1 >= 0.0f) && all(uv1 <= 1.0f) && d1 > 0.00001f;
+
+			if (in0)
+			{
+				float3 delta = GetViewPos(uv0, d0) - viewPos;
+				float dist = length(delta);
+				float weight = saturate(dist * falloffMul + falloffAdd);
+				float shc = lerp(lowCos0, dot(delta / max(dist, 1e-5f), viewVec), weight);
+				horizonCos0 = max(horizonCos0, shc);
+			}
+			if (in1)
+			{
+				float3 delta = GetViewPos(uv1, d1) - viewPos;
+				float dist = length(delta);
+				float weight = saturate(dist * falloffMul + falloffAdd);
+				float shc = lerp(lowCos1, dot(delta / max(dist, 1e-5f), viewVec), weight);
+				horizonCos1 = max(horizonCos1, shc);
+			}
+		}
+
+		// Depth-bias the horizons slightly so self-occlusion from depth quantisation never shows on flat surfaces.
+		float biasCos = clamp(g_SSAO.bias, 0.0f, 0.1f);
+		horizonCos0 = max(lowCos0, horizonCos0 - biasCos);
+		horizonCos1 = max(lowCos1, horizonCos1 - biasCos);
+
+		float h0 = -acos(clamp(horizonCos1, -1.0f, 1.0f));
+		float h1 = acos(clamp(horizonCos0, -1.0f, 1.0f));
+		h0 = n + clamp(h0 - n, -0.5f * PI, 0.5f * PI);
+		h1 = n + clamp(h1 - n, -0.5f * PI, 0.5f * PI);
+		float open0 = n - 0.5f * PI;
+		float open1 = n + 0.5f * PI;
+		visible += projNLen * (GTAO_IntegrateArc(h0, n) + GTAO_IntegrateArc(h1, n));
+		unoccluded += projNLen * (GTAO_IntegrateArc(open0, n) + GTAO_IntegrateArc(open1, n));
+	}
+
+	float gtao = (unoccluded > 1e-5f) ? saturate(visible / unoccluded) : 1.0f;
+	float visibility = saturate(1.0f - (1.0f - gtao) * g_SSAO.intensity);
 	float ao = pow(visibility, max(g_SSAO.power, 0.1f));
 
 	return float4(ao, ao, ao, 1.0f);

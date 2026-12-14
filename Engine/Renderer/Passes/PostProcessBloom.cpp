@@ -53,20 +53,9 @@ namespace Core::Renderer
 		cbSSAO.radius = scene.environment.ssaoRadius > 0.001f ? scene.environment.ssaoRadius : 0.50f;
 		cbSSAO.bias = scene.environment.ssaoBias > 0.0001f ? scene.environment.ssaoBias : 0.025f;
 		cbSSAO.intensity = scene.environment.ssaoIntensity > 0.001f ? scene.environment.ssaoIntensity : 1.0f;
-		cbSSAO.power = 1.75f;
-		cbSSAO.sampleCount = 16;
+		cbSSAO.power = 1.0f; // GTAO output is already cosine-weighted visibility
+		cbSSAO.sampleCount = 16; // GTAO: 2 slices x 4 steps x 2 directions (kernel[] is unused)
 		cbSSAO.invResolution = Math::Vector2(1.0f / fullW, 1.0f / fullH);
-
-		// Deterministic low-discrepancy 3D tangent-space hemisphere kernel (elevated z >= 0.16 to prevent grazing acne)
-		for (uint32_t i = 0; i < 16; ++i)
-		{
-			float u1 = (static_cast<float>(i) + 0.5f) / 16.0f;
-			float angle = static_cast<float>(i) * 2.39996323f; // Golden angle
-			float z = 0.16f + 0.84f * u1;
-			float rXY = std::sqrt(std::max(0.0f, 1.0f - z * z));
-			float scale = 0.12f + 0.88f * (u1 * u1);
-			cbSSAO.kernel[i] = Math::Vector4(std::cos(angle) * rXY * scale, std::sin(angle) * rXY * scale, z * scale, 0.0f);
-		}
 
 		if (m_cbSSAO)
 		{

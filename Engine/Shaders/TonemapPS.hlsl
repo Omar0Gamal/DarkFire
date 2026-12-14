@@ -1,21 +1,37 @@
-Texture2D g_TextureHDR             : register(t0);
-Texture2D g_TextureBloom           : register(t10);
-Texture2D g_TextureSSAO            : register(t11);
-Texture2D g_TextureShadowMap       : register(t13);
-Texture2D g_TextureNormalRoughness : register(t15);
-Texture2D g_TextureAlbedoMetallic  : register(t16);
-Texture3D g_TextureColorLUT        : register(t20);
-Texture2D g_TextureVelocity        : register(t21);
-Texture2D g_TextureSSR             : register(t24);
+Texture2D g_TextureHDR                    : register(t0);
+StructuredBuffer<float> g_AdaptedLuminance : register(t2);
+Texture2D<float> g_TextureDepth           : register(t9);
+Texture2D g_TextureBloom                  : register(t10);
+Texture2D g_TextureSSAO                   : register(t11);
+Texture2D g_TextureShadowMap              : register(t13);
+Texture2D g_TextureNormalRoughness        : register(t15);
+Texture2D g_TextureAlbedoMetallic         : register(t16);
+Texture3D g_TextureColorLUT               : register(t20);
+Texture2D g_TextureVelocity               : register(t21);
+Texture2D g_TextureSSR                    : register(t24);
+Texture2D<float4> g_TextureDDGIRadiance   : register(t26);
+Texture2D<float2> g_TextureDDGIDepth      : register(t27);
+StructuredBuffer<float4> g_DDGIProbeOffsets : register(t30);
 
 SamplerState g_SamplerPointClamp  : register(s2);
 SamplerState g_SamplerLinearClamp : register(s1);
 
 #include "Shared/Bindings.h"
+#include "DDGICommon.hlsli"
 
 cbuffer CBPostProcessBuffer : register(b0)
 {
 	CBPostProcess g_Post;
+};
+
+cbuffer CBPerViewBuffer : register(b1)
+{
+	CBPerView g_View;
+};
+
+cbuffer CBDDGIBuffer : register(b8)
+{
+	CBDDGI g_DDGI;
 };
 
 struct FullscreenVSOutput
@@ -139,49 +155,228 @@ float3 LinearToSRGBExact(float3 c)
 	);
 }
 
+float3 RenderDDGIProbeDebugSpheres(float2 uv, float3 backgroundHDR)
+{
+	float3 bg = LinearToSRGBExact(TonemapACES(backgroundHDR * max(g_Post.exposure, 0.0001f))) * 0.30f;
+	if (g_DDGI.ddgiParams.w < 0.5f)
+	{
+		return bg;
+	}
+
+	float3 gridOrigin = g_DDGI.gridOriginSpacing.xyz;
+	float spacing = max(g_DDGI.gridOriginSpacing.w, 0.1f);
+	uint3 counts = uint3(max(g_DDGI.gridCountsExtents.xyz, float3(1.0f, 1.0f, 1.0f)));
+	float sphereR = min(0.11f * spacing, 0.13f);
+
+	float2 ndcXY = uv * float2(2.0f, -2.0f) + float2(-1.0f, 1.0f);
+	float4 pNearH = mul(float4(ndcXY, 1.0f, 1.0f), g_View.invViewProjMatrix);
+	float4 pFarH  = mul(float4(ndcXY, 0.05f, 1.0f), g_View.invViewProjMatrix);
+	float3 pNear = pNearH.xyz / max(abs(pNearH.w), 1e-6f);
+	float3 pFar  = pFarH.xyz / max(abs(pFarH.w), 1e-6f);
+	float3 rayOrig = pNear;
+	float3 rayDir  = normalize(pFar - pNear);
+
+	float sceneDist = 1e9f;
+	float depthZ = g_TextureDepth.SampleLevel(g_SamplerPointClamp, uv, 0).r;
+	if (depthZ > 1e-6f)
+	{
+		float4 worldH = mul(float4(ndcXY, depthZ, 1.0f), g_View.invViewProjMatrix);
+		float3 worldPos = worldH.xyz / max(abs(worldH.w), 1e-6f);
+		sceneDist = length(worldPos - rayOrig);
+	}
+
+	// Quick ray-AABB test against the full DDGI probe volume (including max relocation margin)
+	float3 halfGrid = (float3(counts) * 0.5f - 0.5f) * spacing + sphereR + 0.5f * spacing;
+	float3 boxMin = gridOrigin - halfGrid;
+	float3 boxMax = gridOrigin + halfGrid;
+	float3 invD = float3(
+		abs(rayDir.x) > 1e-6f ? (1.0f / rayDir.x) : 1e8f,
+		abs(rayDir.y) > 1e-6f ? (1.0f / rayDir.y) : 1e8f,
+		abs(rayDir.z) > 1e-6f ? (1.0f / rayDir.z) : 1e8f);
+	float3 t0 = (boxMin - rayOrig) * invD;
+	float3 t1 = (boxMax - rayOrig) * invD;
+	float tEnter = max(max(min(t0.x, t1.x), min(t0.y, t1.y)), max(min(t0.z, t1.z), 0.0f));
+	float tExit  = min(min(max(t0.x, t1.x), max(t0.y, t1.y)), min(max(t0.z, t1.z), sceneDist));
+	if (tEnter > tExit)
+	{
+		return bg;
+	}
+
+	float bestT = sceneDist;
+	uint  bestIdx = 0xFFFFFFFFu;
+	float3 bestN = float3(0.0f, 1.0f, 0.0f);
+
+	uint maxZ = min(counts.z, 24u);
+	uint maxY = min(counts.y, 16u);
+	uint maxX = min(counts.x, 24u);
+
+	[loop]
+	for (uint iz = 0u; iz < maxZ; ++iz)
+	{
+		[loop]
+		for (uint iy = 0u; iy < maxY; ++iy)
+		{
+			[loop]
+			for (uint ix = 0u; ix < maxX; ++ix)
+			{
+				uint pIdx = ix + iy * counts.x + iz * (counts.x * counts.y);
+				if (g_DDGIProbeOffsets[pIdx].w < 0.5f)
+				{
+					continue;
+				}
+				float3 offsetXYZ = g_DDGIProbeOffsets[pIdx].xyz;
+				float3 center = gridOrigin + (float3(ix, iy, iz) - float3(counts) * 0.5f + 0.5f) * spacing + offsetXYZ;
+				float3 oc = rayOrig - center;
+				float b = dot(oc, rayDir);
+				float c = dot(oc, oc) - sphereR * sphereR;
+				float disc = b * b - c;
+				if (disc >= 0.0f)
+				{
+					float tHit = -b - sqrt(disc);
+					if (tHit > 0.01f && tHit < bestT)
+					{
+						bestT = tHit;
+						bestIdx = pIdx;
+						bestN = normalize((rayOrig + rayDir * tHit) - center);
+					}
+				}
+			}
+		}
+	}
+
+	if (bestIdx == 0xFFFFFFFFu)
+	{
+		return bg;
+	}
+
+	float radW = 512.0f, radH = 256.0f;
+	g_TextureDDGIRadiance.GetDimensions(radW, radH);
+	float depthW = 512.0f, depthH = 256.0f;
+	g_TextureDDGIDepth.GetDimensions(depthW, depthH);
+
+	uint tileX = bestIdx % 32u;
+	uint tileY = bestIdx / 32u;
+	float2 octUV = ddgiOctEncode(bestN);
+
+	float2 radUV = (float2(tileX * 8u, tileY * 8u) + 1.0f + octUV * 6.0f) / max(float2(radW, radH), float2(1.0f, 1.0f));
+	float2 depUV = (float2(tileX * 16u, tileY * 16u) + 1.0f + octUV * 14.0f) / max(float2(depthW, depthH), float2(1.0f, 1.0f));
+
+	float4 radSample = g_TextureDDGIRadiance.SampleLevel(g_SamplerLinearClamp, radUV, 0);
+	float2 depMoments = g_TextureDDGIDepth.SampleLevel(g_SamplerLinearClamp, depUV, 0).rg;
+
+	float3 irradVis = LinearToSRGBExact(TonemapACES(radSample.rgb * max(g_DDGI.ddgiParams.z, 1.0f)));
+
+	float ndv = saturate(dot(bestN, -rayDir));
+	float rim = 1.0f - smoothstep(0.14f, 0.24f, ndv);
+	float wireX = 1.0f - smoothstep(0.025f, 0.055f, abs(bestN.x));
+	float wireY = 1.0f - smoothstep(0.025f, 0.055f, abs(bestN.y));
+	float wireZ = 1.0f - smoothstep(0.025f, 0.055f, abs(bestN.z));
+	float wire = max(rim, max(wireX, max(wireY, wireZ)));
+
+	// Draw a thin red wireframe/outline ONLY for trapped or inactive probes
+	if (g_DDGIProbeOffsets[bestIdx].w < 0.5f || radSample.a < 0.5f || depMoments.x <= 0.0005f)
+	{
+		return lerp(irradVis * 0.25f, float3(1.0f, 0.08f, 0.08f), wire);
+	}
+
+	// Zero-irradiance dark-room probes keep true (0,0,0) interior with a faint 0.05 gray wireframe outline
+	float maxIrrad = max(irradVis.r, max(irradVis.g, irradVis.b));
+	if (maxIrrad < 0.002f)
+	{
+		return lerp(irradVis, float3(0.05f, 0.05f, 0.05f), wire);
+	}
+
+	return irradVis;
+}
+
 float4 main(FullscreenVSOutput input) : SV_Target
 {
-	// Debug views
-	if (g_Post.debugView == 1u) // SSAO only
+	// Phase 3 Debug Views:
+	//   0 = Final Lit + Tonemapped
+	//   1 = BaseColor / Albedo Clay Override (0.8 gray, shaded & tonemapped)
+	//   2 = Raw SSAO Buffer (R8 grayscale)
+	//   3 = Raw DDGI Diffuse Irradiance Only
+	//   4 = DDGI Probe Debug Spheres (octahedral irradiance & Chebyshev moments; red = trapped)
+	//   5 = White Furnace Error Heatmap (abs(pixel - 1.0) * 10.0)
+	//   6..11 = Legacy diagnostic buffers
+	if (g_Post.debugView == 2u) // Raw SSAO Buffer
 	{
-		float ssao = g_TextureSSAO.SampleLevel(g_SamplerLinearClamp, input.texcoord, 0).r;
+		float ssao = g_TextureSSAO.SampleLevel(g_SamplerPointClamp, input.texcoord, 0).r;
 		return float4(ssao, ssao, ssao, 1.0f);
 	}
-	if (g_Post.debugView == 2u) // Bloom only
+	if (g_Post.debugView == 3u) // Raw DDGI Diffuse Irradiance Only
+	{
+		float depthZ = g_TextureDepth.SampleLevel(g_SamplerPointClamp, input.texcoord, 0).r;
+		if (depthZ <= 1e-6f)
+		{
+			return float4(0.0f, 0.0f, 0.0f, 1.0f);
+		}
+		float2 ndcXY = input.texcoord * float2(2.0f, -2.0f) + float2(-1.0f, 1.0f);
+		float4 worldH = mul(float4(ndcXY, depthZ, 1.0f), g_View.invViewProjMatrix);
+		float3 worldPos = worldH.xyz / max(abs(worldH.w), 1e-6f);
+		float3 N = normalize(g_TextureNormalRoughness.SampleLevel(g_SamplerPointClamp, input.texcoord, 0).xyz * 2.0f - 1.0f);
+		float3 V = normalize(g_View.cameraPosition - worldPos);
+		float blendW = 0.0f;
+		float3 ddgi = ddgiSampleVolume(
+			g_TextureDDGIRadiance,
+			g_TextureDDGIDepth,
+			g_DDGIProbeOffsets,
+			g_SamplerLinearClamp,
+			g_DDGI,
+			worldPos,
+			N,
+			V,
+			blendW);
+		ddgi *= max(g_DDGI.ddgiParams.z, 0.0f) * blendW;
+		return float4(LinearToSRGBExact(TonemapACES(ddgi)), 1.0f);
+	}
+	if (g_Post.debugView == 4u) // DDGI Probe Debug Spheres
+	{
+		float3 hdrBg = g_TextureHDR.SampleLevel(g_SamplerPointClamp, input.texcoord, 0).rgb;
+		return float4(RenderDDGIProbeDebugSpheres(input.texcoord, hdrBg), 1.0f);
+	}
+	if (g_Post.debugView == 5u) // White Furnace Error Heatmap: abs(pixel - 1.0) * 10.0
+	{
+		float3 hdrVal = g_TextureHDR.SampleLevel(g_SamplerPointClamp, input.texcoord, 0).rgb;
+		float3 errScaled = abs(hdrVal - float3(1.0f, 1.0f, 1.0f)) * 10.0f;
+		float errMag = saturate(max(errScaled.r, max(errScaled.g, errScaled.b)));
+		float3 heat = (errMag < 0.25f)
+			? lerp(float3(0.02f, 0.10f, 0.35f), float3(0.05f, 0.85f, 0.35f), errMag * 4.0f)
+			: ((errMag < 0.55f)
+				? lerp(float3(0.05f, 0.85f, 0.35f), float3(1.0f, 0.90f, 0.0f), (errMag - 0.25f) / 0.30f)
+				: lerp(float3(1.0f, 0.90f, 0.0f), float3(1.0f, 0.05f, 0.02f), (errMag - 0.55f) / 0.45f));
+		return float4(heat, 1.0f);
+	}
+	if (g_Post.debugView == 6u) // Bloom only
 	{
 		float3 bloom = g_TextureBloom.SampleLevel(g_SamplerLinearClamp, input.texcoord, 0).rgb;
 		return float4(bloom, 1.0f);
 	}
-	if (g_Post.debugView == 3u) // Shadow Map depth only
+	if (g_Post.debugView == 7u) // Shadow Map depth only
 	{
 		float sm = g_TextureShadowMap.SampleLevel(g_SamplerPointClamp, input.texcoord, 0).r;
 		return float4(sm, sm, sm, 1.0f);
 	}
-	if (g_Post.debugView == 4u) // World Normals
+	if (g_Post.debugView == 8u) // World Normals
 	{
 		float3 normals = g_TextureNormalRoughness.SampleLevel(g_SamplerPointClamp, input.texcoord, 0).rgb;
 		return float4(normals, 1.0f);
 	}
-	if (g_Post.debugView == 5u) // Albedo
+	if (g_Post.debugView == 9u) // Albedo
 	{
 		float3 albedo = g_TextureAlbedoMetallic.SampleLevel(g_SamplerPointClamp, input.texcoord, 0).rgb;
 		return float4(albedo, 1.0f);
 	}
-	if (g_Post.debugView == 6u) // Metallic / Roughness
+	if (g_Post.debugView == 10u) // Metallic / Roughness
 	{
 		float4 nm = g_TextureNormalRoughness.SampleLevel(g_SamplerPointClamp, input.texcoord, 0);
 		float4 am = g_TextureAlbedoMetallic.SampleLevel(g_SamplerPointClamp, input.texcoord, 0);
 		return float4(0.0f, abs(nm.a), am.a, 1.0f);
 	}
-	if (g_Post.debugView == 7u) // Motion Vectors / Velocity
+	if (g_Post.debugView == 11u) // Motion Vectors / SSR
 	{
 		float2 vel = g_TextureVelocity.SampleLevel(g_SamplerPointClamp, input.texcoord, 0).rg;
 		return float4(saturate(abs(vel.x) * 50.0f), saturate(abs(vel.y) * 50.0f), saturate(length(vel) * 25.0f), 1.0f);
-	}
-	if (g_Post.debugView == 8u) // Screen-Space Reflections (SSR)
-	{
-		float4 ssr = g_TextureSSR.SampleLevel(g_SamplerLinearClamp, input.texcoord, 0);
-		return float4(ssr.rgb, 1.0f);
 	}
 
 	float3 hdr = g_TextureHDR.SampleLevel(g_SamplerPointClamp, input.texcoord, 0).rgb;
@@ -193,26 +388,22 @@ float4 main(FullscreenVSOutput input) : SV_Target
 		hdr += bloom * g_Post.bloomIntensity * g_Post.bloomTint.rgb;
 	}
 
-	// Exposure
-	float3 color = hdr * max(g_Post.exposure, 0.0001f);
+	// Exposure (combine manual/EV compensation with GPU histogram adapted exposure when enabled)
+	float autoExposure = 1.0f;
+	if (g_Post.pad0 > 0.5f)
+	{
+		float adapted = g_AdaptedLuminance[1];
+		if (adapted > 0.0001f)
+		{
+			autoExposure = clamp(adapted, 0.05f, 20.0f);
+		}
+	}
+	float3 color = hdr * max(g_Post.exposure, 0.0001f) * autoExposure;
 
-	// Color filter / White balance
+	// Color filter / White balance in linear HDR scene-referred space
 	color *= g_Post.colorFilter.rgb;
 
-	// Contrast (midtone-centered around 0.18 in linear space)
-	if (abs(g_Post.contrast - 1.0f) > 0.001f)
-	{
-		color = max(pow(max(color / 0.18f, 0.0f), g_Post.contrast) * 0.18f, 0.0f);
-	}
-
-	// Saturation
-	if (abs(g_Post.saturation - 1.0f) > 0.001f)
-	{
-		float luma = dot(color, float3(0.2126f, 0.7152f, 0.0722f));
-		color = max(lerp(float3(luma, luma, luma), color, g_Post.saturation), 0.0f);
-	}
-
-	// Vignette (smooth optical falloff)
+	// Vignette (smooth optical falloff in linear space)
 	if (g_Post.vignetteIntensity > 0.001f)
 	{
 		float2 uv = input.texcoord - 0.5f;
@@ -223,7 +414,7 @@ float4 main(FullscreenVSOutput input) : SV_Target
 		color *= saturate(vig);
 	}
 
-	// Tonemapper selection: 0=ACES, 1=Reinhard, 2=Linear/None, 3=AgX, 4=Neutral
+	// Tonemapper selection: 0=ACES, 1=Reinhard, 2=Linear/None, 3=AgX, 4=Neutral, 5=ReinhardJodie
 	if (g_Post.tonemapper == 0u)
 	{
 		color = TonemapACES(color);
@@ -253,16 +444,34 @@ float4 main(FullscreenVSOutput input) : SV_Target
 		color = TonemapACES(color);
 	}
 
-	// 3D Color Grading LUT Sampling (32x32x32)
-	float3 lutUVW = color * ((32.0f - 1.0f) / 32.0f) + (0.5f / 32.0f);
+	// Encode to perceptual display space honoring g_Post.gamma (exact IEC sRGB when gamma ~ 2.2)
+	float targetGamma = max(g_Post.gamma, 0.1f);
+	float3 display = (abs(targetGamma - 2.2f) < 0.01f)
+		? LinearToSRGBExact(color)
+		: pow(max(color, 0.0f), 1.0f / targetGamma);
+
+	// Display-space Contrast (pivoted around perceptual 0.5 mid-gray)
+	if (abs(g_Post.contrast - 1.0f) > 0.001f)
+	{
+		display = saturate((display - 0.5f) * g_Post.contrast + 0.5f);
+	}
+
+	// Display-space Saturation
+	if (abs(g_Post.saturation - 1.0f) > 0.001f)
+	{
+		float luma = dot(display, float3(0.2126f, 0.7152f, 0.0722f));
+		display = saturate(lerp(float3(luma, luma, luma), display, g_Post.saturation));
+	}
+
+	// 3D Color Grading LUT Sampling in display space (32x32x32)
+	float3 lutUVW = display * ((32.0f - 1.0f) / 32.0f) + (0.5f / 32.0f);
 	float3 lutColor = g_TextureColorLUT.SampleLevel(g_SamplerLinearClamp, lutUVW, 0.0f).rgb;
 	if (any(lutColor > 0.0001f))
 	{
-		color = lutColor;
+		display = lutColor;
 	}
 
-	// Piecewise sRGB OETF
-	float3 srgb = LinearToSRGBExact(color);
+	float3 srgb = display;
 
 	// Triangular noise dither (±0.5 LSB) to eliminate banding in gradients
 	float2 p = input.positionCS.xy;

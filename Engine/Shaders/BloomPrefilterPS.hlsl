@@ -91,7 +91,7 @@ float4 main(FullscreenVSOutput input) : SV_Target
 	float w3 = 1.0f / (1.0f + Luma(box3));
 	float w4 = 1.0f / (1.0f + Luma(box4));
 
-	float3 result = (box0 * 0.5f * w0 + (box1 + box2 + box3 + box4) * 0.125f * (w1 + w2 + w3 + w4) * 0.25f);
+	float3 result = box0 * 0.5f * w0 + (box1 * w1 + box2 * w2 + box3 * w3 + box4 * w4) * 0.125f;
 	float totalW = 0.5f * w0 + 0.125f * (w1 + w2 + w3 + w4);
 	result = totalW > 0.0001f ? (result / totalW) : float3(0.0f, 0.0f, 0.0f);
 

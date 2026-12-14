@@ -13,8 +13,7 @@ struct FullscreenVSOutput
 
 float3 GetViewPos(float2 uv, float depth)
 {
-	float2 ndc = uv * float2(2.0f, -2.0f) + float2(-1.0f, 1.0f);
-	float4 clip = float4(ndc, depth, 1.0f);
+	float4 clip = float4(uv.x * 2.0f - 1.0f, (1.0f - uv.y) * 2.0f - 1.0f, depth, 1.0f);
 	float4 viewH = mul(clip, g_View.invProjMatrix);
 	return viewH.xyz / viewH.w;
 }
@@ -44,147 +43,98 @@ float4 main(FullscreenVSOutput input) : SV_Target
 
 	float3 viewPos = GetViewPos(input.texcoord, depth);
 
-	// Reconstruct view-space normal using best-of-4 neighbors to prevent halo artifacts
-	float2 texel = g_SSAO.invResolution;
-	float depthL = g_TextureDepth.SampleLevel(g_SamplerPointClamp, input.texcoord + float2(-texel.x, 0.0f), 0).r;
-	float depthR = g_TextureDepth.SampleLevel(g_SamplerPointClamp, input.texcoord + float2( texel.x, 0.0f), 0).r;
-	float depthT = g_TextureDepth.SampleLevel(g_SamplerPointClamp, input.texcoord + float2(0.0f, -texel.y), 0).r;
-	float depthB = g_TextureDepth.SampleLevel(g_SamplerPointClamp, input.texcoord + float2(0.0f,  texel.y), 0).r;
+	// Prefer G-Buffer world-space normal transformed to view space to avoid depth-derivative seam artifacts;
+	// fall back to best-of-4 depth derivatives only when G-Buffer normal texture is unbound (Forward prepass).
+	float4 nrSample = g_TextureNormalRoughness.SampleLevel(g_SamplerPointClamp, input.texcoord, 0);
+	float3 normalVS;
+	if (dot(nrSample, nrSample) > 1e-6f)
+	{
+		float3 normalWS = normalize(nrSample.xyz * 2.0f - 1.0f);
+		normalVS = normalize(mul(normalWS, (float3x3)g_View.viewMatrix));
+	}
+	else
+	{
+		float2 texel = g_SSAO.invResolution;
+		float depthL = g_TextureDepth.SampleLevel(g_SamplerPointClamp, input.texcoord + float2(-texel.x, 0.0f), 0).r;
+		float depthR = g_TextureDepth.SampleLevel(g_SamplerPointClamp, input.texcoord + float2( texel.x, 0.0f), 0).r;
+		float depthT = g_TextureDepth.SampleLevel(g_SamplerPointClamp, input.texcoord + float2(0.0f, -texel.y), 0).r;
+		float depthB = g_TextureDepth.SampleLevel(g_SamplerPointClamp, input.texcoord + float2(0.0f,  texel.y), 0).r;
 
-	float3 vL = GetViewPos(input.texcoord + float2(-texel.x, 0.0f), depthL);
-	float3 vR = GetViewPos(input.texcoord + float2( texel.x, 0.0f), depthR);
-	float3 vT = GetViewPos(input.texcoord + float2(0.0f, -texel.y), depthT);
-	float3 vB = GetViewPos(input.texcoord + float2(0.0f,  texel.y), depthB);
+		float3 vL = GetViewPos(input.texcoord + float2(-texel.x, 0.0f), depthL);
+		float3 vR = GetViewPos(input.texcoord + float2( texel.x, 0.0f), depthR);
+		float3 vT = GetViewPos(input.texcoord + float2(0.0f, -texel.y), depthT);
+		float3 vB = GetViewPos(input.texcoord + float2(0.0f,  texel.y), depthB);
 
-	float3 dX1 = vR - viewPos;
-	float3 dX0 = viewPos - vL;
-	float3 dY1 = vT - viewPos;
-	float3 dY0 = viewPos - vB;
-	float3 dX = abs(dX1.z) < abs(dX0.z) ? dX1 : dX0;
-	float3 dY = abs(dY1.z) < abs(dY0.z) ? dY1 : dY0;
-	float3 crossN = cross(dY, dX);
-	float lenN = length(crossN);
-	float3 normalVS = lenN > 1e-5f ? (crossN / lenN) : float3(0.0f, 0.0f, -1.0f);
+		float3 dX1 = vR - viewPos;
+		float3 dX0 = viewPos - vL;
+		float3 dY0 = viewPos - vT;
+		float3 dY1 = vB - viewPos;
+		bool validL = (input.texcoord.x - texel.x) >= 0.0f;
+		bool validR = (input.texcoord.x + texel.x) <= 1.0f;
+		bool validT = (input.texcoord.y - texel.y) >= 0.0f;
+		bool validB = (input.texcoord.y + texel.y) <= 1.0f;
+		float3 dX = (!validL) ? dX1 : ((!validR) ? dX0 : (abs(dX1.z) < abs(dX0.z) ? dX1 : dX0));
+		float3 dY = (!validT) ? dY1 : ((!validB) ? dY0 : (abs(dY1.z) < abs(dY0.z) ? dY1 : dY0));
+		float3 crossN = cross(dX, dY);
+		float lenN = length(crossN);
+		normalVS = lenN > 1e-10f ? (crossN / lenN) : float3(0.0f, 0.0f, -1.0f);
+	}
 
 	if (dot(normalVS, -viewPos) < 0.0f)
 	{
 		normalVS = -normalVS;
 	}
 
-	float3 V = -normalize(viewPos);
+	float worldRadius = max(g_SSAO.radius, 0.10f);
+	float biasMeters = clamp(g_SSAO.bias, 0.005f, 0.10f);
+	uint sampleCount = clamp(g_SSAO.sampleCount, 1u, 16u);
 
-	// Ground Truth Ambient Occlusion (GTAO Horizon Search)
 	uint2 pixCoord = (uint2)input.positionCS.xy % 4u;
-	float dither = s_bayer4x4[pixCoord.y * 4u + pixCoord.x];
+	float angle = s_bayer4x4[pixCoord.y * 4u + pixCoord.x] * (2.0f * PI);
+	float3 up = (abs(normalVS.z) < 0.999f) ? float3(0.0f, 0.0f, 1.0f) : float3(1.0f, 0.0f, 0.0f);
+	float3 T0 = normalize(cross(up, normalVS));
+	float3 B0 = cross(normalVS, T0);
+	float c = cos(angle);
+	float s = sin(angle);
+	float3 tangent = T0 * c + B0 * s;
+	float3 bitangent = -T0 * s + B0 * c;
 
-	float worldRadius = max(g_SSAO.radius, 0.1f);
-	float projRadius = (worldRadius / max(abs(viewPos.z), 0.1f)) * g_View.projMatrix[1][1] * 0.5f;
-	projRadius = clamp(projRadius, texel.y * 3.0f, 0.25f);
-
-	const uint numSlices = 3u;
-	const uint stepsPerSide = 4u;
-
-	float totalVisibility = 0.0f;
-	float totalWeight = 0.0f;
-	float biasMeters = max(g_SSAO.bias, 0.01f);
-
-	[unroll]
-	for (uint s = 0u; s < numSlices; ++s)
+	float occlusion = 0.0f;
+	[loop]
+	for (uint i = 0u; i < sampleCount; ++i)
 	{
-		float phi = (float(s) + dither) * (PI / float(numSlices));
-		float2 dir2D = float2(cos(phi), sin(phi));
+		float3 k = g_SSAO.kernel[i].xyz;
+		float3 sampleDirVS = tangent * k.x + bitangent * k.y + normalVS * k.z;
+		float3 samplePosVS = viewPos + sampleDirVS * worldRadius;
 
-		// Find 3D slice tangent vector orthogonal to V
-		float3 sliceSamplePos = GetViewPos(input.texcoord + dir2D * texel * 5.0f, depth);
-		float3 sliceDelta = sliceSamplePos - viewPos;
-		float3 sliceTangent = sliceDelta - V * dot(sliceDelta, V);
-		float lenT = length(sliceTangent);
-		if (lenT < 1e-4f) continue;
-		sliceTangent /= lenT;
+		float4 clipOffset = mul(float4(samplePosVS, 1.0f), g_View.projMatrix);
+		if (clipOffset.w <= 1e-5f) continue;
 
-		// Project normal onto slice plane (spanned by sliceTangent and V)
-		float nx = dot(normalVS, sliceTangent);
-		float ny = dot(normalVS, V);
-		float projNormLen = sqrt(nx * nx + ny * ny);
-		if (projNormLen < 1e-4f) continue;
-
-		float gamma = clamp(atan2(nx, ny), -0.48f * PI, 0.48f * PI);
-		// Unoccluded tangent horizon angles measured from +V towards +sliceTangent (t1_max) and -sliceTangent (t2_max)
-		float t1_max = 0.5f * PI + gamma;
-		float t2_max = 0.5f * PI - gamma;
-
-		float h1 = t1_max;
-		float h2 = t2_max;
-
-		// Side 1 (+dir2D)
-		[unroll]
-		for (uint i = 1u; i <= stepsPerSide; ++i)
+		float2 sampleUV = (clipOffset.xy / clipOffset.w) * float2(0.5f, -0.5f) + 0.5f;
+		if (sampleUV.x < 0.0f || sampleUV.x > 1.0f || sampleUV.y < 0.0f || sampleUV.y > 1.0f)
 		{
-			float stepT = (float(i) - 0.5f + dither * 0.5f) / float(stepsPerSide);
-			float2 sampleUV = input.texcoord + dir2D * (projRadius * stepT * stepT);
-			if (sampleUV.x < 0.0f || sampleUV.x > 1.0f || sampleUV.y < 0.0f || sampleUV.y > 1.0f) break;
-
-			float sDepth = g_TextureDepth.SampleLevel(g_SamplerPointClamp, sampleUV, 0).r;
-			if (sDepth <= 0.00001f) continue;
-
-			float3 sPos = GetViewPos(sampleUV, sDepth);
-			float3 sDelta = sPos - viewPos;
-			float sDist = length(sDelta);
-			if (sDist < worldRadius && sDist > 0.005f)
-			{
-				float normDist = sDist / worldRadius;
-				float distFalloff = saturate(1.0f - normDist * normDist);
-				float angleBias = atan(biasMeters / max(sDist, 0.05f));
-				float theta = atan2(dot(sDelta, sliceTangent), dot(sDelta, V)) + angleBias;
-				// Modulate horizon angle towards unoccluded tangent plane by distance falloff
-				theta = lerp(t1_max, theta, distFalloff);
-				h1 = min(h1, theta);
-			}
+			continue;
 		}
 
-		// Side 2 (-dir2D)
-		[unroll]
-		for (uint j = 1u; j <= stepsPerSide; ++j)
+		float sampleDepth = g_TextureDepth.SampleLevel(g_SamplerPointClamp, sampleUV, 0).r;
+		if (sampleDepth <= 0.00001f)
 		{
-			float stepT = (float(j) - 0.5f + dither * 0.5f) / float(stepsPerSide);
-			float2 sampleUV = input.texcoord - dir2D * (projRadius * stepT * stepT);
-			if (sampleUV.x < 0.0f || sampleUV.x > 1.0f || sampleUV.y < 0.0f || sampleUV.y > 1.0f) break;
-
-			float sDepth = g_TextureDepth.SampleLevel(g_SamplerPointClamp, sampleUV, 0).r;
-			if (sDepth <= 0.00001f) continue;
-
-			float3 sPos = GetViewPos(sampleUV, sDepth);
-			float3 sDelta = sPos - viewPos;
-			float sDist = length(sDelta);
-			if (sDist < worldRadius && sDist > 0.005f)
-			{
-				float normDist = sDist / worldRadius;
-				float distFalloff = saturate(1.0f - normDist * normDist);
-				float angleBias = atan(biasMeters / max(sDist, 0.05f));
-				float theta = atan2(-dot(sDelta, sliceTangent), dot(sDelta, V)) + angleBias;
-				theta = lerp(t2_max, theta, distFalloff);
-				h2 = min(h2, theta);
-			}
+			continue;
 		}
 
-		h1 = clamp(h1, max(0.0f, gamma - 0.5f * PI), t1_max);
-		h2 = clamp(h2, max(0.0f, -gamma - 0.5f * PI), t2_max);
+		float3 sampleSurfVS = GetViewPos(sampleUV, sampleDepth);
+		float zDelta = abs(viewPos.z - sampleSurfVS.z);
+		float rangeCheck = 1.0f - smoothstep(worldRadius * 0.4f, worldRadius, zDelta);
 
-		float int1 = GTAO_IntegrateHorizon(h1, gamma);
-		float int2 = GTAO_IntegrateHorizon(h2, -gamma);
-		float maxInt = max(GTAO_IntegrateHorizon(t1_max, gamma) + GTAO_IntegrateHorizon(t2_max, -gamma), 1e-4f);
-		float sliceVis = saturate((int1 + int2) / maxInt);
-
-		totalVisibility += sliceVis * projNormLen;
-		totalWeight += projNormLen;
+		// In Left-Handed view space (+Z forward), smaller Z is closer to camera (in front of samplePosVS)
+		if (sampleSurfVS.z <= samplePosVS.z - biasMeters && zDelta < worldRadius)
+		{
+			occlusion += rangeCheck;
+		}
 	}
 
-	float visibility = totalWeight > 1e-4f ? (totalVisibility / totalWeight) : 1.0f;
-	visibility = saturate(visibility);
-
-	// Contrast and power
-	float ao = saturate(1.0f - (1.0f - visibility) * g_SSAO.intensity);
-	ao = pow(ao, max(g_SSAO.power, 0.1f));
+	float visibility = saturate(1.0f - (occlusion / float(sampleCount)) * g_SSAO.intensity);
+	float ao = pow(visibility, max(g_SSAO.power, 0.1f));
 
 	return float4(ao, ao, ao, 1.0f);
 }

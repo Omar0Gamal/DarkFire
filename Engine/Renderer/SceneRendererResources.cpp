@@ -1,14 +1,17 @@
 #include "SceneRenderer.h"
 #include "Engine/Core/Log/Log.h"
 #include "Engine/Core/VFS/AssetPathResolver.h"
+#include "Engine/Renderer/Passes/DDGIBVHBuilder.h"
 #include <nlohmann/json.hpp>
 #include <filesystem>
 #include <string>
+#include <unordered_set>
 
 namespace Core::Renderer
 {
 	GpuMesh SceneRenderer::createGpuMesh(const MeshData& meshData)
 	{
+		DF_PROFILE_SCOPE("SceneRenderer::CreateGpuMesh");
 		GpuMesh mesh;
 		if (meshData.vertices.empty() || meshData.indices.empty())
 		{
@@ -35,11 +38,85 @@ namespace Core::Renderer
 		mesh.submeshes = meshData.submeshes;
 		mesh.lodLevels = meshData.lodLevels;
 		mesh.localBounds = meshData.localBounds;
+		mesh.shadowOpaqueStartIndex = meshData.shadowOpaqueStartIndex;
+		mesh.shadowOpaqueIndexCount = meshData.shadowOpaqueIndexCount;
+
+		for (Submesh& sub : mesh.submeshes)
+		{
+			if (!sub.defaultMaterialPath.empty())
+			{
+				auto mat = getOrCreateMaterial(sub.defaultMaterialPath);
+				sub.resolvedDefaultMaterial = mat.get();
+				sub.isTwoSided = (mat && mat->isTwoSided()) || sub.isAlphaCutout;
+			}
+		}
+
+		for (MeshLodLevel& lod : mesh.lodLevels)
+		{
+			for (Submesh& sub : lod.submeshes)
+			{
+				if (!sub.defaultMaterialPath.empty())
+				{
+					auto mat = getOrCreateMaterial(sub.defaultMaterialPath);
+					sub.resolvedDefaultMaterial = mat.get();
+					sub.isTwoSided = (mat && mat->isTwoSided()) || sub.isAlphaCutout;
+				}
+			}
+		}
 
 		return mesh;
 	}
 
-	GpuMesh SceneRenderer::getOrCreateMesh(const std::string& meshPath)
+	void SceneRenderer::buildGpuMeshDDGIBVH(const MeshData& meshData, GpuMesh& gpu)
+	{
+		const std::vector<Submesh>& srcSubmeshes =
+			!meshData.submeshes.empty()
+			? meshData.submeshes
+			: ((!gpu.lodLevels.empty() && !gpu.lodLevels.front().submeshes.empty())
+				? gpu.lodLevels.front().submeshes
+				: gpu.submeshes);
+
+		std::vector<Detail::DDGISubmeshMaterial> subMats;
+		subMats.reserve(std::max<size_t>(srcSubmeshes.size(), 1u));
+
+		if (srcSubmeshes.empty())
+		{
+			subMats.push_back(Detail::DDGISubmeshMaterial{});
+		}
+		else
+		{
+			for (const Submesh& sub : srcSubmeshes)
+			{
+				Detail::DDGISubmeshMaterial sm{};
+				const Material* mat = sub.resolvedDefaultMaterial;
+				if (!mat && !sub.defaultMaterialPath.empty())
+				{
+					mat = getOrCreateMaterial(sub.defaultMaterialPath).get();
+				}
+				if (mat)
+				{
+					const Math::Vector4 base = mat->getBaseColor();
+					const Math::Vector3 avgTex = getTextureAverageAlbedo(mat->getAlbedoTexturePath());
+					sm.albedo = Math::Vector3(base.x * avgTex.x, base.y * avgTex.y, base.z * avgTex.z);
+					sm.emissive = mat->getEmissiveColor() * mat->getEmissiveIntensity();
+					sm.metallic = mat->getMetallic();
+					sm.twoSided = sub.isTwoSided || sub.isAlphaCutout || mat->isTwoSided() || mat->isCloth() || mat->isTransmission();
+					sm.isCloth = sub.isCloth || mat->isCloth();
+				}
+				else
+				{
+					sm.twoSided = sub.isTwoSided || sub.isAlphaCutout;
+					sm.isCloth = sub.isCloth;
+				}
+				subMats.push_back(sm);
+			}
+		}
+
+		Detail::ExtractDDGITriangles(meshData, subMats, gpu.ddgiTriangles);
+		Detail::BuildDDGIBVH(gpu.ddgiTriangles, gpu.ddgiBvhNodes);
+	}
+
+	const GpuMesh& SceneRenderer::getOrCreateMesh(const std::string& meshPath)
 	{
 		auto it = m_meshCache.find(meshPath);
 		if (it != m_meshCache.end())
@@ -49,8 +126,12 @@ namespace Core::Renderer
 
 		MeshData meshData = LoadMesh(meshPath);
 		GpuMesh gpu = createGpuMesh(meshData);
-		m_meshCache[meshPath] = gpu;
-		return gpu;
+		if (!meshPath.starts_with("builtin:"))
+		{
+			buildGpuMeshDDGIBVH(meshData, gpu);
+		}
+		auto [insertedIt, inserted] = m_meshCache.emplace(meshPath, std::move(gpu));
+		return insertedIt->second;
 	}
 
 	std::shared_ptr<Material> SceneRenderer::getOrCreateMaterial(const std::string& materialPath)
@@ -158,8 +239,8 @@ namespace Core::Renderer
 				mat->setTwoSided(true);
 				mat->setCullMode(RHI::CullMode::None);
 				mat->setCloth(true);
-				mat->setSheenFactor(0.6f);
-				mat->setRoughness(0.70f);
+				mat->setSheenFactor(0.18f);
+				mat->setRoughness(0.80f);
 				mat->setNormalScale(0.85f);
 			}
 			else
@@ -173,6 +254,7 @@ namespace Core::Renderer
 				if (lowerMat.find("floor") != std::string::npos)
 				{
 					mat->setNormalScale(0.5f);
+					mat->setRoughness(1.45f);
 				}
 				else if (lowerMat.find("ceiling") != std::string::npos || lowerMat.find("roof") != std::string::npos)
 				{
@@ -200,6 +282,19 @@ namespace Core::Renderer
 				}
 				catch (...)
 				{
+				}
+			}
+
+			if (clothStr != "1")
+			{
+				std::string lowerMat = matName;
+				std::transform(lowerMat.begin(), lowerMat.end(), lowerMat.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+				if (lowerMat.find("vase_hanging") != std::string::npos || lowerMat.find("vasehanging") != std::string::npos || lowerMat.find("chain") != std::string::npos)
+				{
+					// Dark wrought-iron / blackened bronze look for hanging braziers and chains
+					mat->setBaseColor(Math::Vector4(0.16f, 0.15f, 0.14f, 1.0f));
+					mat->setMetallic(0.85f);
+					mat->setRoughness(0.55f);
 				}
 			}
 
@@ -245,5 +340,107 @@ namespace Core::Renderer
 
 		m_materialCache[materialPath] = mat;
 		return mat;
+	}
+
+	void SceneRenderer::preloadSceneAssets(const RenderScene& scene, const InitProgressCallback& progressCb)
+	{
+		std::unordered_set<std::string> seenMeshes;
+		std::unordered_set<std::string> seenMaterials;
+		std::unordered_set<std::string> seenTextures;
+		std::vector<std::string> meshPaths;
+		std::vector<std::string> materialPaths;
+		std::vector<std::pair<std::string, bool>> texturePaths;
+
+		auto addMesh = [&](const std::string& p) {
+			if (!p.empty() && seenMeshes.insert(p).second) meshPaths.push_back(p);
+		};
+		auto addMat = [&](const std::string& p) {
+			if (!p.empty() && seenMaterials.insert(p).second) materialPaths.push_back(p);
+		};
+		auto addTex = [&](const std::string& p, bool srgb) {
+			if (!p.empty() && seenTextures.insert(p).second) texturePaths.emplace_back(p, srgb);
+		};
+
+		for (const auto& inst : scene.meshes)
+		{
+			addMesh(inst.meshPath);
+			addMat(inst.materialPath);
+		}
+		for (const auto& decal : scene.decals)
+		{
+			addTex(decal.albedoTexturePath, true);
+			addTex(decal.normalTexturePath, false);
+		}
+		for (const auto& part : scene.particles)
+		{
+			addTex(part.texturePath, true);
+		}
+
+		const bool hasSky = (scene.environment.skyType == SkyType::SkyboxTexture && !scene.environment.skyboxTexturePath.empty());
+		const size_t totalWork = std::max<size_t>(1, meshPaths.size() * 3 + materialPaths.size() + texturePaths.size() + (hasSky ? 2 : 1));
+		size_t completed = 0;
+
+		auto report = [&](const char* stage, const std::string& pathStr) {
+			if (!progressCb) return;
+			const float frac = static_cast<float>(completed) / static_cast<float>(totalWork);
+			std::string fname = std::filesystem::path(pathStr).filename().string();
+			progressCb(frac, stage, fname.empty() ? pathStr.c_str() : fname.c_str());
+		};
+
+		report("Environment & IBL", scene.environment.bakedProbeCubemapPath.empty() ? "Procedural IBL" : scene.environment.bakedProbeCubemapPath);
+		updateProceduralEnvIBL(scene);
+		++completed;
+
+		if (hasSky)
+		{
+			report("Environment & IBL", scene.environment.skyboxTexturePath);
+			(void)getOrCreateTexture(scene.environment.skyboxTexturePath, false);
+			++completed;
+		}
+
+		for (const auto& mp : meshPaths)
+		{
+			const std::string fname = std::filesystem::path(mp).filename().string();
+			if (m_meshCache.find(mp) != m_meshCache.end())
+			{
+				completed += 3;
+				continue;
+			}
+
+			report("Meshes (.dfmesh)", fname);
+			MeshData meshData = LoadMesh(mp);
+			++completed;
+
+			report("Materials & Textures", fname);
+			GpuMesh gpu = createGpuMesh(meshData);
+			++completed;
+
+			if (!mp.starts_with("builtin:"))
+			{
+				report("DDGI BVH Build", fname);
+				buildGpuMeshDDGIBVH(meshData, gpu);
+			}
+			m_meshCache.emplace(mp, std::move(gpu));
+			++completed;
+		}
+
+		for (const auto& matP : materialPaths)
+		{
+			report("Materials & Textures", matP);
+			(void)getOrCreateMaterial(matP);
+			++completed;
+		}
+
+		for (const auto& [tp, srgb] : texturePaths)
+		{
+			report("Scene Textures", tp);
+			(void)getOrCreateTexture(tp, srgb);
+			++completed;
+		}
+
+		if (progressCb)
+		{
+			progressCb(1.0f, "Ready", "Scene assets loaded");
+		}
 	}
 }

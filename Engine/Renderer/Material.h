@@ -43,7 +43,7 @@ namespace Core::Renderer
 
 		// Material Parameters
 		void setBaseColor(const Math::Vector4& color) noexcept { m_baseColor = color; m_isDirty = true; }
-		void setRoughness(float roughness) noexcept { m_roughness = std::clamp(roughness, 0.04f, 1.0f); m_isDirty = true; }
+		void setRoughness(float roughness) noexcept { m_roughness = std::clamp(roughness, 0.0f, 1.0f); m_isDirty = true; }
 		void setMetallic(float metallic) noexcept { m_metallic = std::clamp(metallic, 0.0f, 1.0f); m_isDirty = true; }
 		void setNormalScale(float scale) noexcept { m_normalScale = scale; m_isDirty = true; }
 		void setOcclusionStrength(float strength) noexcept { m_occlusionStrength = std::clamp(strength, 0.0f, 1.0f); m_isDirty = true; }
@@ -72,6 +72,7 @@ namespace Core::Renderer
 		void setAnisotropyRotation(float rot) noexcept { m_anisotropyRotation = std::clamp(rot, 0.0f, 1.0f); m_isDirty = true; }
 		void setSubsurface(bool sss) noexcept { m_isSubsurface = sss; m_isDirty = true; }
 		void setSubsurfaceFactor(float factor) noexcept { m_subsurfaceFactor = std::clamp(factor, 0.0f, 1.0f); m_isDirty = true; }
+		void setProceduralChecker(bool checker) noexcept { m_isProceduralChecker = checker; m_isDirty = true; }
 		void setDetailTiling(const Math::Vector2& dt) noexcept { m_detailTiling = dt; m_isDirty = true; }
 		void setDetailNormalScale(float scale) noexcept { m_detailNormalScale = scale; m_isDirty = true; }
 		void setDetailAlbedoScale(float scale) noexcept { m_detailAlbedoScale = scale; m_isDirty = true; }
@@ -207,6 +208,7 @@ namespace Core::Renderer
 		float m_anisotropyRotation = 0.0f;
 		bool m_isSubsurface = false;
 		float m_subsurfaceFactor = 0.0f;
+		bool m_isProceduralChecker = false;
 		Math::Vector2 m_detailTiling{ 1.0f, 1.0f };
 		float m_detailNormalScale = 1.0f;
 		float m_detailAlbedoScale = 1.0f;

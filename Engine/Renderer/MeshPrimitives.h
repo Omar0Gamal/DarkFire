@@ -8,6 +8,8 @@
 
 namespace Core::Renderer
 {
+	class Material;
+
 	struct VertexMesh
 	{
 		Math::Vector3 position;
@@ -26,6 +28,9 @@ namespace Core::Renderer
 		std::string name;
 		std::string defaultMaterialPath;
 		bool isAlphaCutout = false;
+		bool isTwoSided = false;
+		bool isCloth = false;
+		Material* resolvedDefaultMaterial = nullptr;
 	};
 
 	struct MeshLodLevel

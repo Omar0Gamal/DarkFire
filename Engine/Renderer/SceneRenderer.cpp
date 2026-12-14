@@ -2,6 +2,10 @@
 #include "Engine/Core/Log/Log.h"
 #include "Engine/Runtime/EngineContext.h"
 #include "Engine/Renderer/DebugRenderer.h"
+#include "Engine/Core/Memory/MemorySystem.h"
+#if defined(TRACY_ENABLE)
+	#include "tracy/TracyD3D11.hpp"
+#endif
 #include <algorithm>
 #include <array>
 #include <cstring>
@@ -11,6 +15,7 @@ namespace Core::Renderer
 {
 	void SceneRenderer::render(const RenderScene& scene, const RenderView& view)
 	{
+		DF_PROFILE_SCOPE("SceneRenderer::Render");
 		if (view.width != m_width || view.height != m_height)
 		{
 			resize(view.width, view.height);
@@ -22,6 +27,33 @@ namespace Core::Renderer
 		m_uploadRing.reset();
 
 		if (!m_context) return;
+
+		// Hoist global samplers to VS and PS slots once per frame
+		if (m_samplerLinearWrap)
+		{
+			m_context->setSamplerVS(DF_SLOT_SMP_LINEAR_WRAP, m_samplerLinearWrap);
+			m_context->setSamplerPS(DF_SLOT_SMP_LINEAR_WRAP, m_samplerLinearWrap);
+		}
+		if (m_samplerAnisoWrap)
+		{
+			m_context->setSamplerVS(DF_SLOT_SMP_ANISO_WRAP, m_samplerAnisoWrap);
+			m_context->setSamplerPS(DF_SLOT_SMP_ANISO_WRAP, m_samplerAnisoWrap);
+		}
+		if (m_samplerLinearClamp)
+		{
+			m_context->setSamplerVS(DF_SLOT_SMP_LINEAR_CLAMP, m_samplerLinearClamp);
+			m_context->setSamplerPS(DF_SLOT_SMP_LINEAR_CLAMP, m_samplerLinearClamp);
+		}
+		if (m_samplerPointClamp)
+		{
+			m_context->setSamplerVS(DF_SLOT_SMP_POINT_CLAMP, m_samplerPointClamp);
+			m_context->setSamplerPS(DF_SLOT_SMP_POINT_CLAMP, m_samplerPointClamp);
+		}
+		if (m_samplerShadow)
+		{
+			m_context->setSamplerVS(DF_SLOT_SMP_SHADOW, m_samplerShadow);
+			m_context->setSamplerPS(DF_SLOT_SMP_SHADOW, m_samplerShadow);
+		}
 
 		// 1. Update PerFrame Constant Buffer with real elapsed time and frame index
 		float dt = 0.016666f;
@@ -89,7 +121,6 @@ namespace Core::Renderer
 		viewData.jitterOffset = m_jitterOffset;
 		viewData.prevJitterOffset = m_prevJitterOffset;
 		m_prevJitterOffset = m_jitterOffset;
-		m_prevViewProjMatrix = viewProj;
 
 		m_context->updateSubresource(m_cbView, &viewData, sizeof(viewData));
 		m_context->setConstantBufferVS(DF_SLOT_CB_PER_VIEW, m_cbView);
@@ -152,6 +183,7 @@ namespace Core::Renderer
 		);
 
 		passData.lightCount = static_cast<uint32_t>(std::min<size_t>(scene.lights.size(), 64));
+		passData.pad2 = Math::Vector3(static_cast<float>(scene.environment.debugView), 0.0f, 0.0f);
 		m_context->updateSubresource(m_cbPass, &passData, sizeof(passData));
 		m_context->setConstantBufferPS(DF_SLOT_CB_PER_PASS, m_cbPass);
 		m_context->setConstantBufferHS(DF_SLOT_CB_PER_PASS, m_cbPass);
@@ -160,12 +192,12 @@ namespace Core::Renderer
 		// 4. Update Lights Buffer (Primary shadow caster placed at index 0)
 		if (!scene.lights.empty() && m_bufLights)
 		{
-			std::vector<RenderLight> orderedLights = scene.lights;
+			m_orderedLights.assign(scene.lights.begin(), scene.lights.end());
 			// Find primary shadow caster
 			int primaryShadowIdx = -1;
-			for (size_t i = 0; i < orderedLights.size(); ++i)
+			for (size_t i = 0; i < m_orderedLights.size(); ++i)
 			{
-				if (orderedLights[i].type == 0 && orderedLights[i].castShadows)
+				if (m_orderedLights[i].type == 0 && m_orderedLights[i].castShadows)
 				{
 					primaryShadowIdx = static_cast<int>(i);
 					break;
@@ -173,9 +205,9 @@ namespace Core::Renderer
 			}
 			if (primaryShadowIdx < 0)
 			{
-				for (size_t i = 0; i < orderedLights.size(); ++i)
+				for (size_t i = 0; i < m_orderedLights.size(); ++i)
 				{
-					if (orderedLights[i].type == 2 && orderedLights[i].castShadows)
+					if (m_orderedLights[i].type == 2 && m_orderedLights[i].castShadows)
 					{
 						primaryShadowIdx = static_cast<int>(i);
 						break;
@@ -184,13 +216,13 @@ namespace Core::Renderer
 			}
 			if (primaryShadowIdx > 0)
 			{
-				std::swap(orderedLights[0], orderedLights[primaryShadowIdx]);
+				std::swap(m_orderedLights[0], m_orderedLights[primaryShadowIdx]);
 			}
 
 			std::array<LightData, 64> lightArray{};
 			for (uint32_t i = 0; i < passData.lightCount; ++i)
 			{
-				const auto& l = orderedLights[i];
+				const auto& l = m_orderedLights[i];
 				LightData ld{};
 				ld.positionType = Math::Vector4(l.position.x, l.position.y, l.position.z, static_cast<float>(l.type));
 				ld.directionRange = Math::Vector4(l.direction.x, l.direction.y, l.direction.z, l.range);
@@ -209,6 +241,27 @@ namespace Core::Renderer
 
 		// 7. Execute Active Render Pipeline
 		executePasses(scene, view);
+		m_prevViewProjMatrix = viewProj;
+
+#if defined(TRACY_ENABLE)
+		if (m_tracyD3D11Ctx)
+		{
+			auto* d3d11Ctx = static_cast<tracy::D3D11Ctx*>(m_tracyD3D11Ctx);
+			TracyD3D11Collect(d3d11Ctx);
+		}
+#endif
+
+		DF_PROFILE_PLOT("Renderer.DrawCalls", static_cast<int64_t>(m_drawCallCount));
+		DF_PROFILE_PLOT("Renderer.Batches", static_cast<int64_t>(m_batchCount));
+		DF_PROFILE_PLOT("Renderer.Instances", static_cast<int64_t>(m_instanceCount));
+		DF_PROFILE_PLOT("RHI.UploadRingKB", static_cast<int64_t>(m_uploadRing.getAllocatedBytes() / 1024));
+		DF_PROFILE_PLOT("Memory.ActiveHeapKB", static_cast<int64_t>(Core::MemorySystem::Get().GetTotalStats().activeBytes / 1024));
+		if (m_context)
+		{
+			const auto rhiStats = m_context->getStats();
+			DF_PROFILE_PLOT("RHI.StateChanges", static_cast<int64_t>(rhiStats.stateChanges));
+			DF_PROFILE_PLOT("RHI.RedundantBindsSkipped", static_cast<int64_t>(rhiStats.redundantBindsSkipped));
+		}
 	}
 
 	float SceneRenderer::halton(uint32_t index, uint32_t base)
@@ -226,6 +279,7 @@ namespace Core::Renderer
 
 	void SceneRenderer::updateClusters(const RenderScene& scene, const RenderView& view)
 	{
+		DF_PROFILE_SCOPE("SceneRenderer::UpdateClusters");
 		if (!scene.environment.enableClusteredLighting) return;
 		if (!m_bufClusterAABBs || !m_bufClusterGrid || !m_bufClusterLightIndices || !m_csClusterBuild.isValid() || !m_csClusterAssign.isValid())
 		{
@@ -288,89 +342,58 @@ namespace Core::Renderer
 		m_context->setShaderResourceBufferPS(DF_SLOT_BUF_CLUSTER_INDICES, m_bufClusterLightIndices);
 	}
 
-	uint32_t SceneRenderer::readEntityId(uint32_t x, uint32_t y) const
+
+	void SceneRenderer::beginGpuPassZone(const char* passName)
 	{
-		if (!m_entityIdTexture || x >= m_width || y >= m_height)
+#if defined(TRACY_ENABLE)
+		if (m_tracyD3D11Ctx && passName && m_gpuZoneDepth < 16)
 		{
-			return 0;
+			static_assert(sizeof(tracy::D3D11ZoneScope) <= 32, "tracy::D3D11ZoneScope exceeds slot size");
+			auto* ctx = static_cast<tracy::D3D11Ctx*>(m_tracyD3D11Ctx);
+			auto* scopeMem = reinterpret_cast<tracy::D3D11ZoneScope*>(&m_gpuZoneStorage[m_gpuZoneDepth * 4]);
+			new (scopeMem) tracy::D3D11ZoneScope(
+				ctx,
+				0,
+				"SceneRenderer",
+				13,
+				passName,
+				std::strlen(passName),
+				passName,
+				std::strlen(passName),
+				true
+			);
+			++m_gpuZoneDepth;
 		}
-
-		auto* nativeDev = static_cast<ID3D11Device*>(m_device.getNativeDevice());
-		auto* nativeCtx = static_cast<ID3D11DeviceContext*>(m_device.getNativeContext());
-		if (!nativeDev || !nativeCtx)
-		{
-			return 0;
-		}
-
-		auto* staging = static_cast<ID3D11Texture2D*>(m_stagingEntityId);
-		if (!staging)
-		{
-			D3D11_TEXTURE2D_DESC desc{};
-			desc.Width = 1;
-			desc.Height = 1;
-			desc.MipLevels = 1;
-			desc.ArraySize = 1;
-			desc.Format = DXGI_FORMAT_R32_UINT;
-			desc.SampleDesc.Count = 1;
-			desc.Usage = D3D11_USAGE_STAGING;
-			desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
-			ID3D11Texture2D* newTex = nullptr;
-			HRESULT hr = nativeDev->CreateTexture2D(&desc, nullptr, &newTex);
-			if (SUCCEEDED(hr) && newTex)
-			{
-				m_stagingEntityId = newTex;
-				staging = newTex;
-			}
-		}
-
-		if (!staging) return 0;
-
-		D3D11_BOX srcBox{};
-		srcBox.left = x;
-		srcBox.right = x + 1;
-		srcBox.top = y;
-		srcBox.bottom = y + 1;
-		srcBox.front = 0;
-		srcBox.back = 1;
-
-		auto* srcTex = static_cast<ID3D11Resource*>(m_entityIdTexture->getNativeHandle());
-		if (!srcTex) return 0;
-
-		nativeCtx->CopySubresourceRegion(staging, 0, 0, 0, 0, srcTex, 0, &srcBox);
-
-		D3D11_MAPPED_SUBRESOURCE mapped{};
-		HRESULT hr = nativeCtx->Map(staging, 0, D3D11_MAP_READ, 0, &mapped);
-		if (FAILED(hr)) return 0;
-
-		uint32_t id = *reinterpret_cast<const uint32_t*>(mapped.pData);
-		nativeCtx->Unmap(staging, 0);
-		return id;
+#else
+		(void)passName;
+#endif
 	}
 
-	Math::Ray SceneRenderer::unprojectRayReversedZ(
-		float screenX,
-		float screenY,
-		float viewportWidth,
-		float viewportHeight,
-		const Math::Matrix& invViewProj) noexcept
+	void SceneRenderer::endGpuPassZone()
 	{
-		// Reversed-Z NDC: Near plane is at Z = 1.0f, Far plane is at Z = 0.0f
-		const float ndcX = (2.0f * screenX) / viewportWidth - 1.0f;
-		const float ndcY = 1.0f - (2.0f * screenY) / viewportHeight;
+#if defined(TRACY_ENABLE)
+		if (m_gpuZoneDepth > 0)
+		{
+			--m_gpuZoneDepth;
+			auto* scopeMem = reinterpret_cast<tracy::D3D11ZoneScope*>(&m_gpuZoneStorage[m_gpuZoneDepth * 4]);
+			scopeMem->~D3D11ZoneScope();
+		}
+#endif
+	}
 
-		Math::Vector4 nearCS(ndcX, ndcY, 1.0f, 1.0f);
-		Math::Vector4 farCS(ndcX, ndcY, 0.0f, 1.0f);
 
-		Math::Vector4 nearWS = Math::Vector4::Transform(nearCS, invViewProj);
-		Math::Vector4 farWS = Math::Vector4::Transform(farCS, invViewProj);
-
-		if (std::abs(nearWS.w) > 0.00001f) nearWS /= nearWS.w;
-		if (std::abs(farWS.w) > 0.00001f) farWS /= farWS.w;
-
-		Math::Vector3 rayOrigin(nearWS.x, nearWS.y, nearWS.z);
-		Math::Vector3 rayDir = Math::Vector3(farWS.x - nearWS.x, farWS.y - nearWS.y, farWS.z - nearWS.z);
-		rayDir.Normalize();
-
-		return Math::Ray(rayOrigin, rayDir);
+	void RenderPipeline::execute(SceneRenderer& renderer, const RenderScene& scene, const RenderView& view)
+	{
+		for (auto& pass : m_passes)
+		{
+			if (pass && pass->isEnabled())
+			{
+				const char* passName = pass->getName().data();
+				DF_PROFILE_SCOPE_COLOR(passName, 0x33AAFF);
+				renderer.beginGpuPassZone(passName);
+				pass->execute(renderer, scene, view);
+				renderer.endGpuPassZone();
+			}
+		}
 	}
 }

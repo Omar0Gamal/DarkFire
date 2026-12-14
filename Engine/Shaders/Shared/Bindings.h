@@ -51,7 +51,14 @@
 #define DF_SLOT_TEX_SSS               28
 #define DF_SLOT_TEX_VOLUMETRIC_FOG    29
 #define DF_SLOT_TEX_TILE_MAX          30
+#define DF_SLOT_BUF_DDGI_OFFSETS      30
 #define DF_SLOT_TEX_NEIGHBOR_MAX      31
+
+// Compute Shader DDGI Aux Slots
+#define DF_SLOT_BUF_DDGI_PRIMITIVES   1
+#define DF_SLOT_TEX_DDGI_AUX_DEPTH    2
+#define DF_SLOT_BUF_DDGI_BVH_NODES    3
+#define DF_SLOT_BUF_DDGI_TRIANGLES    4
 
 // Constant Buffer Slots (Extended)
 #define DF_SLOT_CB_SSR                7
@@ -83,6 +90,7 @@
 #define DF_MAT_FLAG_CLEAR_COAT        (1u << 12)// Dual-layer dielectric clear-coat GGX lobe
 #define DF_MAT_FLAG_ANISOTROPY        (1u << 13)// Brushed anisotropic GGX lobe
 #define DF_MAT_FLAG_SUBSURFACE        (1u << 14)// Screen-space subsurface scattering diffusion profile
+#define DF_MAT_FLAG_PROCEDURAL_CHECKER (1u << 15)// Derivative anti-aliased world-XZ procedural checkerboard
 
 #ifdef __cplusplus
 #include "Engine/Core/Math/Math.h"
@@ -133,7 +141,9 @@ struct CBPerObject
 	float4x4 worldMatrix;
 	float4x4 invWorldMatrix;
 	uint entityId;
-	float3 pad0;
+	float lodBlend;
+	uint useGpuInstanceBuffer;
+	uint firstInstanceOffset;
 };
 
 // PerMaterial Buffer (b3)
@@ -169,12 +179,46 @@ struct CBSSS
 	float4 sssDirection;       // xy = direction (1,0 or 0,1), zw = pad
 };
 
+// DDGI Scene Primitive proxy for hardware/compute probe raytracing
+struct DDGIScenePrimitive
+{
+	float4x4 invWorldMatrix;    // World -> unit local space (cube [-0.5..0.5]^3 or sphere r=0.5)
+	float4x4 worldMatrix;       // Local -> world space
+	float4   albedoShape;       // rgb = linear albedo, w = shapeType (0 = Box, 1 = Sphere)
+	float4   emissiveFlags;     // rgb = linear emissive, w = metallic
+};
+
+// DDGI Triangle BVH Node (32 bytes, aligned to float4)
+struct DDGIBVHNode
+{
+	float3 bboxMin;
+	uint   leftFirst;           // Internal: left child index (right = leftFirst + 1); Leaf: first triangle index
+	float3 bboxMax;
+	uint   triCount;            // 0 = internal node; >0 = leaf triangle count
+};
+
+// DDGI Ray-Traced Triangle (80 bytes, aligned to float4)
+struct DDGITriangle
+{
+	float3 v0;
+	uint   flags;               // bit 0 = twoSided (cloth/foliage/cutout), bit 1 = cloth/curtain transmission
+	float3 v1;
+	float  metallic;
+	float3 v2;
+	float  pad0;
+	float3 albedo;              // linear RGB albedo
+	float  pad1;
+	float3 emissive;            // linear RGB emissive
+	float  pad2;
+};
+
 // DDGI Buffer (b8 in lighting passes)
 struct CBDDGI
 {
-	float4 gridOriginSpacing;  // xyz = origin, w = probeSpacing
-	float4 gridCountsExtents;  // xyz = probeCounts (e.g. 16, 8, 12), w = normalBias
-	float4 ddgiParams;         // x = energyPreservation, y = hysteresis, z = intensity, w = enabled
+	float4 gridOriginSpacing;   // xyz = origin, w = probeSpacing
+	float4 gridCountsExtents;   // xyz = probeCounts (e.g. 16, 8, 12), w = normalBias
+	float4 ddgiParams;          // x = energyPreservation, y = hysteresis, z = intensity, w = enabled
+	uint4  ddgiPrimitiveCounts; // x = primitiveCount, y = frameIndex, z = bvhNodeCount, w = skyType (1=SkyboxTexture)
 };
 
 // PerPass Buffer (b4)
@@ -190,7 +234,7 @@ struct CBPerPass
 	float4 shGridMax;           // 16B: offset 112 (xyz = boxProbeCenter, w = enableBoxProbe)
 	float4 probeBoxExtents;     // 16B: offset 128 (xyz = boxProbeHalfExtents, w = probeIntensity)
 	uint   lightCount;          // 4B:  offset 144
-	float3 pad2;                // 12B: offset 148 -> total 160 bytes (multiple of 16)
+	float3 pad2;                // 12B: offset 148 -> total 160 bytes (pad2.x = debugView)
 };
 
 // Shadow Buffer (b5 in opaque/shadow passes)
@@ -220,18 +264,18 @@ struct LightData
 struct CBPostProcess
 {
 	float exposure;
-	uint tonemapper;       // 0=ACES, 1=AgX, 2=Reinhard, 3=Neutral, 4=None
+	uint tonemapper;       // 0=ACES, 1=Reinhard, 2=Linear, 3=AgX, 4=Neutral, 5=ReinhardJodie
 	float contrast;
 	float saturation;
 	float vignetteIntensity;
 	float vignetteSmoothness;
 	float bloomIntensity;
-	uint debugView;        // 0=Lit, 1=SSAO, 2=Bloom, 3=Shadows, 4=Normals, 5=Albedo, 6=MetallicRoughness
+	uint debugView;        // 0=Lit, 1=SSAO, 2=Bloom, 3=Shadows, 4=Normals, 5=Albedo, 6=MetallicRoughness, 7=Velocity, 8=SSR
 	float4 colorFilter;
 	float4 bloomTint;
 	float2 texelSize;
 	float gamma;
-	float pad0;
+	float pad0;            // >0.5 when GPU auto-exposure (g_AdaptedLuminance[1]) is active
 };
 
 // FXAA Buffer

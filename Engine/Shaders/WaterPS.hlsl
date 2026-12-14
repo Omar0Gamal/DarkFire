@@ -75,7 +75,14 @@ PSOutput main(PSInput input)
 	float c2 = cos(cUV2.x - cos(cUV2.y * 1.4f));
 	float caustics = pow(max(0.0f, (c1 + c2) * 0.5f + 0.5f), 3.0f);
 	float causticsAtten = causticsIntensity * exp(-depthDelta * 0.5f) * saturate(depthDelta * 2.0f);
-	seabedColor += caustics * causticsAtten * float3(1.0f, 0.95f, 0.82f);
+	float3 causticLight = float3(0.0f, 0.0f, 0.0f);
+	if (g_Pass.lightCount > 0 && g_Lights[0].positionType.w < 0.5f)
+	{
+		float3 sunL = safeNormalize(-g_Lights[0].directionRange.xyz);
+		float causticShadow = evaluateDirectionalShadow(seabedPos, sunL, sunL, input.positionCS.xy) * saturate(sunL.y * 4.0f);
+		causticLight = g_Lights[0].colorIntensity.rgb * (g_Lights[0].colorIntensity.w * 0.3f) * causticShadow;
+	}
+	seabedColor += caustics * causticsAtten * causticLight;
 
 	// Beer-Lambert Optical Depth Absorption with Linear Colors
 	float depthAbsorption = g_Water.opticalParams.x;

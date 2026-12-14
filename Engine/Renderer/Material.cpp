@@ -47,6 +47,7 @@ namespace Core::Renderer
 		if (m_isClearCoat || m_clearCoatFactor > 0.001f) flags |= DF_MAT_FLAG_CLEAR_COAT;
 		if (m_isAnisotropy || std::abs(m_anisotropyFactor) > 0.001f) flags |= DF_MAT_FLAG_ANISOTROPY;
 		if (m_isSubsurface || m_subsurfaceFactor > 0.001f) flags |= DF_MAT_FLAG_SUBSURFACE;
+		if (m_isProceduralChecker) flags |= DF_MAT_FLAG_PROCEDURAL_CHECKER;
 		if (!m_detailPath.empty() || m_detailTexture) flags |= DF_MAT_FLAG_HAS_DETAIL_MAP;
 
 		data.materialFlags = flags;

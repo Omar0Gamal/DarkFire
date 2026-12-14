@@ -8,6 +8,7 @@ namespace Core::Renderer
 {
 	void GenerateMeshLODs(MeshData& data)
 	{
+		DF_PROFILE_SCOPE("GenerateMeshLODs");
 		data.lodLevels.clear();
 		if (data.vertices.empty() || data.indices.empty())
 		{

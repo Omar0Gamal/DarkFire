@@ -1,6 +1,7 @@
 #include "Engine/Renderer/SceneRenderer.h"
 #include "Engine/Core/Log/Log.h"
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <d3d11.h>
 
@@ -8,6 +9,7 @@ namespace Core::Renderer
 {
 	void SceneRenderer::passHiZBuild()
 	{
+		DF_PROFILE_SCOPE("passHiZBuild");
 		if (!m_depthTexture || !m_hiZTexture || !m_csHiZBuild.isValid())
 		{
 			return;
@@ -34,6 +36,7 @@ namespace Core::Renderer
 
 	void SceneRenderer::passSSR(const RenderScene& scene, const RenderView& view)
 	{
+		DF_PROFILE_SCOPE("passSSR");
 		if (!m_ssrTexture) return;
 
 		bool ssrActive = scene.environment.enableSSR;
@@ -102,77 +105,9 @@ namespace Core::Renderer
 		m_context->setRenderTargets({}, nullptr);
 	}
 
-	void SceneRenderer::passDDGI(const RenderScene& scene)
-	{
-		CBDDGI cbDDGI{};
-		cbDDGI.gridOriginSpacing = Math::Vector4(
-			scene.environment.ddgiOrigin.x,
-			scene.environment.ddgiOrigin.y,
-			scene.environment.ddgiOrigin.z,
-			scene.environment.ddgiProbeSpacing > 0.1f ? scene.environment.ddgiProbeSpacing : 2.0f
-		);
-		cbDDGI.gridCountsExtents = Math::Vector4(
-			scene.environment.ddgiProbeCounts.x,
-			scene.environment.ddgiProbeCounts.y,
-			scene.environment.ddgiProbeCounts.z,
-			scene.environment.ddgiNormalBias > 0.001f ? scene.environment.ddgiNormalBias : 0.15f
-		);
-		cbDDGI.ddgiParams = Math::Vector4(
-			scene.environment.ddgiEnergyPreservation > 0.0f ? scene.environment.ddgiEnergyPreservation : 0.85f,
-			scene.environment.ddgiHysteresis > 0.0f ? scene.environment.ddgiHysteresis : 0.95f,
-			scene.environment.ddgiIntensity > 0.0f ? scene.environment.ddgiIntensity : 1.0f,
-			scene.environment.enableDDGI ? 1.0f : 0.0f
-		);
-
-		if (m_cbDDGI)
-		{
-			m_context->updateSubresource(m_cbDDGI, &cbDDGI, sizeof(cbDDGI));
-			m_context->setConstantBufferCS(DF_SLOT_CB_DDGI, m_cbDDGI);
-		}
-
-		if (!scene.environment.enableDDGI || !m_ddgiRadianceAtlas || !m_ddgiDepthAtlas || !m_csDDGIRadianceGather.isValid() || !m_csDDGIDepthGather.isValid())
-		{
-			return;
-		}
-
-		if (m_cbPass)
-		{
-			m_context->setConstantBufferCS(DF_SLOT_CB_PER_PASS, m_cbPass);
-		}
-		if (m_cbView)
-		{
-			m_context->setConstantBufferCS(DF_SLOT_CB_PER_VIEW, m_cbView);
-		}
-		if (m_bufLights)
-		{
-			m_context->setShaderResourceBufferCS(DF_SLOT_BUF_LIGHTS, m_bufLights);
-		}
-		if (m_samplerLinearWrap)
-		{
-			m_context->setSamplerCS(DF_SLOT_SMP_LINEAR_WRAP, m_samplerLinearWrap);
-		}
-
-		uint32_t totalProbes = static_cast<uint32_t>(scene.environment.ddgiProbeCounts.x * scene.environment.ddgiProbeCounts.y * scene.environment.ddgiProbeCounts.z);
-		if (totalProbes == 0) return;
-
-		// 1. Radiance gather pass (8x8 threads per probe)
-		m_csDDGIRadianceGather.setOutput(*m_context, 0, m_ddgiRadianceAtlas);
-		m_csDDGIRadianceGather.dispatchGroups(*m_context, 1, 1, totalProbes);
-		m_context->setUnorderedAccessViewCS(0, nullptr);
-
-		// 2. Depth gather pass (16x16 threads per probe)
-		m_csDDGIDepthGather.setOutput(*m_context, 0, m_ddgiDepthAtlas);
-		m_csDDGIDepthGather.dispatchGroups(*m_context, 1, 1, totalProbes);
-		m_context->setUnorderedAccessViewCS(0, nullptr);
-
-		if (m_bufLights) m_context->setShaderResourceBufferCS(DF_SLOT_BUF_LIGHTS, nullptr);
-		m_context->setConstantBufferCS(DF_SLOT_CB_DDGI, nullptr);
-		m_context->setConstantBufferCS(DF_SLOT_CB_PER_PASS, nullptr);
-		m_context->setConstantBufferCS(DF_SLOT_CB_PER_VIEW, nullptr);
-	}
-
 	void SceneRenderer::passSubsurface(const RenderScene& scene)
 	{
+		DF_PROFILE_SCOPE("passSubsurface");
 		if (!scene.environment.enableSSS || !m_hdrTexture || !m_sssIntermediateTexture || !m_psSubsurface || !m_depthTexture)
 		{
 			return;
@@ -205,11 +140,13 @@ namespace Core::Renderer
 		}
 		m_context->setShaderResourcePS(0, m_hdrTexture);
 		m_context->setShaderResourcePS(DF_SLOT_TEX_DEPTH, m_depthTexture);
+		if (m_normalRoughnessTexture) m_context->setShaderResourcePS(DF_SLOT_TEX_NORMAL_ROUGHNESS, m_normalRoughnessTexture);
 		m_context->draw(3, 0);
 		m_drawCallCount++;
 
 		m_context->setShaderResourcePS(0, nullptr);
 		m_context->setShaderResourcePS(DF_SLOT_TEX_DEPTH, nullptr);
+		if (m_normalRoughnessTexture) m_context->setShaderResourcePS(DF_SLOT_TEX_NORMAL_ROUGHNESS, nullptr);
 
 		// Pass B: Vertical blur (direction = 0, 1)
 		m_context->setRenderTargets({ m_hdrTexture }, nullptr);
@@ -221,16 +158,19 @@ namespace Core::Renderer
 		}
 		m_context->setShaderResourcePS(0, m_sssIntermediateTexture);
 		m_context->setShaderResourcePS(DF_SLOT_TEX_DEPTH, m_depthTexture);
+		if (m_normalRoughnessTexture) m_context->setShaderResourcePS(DF_SLOT_TEX_NORMAL_ROUGHNESS, m_normalRoughnessTexture);
 		m_context->draw(3, 0);
 		m_drawCallCount++;
 
 		m_context->setShaderResourcePS(0, nullptr);
 		m_context->setShaderResourcePS(DF_SLOT_TEX_DEPTH, nullptr);
+		if (m_normalRoughnessTexture) m_context->setShaderResourcePS(DF_SLOT_TEX_NORMAL_ROUGHNESS, nullptr);
 		m_context->setRenderTargets({}, nullptr);
 	}
 
 	void SceneRenderer::passVolumetricFog(const RenderScene& scene, const RenderView& view)
 	{
+		DF_PROFILE_SCOPE("passVolumetricFog");
 		if (!m_volumetricFogRaw || !m_volumetricFogIntegrated || !m_csVolumetricFog.isValid() || !m_csVolumetricFogIntegrate.isValid())
 		{
 			return;

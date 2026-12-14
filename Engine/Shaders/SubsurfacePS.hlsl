@@ -36,6 +36,13 @@ float4 main(VSOutput input) : SV_Target
 	}
 
 	float4 centerColor = g_TextureColor.SampleLevel(g_SamplerPointClamp, input.uv, 0);
+	// Mask SSS strictly to cloth/subsurface surfaces encoded with negative roughness in GBuffer
+	float centerMask = g_TextureNormalRoughness.SampleLevel(g_SamplerPointClamp, input.uv, 0).w;
+	if (centerMask >= 0.0f)
+	{
+		return centerColor;
+	}
+
 	float radius = g_SSS.sssParams.x;
 	float maxDepthDiff = max(g_SSS.sssParams.y, 0.0001f);
 	float2 dir = g_SSS.sssDirection.xy * (g_View.invViewportSize * radius);
@@ -51,14 +58,16 @@ float4 main(VSOutput input) : SV_Target
 		// Positive tap
 		float2 uvPos = input.uv + uvOffset;
 		float depthPos = g_TextureDepth.SampleLevel(g_SamplerPointClamp, uvPos, 0).r;
-		float weightPos = s_weights[i] * exp(-abs(depthPos - depthCenter) / maxDepthDiff);
+		float maskPos = g_TextureNormalRoughness.SampleLevel(g_SamplerPointClamp, uvPos, 0).w;
+		float weightPos = (maskPos < 0.0f ? 1.0f : 0.0f) * s_weights[i] * exp(-abs(depthPos - depthCenter) / maxDepthDiff);
 		totalColor += g_TextureColor.SampleLevel(g_SamplerLinearClamp, uvPos, 0) * weightPos;
 		totalWeight += weightPos;
 
 		// Negative tap
 		float2 uvNeg = input.uv - uvOffset;
 		float depthNeg = g_TextureDepth.SampleLevel(g_SamplerPointClamp, uvNeg, 0).r;
-		float weightNeg = s_weights[i] * exp(-abs(depthNeg - depthCenter) / maxDepthDiff);
+		float maskNeg = g_TextureNormalRoughness.SampleLevel(g_SamplerPointClamp, uvNeg, 0).w;
+		float weightNeg = (maskNeg < 0.0f ? 1.0f : 0.0f) * s_weights[i] * exp(-abs(depthNeg - depthCenter) / maxDepthDiff);
 		totalColor += g_TextureColor.SampleLevel(g_SamplerLinearClamp, uvNeg, 0) * weightNeg;
 		totalWeight += weightNeg;
 	}

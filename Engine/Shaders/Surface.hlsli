@@ -20,13 +20,49 @@ SurfaceData evaluateSurface(PSInput input, bool isFrontFace)
 	SurfaceData s;
 
 	float2 uv = input.texcoord;
-	float4 albedoTex = g_TextureAlbedo.Sample(g_SamplerAnisoWrap, uv);
-	s.albedo = albedoTex * g_Material.baseColorFactor * input.color;
-
-	// Alpha test with derivative sharpening to eliminate distant leaf erosion
+	float4 albedoTex;
 	if (g_Material.alphaCutoff > 0.001f)
 	{
-		clip((s.albedo.a - g_Material.alphaCutoff) / max(fwidth(s.albedo.a), 0.0001f));
+		float mipLevel = g_TextureAlbedo.CalculateLevelOfDetail(g_SamplerAnisoWrap, uv);
+		albedoTex = g_TextureAlbedo.SampleBias(g_SamplerAnisoWrap, uv, -0.35f);
+		albedoTex.a *= (1.0f + clamp(mipLevel, 0.0f, 4.0f) * 0.22f);
+	}
+	else
+	{
+		albedoTex = g_TextureAlbedo.SampleBias(g_SamplerAnisoWrap, uv, -0.25f);
+	}
+	s.albedo = albedoTex * g_Material.baseColorFactor * input.color;
+
+	if (g_Material.materialFlags & DF_MAT_FLAG_PROCEDURAL_CHECKER)
+	{
+		float2 p = input.positionWS.xz * g_Material.tilingOffset.xy + g_Material.tilingOffset.zw;
+		float2 w = max(abs(ddx(p)) + abs(ddy(p)), 0.0001f);
+		float2 i = 2.0f * (abs(frac((p - 0.5f * w) * 0.5f) - 0.5f) - abs(frac((p + 0.5f * w) * 0.5f) - 0.5f)) / w;
+		float checker = 0.5f - 0.5f * i.x * i.y;
+		float3 darkTile = float3(0.14f, 0.15f, 0.17f);
+		float3 lightTile = float3(0.42f, 0.44f, 0.48f);
+		s.albedo.rgb = lerp(darkTile, lightTile, checker) * g_Material.baseColorFactor.rgb * input.color.rgb;
+	}
+
+	// Mip-preserving alpha test so thin foliage and chains don't wink out across TAA jitter frames
+	if (g_Material.alphaCutoff > 0.001f)
+	{
+		clip(s.albedo.a - min(g_Material.alphaCutoff, 0.35f));
+	}
+
+	// Bayer 4x4 Dithered LOD Cross-Fade (Decima Engine D2)
+	if (abs(g_Object.lodBlend) > 0.001f)
+	{
+		static const float s_Bayer4x4[16] = {
+			 0.0f/16.0f,  8.0f/16.0f,  2.0f/16.0f, 10.0f/16.0f,
+			12.0f/16.0f,  4.0f/16.0f, 14.0f/16.0f,  6.0f/16.0f,
+			 3.0f/16.0f, 11.0f/16.0f,  1.0f/16.0f,  9.0f/16.0f,
+			15.0f/16.0f,  7.0f/16.0f, 13.0f/16.0f,  5.0f/16.0f
+		};
+		uint2 pix = uint2(input.positionCS.xy) & 3u;
+		float bayer = s_Bayer4x4[pix.y * 4u + pix.x];
+		if (g_Object.lodBlend > 0.0f && bayer > g_Object.lodBlend) clip(-1.0f);
+		if (g_Object.lodBlend < 0.0f && bayer < -g_Object.lodBlend) clip(-1.0f);
 	}
 
 	float3 N = normalize(input.normalWS);
@@ -50,6 +86,10 @@ SurfaceData evaluateSurface(PSInput input, bool isFrontFace)
 		float2 detailXY = detailSamp.xy * 2.0f - 1.0f;
 		float detailZ = (detailSamp.z > 0.01f) ? (detailSamp.z * 2.0f - 1.0f) : sqrt(saturate(1.0f - dot(detailXY, detailXY)));
 		float3 detailNormalMap = float3(detailXY, detailZ);
+		if (g_Material.materialFlags & DF_MAT_FLAG_FLIP_NORMAL_Y)
+		{
+			detailNormalMap.y = -detailNormalMap.y;
+		}
 		detailNormalMap.xy *= g_Material.detailTilingScale.z;
 		if (length(tangentWS.xyz) > 0.1f)
 		{
@@ -72,17 +112,17 @@ SurfaceData evaluateSurface(PSInput input, bool isFrontFace)
 		metallic = clamp(mrSample.r * g_Material.metallicFactor, 0.0f, 1.0f);
 		matOcclusion = mrSample.g;
 		float smoothness = mrSample.a;
-		roughness = clamp((1.0f - smoothness) * g_Material.roughnessFactor, 0.04f, 1.0f);
+		roughness = clamp((1.0f - smoothness) * g_Material.roughnessFactor, 0.005f, 1.0f);
 	}
 	else if (g_Material.materialFlags & DF_MAT_FLAG_ORM_PACKED)
 	{
 		matOcclusion = mrSample.r;
-		roughness = clamp(mrSample.g * g_Material.roughnessFactor, 0.04f, 1.0f);
+		roughness = clamp(mrSample.g * g_Material.roughnessFactor, 0.005f, 1.0f);
 		metallic = clamp(mrSample.b * g_Material.metallicFactor, 0.0f, 1.0f);
 	}
 	else
 	{
-		roughness = clamp(mrSample.g * g_Material.roughnessFactor, 0.04f, 1.0f);
+		roughness = clamp(mrSample.g * g_Material.roughnessFactor, 0.005f, 1.0f);
 		metallic = clamp(mrSample.b * g_Material.metallicFactor, 0.0f, 1.0f);
 		if (g_Material.materialFlags & DF_MAT_FLAG_HAS_OCCLUSION_MAP)
 		{
@@ -90,12 +130,25 @@ SurfaceData evaluateSurface(PSInput input, bool isFrontFace)
 		}
 	}
 
-	// Geometric & Normal Specular Anti-Aliasing (Kaplanyan variance 0.25, clamp 0.18)
-	float3 dNdx = ddx(N);
-	float3 dNdy = ddy(N);
-	float normalVariance = 0.25f * max(dot(dNdx, dNdx), dot(dNdy, dNdy));
-	float kernelRoughness = min(2.0f * normalVariance, 0.18f);
-	s.roughness = sqrt(saturate(roughness * roughness + kernelRoughness));
+	// Remap rough floor textures when scaled > 1.2 so low micro-roughness texels stay dry matte stone
+	if (g_Material.roughnessFactor > 1.2f)
+	{
+		roughness = clamp(lerp(0.56f, 0.92f, mrSample.g), 0.56f, 0.92f);
+	}
+
+	// Specular anti-aliasing for high-frequency normal/detail maps without blurring smooth mirror surfaces
+	if (g_Material.materialFlags & (DF_MAT_FLAG_HAS_NORMAL_MAP | DF_MAT_FLAG_HAS_DETAIL_MAP))
+	{
+		float3 dNdx = ddx(N);
+		float3 dNdy = ddy(N);
+		float normalVariance = 0.25f * max(dot(dNdx, dNdx), dot(dNdy, dNdy));
+		float kernelRoughness = min(0.5f * normalVariance, 0.18f);
+		s.roughness = sqrt(saturate(roughness * roughness + kernelRoughness));
+	}
+	else
+	{
+		s.roughness = roughness;
+	}
 	s.metallic = metallic;
 	s.matOcclusion = matOcclusion;
 	s.matAO = lerp(1.0f, matOcclusion, g_Material.occlusionStrength);

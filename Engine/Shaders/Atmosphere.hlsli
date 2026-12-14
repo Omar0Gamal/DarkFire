@@ -3,7 +3,7 @@
 
 #include "Shadows.hlsli"
 
-// Analytic Integrated Exponential Height Fog with 3D Froxel Volumetric Fog Volume
+// Analytic Integrated Exponential Height Fog with 3D Froxel Volumetric Fog Volume (Decima Unified D3)
 float3 applyAtmosphericFog(
 	float3 litColor,
 	float3 worldPos,
@@ -19,29 +19,7 @@ float3 applyAtmosphericFog(
 	float dist = length(camToFrag);
 	float3 V = camToFrag / max(dist, 0.0001f);
 
-	// View-space slice depth reconstruction
-	float4 viewPosH = mul(float4(worldPos, 1.0f), g_View.viewMatrix);
-	float viewDepth = abs(viewPosH.z);
-
-	// 1. Evaluate 3D Froxel Volumetric Fog Volume (Single 3D Trilinear Sample)
-	float nearZ = 0.5f;
-	float farZ = 65.0f;
-	float sliceW = log(max(viewDepth, nearZ) / nearZ) / max(log(farZ / nearZ), 0.0001f);
-	float2 screenUV = screenPos * g_View.invViewportSize;
-
-	if (any(screenUV > 0.0001f) && sliceW >= 0.0f)
-	{
-		float3 froxelUVW = float3(screenUV, saturate(sliceW));
-		float4 froxelSample = g_TextureVolumetricFog.SampleLevel(g_SamplerLinearClamp, froxelUVW, 0);
-		// Note: Unbound or clear texture returns (0, 0, 0, 0). Valid accumulated transmittance is in (0.001, 1.0].
-		if (froxelSample.a > 0.001f && (any(froxelSample.rgb > 0.0001f) || froxelSample.a < 0.999f))
-		{
-			// Pre-integrated volume: RGB = in-scattered radiance, A = accumulated transmittance
-			return litColor * froxelSample.a + froxelSample.rgb;
-		}
-	}
-
-	// 2. Analytic closed-form exponential height fog fallback
+	// 1. Analytic closed-form exponential height fog
 	float b = max(g_Pass.fogParams.x, 0.0001f);
 	float y0 = cameraPos.y;
 	float y1 = worldPos.y;
@@ -80,7 +58,30 @@ float3 applyAtmosphericFog(
 		fogCol += sunInscatter * twilightFade;
 	}
 
-	return lerp(litColor, fogCol, fogFactor);
+	float3 analyticalResult = lerp(litColor, fogCol, fogFactor);
+
+	// 2. Evaluate 3D Froxel Volumetric Fog Volume (with smooth transition over outer 25%)
+	float4 viewPosH = mul(float4(worldPos, 1.0f), g_View.viewMatrix);
+	float viewDepth = abs(viewPosH.z);
+
+	float nearZ = 0.5f;
+	float farZ = 65.0f;
+	float sliceW = log(max(viewDepth, nearZ) / nearZ) / max(log(farZ / nearZ), 0.0001f);
+	float2 screenUV = screenPos * g_View.invViewportSize;
+
+	if (any(screenUV > 0.0001f) && sliceW >= 0.0f && sliceW <= 1.0f)
+	{
+		float3 froxelUVW = float3(screenUV, saturate(sliceW));
+		float4 froxelSample = g_TextureVolumetricFog.SampleLevel(g_SamplerLinearClamp, froxelUVW, 0);
+		if (froxelSample.a > 0.001f && (any(froxelSample.rgb > 0.0001f) || froxelSample.a < 0.999f))
+		{
+			float3 froxelResult = litColor * froxelSample.a + froxelSample.rgb;
+			float froxelWeight = 1.0f - smoothstep(0.75f, 1.0f, sliceW);
+			return lerp(analyticalResult, froxelResult, froxelWeight);
+		}
+	}
+
+	return analyticalResult;
 }
 
 #endif // DARKFIRE_ATMOSPHERE_HLSLI

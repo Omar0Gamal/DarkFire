@@ -7,10 +7,11 @@ namespace Core::Renderer
 {
 	void SceneRenderer::passSkybox(const RenderScene& scene)
 	{
+		DF_PROFILE_SCOPE("passSkybox");
 		if (!m_vsFullscreen || !m_psSky || !m_hdrTexture || !m_depthTexture) return;
 
-		std::vector<std::shared_ptr<RHI::IGpuTexture>> rtvs = { m_hdrTexture, m_entityIdTexture };
-		m_context->setRenderTargets(rtvs, m_depthTexture);
+		std::shared_ptr<RHI::IGpuTexture> rtvs[] = { m_hdrTexture, m_entityIdTexture };
+		m_context->setRenderTargets(std::span(rtvs), m_depthTexture);
 
 		m_context->setPrimitiveTopology(RHI::PrimitiveTopology::TriangleList);
 		m_context->setInputLayout(nullptr);
@@ -25,7 +26,7 @@ namespace Core::Renderer
 		envData.skyHorizon = scene.environment.horizonColor;
 		envData.groundColor = scene.environment.groundColor;
 		envData.ambientColor = scene.environment.ambientColor;
-		envData.skyIntensity = 1.0f;
+		envData.skyIntensity = (scene.environment.skyType == SkyType::SkyboxTexture) ? 3.2f : 1.0f;
 		envData.ambientIntensity = scene.environment.ambientIntensity;
 		envData.skyType = static_cast<uint32_t>(scene.environment.skyType);
 
@@ -52,7 +53,10 @@ namespace Core::Renderer
 		{
 			if (l.type == 0) // Directional
 			{
-				envData.sunDirection = Math::Vector4(-l.direction.x, -l.direction.y, -l.direction.z, 1.0f);
+				Math::Vector3 sunDir(-l.direction.x, -l.direction.y, -l.direction.z);
+				if (sunDir.LengthSquared() < 1e-6f) sunDir = Math::Vector3(0.0f, 1.0f, 0.0f);
+				else sunDir.Normalize();
+				envData.sunDirection = Math::Vector4(sunDir.x, sunDir.y, sunDir.z, 1.0f);
 				envData.sunColor = Math::Vector4(l.color.x, l.color.y, l.color.z, 0.9995f);
 				foundDir = true;
 				break;
@@ -79,27 +83,31 @@ namespace Core::Renderer
 
 	void SceneRenderer::passTransparent(const RenderScene& scene)
 	{
-		std::vector<RenderMeshInstance> transparentMeshes;
+		DF_PROFILE_SCOPE("passTransparent");
+		m_cachedTransparentMeshes.clear();
 		for (const auto& mesh : scene.meshes)
 		{
 			const auto mat = mesh.material ? mesh.material : getOrCreateMaterial(mesh.materialPath);
 			bool isTransparent = (mesh.layer == RenderLayer::Transparent) ||
-				(mat && mat->getBlendMode() != BlendMode::Opaque);
+				(mat && (mat->getBlendMode() == BlendMode::Translucent || mat->getBlendMode() == BlendMode::Additive));
 			if (isTransparent)
 			{
-				transparentMeshes.push_back(mesh);
+				m_cachedTransparentMeshes.push_back(&mesh);
 			}
 		}
 
-		if (transparentMeshes.empty() && scene.particles.empty()) return;
+		if (m_cachedTransparentMeshes.empty() && scene.particles.empty())
+		{
+			return;
+		}
 
 		// Sort back-to-front (farthest first)
-		std::sort(transparentMeshes.begin(), transparentMeshes.end(), [](const RenderMeshInstance& a, const RenderMeshInstance& b) {
-			return a.distanceToCamera > b.distanceToCamera;
+		std::sort(m_cachedTransparentMeshes.begin(), m_cachedTransparentMeshes.end(), [](const RenderMeshInstance* a, const RenderMeshInstance* b) {
+			return a->distanceToCamera > b->distanceToCamera;
 		});
 
-		std::vector<std::shared_ptr<RHI::IGpuTexture>> rtvs = { m_hdrTexture, m_entityIdTexture };
-		m_context->setRenderTargets(rtvs, m_depthTexture);
+		std::shared_ptr<RHI::IGpuTexture> rtvs[] = { m_hdrTexture, m_entityIdTexture };
+		m_context->setRenderTargets(std::span(rtvs), m_depthTexture);
 
 		m_context->setPrimitiveTopology(RHI::PrimitiveTopology::TriangleList);
 		if (m_inputLayout) m_context->setInputLayout(m_inputLayout);
@@ -152,9 +160,10 @@ namespace Core::Renderer
 		if (m_cbShadow) m_context->setConstantBufferPS(DF_SLOT_CB_SHADOW, m_cbShadow);
 		if (m_shadowMapTexture) m_context->setShaderResourcePS(DF_SLOT_TEX_SHADOW_MAP, m_shadowMapTexture);
 
-		for (const auto& mesh : transparentMeshes)
+		for (const auto* pMesh : m_cachedTransparentMeshes)
 		{
-			const auto gpuMesh = getOrCreateMesh(mesh.meshPath);
+			const auto& mesh = *pMesh;
+			const GpuMesh& gpuMesh = getOrCreateMesh(mesh.meshPath);
 			if (!gpuMesh.vertexBuffer || !gpuMesh.indexBuffer || gpuMesh.indexCount == 0) continue;
 
 			const auto mat = mesh.material ? mesh.material : getOrCreateMaterial(mesh.materialPath);

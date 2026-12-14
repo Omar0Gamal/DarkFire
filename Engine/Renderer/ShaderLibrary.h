@@ -13,6 +13,56 @@
 
 namespace Core::Renderer
 {
+	enum class ShaderPermutationFlags : uint32_t
+	{
+		None          = 0,
+		HasAlbedoMap  = 1 << 0,
+		HasNormalMap  = 1 << 1,
+		HasOrmMap     = 1 << 2,
+		HasEmissive   = 1 << 3,
+		AlphaCutout   = 1 << 4,
+		Clearcoat     = 1 << 5,
+		Anisotropy    = 1 << 6,
+		Subsurface    = 1 << 7,
+		Cloth         = 1 << 8
+	};
+
+	inline ShaderPermutationFlags operator|(ShaderPermutationFlags a, ShaderPermutationFlags b) noexcept
+	{
+		return static_cast<ShaderPermutationFlags>(static_cast<uint32_t>(a) | static_cast<uint32_t>(b));
+	}
+
+	inline ShaderPermutationFlags operator&(ShaderPermutationFlags a, ShaderPermutationFlags b) noexcept
+	{
+		return static_cast<ShaderPermutationFlags>(static_cast<uint32_t>(a) & static_cast<uint32_t>(b));
+	}
+
+	inline ShaderPermutationFlags& operator|=(ShaderPermutationFlags& a, ShaderPermutationFlags b) noexcept
+	{
+		a = a | b;
+		return a;
+	}
+
+	inline bool hasFlag(ShaderPermutationFlags flags, ShaderPermutationFlags flag) noexcept
+	{
+		return (static_cast<uint32_t>(flags) & static_cast<uint32_t>(flag)) != 0;
+	}
+
+	enum class ShaderPassStage : uint8_t
+	{
+		SurfaceShading = 0,
+		DepthPrepass,
+		ShadowCaster
+	};
+
+	struct DF_API ShaderPermutationStats
+	{
+		uint32_t canonicalKey = 0;
+		uint32_t bytecodeSizeBytes = 0;
+		uint32_t estimatedInstructionCount = 0;
+		double compileTimeMs = 0.0;
+	};
+
 	struct DF_API ShaderParamDesc
 	{
 		std::string name;
@@ -71,6 +121,14 @@ namespace Core::Renderer
 			const std::string& profile,
 			const std::vector<std::string>& keywords = {});
 
+		// Milestone 7.2: Material Permutations
+		static uint32_t canonicalizePermutationKey(uint32_t rawFlags, ShaderPassStage passStage) noexcept;
+		static std::vector<std::string> permutationKeyToDefines(uint32_t canonicalKey);
+		Result<ShaderPermutationStats, std::string> cookMaterialPermutation(
+			const std::string& shaderName,
+			uint32_t rawFlags,
+			ShaderPassStage passStage = ShaderPassStage::SurfaceShading);
+
 		[[nodiscard]] std::shared_ptr<RHI::IPixelShader> getFallbackPixelShader() const { return m_fallbackPixelShader; }
 		[[nodiscard]] const std::string& getLastError() const { return m_lastError; }
 
@@ -88,6 +146,7 @@ namespace Core::Renderer
 		std::unordered_map<std::string, std::shared_ptr<RHI::IDomainShader>> m_domainShaders;
 		std::unordered_map<std::string, std::shared_ptr<RHI::IComputeShader>> m_computeShaders;
 		std::unordered_map<std::string, std::vector<uint8_t>> m_bytecodeCache;
+		std::unordered_map<std::string, ShaderPermutationStats> m_permutationCache;
 
 		void initializeFallbackShaders();
 		static std::string buildKey(const std::string& name, const std::string& entry, const std::vector<std::string>& keywords);

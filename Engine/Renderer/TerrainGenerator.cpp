@@ -89,6 +89,26 @@ namespace Core::Renderer
 
 	float TerrainGenerator::sampleHeight(const TerrainComponent& tc, float localX, float localZ) noexcept
 	{
+		if (!tc.customHeights.empty() && tc.resolution >= 2 && tc.customHeights.size() >= static_cast<size_t>(tc.resolution) * tc.resolution)
+		{
+			float halfSize = tc.worldSize * 0.5f;
+			float u = std::clamp((localX + halfSize) / std::max(tc.worldSize, 1e-4f), 0.0f, 1.0f);
+			float v = std::clamp((localZ + halfSize) / std::max(tc.worldSize, 1e-4f), 0.0f, 1.0f);
+			float fx = u * static_cast<float>(tc.resolution - 1);
+			float fz = v * static_cast<float>(tc.resolution - 1);
+			uint32_t x0 = std::min(static_cast<uint32_t>(fx), tc.resolution - 1);
+			uint32_t z0 = std::min(static_cast<uint32_t>(fz), tc.resolution - 1);
+			uint32_t x1 = std::min(x0 + 1, tc.resolution - 1);
+			uint32_t z1 = std::min(z0 + 1, tc.resolution - 1);
+			float tx = fx - static_cast<float>(x0);
+			float tz = fz - static_cast<float>(z0);
+			float h00 = tc.customHeights[z0 * tc.resolution + x0];
+			float h10 = tc.customHeights[z0 * tc.resolution + x1];
+			float h01 = tc.customHeights[z1 * tc.resolution + x0];
+			float h11 = tc.customHeights[z1 * tc.resolution + x1];
+			return std::lerp(std::lerp(h00, h10, tx), std::lerp(h01, h11, tx), tz);
+		}
+
 		// Domain warping seeded by tc.seed
 		float warpFreq = tc.frequency * 0.6f;
 		float qx = fbm(localX * warpFreq, localZ * warpFreq, tc.seed + 101u, 3u, 0.5f, 2.0f);

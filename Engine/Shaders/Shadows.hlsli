@@ -15,6 +15,33 @@ static const float2 s_vogelDisk16[16] = {
 	float2( 0.7303f,  0.2872f), float2(-0.7583f,  0.2849f)
 };
 
+// Deterministic 5x5 Gaussian-weighted hardware bilinear PCF filter clamped to a shadow atlas tile
+float filterShadowPCF5x5Clamped(float2 uv, float texelStep, float compareDepth, float2 uvMin, float2 uvMax)
+{
+	float shadow = 0.0f;
+	float weightSum = 0.0f;
+	[unroll]
+	for (int y = -2; y <= 2; ++y)
+	{
+		[unroll]
+		for (int x = -2; x <= 2; ++x)
+		{
+			float r2 = float(x * x + y * y);
+			float w = exp(-0.42f * r2);
+			float2 sampleUV = clamp(uv + float2(float(x), float(y)) * texelStep, uvMin, uvMax);
+			shadow += g_TextureShadowMap.SampleCmpLevelZero(g_SamplerShadow, sampleUV, compareDepth) * w;
+			weightSum += w;
+		}
+	}
+	return shadow / weightSum;
+}
+
+// Deterministic 5x5 Gaussian-weighted hardware bilinear PCF filter (zero screen-space dither noise)
+float filterShadowPCF5x5(float2 uv, float texelStep, float compareDepth)
+{
+	return filterShadowPCF5x5Clamped(uv, texelStep, compareDepth, float2(0.0f, 0.0f), float2(1.0f, 1.0f));
+}
+
 // Sample single cascade slice from the 2x2 shadow atlas
 float sampleCascadeSlice(float3 biasedPos, int cascadeIndex, float2 screenPos, float NdotL)
 {
@@ -52,77 +79,51 @@ float sampleCascadeSlice(float3 biasedPos, int cascadeIndex, float2 screenPos, f
 	float atlasScale = (g_Shadow.shadowParams.z < 0.00035f) ? 0.5f : 1.0f;
 	float2 atlasUV = (uv * 0.5f + quadOffset) * atlasScale;
 
-	// Softness filter: invSize is for full 2048x2048 atlas. Each cascade quadrant is 1024x1024.
+	// Contiguous texel step keeps adjacent 2x2 hardware bilinear taps overlapping with zero stipple
 	float invSize = g_Shadow.shadowParams.z;
-	float softness = max(g_Shadow.shadowParams.w, 0.8f);
-	float filterRadius = (invSize * 2.0f) * softness * (1.0f + float(cascadeIndex) * 0.35f);
+	float softness = clamp(g_Shadow.shadowParams.w, 0.65f, 1.25f);
+	float texelStep = invSize * softness * (1.0f + float(cascadeIndex) * 0.15f);
 
-	// Slope-scaled & filter-radius-aware receiver depth bias (prevents wide PCF self-shadowing on curved surfaces)
+	// Slope-scaled & filter-radius-aware receiver depth bias
 	float slopeFactor = sqrt(max(0.0f, 1.0f - NdotL * NdotL)) / max(NdotL, 0.1f);
-	float kernelBias = filterRadius * 0.35f * (1.0f + min(slopeFactor, 2.5f));
+	float kernelBias = texelStep * 0.85f * (1.0f + min(slopeFactor, 2.5f));
 	float depthBias = (g_Shadow.shadowParams.x + g_Shadow.shadowParams.x * min(slopeFactor, 3.5f)) * (1.0f + float(cascadeIndex) * 0.5f) + kernelBias;
 	float compareDepth = shadowCoord.z - depthBias;
 
-	// Interleaved gradient noise for per-pixel random rotation (eliminates checkerboard/stair-stepping banding)
-	float noise = InterleavedGradientNoise(screenPos);
-	float phi = noise * 6.2831853f;
-	float sinP, cosP;
-	sincos(phi, sinP, cosP);
-	float2x2 rotMat = float2x2(cosP, -sinP, sinP, cosP);
-
-	// Fast-path early out for unoccluded or deeply shadowed fragments
-	float centerShadow = g_TextureShadowMap.SampleCmpLevelZero(g_SamplerShadow, atlasUV, compareDepth);
-	float2 dExt = mul(float2(filterRadius, filterRadius), rotMat);
-	float tap1 = g_TextureShadowMap.SampleCmpLevelZero(g_SamplerShadow, atlasUV + dExt, compareDepth);
-	float tap2 = g_TextureShadowMap.SampleCmpLevelZero(g_SamplerShadow, atlasUV - dExt, compareDepth);
-	if (centerShadow > 0.999f && tap1 > 0.999f && tap2 > 0.999f)
-	{
-		return 1.0f;
-	}
-	if (centerShadow < 0.001f && tap1 < 0.001f && tap2 < 0.001f)
-	{
-		return 0.0f;
-	}
-
-	// Optional PCSS (Percentage-Closer Soft Shadows) Contact-Hardening Blocker Search (g_Pass.fogParams.z > 0.5f)
+	// Deterministic 3x3 PCSS blocker search when enabled (no random rotation noise)
 	if (g_Pass.fogParams.z > 0.5f && cascadeIndex <= 2)
 	{
-		float searchRadius = filterRadius * 1.6f;
 		float blockerSum = 0.0f;
 		float blockerCount = 0.0f;
 		[unroll]
-		for (int b = 0; b < 8; ++b)
+		for (int by = -1; by <= 1; ++by)
 		{
-			float2 bOffset = mul(s_vogelDisk16[b * 2], rotMat) * searchRadius;
-			float shadowDepth = g_TextureShadowMap.SampleLevel(g_SamplerPointClamp, atlasUV + bOffset, 0).r;
-			if (shadowDepth < compareDepth)
+			[unroll]
+			for (int bx = -1; bx <= 1; ++bx)
 			{
-				blockerSum += shadowDepth;
-				blockerCount += 1.0f;
+				float2 bOffset = float2(float(bx), float(by)) * (texelStep * 1.35f);
+				float shadowDepth = g_TextureShadowMap.SampleLevel(g_SamplerPointClamp, atlasUV + bOffset, 0).r;
+				if (shadowDepth < compareDepth)
+				{
+					blockerSum += shadowDepth;
+					blockerCount += 1.0f;
+				}
 			}
 		}
 
-		if (blockerCount < 0.5f)
+		if (blockerCount > 0.0f)
 		{
-			return 1.0f;
+			float avgBlockerDepth = blockerSum / blockerCount;
+			float penumbraRatio = saturate((compareDepth - avgBlockerDepth) / max(avgBlockerDepth, 0.01f)) * 18.0f;
+			float blockerWeight = smoothstep(0.0f, 2.0f, blockerCount);
+			texelStep *= lerp(1.0f, lerp(0.70f, 1.15f, saturate(penumbraRatio)), blockerWeight);
 		}
-		float avgBlockerDepth = blockerSum / blockerCount;
-		float penumbraRatio = saturate((compareDepth - avgBlockerDepth) / max(avgBlockerDepth, 0.01f)) * 22.0f;
-		filterRadius *= lerp(0.35f, 2.25f, saturate(penumbraRatio));
 	}
 
-	float shadow = 0.0f;
-	[unroll]
-	for (int i = 0; i < 16; ++i)
-	{
-		float2 rotatedOffset = mul(s_vogelDisk16[i], rotMat) * filterRadius;
-		shadow += g_TextureShadowMap.SampleCmpLevelZero(g_SamplerShadow, atlasUV + rotatedOffset, compareDepth);
-	}
-
-	return shadow / 16.0f;
+	return filterShadowPCF5x5(atlasUV, texelStep, compareDepth);
 }
 
-// Short-Range Screen-Space Micro Contact Shadows (8 steps, 12cm world range)
+// Short-Range Screen-Space Micro Contact Shadows (12 steps, soft gradient without IGN dither)
 float evaluateContactShadow(float3 worldPos, float3 L, float2 screenPos)
 {
 	if (g_Pass.fogParams.w < 0.5f) // Contact shadows disabled
@@ -143,16 +144,16 @@ float evaluateContactShadow(float3 worldPos, float3 L, float2 screenPos)
 
 	float3 startUVZ = float3(startNDC.xy * float2(0.5f, -0.5f) + 0.5f, startNDC.z);
 	float3 endUVZ = float3(endNDC.xy * float2(0.5f, -0.5f) + 0.5f, endNDC.z);
-	float3 stepUVZ = (endUVZ - startUVZ) / 8.0f;
+	float3 stepUVZ = (endUVZ - startUVZ) / 12.0f;
 
-	float jitter = InterleavedGradientNoise(screenPos);
-	float3 rayUVZ = startUVZ + stepUVZ * (0.5f + jitter * 0.5f);
+	float jitter = InterleavedGradientNoise(screenPos) * 0.25f;
+	float3 rayUVZ = startUVZ + stepUVZ * (0.5f + jitter);
 
 	// Reversed-Z depth thickness tolerance around ray depth
 	float thicknessZ = abs(startUVZ.z - endUVZ.z) * 1.75f + 0.00015f;
 
 	[unroll]
-	for (int s = 0; s < 8; ++s)
+	for (int s = 0; s < 12; ++s)
 	{
 		if (any(rayUVZ.xy < 0.001f) || any(rayUVZ.xy > 0.999f))
 		{
@@ -163,7 +164,9 @@ float evaluateContactShadow(float3 worldPos, float3 L, float2 screenPos)
 		float deltaZ = sceneZ - rayUVZ.z;
 		if (deltaZ > 0.00004f && deltaZ < thicknessZ)
 		{
-			return lerp(0.15f, 1.0f, float(s) / 8.0f);
+			float hitFade = saturate((deltaZ - 0.00004f) / 0.00020f) * (1.0f - saturate(deltaZ / thicknessZ));
+			float stepFade = 1.0f - float(s) / 12.0f;
+			return 1.0f - 0.40f * hitFade * stepFade;
 		}
 		rayUVZ += stepUVZ;
 	}
@@ -172,22 +175,23 @@ float evaluateContactShadow(float3 worldPos, float3 L, float2 screenPos)
 }
 
 // 16-Tap Vogel Disk Hardware PCF Shadow Evaluation with 4-Cascade CSM & 10% Blend Band
-float evaluateDirectionalShadow(float3 worldPos, float3 N, float3 L, float2 screenPos)
+float evaluateDirectionalShadow(float3 worldPos, float3 N, float3 L, float2 screenPos, uint matFlagsOverride = 0xFFFFFFFFu)
 {
 	if (g_Shadow.shadowExtra.z < 0.5f) // Shadow disabled
 	{
 		return 1.0f;
 	}
 
+	uint matFlags = (matFlagsOverride != 0xFFFFFFFFu) ? matFlagsOverride : g_Material.materialFlags;
 	float3 geomN = N;
-	if (g_Material.materialFlags & (DF_MAT_FLAG_TWO_SIDED | DF_MAT_FLAG_CLOTH | DF_MAT_FLAG_TRANSMISSION))
+	if (matFlags & (DF_MAT_FLAG_TWO_SIDED | DF_MAT_FLAG_CLOTH | DF_MAT_FLAG_TRANSMISSION))
 	{
 		// Orient thin/two-sided geometry normal towards the incoming light direction L
 		geomN = (dot(N, L) >= 0.0f) ? N : -N;
 	}
 
 	float rawNdotL = dot(geomN, L);
-	if (rawNdotL <= 0.0f && !(g_Material.materialFlags & (DF_MAT_FLAG_TRANSMISSION | DF_MAT_FLAG_TWO_SIDED | DF_MAT_FLAG_CLOTH)))
+	if (rawNdotL <= 0.0f && !(matFlags & (DF_MAT_FLAG_TRANSMISSION | DF_MAT_FLAG_TWO_SIDED | DF_MAT_FLAG_CLOTH)))
 	{
 		return 1.0f - g_Shadow.shadowExtra.x;
 	}
@@ -261,24 +265,10 @@ float evaluateDirectionalShadow(float3 worldPos, float3 N, float3 L, float2 scre
 		float compareDepth = shadowCoord.z - depthBias;
 
 		float invSize = g_Shadow.shadowParams.z;
-		float softness = max(g_Shadow.shadowParams.w, 0.8f);
-		float filterRadius = invSize * softness * 2.0f;
+		float softness = clamp(g_Shadow.shadowParams.w, 0.65f, 1.25f);
+		float texelStep = invSize * softness;
 
-		float noise = InterleavedGradientNoise(screenPos);
-		float phi = noise * 6.2831853f;
-		float sinP, cosP;
-		sincos(phi, sinP, cosP);
-		float2x2 rotMat = float2x2(cosP, -sinP, sinP, cosP);
-
-		float shadow = 0.0f;
-		[unroll]
-		for (int i = 0; i < 16; ++i)
-		{
-			float2 rotatedOffset = mul(s_vogelDisk16[i], rotMat) * filterRadius;
-			shadow += g_TextureShadowMap.SampleCmpLevelZero(g_SamplerShadow, uv + rotatedOffset, compareDepth);
-		}
-
-		float shadowTerm = shadow / 16.0f;
+		float shadowTerm = filterShadowPCF5x5(uv, texelStep, compareDepth);
 		return lerp(1.0f - g_Shadow.shadowExtra.x, 1.0f, shadowTerm);
 	}
 }
@@ -291,60 +281,74 @@ float sampleVolumetricShadow(float3 posWS)
 		return 1.0f;
 	}
 
-	float4 lightPosH;
-	float2 quadOffset = float2(0.0f, 0.0f);
 	bool isMultiCascade = (g_Shadow.shadowExtra.w > 1.5f);
+	float4x4 cascades[4] = {
+		g_Shadow.lightViewProj,
+		g_Shadow.cascadeViewProj1,
+		g_Shadow.cascadeViewProj2,
+		g_Shadow.cascadeViewProj3
+	};
+	float2 quadOffsets[4] = {
+		float2(0.0f, 0.0f),
+		float2(0.5f, 0.0f),
+		float2(0.0f, 0.5f),
+		float2(0.5f, 0.5f)
+	};
 
-	if (isMultiCascade)
+	// Select cascade purely by light-space bounds containment (view-independent for DDGI stability)
+	int cascadeCount = isMultiCascade ? 4 : 1;
+	float2 selectedUV = float2(0.0f, 0.0f);
+	float2 selectedOffset = float2(0.0f, 0.0f);
+	float selectedZ = 1.0f;
+	bool found = false;
+
+	[unroll]
+	for (int c = 0; c < 4; ++c)
 	{
-		float4 viewPosH = mul(float4(posWS, 1.0f), g_View.viewMatrix);
-		float viewDepth = abs(viewPosH.z);
-		if (viewDepth > g_Shadow.cascadeSplits.z)
+		if (c >= cascadeCount) break;
+		float4 lightPosH = mul(float4(posWS, 1.0f), cascades[c]);
+		float3 shadowCoord = lightPosH.xyz / lightPosH.w;
+		float2 uv = shadowCoord.xy * float2(0.5f, -0.5f) + float2(0.5f, 0.5f);
+		if (uv.x >= 0.01f && uv.x <= 0.99f && uv.y >= 0.01f && uv.y <= 0.99f && shadowCoord.z >= 0.001f && shadowCoord.z <= 0.999f)
 		{
-			lightPosH = mul(float4(posWS, 1.0f), g_Shadow.cascadeViewProj3);
-			quadOffset = float2(0.5f, 0.5f);
-		}
-		else if (viewDepth > g_Shadow.cascadeSplits.y)
-		{
-			lightPosH = mul(float4(posWS, 1.0f), g_Shadow.cascadeViewProj2);
-			quadOffset = float2(0.0f, 0.5f);
-		}
-		else if (viewDepth > g_Shadow.cascadeSplits.x)
-		{
-			lightPosH = mul(float4(posWS, 1.0f), g_Shadow.cascadeViewProj1);
-			quadOffset = float2(0.5f, 0.0f);
-		}
-		else
-		{
-			lightPosH = mul(float4(posWS, 1.0f), g_Shadow.lightViewProj);
-			quadOffset = float2(0.0f, 0.0f);
+			selectedUV = uv;
+			selectedOffset = quadOffsets[c];
+			selectedZ = shadowCoord.z;
+			found = true;
+			break;
 		}
 	}
-	else
-	{
-		lightPosH = mul(float4(posWS, 1.0f), g_Shadow.lightViewProj);
-	}
 
-	float3 shadowCoord = lightPosH.xyz / lightPosH.w;
-	float2 uv = shadowCoord.xy * float2(0.5f, -0.5f) + float2(0.5f, 0.5f);
-	if (uv.x < 0.001f || uv.x > 0.999f || uv.y < 0.001f || uv.y > 0.999f || shadowCoord.z < 0.0f || shadowCoord.z > 1.0f)
+	if (!found)
 	{
 		return 1.0f;
 	}
 
 	float atlasScale = (g_Shadow.shadowParams.z < 0.00035f) ? 0.5f : 1.0f;
-	float2 atlasUV = isMultiCascade ? ((uv * 0.5f + quadOffset) * atlasScale) : uv;
-	return g_TextureShadowMap.SampleCmpLevelZero(g_SamplerShadow, atlasUV, shadowCoord.z - 0.0025f);
+	float2 atlasUV = isMultiCascade ? ((selectedUV * 0.5f + selectedOffset) * atlasScale) : selectedUV;
+	return g_TextureShadowMap.SampleCmpLevelZero(g_SamplerShadow, atlasUV, selectedZ - 0.0025f);
 }
 
 // Spot Light Shadow Evaluation in Dynamic Shadow Atlas
-float evaluateSpotShadow(LightData light, float3 worldPos, float3 N, float3 L, float2 screenPos)
+float evaluateSpotShadow(LightData light, float3 worldPos, float3 N, float3 L, float2 screenPos, uint matFlagsOverride = 0xFFFFFFFFu)
 {
 	if (light.spotAnglesPad.z < 0.5f) return 1.0f;
 
-	float NdotL = saturate(dot(N, L));
-	float normalBias = g_Shadow.shadowParams.y * sqrt(max(0.0f, 1.0f - NdotL * NdotL));
-	float3 biasedPos = worldPos + N * normalBias;
+	uint matFlags = (matFlagsOverride != 0xFFFFFFFFu) ? matFlagsOverride : g_Material.materialFlags;
+	float3 geomN = N;
+	if (matFlags & (DF_MAT_FLAG_TWO_SIDED | DF_MAT_FLAG_CLOTH | DF_MAT_FLAG_TRANSMISSION))
+	{
+		geomN = (dot(N, L) >= 0.0f) ? N : -N;
+	}
+
+	float rawNdotL = dot(geomN, L);
+	if (rawNdotL <= 0.0f && !(matFlags & (DF_MAT_FLAG_TRANSMISSION | DF_MAT_FLAG_TWO_SIDED | DF_MAT_FLAG_CLOTH))) return 0.0f;
+
+	float NdotL = saturate(rawNdotL);
+	float sinTheta = sqrt(max(0.0f, 1.0f - NdotL * NdotL));
+	float slopeFactor = sinTheta / max(NdotL, 0.1f);
+	float normalBias = g_Shadow.shadowParams.y * sinTheta * 1.25f;
+	float3 biasedPos = worldPos + geomN * normalBias;
 
 	float4 lightPosH = mul(float4(biasedPos, 1.0f), light.shadowViewProj);
 	float3 shadowCoord = lightPosH.xyz / max(abs(lightPosH.w), 0.00001f);
@@ -357,24 +361,15 @@ float evaluateSpotShadow(LightData light, float3 worldPos, float3 N, float3 L, f
 
 	float2 atlasUV = uv * light.shadowAtlasRect.zw + light.shadowAtlasRect.xy;
 	float invSize = g_Shadow.shadowParams.z;
-	float filterRadius = invSize * 1.5f;
-	float depthBias = g_Shadow.shadowParams.x * 2.0f;
+	float softness = clamp(g_Shadow.shadowParams.w, 0.75f, 1.5f);
+	float texelStep = invSize * softness * 1.45f;
+	float kernelBias = texelStep * 1.15f * (1.0f + min(slopeFactor, 3.0f));
+	float depthBias = g_Shadow.shadowParams.x * (0.75f + 0.75f * min(slopeFactor, 4.0f)) + kernelBias;
 	float compareDepth = shadowCoord.z - depthBias;
 
-	float noise = InterleavedGradientNoise(screenPos);
-	float phi = noise * 6.2831853f;
-	float sinP, cosP;
-	sincos(phi, sinP, cosP);
-	float2x2 rotMat = float2x2(cosP, -sinP, sinP, cosP);
-
-	float shadow = 0.0f;
-	[unroll]
-	for (int i = 0; i < 8; ++i)
-	{
-		float2 rotatedOffset = mul(s_vogelDisk16[i * 2], rotMat) * filterRadius;
-		shadow += g_TextureShadowMap.SampleCmpLevelZero(g_SamplerShadow, atlasUV + rotatedOffset, compareDepth);
-	}
-	return shadow * 0.125f;
+	float2 uvMin = light.shadowAtlasRect.xy + invSize * 0.5f;
+	float2 uvMax = light.shadowAtlasRect.xy + light.shadowAtlasRect.zw - invSize * 0.5f;
+	return filterShadowPCF5x5Clamped(atlasUV, texelStep, compareDepth, uvMin, uvMax);
 }
 
 // Omni-directional Point Light Dual-Paraboloid Shadow Evaluation

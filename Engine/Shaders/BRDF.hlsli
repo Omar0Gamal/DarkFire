@@ -14,7 +14,7 @@ float InterleavedGradientNoise(float2 screenPos)
 float DistributionGGX(float3 N, float3 H, float roughness)
 {
 	float a = roughness * roughness;
-	float a2 = a * a;
+	float a2 = max(a * a, 1e-6f);
 	float NdotH = max(dot(N, H), 0.0f);
 	float NdotH2 = NdotH * NdotH;
 
@@ -49,14 +49,13 @@ float GeometrySmithAnisotropic(float3 N, float3 V, float3 L, float3 T, float3 B,
 	return 0.5f / max(lambdaV + lambdaL, 0.0000001f);
 }
 
-// Schlick-GGX Geometry
+// Smith-GGX Geometry using squared perceptual roughness (alpha = roughness^2)
 float GeometrySchlickGGX(float NdotV, float roughness)
 {
-	float r = (roughness + 1.0f);
-	float k = (r * r) / 8.0f;
-
-	float denom = NdotV * (1.0f - k) + k;
-	return NdotV / max(denom, 0.0000001f);
+	float a = max(roughness * roughness, 0.001f);
+	float a2 = a * a;
+	float denom = NdotV + sqrt(a2 + (1.0f - a2) * (NdotV * NdotV));
+	return (2.0f * NdotV) / max(denom, 0.0000001f);
 }
 
 float GeometrySmith(float3 N, float3 V, float3 L, float roughness)
@@ -93,6 +92,21 @@ float2 envBRDFApprox(float roughness, float NoV)
 	float4 r = roughness * c0 + c1;
 	float a004 = min(r.x * r.x, exp2(-9.28f * NoV)) * r.x + r.y;
 	return float2(-1.04f, 1.04f) * a004 + r.zw;
+}
+
+// Multiple-scattering microfacet energy compensation (Fdez-Aguera 2019)
+// Preserves Helmholtz reciprocity & White Furnace energy conservation across all roughness and angles.
+void evaluateIBLMultiScatter(float3 F0, float metallic, float roughness, float2 envBRDF, out float3 outF_spec, out float3 outKD)
+{
+	float Ess = clamp(envBRDF.x + envBRDF.y, 0.001f, 1.0f);
+	float Ems = max(1.0f - Ess, 0.0f);
+	float3 F90 = max(float3(1.0f - roughness, 1.0f - roughness, 1.0f - roughness), F0);
+	float3 FssEss = F0 * envBRDF.x + F90 * envBRDF.y;
+	float3 Favg = F0 + (1.0f - F0) / 21.0f;
+	float3 FmsEms = (FssEss * Favg / max(1.0f - Favg * Ems, 0.0001f)) * Ems;
+	outF_spec = saturate(FssEss + FmsEms);
+	// Completely zero out diffuse reflectance at metallic == 1.0
+	outKD = (1.0f - metallic) * max(1.0f - outF_spec, 0.0f);
 }
 
 // Lagarde & de Rousiers 2014 specular occlusion from ambient occlusion & roughness

@@ -56,6 +56,88 @@ float3 ComputeSunExtinction(float sunElevation)
 	return exp(-opticalDepth);
 }
 
+// Nubis-Style Volumetric Cloud Layer (Decima Engine D3)
+float Hash31(float3 p)
+{
+	p = frac(p * float3(0.1031f, 0.1030f, 0.0973f));
+	p += dot(p, p.yzx + 33.33f);
+	return frac((p.x + p.y) * p.z);
+}
+
+float Noise3D(float3 p)
+{
+	float3 i = floor(p);
+	float3 f = frac(p);
+	f = f * f * (3.0f - 2.0f * f);
+
+	float n000 = Hash31(i + float3(0, 0, 0));
+	float n100 = Hash31(i + float3(1, 0, 0));
+	float n010 = Hash31(i + float3(0, 1, 0));
+	float n110 = Hash31(i + float3(1, 1, 0));
+	float n001 = Hash31(i + float3(0, 0, 1));
+	float n101 = Hash31(i + float3(1, 0, 1));
+	float n011 = Hash31(i + float3(0, 1, 1));
+	float n111 = Hash31(i + float3(1, 1, 1));
+
+	return lerp(
+		lerp(lerp(n000, n100, f.x), lerp(n010, n110, f.x), f.y),
+		lerp(lerp(n001, n101, f.x), lerp(n011, n111, f.x), f.y),
+		f.z
+	);
+}
+
+float CloudFBM(float3 p)
+{
+	float f = 0.5000f * Noise3D(p); p *= 2.02f;
+	f += 0.2500f * Noise3D(p); p *= 2.03f;
+	f += 0.1250f * Noise3D(p); p *= 2.01f;
+	f += 0.0625f * Noise3D(p);
+	return f;
+}
+
+float3 EvaluateNubisClouds(float3 rayDir, float3 sunDir, float3 directSunColor, float time)
+{
+	if (rayDir.y <= 0.02f)
+	{
+		return float3(0.0f, 0.0f, 0.0f);
+	}
+
+	// Cloud planar slab projection: altitude 1500m to 2400m
+	float cloudBottom = 1500.0f;
+	float cloudTop = 2400.0f;
+	float tMid = (cloudBottom + cloudTop) * 0.5f / max(rayDir.y, 0.02f);
+	float3 cloudPos = rayDir * tMid + float3(time * 12.0f, 0.0f, time * 6.0f);
+
+	// 3D hash-based Perlin-Worley FBM sampling
+	float3 uvw = cloudPos * 0.0004f;
+	float density = CloudFBM(uvw);
+	density = saturate((density - 0.42f) / (1.0f - 0.42f));
+
+	if (density <= 0.001f)
+	{
+		return float3(0.0f, 0.0f, 0.0f);
+	}
+
+	// Beer-Powder Law + Dual-lobe silver lining forward/backward phase
+	float cosTheta = dot(rayDir, sunDir);
+	float hgForward = MiePhase(cosTheta, 0.72f);
+	float hgBackward = MiePhase(cosTheta, -0.25f);
+	float phase = lerp(hgForward, hgBackward, 0.28f);
+
+	float opticalDepth = density * 4.5f;
+	float beer = exp(-opticalDepth);
+	float powder = 1.0f - exp(-opticalDepth * 2.0f);
+	float beerPowder = 2.0f * beer * powder;
+
+	float3 cloudSunLit = directSunColor * (beerPowder * phase * 18.0f + 0.35f);
+	float3 cloudAmbient = g_Environment.skyZenith.rgb * 0.6f;
+	float3 cloudColor = (cloudSunLit + cloudAmbient) * density;
+
+	// Horizon aerial perspective blend
+	float horizonFade = smoothstep(0.02f, 0.15f, rayDir.y);
+	return cloudColor * horizonFade;
+}
+
 PSOutput main(FullscreenVSOutput input)
 {
 	// Unproject screen UV to world ray direction (reversed-Z depth = 0.0 is the far plane)
@@ -70,8 +152,16 @@ PSOutput main(FullscreenVSOutput input)
 
 	if (g_Environment.skyType == 1u) // SkyboxTexture (Equirectangular HDR)
 	{
-		float2 eqUV = float2(atan2(rayDir.z, rayDir.x) * (0.5f * INV_PI) + 0.5f, 0.5f - asin(clamp(rayDir.y, -1.0f, 1.0f)) * INV_PI);
-		skyColor = g_TextureSkyEquirect.SampleLevel(g_SamplerLinearWrap, eqUV, 0).rgb * g_Environment.skyIntensity;
+		float2 eqUV = float2(atan2(rayDir.z, rayDir.x) * (0.5f * INV_PI) + 0.5f, clamp(0.5f - asin(clamp(rayDir.y, -1.0f, 1.0f)) * INV_PI, 0.001f, 0.999f));
+		float3 rawSky = g_TextureSkyEquirect.SampleLevel(g_SamplerLinearWrap, eqUV, 0).rgb;
+		skyColor = rawSky * g_Environment.skyIntensity;
+		if (g_Environment.sunDirection.w > 0.5f)
+		{
+			float3 sunDir = normalize(g_Environment.sunDirection.xyz);
+			float cosTheta = dot(rayDir, sunDir);
+			float mieGlow = pow(saturate(cosTheta), 10.0f) * 0.22f + pow(saturate(cosTheta), 96.0f) * 1.15f;
+			skyColor += g_Environment.sunColor.rgb * mieGlow * smoothstep(-0.05f, 0.15f, rayDir.y);
+		}
 	}
 	else if (g_Environment.skyType == 2u) // CustomColor
 	{
@@ -115,6 +205,9 @@ PSOutput main(FullscreenVSOutput input)
 			authoredSky += sunsetColor * (sunsetGlow * 0.45f * exp(-elevation * 5.0f));
 
 			skyColor = (authoredSky * 0.45f + physicalSky * 0.55f) * g_Environment.skyIntensity;
+
+			// Decima Nubis Volumetric Cloud Layer
+			skyColor += EvaluateNubisClouds(rayDir, sunDir, directSunColor, g_Frame.time);
 		}
 		else
 		{
@@ -148,9 +241,6 @@ PSOutput main(FullscreenVSOutput input)
 			}
 		}
 	}
-
-	// High-frequency triangular dither to eliminate 8-bit / 16-bit banding (B7)
-	skyColor += SkyDither(input.positionCS.xy);
 
 	PSOutput output;
 	output.color = float4(max(skyColor, 0.0f), 1.0f);

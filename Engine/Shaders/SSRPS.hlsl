@@ -109,10 +109,9 @@ float4 main(VSOutput input) : SV_Target
 	float edgeFactor = 1.0f - max(edgeCoords.x, edgeCoords.y);
 	float edgeWeight = saturate(edgeFactor * 8.0f);
 
-	// Distance and roughness attenuation
+	// Distance attenuation (SSR intensity and roughness fade are applied once in Lighting.hlsli)
 	float distWeight = saturate(1.0f - (hitDist / maxDist));
-	float roughnessWeight = saturate(1.0f - (roughness / g_SSR.ssrParams.z));
-	float confidence = edgeWeight * distWeight * roughnessWeight * g_SSR.ssrParams.w;
+	float confidence = edgeWeight * distWeight;
 
 	// Reproject hit UV into previous frame using velocity buffer
 	float2 reprojectedUV = hitUV;
@@ -125,5 +124,5 @@ float4 main(VSOutput input) : SV_Target
 	// Clamp maximum reflection brightness to prevent fireflies
 	hitColor = min(hitColor, float3(8.0f, 8.0f, 8.0f));
 
-	return float4(hitColor * confidence, confidence);
+	return float4(hitColor, confidence);
 }

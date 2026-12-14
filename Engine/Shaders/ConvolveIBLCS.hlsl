@@ -87,10 +87,20 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
 	float3 R = N;
 	float3 V = R;
 
+	float srcW = float(outputDims.x);
+	float srcH = float(outputDims.y);
+	uint srcMips = 1u;
+	g_InputEnv.GetDimensions(0, srcW, srcH, srcMips);
+	float maxSrcMip = max(float(srcMips) - 1.0f, 0.0f);
+
 	float3 prefilteredColor = float3(0.0f, 0.0f, 0.0f);
 	float totalWeight = 0.0f;
 
-	const uint kNumSamples = 64u;
+	float a = roughness * roughness;
+	float a2 = a * a;
+	float maxAllowedLum = (roughness > 0.7f) ? lerp(64.0f, 12.0f, saturate((roughness - 0.7f) / 0.3f)) : 1000.0f;
+
+	const uint kNumSamples = 512u;
 	for (uint i = 0u; i < kNumSamples; ++i)
 	{
 		float2 Xi = Hammersley(i, kNumSamples);
@@ -100,8 +110,22 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
 		float NdotL = max(dot(N, L), 0.0f);
 		if (NdotL > 0.0f)
 		{
+			float NdotH = max(dot(N, H), 0.0f);
+			float denom = (NdotH * NdotH) * (a2 - 1.0f) + 1.0f;
+			float D = a2 / max(PI * denom * denom, 1e-6f);
+			float pdf = max(D * 0.25f, 1e-6f);
+			float saSample = 1.0f / (float(kNumSamples) * pdf);
+			float cosLat = max(sqrt(max(1.0f - L.y * L.y, 0.0f)), 0.08f);
+			float saTexel = (TWO_PI / max(srcW, 1.0f)) * (PI / max(srcH, 1.0f)) * cosLat;
+			float mipLevel = clamp(0.5f * log2(max(saSample / max(saTexel, 1e-9f), 1.0f)), 0.0f, maxSrcMip);
+
 			float2 sampleUV = DirToEquirectUV(L);
-			float3 envSample = g_InputEnv.SampleLevel(g_LinearSampler, sampleUV, 0).rgb;
+			float3 envSample = g_InputEnv.SampleLevel(g_LinearSampler, sampleUV, mipLevel).rgb;
+			float sampleLum = dot(envSample, float3(0.2126f, 0.7152f, 0.0722f));
+			if (sampleLum > maxAllowedLum)
+			{
+				envSample *= (maxAllowedLum / sampleLum);
+			}
 			prefilteredColor += envSample * NdotL;
 			totalWeight += NdotL;
 		}

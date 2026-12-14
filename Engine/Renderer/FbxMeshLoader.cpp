@@ -16,42 +16,13 @@
 #include <unordered_map>
 #include <vector>
 
+#include "FbxMeshLoaderInternal.h"
+
 namespace Core::Renderer
 {
-	static std::string ToLower(std::string_view s)
-	{
-		std::string result;
-		result.reserve(s.size());
-		for (char c : s)
-		{
-			result.push_back(static_cast<char>(::tolower(static_cast<unsigned char>(c))));
-		}
-		return result;
-	}
-
-	static std::string DeriveTextureStem(const std::string& filename)
-	{
-		std::filesystem::path p(filename);
-		std::string stem = p.stem().string();
-		std::string lower = ToLower(stem);
-
-		if (lower.ends_with("_diffuse"))
-		{
-			stem = stem.substr(0, stem.length() - 8);
-		}
-		else if (lower.ends_with("_albedo"))
-		{
-			stem = stem.substr(0, stem.length() - 7);
-		}
-		else if (lower.ends_with("_basecolor"))
-		{
-			stem = stem.substr(0, stem.length() - 10);
-		}
-		return stem;
-	}
-
 	MeshData LoadFbxMesh(const std::string& filePath)
 	{
+		DF_PROFILE_SCOPE("LoadFbxMesh");
 		std::string resolvedPath = filePath;
 		auto resolved = Core::AssetPathResolver::resolve(filePath);
 
@@ -145,6 +116,18 @@ namespace Core::Renderer
 			if (vfsRes.has_value())
 			{
 				return candidate;
+			}
+
+			std::filesystem::path candPath(candidate);
+			const std::string extLower = ToLower(candPath.extension().string());
+			if (extLower == ".png" || extLower == ".jpg" || extLower == ".jpeg" || extLower == ".tga" || extLower == ".bmp")
+			{
+				candPath.replace_extension(".dds");
+				const std::string ddsCand = candPath.generic_string();
+				if (Core::AssetPathResolver::resolve(ddsCand).has_value())
+				{
+					return ddsCand;
+				}
 			}
 			return "";
 		};
@@ -379,156 +362,8 @@ namespace Core::Renderer
 					}
 				}
 
-				// Resolve PBR textures for this submesh material
-				std::string diffuseFilename;
-				if (mat)
-				{
-					if (mat->fbx.diffuse_color.texture && mat->fbx.diffuse_color.texture->filename.length > 0)
-					{
-						diffuseFilename = std::filesystem::path(std::string(mat->fbx.diffuse_color.texture->filename.data, mat->fbx.diffuse_color.texture->filename.length)).filename().string();
-					}
-					else if (mat->pbr.base_color.texture && mat->pbr.base_color.texture->filename.length > 0)
-					{
-						diffuseFilename = std::filesystem::path(std::string(mat->pbr.base_color.texture->filename.data, mat->pbr.base_color.texture->filename.length)).filename().string();
-					}
-				}
-
-				std::string normalFilename;
-				std::string bumpFilename;
-				std::string ambientFilename;
-				if (mat)
-				{
-					if (mat->fbx.normal_map.texture && mat->fbx.normal_map.texture->filename.length > 0)
-					{
-						normalFilename = std::filesystem::path(std::string(mat->fbx.normal_map.texture->filename.data, mat->fbx.normal_map.texture->filename.length)).filename().string();
-					}
-					if (mat->fbx.bump.texture && mat->fbx.bump.texture->filename.length > 0)
-					{
-						bumpFilename = std::filesystem::path(std::string(mat->fbx.bump.texture->filename.data, mat->fbx.bump.texture->filename.length)).filename().string();
-					}
-					if (mat->fbx.ambient_color.texture && mat->fbx.ambient_color.texture->filename.length > 0)
-					{
-						ambientFilename = std::filesystem::path(std::string(mat->fbx.ambient_color.texture->filename.data, mat->fbx.ambient_color.texture->filename.length)).filename().string();
-					}
-				}
-
-				std::string stem;
-				if (!diffuseFilename.empty())
-				{
-					stem = DeriveTextureStem(diffuseFilename);
-				}
-				else if (!matName.empty())
-				{
-					stem = DeriveTextureStem(matName);
-				}
-
-				std::string albedoFull;
-				if (!diffuseFilename.empty()) albedoFull = findInLookup(diffuseFilename);
-				if (albedoFull.empty() && !stem.empty())
-				{
-					albedoFull = findInLookup(stem + "_Albedo.png");
-					if (albedoFull.empty()) albedoFull = findInLookup(stem + "_diffuse.png");
-					if (albedoFull.empty()) albedoFull = findInLookup(stem + "_albedo.png");
-					if (albedoFull.empty()) albedoFull = findInLookup(stem + "_Diffuse.png");
-				}
-
-				std::string normalFull;
-				if (!normalFilename.empty()) normalFull = findInLookup(normalFilename);
-				if (normalFull.empty() && !bumpFilename.empty()) normalFull = findInLookup(bumpFilename);
-				if (normalFull.empty() && !stem.empty())
-				{
-					normalFull = findInLookup(stem + "_Normal.png");
-					if (normalFull.empty()) normalFull = findInLookup(stem + "_normal.png");
-					if (normalFull.empty()) normalFull = findInLookup(stem + "_ddn.png");
-				}
-
-				std::string roughnessFull;
-				if (!stem.empty())
-				{
-					roughnessFull = findInLookup(stem + "_Roughness.png");
-					if (roughnessFull.empty()) roughnessFull = findInLookup(stem + "_roughness.png");
-					if (roughnessFull.empty())
-					{
-						std::string lowerStem = ToLower(stem);
-						if (lowerStem.starts_with("sponza_curtain_"))
-						{
-							roughnessFull = findInLookup("sponza_curtain_roughness.png");
-						}
-						else if (lowerStem.starts_with("sponza_fabric_"))
-						{
-							roughnessFull = findInLookup("sponza_fabric_roughness.png");
-						}
-					}
-				}
-
-				std::string metallicFull;
-				if (!ambientFilename.empty() && ToLower(ambientFilename).find("metallic") != std::string::npos)
-				{
-					metallicFull = findInLookup(ambientFilename);
-				}
-				if (metallicFull.empty() && !stem.empty())
-				{
-					metallicFull = findInLookup(stem + "_Metallic.png");
-					if (metallicFull.empty()) metallicFull = findInLookup(stem + "_metallic.png");
-					if (metallicFull.empty())
-					{
-						std::string lowerStem = ToLower(stem);
-						if (lowerStem.starts_with("sponza_curtain_"))
-						{
-							metallicFull = findInLookup("sponza_curtain_metallic.png");
-						}
-						else if (lowerStem.starts_with("sponza_fabric_"))
-						{
-							metallicFull = findInLookup("sponza_fabric_metallic.png");
-						}
-					}
-				}
-
-				std::string checkStr = ToLower(stem) + " " + ToLower(matName);
-				bool isFoliage = (checkStr.find("plant") != std::string::npos ||
-				                  checkStr.find("thorn") != std::string::npos ||
-				                  checkStr.find("leaf") != std::string::npos ||
-				                  checkStr.find("leaves") != std::string::npos ||
-				                  checkStr.find("foliage") != std::string::npos ||
-				                  checkStr.find("ivy") != std::string::npos ||
-				                  checkStr.find("vegetation") != std::string::npos ||
-				                  checkStr.find("branch") != std::string::npos ||
-				                  checkStr.find("bush") != std::string::npos ||
-				                  checkStr.find("grass") != std::string::npos ||
-				                  checkStr.find("tree") != std::string::npos);
-
-				bool isCutout = isFoliage ||
-				                (checkStr.find("chain") != std::string::npos ||
-				                 checkStr.find("cutout") != std::string::npos ||
-				                 checkStr.find("alpha") != std::string::npos);
-
-				bool isCloth = (checkStr.find("curtain") != std::string::npos ||
-				                checkStr.find("fabric") != std::string::npos ||
-				                checkStr.find("cloth") != std::string::npos ||
-				                checkStr.find("flag") != std::string::npos ||
-				                checkStr.find("banner") != std::string::npos ||
-				                checkStr.find("tapestry") != std::string::npos ||
-				                checkStr.find("drape") != std::string::npos);
-
-				sub.isAlphaCutout = isCutout;
-				std::string matPath = "fbx_mat:" + matName +
-					"|albedo=" + albedoFull +
-					"|normal=" + normalFull +
-					"|roughness=" + roughnessFull +
-					"|metallic=" + metallicFull +
-					"|cutout=" + (isCutout ? "1" : "0");
-
-				if (isFoliage)
-				{
-					matPath += "|transmission=1";
-				}
-				if (isCloth)
-				{
-					matPath += "|cloth=1";
-				}
-				sub.defaultMaterialPath = std::move(matPath);
-
-				data.submeshes.push_back(sub);
+						ResolveFbxSubmeshMaterial(mat, matName, findInLookup, sub);
+						data.submeshes.push_back(sub);
 			}
 		}
 
@@ -569,90 +404,7 @@ namespace Core::Renderer
 		data.localBounds.Center = (overallMin + overallMax) * 0.5f;
 		data.localBounds.Extents = (overallMax - overallMin) * 0.5f;
 
-		// Merge static FBX node submeshes that share the same material (reduces Sponza from ~380 submeshes to ~25)
-		if (data.submeshes.size() > 1)
-		{
-			struct MatGroup
-			{
-				std::string name;
-				std::string defaultMaterialPath;
-				bool isAlphaCutout = false;
-				Math::Vector3 minPt{ 1e30f, 1e30f, 1e30f };
-				Math::Vector3 maxPt{ -1e30f, -1e30f, -1e30f };
-				std::vector<uint32_t> mergedIndices;
-			};
-
-			std::vector<MatGroup> groups;
-			std::unordered_map<std::string, size_t> groupMap;
-
-			for (const auto& sub : data.submeshes)
-			{
-				if (sub.indexCount == 0) continue;
-				std::string key = (sub.isAlphaCutout ? "1|" : "0|") + sub.defaultMaterialPath;
-				size_t gIdx = 0;
-				auto it = groupMap.find(key);
-				if (it == groupMap.end())
-				{
-					gIdx = groups.size();
-					groupMap[key] = gIdx;
-					MatGroup g{};
-					g.name = sub.name;
-					g.defaultMaterialPath = sub.defaultMaterialPath;
-					g.isAlphaCutout = sub.isAlphaCutout;
-					groups.push_back(std::move(g));
-				}
-				else
-				{
-					gIdx = it->second;
-				}
-
-				auto& g = groups[gIdx];
-				Math::Vector3 sMin(
-					sub.localBounds.Center.x - sub.localBounds.Extents.x,
-					sub.localBounds.Center.y - sub.localBounds.Extents.y,
-					sub.localBounds.Center.z - sub.localBounds.Extents.z);
-				Math::Vector3 sMax(
-					sub.localBounds.Center.x + sub.localBounds.Extents.x,
-					sub.localBounds.Center.y + sub.localBounds.Extents.y,
-					sub.localBounds.Center.z + sub.localBounds.Extents.z);
-				g.minPt = Math::Vector3::Min(g.minPt, sMin);
-				g.maxPt = Math::Vector3::Max(g.maxPt, sMax);
-
-				auto startIt = data.indices.begin() + sub.startIndexLocation;
-				auto endIt = startIt + sub.indexCount;
-				g.mergedIndices.insert(g.mergedIndices.end(), startIt, endIt);
-			}
-
-			// Sort opaque solid submeshes first, alpha-cutout submeshes second
-			std::stable_sort(groups.begin(), groups.end(), [](const MatGroup& a, const MatGroup& b) {
-				return (!a.isAlphaCutout && b.isAlphaCutout);
-			});
-
-			std::vector<uint32_t> reorderedIndices;
-			reorderedIndices.reserve(data.indices.size());
-			std::vector<Submesh> mergedSubmeshes;
-			mergedSubmeshes.reserve(groups.size());
-
-			for (auto& g : groups)
-			{
-				if (g.mergedIndices.empty()) continue;
-				Submesh merged{};
-				merged.name = g.name;
-				merged.defaultMaterialPath = g.defaultMaterialPath;
-				merged.isAlphaCutout = g.isAlphaCutout;
-				merged.startIndexLocation = static_cast<uint32_t>(reorderedIndices.size());
-				merged.indexCount = static_cast<uint32_t>(g.mergedIndices.size());
-				merged.baseVertexLocation = 0;
-				merged.localBounds.Center = (g.minPt + g.maxPt) * 0.5f;
-				merged.localBounds.Extents = (g.maxPt - g.minPt) * 0.5f;
-
-				reorderedIndices.insert(reorderedIndices.end(), g.mergedIndices.begin(), g.mergedIndices.end());
-				mergedSubmeshes.push_back(std::move(merged));
-			}
-
-			data.indices = std::move(reorderedIndices);
-			data.submeshes = std::move(mergedSubmeshes);
-		}
+		MergeSubmeshesByMaterial(data);
 
 		GenerateMeshLODs(data);
 

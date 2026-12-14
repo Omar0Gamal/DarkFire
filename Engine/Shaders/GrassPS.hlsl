@@ -54,14 +54,16 @@ PSOutput main(PSInput input, bool isFrontFace : SV_IsFrontFace)
 		F0,
 		ao);
 
-	float3 sunDir = float3(0.577f, 0.577f, -0.577f);
-	if (g_Pass.lightCount > 0)
+	float3 subsurfaceLight = float3(0.0f, 0.0f, 0.0f);
+	if (g_Pass.lightCount > 0 && g_Lights[0].positionType.w < 0.5f)
 	{
-		sunDir = -g_Lights[0].directionRange.xyz;
+		float3 sunDir = safeNormalize(-g_Lights[0].directionRange.xyz);
+		float backlight = saturate(dot(-V, sunDir));
+		float sunShadow = evaluateDirectionalShadow(input.positionWS, sunDir, sunDir, input.positionCS.xy);
+		float3 sunRadiance = g_Lights[0].colorIntensity.rgb * g_Lights[0].colorIntensity.w;
+		float subsurfaceFactor = pow(backlight, 2.5f) * v * 0.18f * sunShadow * saturate(sunDir.y * 4.0f + 0.2f);
+		subsurfaceLight = grassColor * sunRadiance * subsurfaceFactor;
 	}
-	float backlight = saturate(dot(-V, sunDir));
-	float subsurfaceFactor = pow(backlight, 2.5f) * v * 0.45f;
-	float3 subsurfaceLight = sRGBToLinear(float3(0.55f, 0.78f, 0.18f)) * subsurfaceFactor;
 
 	float3 totalLit = directLighting + subsurfaceLight;
 	float3 litColor = applyAtmosphericFog(totalLit, input.positionWS, g_View.cameraPosition, input.positionCS.xy);

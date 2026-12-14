@@ -31,14 +31,15 @@ float4 main(FullscreenVSOutput input) : SV_Target
 	}
 
 	float centerZ = GetLinearZ(input.texcoord, centerDepth);
+	float3 centerNRaw = g_TextureNormalRoughness.SampleLevel(g_SamplerPointClamp, input.texcoord, 0).xyz * 2.0f - 1.0f;
+	float centerNLen = length(centerNRaw);
+	float3 centerN = centerNLen > 0.1f ? (centerNRaw / centerNLen) : float3(0.0f, 0.0f, 1.0f);
+
 	float totalAO = 0.0f;
 	float totalWeight = 0.0f;
 
-	// High-fidelity 5x5 Bilateral Filter:
-	// Perfectly integrates the 4x4 spatial Bayer dither pattern across flat surfaces,
-	// completely eliminating visible screen noise and ghost banding,
-	// while preserving true depth edges and fine architectural stone contours.
-	float depthTolerance = max(0.12f, centerZ * 0.025f);
+	// 5x5 Depth + Normal Bilateral Filter with sharp silhouette discontinuity cutoff
+	float depthTolerance = max(0.08f, centerZ * 0.03f);
 
 	[unroll]
 	for (int x = -2; x <= 2; ++x)
@@ -53,13 +54,18 @@ float4 main(FullscreenVSOutput input) : SV_Target
 			float sampleZ = GetLinearZ(sampleUV, sampleDepth);
 			float sampleAO = g_TextureRawSSAO.SampleLevel(g_SamplerLinearClamp, sampleUV, 0).r;
 
+			float3 sampleNRaw = g_TextureNormalRoughness.SampleLevel(g_SamplerPointClamp, sampleUV, 0).xyz * 2.0f - 1.0f;
+			float sampleNLen = length(sampleNRaw);
+			float3 sampleN = sampleNLen > 0.1f ? (sampleNRaw / sampleNLen) : centerN;
+			float normalWeight = (centerNLen > 0.1f) ? pow(saturate(dot(centerN, sampleN)), 6.0f) : 1.0f;
+
 			float spatialDist2 = (float)(x * x + y * y);
 			float spatialWeight = exp(-spatialDist2 * 0.222f); // Gaussian sigma = 1.5
 			float depthDiff = abs(centerZ - sampleZ);
 			float dRatio = depthDiff / depthTolerance;
-			float depthWeight = 1.0f / (1.0f + dRatio * dRatio * 4.0f);
+			float depthWeight = (dRatio > 2.5f) ? 0.0f : exp(-dRatio * dRatio * 3.0f);
 
-			float weight = spatialWeight * depthWeight;
+			float weight = spatialWeight * depthWeight * normalWeight;
 			totalAO += sampleAO * weight;
 			totalWeight += weight;
 		}

@@ -14,7 +14,7 @@ GBufferOutput main(PSInput input, bool isFrontFace : SV_IsFrontFace)
 	SurfaceData s = evaluateSurface(input, isFrontFace);
 
 	bool isCloth = (g_Material.materialFlags & DF_MAT_FLAG_CLOTH) != 0;
-	float packedRoughness = isCloth ? -max(s.roughness, 0.04f) : max(s.roughness, 0.04f);
+	float packedRoughness = isCloth ? -max(s.roughness, 0.005f) : max(s.roughness, 0.005f);
 
 	// Screen-space velocity vector (UV space: +X right, +Y down, pure object & camera motion without subpixel jitter)
 	float2 curPosNDC = input.curPositionCS.xy / max(input.curPositionCS.w, 0.0001f);

@@ -31,9 +31,17 @@ float4 main(FullscreenVSOutput input) : SV_Target0
 	float  metallic = amSample.a;
 	float3 N = normalize(nrSample.xyz * 2.0f - 1.0f);
 	bool   isCloth = (nrSample.w < 0.0f);
-	float  roughness = clamp(abs(nrSample.w), 0.04f, 1.0f);
+	float  roughness = clamp(abs(nrSample.w), 0.005f, 1.0f);
 	float3 emissive = emSample.rgb;
 	float  matAO = emSample.a;
+
+	// Debug View 1: BaseColor / Albedo Clay Override (0.8 linear gray)
+	if (uint(g_Pass.pad2.x + 0.5f) == 1u)
+	{
+		albedo = float3(0.8f, 0.8f, 0.8f);
+		metallic = 0.0f;
+		emissive = float3(0.0f, 0.0f, 0.0f);
+	}
 
 	// Reconstruct World Position from Reversed-Z Depth
 	float2 ndcXY = uv * float2(2.0f, -2.0f) + float2(-1.0f, 1.0f);

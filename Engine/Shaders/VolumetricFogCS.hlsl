@@ -39,7 +39,8 @@ void main(uint3 id : SV_DispatchThreadID)
 	float density = g_Fog.fogParams.x * exp(-max(g_Fog.fogParams.y, 0.0001f) * height);
 	density = max(density, 0.0f);
 
-	float3 scattering = float3(0.0f, 0.0f, 0.0f);
+	float3 ambientScatter = lerp(g_Pass.skyGroundColor.rgb, g_Pass.skyHorizonColor.rgb, 0.5f) * g_Pass.ambientLightColor.a * 0.12f;
+	float3 scattering = ambientScatter * density;
 
 	// 1. Directional Sun In-Scattering
 	if (g_Pass.lightCount > 0 && (int)g_Lights[0].positionType.w == 0)

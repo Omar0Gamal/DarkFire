@@ -7,6 +7,7 @@ namespace Core::Renderer
 	// Dual-Pipeline (Forward+ & Deferred) OBB Projected Decal Pass
 	void SceneRenderer::passDecals(const RenderScene& scene, bool isDeferred)
 	{
+		DF_PROFILE_SCOPE("passDecals");
 		// Early-out if no decals in scene
 		if (scene.decals.empty())
 		{
@@ -21,7 +22,7 @@ namespace Core::Renderer
 		}
 
 		// Obtain unit cube mesh [-0.5, 0.5]^3
-		const auto cubeMesh = getOrCreateMesh("builtin:cube");
+		const GpuMesh& cubeMesh = getOrCreateMesh("builtin:cube");
 		if (!cubeMesh.vertexBuffer || !cubeMesh.indexBuffer || cubeMesh.indexCount == 0)
 		{
 			return;

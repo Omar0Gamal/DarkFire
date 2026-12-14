@@ -27,15 +27,19 @@ struct DrawIndexedInstancedIndirectArgs
 
 cbuffer CBCullData : register(b0)
 {
-	float4 g_FrustumPlanes[6];       // Camera frustum planes (xyz = normal, w = distance)
-	float4 g_CascadePlanes[24];      // 4 Cascades x 6 planes
-	uint   g_InstanceCount;
-	uint   g_CascadeCount;
-	uint   g_BatchCount;
-	uint   g_Pad0;
+	float4   g_FrustumPlanes[6];       // Camera frustum planes (xyz = normal, w = distance)
+	float4   g_CascadePlanes[24];      // 4 Cascades x 6 planes
+	uint     g_InstanceCount;
+	uint     g_CascadeCount;
+	uint     g_BatchCount;
+	uint     g_Pad0;                   // bit 0: enableHiZOcclusion
+	float4x4 g_PrevViewProj;           // Previous frame ViewProj for Hi-Z projection
+	float4   g_HiZParams;              // x = width, y = height, z = maxMip, w = nearZ
 };
 
 StructuredBuffer<GpuInstanceData> g_Instances : register(t0);
+Texture2D<float>                  g_HiZTexture : register(t1);
+SamplerState                      g_PointSampler : register(s0);
 
 // UAV outputs
 RWStructuredBuffer<DrawIndexedInstancedIndirectArgs> g_CameraIndirectArgs : register(u0);
@@ -104,6 +108,71 @@ void transformAABB(float3 lMin, float3 lMax, float4x4 world, out float3 wMin, ou
 	wMax = wCenter + wExtents;
 }
 
+// Optional Hi-Z pyramid testing (Phase 2)
+bool testCameraHiZ(float3 wMin, float3 wMax)
+{
+	float3 boxCorners[8] = {
+		float3(wMin.x, wMin.y, wMin.z),
+		float3(wMax.x, wMin.y, wMin.z),
+		float3(wMin.x, wMax.y, wMin.z),
+		float3(wMax.x, wMax.y, wMin.z),
+		float3(wMin.x, wMin.y, wMax.z),
+		float3(wMax.x, wMin.y, wMax.z),
+		float3(wMin.x, wMax.y, wMax.z),
+		float3(wMax.x, wMax.y, wMax.z)
+	};
+
+	float2 minUV = float2(1.0f, 1.0f);
+	float2 maxUV = float2(0.0f, 0.0f);
+	float closestDepth = 0.0f; // in reversed-Z, larger depth is closer to camera
+
+	float nearZ = (g_HiZParams.w > 0.0f) ? g_HiZParams.w : 0.001f;
+
+	[unroll]
+	for (uint i = 0; i < 8; ++i)
+	{
+		float4 clipPos = mul(float4(boxCorners[i], 1.0f), g_PrevViewProj);
+		if (clipPos.w <= nearZ)
+		{
+			// Straddling or behind near plane -> conservatively visible
+			return true;
+		}
+
+		float3 ndc = clipPos.xyz / clipPos.w;
+		if (ndc.z > 1.0f || ndc.z <= 0.0f)
+		{
+			// Closer than near plane -> conservatively visible
+			return true;
+		}
+
+		float2 uv = float2(ndc.x * 0.5f + 0.5f, -ndc.y * 0.5f + 0.5f);
+		minUV = min(minUV, uv);
+		maxUV = max(maxUV, uv);
+		closestDepth = max(closestDepth, ndc.z);
+	}
+
+	minUV = saturate(minUV);
+	maxUV = saturate(maxUV);
+
+	float2 size = (maxUV - minUV) * g_HiZParams.xy;
+	float maxDelta = max(size.x, size.y);
+	float mipLevel = clamp(ceil(log2(max(maxDelta, 1.0f))), 0.0f, g_HiZParams.z);
+
+	float d00 = g_HiZTexture.SampleLevel(g_PointSampler, minUV, mipLevel);
+	float d10 = g_HiZTexture.SampleLevel(g_PointSampler, float2(maxUV.x, minUV.y), mipLevel);
+	float d01 = g_HiZTexture.SampleLevel(g_PointSampler, float2(minUV.x, maxUV.y), mipLevel);
+	float d11 = g_HiZTexture.SampleLevel(g_PointSampler, maxUV, mipLevel);
+
+	float occluderMinDepth = min(min(d00, d10), min(d01, d11));
+
+	if (closestDepth < occluderMinDepth - 1e-4f)
+	{
+		return false; // occluded
+	}
+
+	return true;
+}
+
 [numthreads(64, 1, 1)]
 void main(uint3 dispatchThreadId : SV_DispatchThreadID)
 {
@@ -120,6 +189,11 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
 
 	// 1. Camera View Frustum Culling
 	bool cameraVisible = testCameraFrustum(wMin, wMax);
+	if (cameraVisible && (g_Pad0 & 1))
+	{
+		cameraVisible = testCameraHiZ(wMin, wMax);
+	}
+
 	if (cameraVisible)
 	{
 		uint batchId = inst.batchId;

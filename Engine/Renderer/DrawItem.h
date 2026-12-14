@@ -10,6 +10,9 @@
 
 namespace Core::Renderer
 {
+	struct GpuMesh;
+	class Material;
+
 	enum class RenderLayer : uint8_t
 	{
 		Background = 0,
@@ -22,8 +25,18 @@ namespace Core::Renderer
 	struct InstanceData
 	{
 		Math::Matrix world;
+		Math::Matrix invWorld;
 		uint32_t entityId = 0;
-		float pad[3] = {};
+		float lodBlend = 0.0f;
+		float pad[2] = {};
+	};
+
+	struct LodSelectionResult
+	{
+		uint32_t activeLodIndex = 0;
+		uint32_t nextLodIndex = 0;
+		float crossFadeWeight = 0.0f;
+		bool isCrossFading = false;
 	};
 
 	struct DrawItem
@@ -36,6 +49,8 @@ namespace Core::Renderer
 		uint32_t startIndexLocation = 0;
 		int32_t baseVertexLocation = 0;
 		InstanceData instanceData{};
+		const GpuMesh* resolvedMesh = nullptr;
+		Material* resolvedMaterial = nullptr;
 
 		static uint64_t makeSortKey(
 			RenderLayer layer,
@@ -71,19 +86,22 @@ namespace Core::Renderer
 		int32_t baseVertexLocation = 0;
 		uint32_t instanceCount = 0;
 		uint32_t firstInstanceIndex = 0;
+		const GpuMesh* resolvedMesh = nullptr;
+		Material* resolvedMaterial = nullptr;
 	};
 
-	inline std::vector<BatchedDrawCall> BatchDrawItems(
+	inline void BatchDrawItems(
 		std::span<const DrawItem> sortedItems,
-		std::vector<InstanceData>& outInstances)
+		std::vector<InstanceData>& outInstances,
+		std::vector<BatchedDrawCall>& outBatches)
 	{
-		std::vector<BatchedDrawCall> batches;
+		outBatches.clear();
+		outInstances.clear();
 		if (sortedItems.empty())
 		{
-			return batches;
+			return;
 		}
 
-		outInstances.clear();
 		outInstances.reserve(sortedItems.size());
 
 		BatchedDrawCall currentBatch{};
@@ -95,6 +113,8 @@ namespace Core::Renderer
 		currentBatch.baseVertexLocation = sortedItems[0].baseVertexLocation;
 		currentBatch.firstInstanceIndex = 0;
 		currentBatch.instanceCount = 0;
+		currentBatch.resolvedMesh = sortedItems[0].resolvedMesh;
+		currentBatch.resolvedMaterial = sortedItems[0].resolvedMaterial;
 
 		for (const auto& item : sortedItems)
 		{
@@ -110,7 +130,7 @@ namespace Core::Renderer
 			}
 			else
 			{
-				batches.push_back(currentBatch);
+				outBatches.push_back(currentBatch);
 
 				currentBatch.shaderVariantId = item.shaderVariantId;
 				currentBatch.materialId = item.materialId;
@@ -120,15 +140,24 @@ namespace Core::Renderer
 				currentBatch.baseVertexLocation = item.baseVertexLocation;
 				currentBatch.firstInstanceIndex = static_cast<uint32_t>(outInstances.size());
 				currentBatch.instanceCount = 1;
+				currentBatch.resolvedMesh = item.resolvedMesh;
+				currentBatch.resolvedMaterial = item.resolvedMaterial;
 				outInstances.push_back(item.instanceData);
 			}
 		}
 
 		if (currentBatch.instanceCount > 0)
 		{
-			batches.push_back(currentBatch);
+			outBatches.push_back(currentBatch);
 		}
+	}
 
+	inline std::vector<BatchedDrawCall> BatchDrawItems(
+		std::span<const DrawItem> sortedItems,
+		std::vector<InstanceData>& outInstances)
+	{
+		std::vector<BatchedDrawCall> batches;
+		BatchDrawItems(sortedItems, outInstances, batches);
 		return batches;
 	}
 }

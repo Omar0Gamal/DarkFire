@@ -15,6 +15,8 @@ namespace Core::Renderer
 	struct DF_API RenderMeshInstance
 	{
 		Math::Matrix world{};
+		Math::Matrix prevWorld{};
+		uint32_t teleportGeneration = 0;
 		uint32_t entityId = 0;
 		std::string meshPath;
 		std::string materialPath;
@@ -112,6 +114,8 @@ namespace Core::Renderer
 		float autoExposureSpeed = 2.5f;
 		float autoExposureSpeedUp = 3.0f;
 		float autoExposureSpeedDown = 1.0f;
+		float minExposure = 0.05f;
+		float maxExposure = 20.0f;
 		bool enableMotionBlur = false;
 		float motionBlurShutterAngle = 0.5f;
 		float motionBlurMaxRadius = 32.0f;
@@ -150,7 +154,7 @@ namespace Core::Renderer
 		float bloomThreshold = 1.0f;
 		float bloomIntensity = 0.04f;
 
-		float ssaoDirectLightInfluence = 0.35f;
+		float ssaoDirectLightInfluence = 0.0f;
 
 		// Atmospheric Fog
 		bool enableFog = false;

@@ -99,16 +99,7 @@ namespace Core::Renderer
 			m_passes.clear();
 		}
 
-		void execute(SceneRenderer& renderer, const RenderScene& scene, const RenderView& view)
-		{
-			for (auto& pass : m_passes)
-			{
-				if (pass && pass->isEnabled())
-				{
-					pass->execute(renderer, scene, view);
-				}
-			}
-		}
+		void execute(SceneRenderer& renderer, const RenderScene& scene, const RenderView& view);
 
 		[[nodiscard]] std::string_view getName() const noexcept { return m_name; }
 		void setName(std::string name) noexcept { m_name = std::move(name); }

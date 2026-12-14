@@ -104,12 +104,12 @@ namespace GraphicsTest3D
 			{ 10.0f, V( -5.00f, 1.80f,  0.30f), -12.0f,  90.0f }, // push in down the nave
 			{ 16.0f, V( -1.00f, 1.60f, -1.40f),  -6.0f,  55.0f }, // drift left, looking into the arcade
 			{ 22.0f, V(  3.50f, 1.60f,  1.20f),  -6.0f, 125.0f }, // cross over, looking into the far arcade
-			{ 27.0f, V(  7.20f, 2.20f,  0.80f), -10.0f, 205.0f }, // turn around at the far end
-			{ 32.0f, V(  8.50f, 3.20f,  0.20f), -10.0f, 270.0f }, // look back down the whole atrium
-			{ 38.0f, V(  4.00f, 7.60f,  0.20f),   6.0f, 270.0f }, // crane up to the gallery level
-			{ 44.0f, V( -2.00f, 9.00f,  0.20f), -25.0f, 270.0f }, // rise toward the open roof
-			{ 50.0f, V( -9.00f, 4.50f,  0.30f),   4.0f, 450.0f }, // turn back toward the nave while descending
-			{ 56.0f, V(-12.70f, 1.42f,  0.36f),  -9.2f, 450.0f }, // land on the reference pose (450 = 90)
+			{ 28.0f, V(  6.00f, 2.20f,  0.20f),  -6.0f,  90.0f }, // approach the far lion wall
+			{ 34.0f, V(  5.00f, 6.00f,  0.20f), -72.0f, 180.0f }, // crane up looking at the open roof, turning
+			{ 40.0f, V(  3.50f, 7.60f,  0.20f),   6.0f, 270.0f }, // settle at gallery level, looking back
+			{ 46.0f, V( -2.00f, 9.00f,  0.20f), -16.0f, 270.0f }, // rise toward the open roof
+			{ 52.0f, V( -9.00f, 4.50f,  0.30f),   4.0f, 450.0f }, // turn back toward the nave while descending
+			{ 58.0f, V(-12.70f, 1.42f,  0.36f),  -9.2f, 450.0f }, // land on the reference pose (450 = 90)
 		});
 	}
 }

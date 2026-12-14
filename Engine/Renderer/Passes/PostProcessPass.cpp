@@ -9,6 +9,7 @@ namespace Core::Renderer
 	void SceneRenderer::passTonemap(const RenderScene& scene, const RenderView& view, const std::shared_ptr<RHI::IGpuTexture>& destination)
 	{
 		if (!destination) return;
+		passLocalExposure(scene);
 
 		std::shared_ptr<RHI::IGpuTexture> rtvs[] = { destination };
 		m_context->setRenderTargets(std::span(rtvs), nullptr);
@@ -60,6 +61,14 @@ namespace Core::Renderer
 			if (m_cbView) m_context->setConstantBufferPS(DF_SLOT_CB_PER_VIEW, m_cbView);
 			if (m_cbDDGI) m_context->setConstantBufferPS(DF_SLOT_CB_DDGI, m_cbDDGI);
 
+			// Local exposure pyramid: fine (1/16) and coarse (1/64) log-luminance levels on t17/t18
+			const bool useLocalExposure = scene.environment.localExposure > 0.001f && m_localExposureChain[2] && m_localExposureChain[4];
+			if (useLocalExposure)
+			{
+				m_context->setShaderResourcePS(17, m_localExposureChain[2]);
+				m_context->setShaderResourcePS(18, m_localExposureChain[4]);
+			}
+
 			bool useGpuAutoExposure = scene.environment.enableAutoExposure && m_bufAdaptedLuminance;
 			if (useGpuAutoExposure)
 			{
@@ -94,6 +103,7 @@ namespace Core::Renderer
 			);
 			cbPP.gamma = scene.environment.gamma > 0.1f ? scene.environment.gamma : 2.2f;
 			cbPP.pad0 = useGpuAutoExposure ? 1.0f : 0.0f;
+			cbPP.localExposure = Math::Vector4(useLocalExposure ? std::clamp(scene.environment.localExposure, 0.0f, 1.0f) : 0.0f, 1.5f, 0.0f, 0.0f);
 
 			if (m_cbPostProcess)
 			{
@@ -108,6 +118,8 @@ namespace Core::Renderer
 			m_context->setShaderResourceBufferPS(2, nullptr);
 			m_context->setShaderResourcePS(DF_SLOT_TEX_DEPTH, nullptr);
 			m_context->setShaderResourcePS(DF_SLOT_TEX_BLOOM, nullptr);
+			m_context->setShaderResourcePS(17, nullptr);
+			m_context->setShaderResourcePS(18, nullptr);
 			m_context->setShaderResourcePS(DF_SLOT_TEX_SSAO, nullptr);
 			m_context->setShaderResourcePS(DF_SLOT_TEX_NORMAL_ROUGHNESS, nullptr);
 			m_context->setShaderResourcePS(DF_SLOT_TEX_ALBEDO_METALLIC, nullptr);
@@ -171,7 +183,7 @@ namespace Core::Renderer
 		if (m_samplerPointClamp) m_context->setSamplerPS(1, m_samplerPointClamp);
 
 		CBTAA cbTAA{};
-		cbTAA.jitterAndBlend = Math::Vector4(m_jitterOffset.x, m_jitterOffset.y, 0.85f, m_isCameraMoving ? 1.0f : 0.0f);
+		cbTAA.jitterAndBlend = Math::Vector4(m_jitterOffset.x, m_jitterOffset.y, 0.90f, m_isCameraMoving ? 1.0f : 0.0f);
 		cbTAA.resolution = Math::Vector4(
 			static_cast<float>(m_width),
 			static_cast<float>(m_height),

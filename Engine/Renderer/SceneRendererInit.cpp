@@ -92,6 +92,8 @@ namespace Core::Renderer
 			{ ShaderStage::PS, "BloomDownsamplePS.hlsl",  &m_psBloomDownsample },
 			{ ShaderStage::PS, "BloomUpsamplePS.hlsl",    &m_psBloomUpsample },
 			{ ShaderStage::PS, "TonemapPS.hlsl",          &m_psTonemap },
+			{ ShaderStage::PS, "LocalExposureLumaPS.hlsl", &m_psLocalExposureLuma },
+			{ ShaderStage::PS, "LocalExposureDownPS.hlsl", &m_psLocalExposureDown },
 			{ ShaderStage::PS, "FXAAPS.hlsl",             &m_psFXAA },
 			{ ShaderStage::PS, "DepthCutoutPS.hlsl",      &m_psDepthCutout },
 			{ ShaderStage::PS, "ShadowCutoutPS.hlsl",     &m_psShadowCutout },

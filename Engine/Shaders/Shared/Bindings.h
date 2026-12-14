@@ -277,6 +277,7 @@ struct CBPostProcess
 	float2 texelSize;
 	float gamma;
 	float pad0;            // >0.5 when GPU auto-exposure (g_AdaptedLuminance[1]) is active
+	float4 localExposure;  // x = strength (0 = off), y = edge sigma (log2 units), zw = reserved
 };
 
 // FXAA Buffer

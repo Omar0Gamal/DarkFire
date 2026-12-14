@@ -224,6 +224,7 @@ namespace Core
 				j["fxaaEdgeThreshold"] = comp.fxaaEdgeThreshold;
 				j["fxaaEdgeThresholdMin"] = comp.fxaaEdgeThresholdMin;
 				j["casSharpening"] = comp.casSharpening;
+				j["localExposure"] = comp.localExposure;
 				j["enableSSAO"] = comp.enableSSAO;
 				j["ssaoRadius"] = comp.ssaoRadius;
 				j["ssaoBias"] = comp.ssaoBias;
@@ -275,6 +276,7 @@ namespace Core
 				if (j.contains("fxaaEdgeThreshold")) comp.fxaaEdgeThreshold = j["fxaaEdgeThreshold"].get<float>();
 				if (j.contains("fxaaEdgeThresholdMin")) comp.fxaaEdgeThresholdMin = j["fxaaEdgeThresholdMin"].get<float>();
 				if (j.contains("casSharpening")) comp.casSharpening = j["casSharpening"].get<float>();
+				if (j.contains("localExposure")) comp.localExposure = j["localExposure"].get<float>();
 				if (j.contains("enableSSAO")) comp.enableSSAO = j["enableSSAO"].get<bool>();
 				if (j.contains("ssaoRadius")) comp.ssaoRadius = j["ssaoRadius"].get<float>();
 				if (j.contains("ssaoBias")) comp.ssaoBias = j["ssaoBias"].get<float>();

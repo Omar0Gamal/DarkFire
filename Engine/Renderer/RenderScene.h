@@ -147,6 +147,7 @@ namespace Core::Renderer
 		float fxaaEdgeThreshold = 0.166f;
 		float fxaaEdgeThresholdMin = 0.0833f;
 		float casSharpening = 0.35f;
+		float localExposure = 0.0f; // 0 = off, 1 = fully flatten large-scale brightness differences
 
 		bool enableSSAO = false;
 		float ssaoRadius = 0.5f;

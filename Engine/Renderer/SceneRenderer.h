@@ -180,6 +180,8 @@ namespace Core::Renderer
 		std::shared_ptr<RHI::IPixelShader> m_psBloomDownsample;
 		std::shared_ptr<RHI::IPixelShader> m_psBloomUpsample;
 		std::shared_ptr<RHI::IPixelShader> m_psTonemap;
+		std::shared_ptr<RHI::IPixelShader> m_psLocalExposureLuma;
+		std::shared_ptr<RHI::IPixelShader> m_psLocalExposureDown;
 		std::shared_ptr<RHI::IPixelShader> m_psFXAA;
 		std::shared_ptr<RHI::IPixelShader> m_psDepthCutout;
 		std::shared_ptr<RHI::IPixelShader> m_psShadowCutout;
@@ -215,6 +217,7 @@ namespace Core::Renderer
 		std::shared_ptr<RHI::IGpuTexture> m_ldrIntermediateTexture;
 		std::array<std::shared_ptr<RHI::IGpuTexture>, 5> m_bloomDown;
 		std::array<std::shared_ptr<RHI::IGpuTexture>, 5> m_bloomUp;
+		std::array<std::shared_ptr<RHI::IGpuTexture>, 5> m_localExposureChain; // log2 luminance, 1/4 .. 1/64 resolution
 
 		// G-Buffer 4-MRT & Depth Copy / IBL Textures
 		std::shared_ptr<RHI::IGpuTexture> m_normalRoughnessTexture;   // R16G16B16A16_FLOAT full-res
@@ -437,6 +440,7 @@ namespace Core::Renderer
 		void passMotionBlur(const RenderScene& scene, const RenderView& view);
 		void passAutoExposure(const RenderScene& scene, const RenderView& view);
 		void passBloom(const RenderScene& scene);
+		void passLocalExposure(const RenderScene& scene);
 		void passTonemap(const RenderScene& scene, const RenderView& view, const std::shared_ptr<RHI::IGpuTexture>& destination);
 		void passFXAA(const RenderScene& scene, const std::shared_ptr<RHI::IGpuTexture>& source, const std::shared_ptr<RHI::IGpuTexture>& destination);
 		void passTAA(const RenderScene& scene, const RenderView& view);

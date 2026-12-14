@@ -205,6 +205,7 @@ namespace Core
 			.field("fxaaEdgeThreshold", &PostProcessingComponent::fxaaEdgeThreshold, { true, 0.063f, 0.333f })
 			.field("fxaaEdgeThresholdMin", &PostProcessingComponent::fxaaEdgeThresholdMin, { true, 0.0312f, 0.0833f })
 			.field("casSharpening", &PostProcessingComponent::casSharpening, { true, 0.0f, 1.0f })
+			.field("localExposure", &PostProcessingComponent::localExposure, { true, 0.0f, 1.0f })
 			.field("enableSSAO", &PostProcessingComponent::enableSSAO)
 			.field("ssaoRadius", &PostProcessingComponent::ssaoRadius, { true, 0.1f, 3.0f })
 			.field("ssaoBias", &PostProcessingComponent::ssaoBias, { true, 0.001f, 0.1f })

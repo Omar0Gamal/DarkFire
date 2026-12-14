@@ -98,6 +98,22 @@ namespace Core::Renderer
 			bh = std::max(bh / 2, 1u);
 		}
 
+		// 7b. Local exposure log2-luminance pyramid (1/4, 1/8, 1/16, 1/32, 1/64 resolution)
+		uint32_t lw = std::max((width + 3) / 4, 1u);
+		uint32_t lh = std::max((height + 3) / 4, 1u);
+		for (auto& level : m_localExposureChain)
+		{
+			RHI::GpuTextureDesc leDesc{};
+			leDesc.width = lw;
+			leDesc.height = lh;
+			leDesc.format = RHI::PixelFormat::R32_FLOAT;
+			leDesc.bindFlags = RHI::BufferBindFlags::RenderTarget | RHI::BufferBindFlags::ShaderResource;
+			auto leRes = m_device.createTexture(leDesc);
+			level = leRes.isOk() ? *leRes : nullptr;
+			lw = std::max(lw / 2, 1u);
+			lh = std::max(lh / 2, 1u);
+		}
+
 		// 8. 4-MRT G-Buffer Targets (NormalRoughness: R16G16B16A16_FLOAT, AlbedoMetallic: R8G8B8A8_UNORM)
 		RHI::GpuTextureDesc nrDesc{};
 		nrDesc.width = width;

@@ -261,6 +261,7 @@ namespace Core
 			outRenderScene.environment.fxaaEdgeThreshold = pp.fxaaEdgeThreshold;
 			outRenderScene.environment.fxaaEdgeThresholdMin = pp.fxaaEdgeThresholdMin;
 			outRenderScene.environment.casSharpening = pp.casSharpening;
+			outRenderScene.environment.localExposure = pp.localExposure;
 			outRenderScene.environment.enableSSAO = pp.enableSSAO;
 			outRenderScene.environment.ssaoRadius = pp.ssaoRadius;
 			outRenderScene.environment.ssaoBias = pp.ssaoBias;

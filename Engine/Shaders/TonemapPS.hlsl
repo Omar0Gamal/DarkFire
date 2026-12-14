@@ -5,6 +5,8 @@ Texture2D g_TextureBloom                  : register(t10);
 Texture2D g_TextureSSAO                   : register(t11);
 Texture2D g_TextureShadowMap              : register(t13);
 Texture2D g_TextureNormalRoughness        : register(t15);
+Texture2D<float> g_TextureLocalExposureFine   : register(t17); // log2 luminance, 1/16 res
+Texture2D<float> g_TextureLocalExposureCoarse : register(t18); // log2 luminance, 1/64 res
 Texture2D g_TextureAlbedoMetallic         : register(t16);
 Texture3D g_TextureColorLUT               : register(t20);
 Texture2D g_TextureVelocity               : register(t21);
@@ -402,6 +404,25 @@ float4 main(FullscreenVSOutput input) : SV_Target
 		}
 	}
 	float3 color = hdr * max(g_Post.exposure, 0.0001f) * autoExposure;
+
+	// Local exposure: compress large-scale brightness differences (sunlit courtyard vs shaded arcade) toward
+	// mid-grey while keeping each pixel's local contrast, like the eye's local adaptation. The base layer blends
+	// a fine and a coarse log-luminance level; near strong edges it trusts the fine level to avoid halos.
+	if (g_Post.localExposure.x > 0.001f)
+	{
+		float exposureLog = log2(max(g_Post.exposure * autoExposure, 1e-4f));
+		float fineLog = g_TextureLocalExposureFine.SampleLevel(g_SamplerLinearClamp, input.texcoord, 0) + exposureLog;
+		float coarseLog = g_TextureLocalExposureCoarse.SampleLevel(g_SamplerLinearClamp, input.texcoord, 0) + exposureLog;
+		float pixelLog = log2(max(dot(color, float3(0.2126f, 0.7152f, 0.0722f)), 1e-6f));
+		float edge = saturate(abs(pixelLog - coarseLog) / max(g_Post.localExposure.y, 0.1f));
+		float baseLog = lerp(coarseLog, fineLog, edge);
+		const float midGreyLog = -2.473931f; // log2(0.18)
+		float targetLog = midGreyLog + (baseLog - midGreyLog) * (1.0f - g_Post.localExposure.x);
+		// Asymmetric: lift shadows fully, compress highlights gently so sunlight and sky keep their brightness.
+		float deltaLog = targetLog - baseLog;
+		deltaLog = (deltaLog < 0.0f) ? deltaLog * 0.35f : deltaLog;
+		color *= exp2(clamp(deltaLog, -2.0f, 3.0f));
+	}
 
 	// Color filter / White balance in linear HDR scene-referred space
 	color *= g_Post.colorFilter.rgb;

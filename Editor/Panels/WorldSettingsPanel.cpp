@@ -241,6 +241,7 @@ namespace Editor
 					ImGui::SliderFloat("FXAA Edge Threshold", &pp.fxaaEdgeThreshold, 0.063f, 0.333f, "%.3f");
 				}
 				ImGui::SliderFloat("CAS Texture Sharpening", &pp.casSharpening, 0.0f, 1.0f, "%.2f");
+				ImGui::SliderFloat("Local Exposure", &pp.localExposure, 0.0f, 1.0f, "%.2f");
 			}
 
 			if (ImGui::CollapsingHeader("HDR Bloom", ImGuiTreeNodeFlags_DefaultOpen))

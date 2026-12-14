@@ -156,6 +156,9 @@ namespace Core
 		float fxaaEdgeThreshold = 0.166f;
 		float fxaaEdgeThresholdMin = 0.0833f;
 		float casSharpening = 0.35f;
+		// Local exposure: 0 = off, 1 = fully flatten large-scale brightness differences (sunlit vs shaded areas)
+		// toward mid-grey while keeping local contrast and colour. Compensates for the eye's local adaptation.
+		float localExposure = 0.0f;
 
 		// SSAO (Screen Space Ambient Occlusion)
 		bool enableSSAO = false;

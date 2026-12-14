@@ -295,6 +295,7 @@ static void RequestRuntimeScreenshot()
 								if (pp->enableTAA || pp->enableFXAA)
 								{
 									ImGui::SliderFloat("Texture Sharpness (CAS)", &pp->casSharpening, 0.0f, 1.0f, "%.2f");
+									ImGui::SliderFloat("Local Exposure", &pp->localExposure, 0.0f, 1.0f, "%.2f");
 								}
 
 								ImGui::Separator();

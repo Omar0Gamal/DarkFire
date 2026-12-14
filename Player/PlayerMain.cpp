@@ -352,6 +352,7 @@ int main(int argc, char** argv)
 			config.showLoadingScreen = false;
 		}
 		Runtime::Application app(config);
+		for (const auto& [key, value] : opts.launchOptions) app.setLaunchOption(key, value);
 		if (!app.init())
 		{
 			ctx.log.fatal("Player", "Application initialization failed!");

@@ -2,6 +2,8 @@
 
 #include <filesystem>
 #include <string>
+#include <utility>
+#include <vector>
 
 // Command-line options for Player.exe.
 struct PlayerOptions
@@ -17,6 +19,10 @@ struct PlayerOptions
 	std::string compareRefPath;   // --compare-ref <image>
 	std::string metricsOutPath;   // --metrics-out <json>, defaults to <screenshot>.metrics.json
 	bool gateOnMetrics = false;   // --gate: non-zero exit code if the comparison fails thresholds
+
+	// --launch key=value (repeatable): forwarded to Application::setLaunchOption for game modules.
+	// --demo is shorthand for --launch demo.play=1.
+	std::vector<std::pair<std::string, std::string>> launchOptions;
 
 	int maxFrames = -1;
 	bool isServerMode = false;

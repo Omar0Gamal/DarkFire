@@ -310,7 +310,9 @@ workspace "DarkFire"
 				"Tools/dfcook/CookMeshes.cpp",
 				"Tools/dfcook/CookTextures.cpp",
 				"Tools/dfcook/CookPak.h",
-				"Tools/dfcook/CookPak.cpp"
+				"Tools/dfcook/CookPak.cpp",
+				"Templates/GraphicsTest3D/Source/DemoCameraPath.h",
+				"Templates/GraphicsTest3D/Source/DemoCameraPath.cpp"
 			}
 
 			includedirs

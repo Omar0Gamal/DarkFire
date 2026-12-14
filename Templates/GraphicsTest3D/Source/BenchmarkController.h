@@ -2,7 +2,9 @@
 
 #include "Engine/Core/Scripting/ScriptableEntity.h"
 #include "Templates/GraphicsTest3D/Source/BenchmarkAllMilestones.h"
+#include "Templates/GraphicsTest3D/Source/DemoCameraPath.h"
 #include <array>
+#include <optional>
 #include <string>
 
 namespace GraphicsTest3D
@@ -23,6 +25,10 @@ namespace GraphicsTest3D
 
 	private:
 		void updateFlycam(float deltaTime);
+		// Demo fly-through: P toggles playback; any flycam input (right mouse) takes over.
+		// Launch options: demo.play=1 autoplays, demo.time=<s> pins the camera at that point of the path.
+		void readDemoLaunchOptions();
+		void updateDemoCamera(float deltaTime);
 
 	private:
 		BenchmarkAllMilestones m_milestones;
@@ -33,5 +39,10 @@ namespace GraphicsTest3D
 		std::array<float, 180> m_sortedBuffer{};
 		float m_uiUpdateTimer = 0.0f;
 		std::string m_lastBannerText;
+
+		DemoCameraPath m_demoPath = DemoCameraPath::SponzaTour();
+		bool m_demoPlaying = false;
+		float m_demoTime = 0.0f;
+		std::optional<float> m_demoPinnedTime;
 	};
 }

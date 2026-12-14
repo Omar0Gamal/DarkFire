@@ -20,6 +20,14 @@ PlayerOptions ParsePlayerOptions(int argc, char** argv)
 		else if (arg == "--compare-ref" && hasValue) o.compareRefPath = argv[++i];
 		else if (arg == "--metrics-out" && hasValue) o.metricsOutPath = argv[++i];
 		else if (arg == "--gate") o.gateOnMetrics = true;
+		else if (arg == "--demo") o.launchOptions.emplace_back("demo.play", "1");
+		else if (arg == "--launch" && hasValue)
+		{
+			const std::string kv = argv[++i];
+			const size_t eq = kv.find('=');
+			if (eq != std::string::npos) o.launchOptions.emplace_back(kv.substr(0, eq), kv.substr(eq + 1));
+			else o.launchOptions.emplace_back(kv, "1");
+		}
 		else if (arg == "--server" || arg == "--headless") o.isServerMode = true;
 		else if (arg == "--instance-id" && hasValue) o.instanceId = std::stoi(argv[++i]);
 		else if (arg == "--user-dir" && hasValue) o.userDir = argv[++i];

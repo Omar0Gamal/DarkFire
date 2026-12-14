@@ -13,7 +13,9 @@
 #include "Engine/Runtime/EngineContext.h"
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
+#include <unordered_map>
 #include <vector>
 #include <cstdint>
 
@@ -133,6 +135,14 @@ namespace Runtime
 		using ScreenshotCallback = std::function<void(bool ok, const std::string& path)>;
 		void requestScreenshot(const std::string& path, ScreenshotCallback onComplete = {}, int atFrame = 0);
 
+		// Free-form key/value options set by the host (e.g. Player "--launch demo.time=12") for game modules.
+		void setLaunchOption(const std::string& key, const std::string& value) { m_launchOptions[key] = value; }
+		[[nodiscard]] std::optional<std::string> getLaunchOption(const std::string& key) const
+		{
+			const auto it = m_launchOptions.find(key);
+			return it != m_launchOptions.end() ? std::optional<std::string>(it->second) : std::nullopt;
+		}
+
 	protected:
 		virtual void onInit() {}
 		virtual void onShutdown() {}
@@ -162,6 +172,7 @@ namespace Runtime
 			int atFrame = 0;
 		};
 		std::vector<PendingScreenshot> m_pendingScreenshots;
+		std::unordered_map<std::string, std::string> m_launchOptions;
 		void servicePendingScreenshots(int frameIndex);
 
 		bool m_imguiInitialized = false;

@@ -15,6 +15,7 @@
 #include <vector>
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 
 namespace GraphicsTest3D
@@ -41,6 +42,51 @@ namespace GraphicsTest3D
 		}
 
 		snapToScreenshotCamera();
+		readDemoLaunchOptions();
+	}
+
+	void BenchmarkController::readDemoLaunchOptions()
+	{
+		if (!Runtime::Application::HasInstance()) return;
+		const auto& app = Runtime::Application::Get();
+		if (const auto pinned = app.getLaunchOption("demo.time"))
+		{
+			m_demoPinnedTime = std::strtof(pinned->c_str(), nullptr);
+			Core::Log::Get().info("BenchmarkController", "Demo camera pinned at t={:.2f}s of {:.1f}s.", *m_demoPinnedTime, m_demoPath.duration());
+		}
+		else if (const auto play = app.getLaunchOption("demo.play"); play && *play != "0")
+		{
+			m_demoPlaying = true;
+			m_demoTime = 0.0f;
+			Core::Log::Get().info("BenchmarkController", "Demo fly-through started ({:.1f}s loop). Press P to pause.", m_demoPath.duration());
+		}
+	}
+
+	void BenchmarkController::updateDemoCamera(float deltaTime)
+	{
+		if (Platform::Input::isKeyJustPressed(Platform::KeyCode::P))
+		{
+			m_demoPlaying = !m_demoPlaying;
+			m_demoPinnedTime.reset();
+		}
+		if (Platform::Input::isMouseButtonPressed(Platform::MouseCode::Right))
+		{
+			m_demoPlaying = false;
+			m_demoPinnedTime.reset();
+		}
+		if (!m_demoPlaying && !m_demoPinnedTime) return;
+
+		const float duration = std::max(m_demoPath.duration(), 0.001f);
+		if (m_demoPlaying && deltaTime > 0.0f && deltaTime < 0.25f)
+		{
+			m_demoTime = std::fmod(m_demoTime + deltaTime, duration);
+		}
+		const float t = m_demoPinnedTime ? *m_demoPinnedTime : m_demoTime;
+		const DemoCameraPose pose = m_demoPath.evaluate(t);
+		auto& tr = transform();
+		tr.position = pose.position;
+		tr.setEulerDegrees(Vector3(pose.pitchDegrees, std::fmod(pose.yawDegrees, 360.0f), 0.0f));
+		if (m_demoPinnedTime) tr.syncPreviousTransform();
 	}
 
 	void BenchmarkController::snapToScreenshotCamera()
@@ -75,6 +121,8 @@ namespace GraphicsTest3D
 
 		if (Platform::Input::isKeyJustPressed(Platform::KeyCode::R))
 		{
+			m_demoPlaying = false;
+			m_demoPinnedTime.reset();
 			snapToScreenshotCamera();
 		}
 
@@ -117,7 +165,8 @@ namespace GraphicsTest3D
 			}
 		}
 
-		// 2. Camera Flycam Update
+		// 2. Camera: scripted demo path (if active), otherwise the manual flycam
+		updateDemoCamera(deltaTime);
 		updateFlycam(deltaTime);
 
 		// 3. Rolling FPS & 1% Low FPS Tracking

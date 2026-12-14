@@ -3,6 +3,7 @@
 #include <fstream>
 #include <chrono>
 #include <ctime>
+#include <filesystem>
 #include <windows.h>
 
 namespace Core
@@ -39,6 +40,12 @@ namespace Core
 	Log::Log()
 	{
 		m_ringBuffer.resize(RING_CAPACITY);
+
+		// Log next to the executable (<exeDir>/Logs/DarkFire.log), never into the working directory,
+		// so running tools from the repo root doesn't litter it. Falls back to %TEMP% if not writable.
+		std::error_code ec;
+		const std::filesystem::path fallbackDir = std::filesystem::temp_directory_path(ec) / "DarkFire" / "Logs";
+		std::filesystem::path logDir = fallbackDir;
 #if defined(_WIN32)
 		char exePath[MAX_PATH];
 		if (GetModuleFileNameA(nullptr, exePath, MAX_PATH) > 0)
@@ -48,9 +55,16 @@ namespace Core
 			{
 				return;
 			}
+			logDir = std::filesystem::path(exePath).parent_path() / "Logs";
 		}
 #endif
-		m_logFile.open("DarkFire.log", std::ios::app);
+		std::filesystem::create_directories(logDir, ec);
+		m_logFile.open(logDir / "DarkFire.log", std::ios::app);
+		if (!m_logFile.is_open() && logDir != fallbackDir)
+		{
+			std::filesystem::create_directories(fallbackDir, ec);
+			m_logFile.open(fallbackDir / "DarkFire.log", std::ios::app);
+		}
 	}
 
 	Log::~Log()

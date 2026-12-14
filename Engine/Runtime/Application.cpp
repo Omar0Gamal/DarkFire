@@ -346,6 +346,8 @@ namespace Runtime
 		IMGUI_CHECKVERSION();
 		ImGui::CreateContext();
 		ImGuiIO& io = ImGui::GetIO();
+		// Never persist imgui.ini into the working directory; the Editor installs its own layout path (DockLayout).
+		io.IniFilename = nullptr;
 		io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
 		if (m_config.enableImGui)
 		{

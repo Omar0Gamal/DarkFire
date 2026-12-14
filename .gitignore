@@ -44,3 +44,6 @@ Cache/
 
 # Whitelist Premake Binary in ThirdParty
 !ThirdParty/Premake/**
+
+# Local capture / validation output
+artifacts/

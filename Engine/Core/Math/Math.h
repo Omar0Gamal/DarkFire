@@ -9,6 +9,7 @@ namespace Core
 {
 	using Matrix = DirectX::SimpleMath::Matrix;
 	using Mat4x4 = DirectX::SimpleMath::Matrix;
+	using Matrix4x4 = DirectX::SimpleMath::Matrix;
 	using Mat4 = DirectX::SimpleMath::Matrix;
 	using Vector2 = DirectX::SimpleMath::Vector2;
 	using Vector3 = DirectX::SimpleMath::Vector3;
@@ -30,6 +31,7 @@ namespace Core
 		using Vector4 = Core::Vector4;
 		using Matrix = Core::Matrix;
 		using Mat4x4 = Core::Mat4x4;
+		using Matrix4x4 = Core::Matrix4x4;
 		using Quaternion = Core::Quaternion;
 		using Color = Core::Color;
 		using Ray = Core::Ray;

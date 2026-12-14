@@ -79,7 +79,20 @@ namespace Core::RHI
 		{
 			UINT syncInterval = vsync ? 1 : 0;
 			UINT flags = (m_allowTearing && !vsync) ? DXGI_PRESENT_ALLOW_TEARING : 0;
-			m_swapChain->Present(syncInterval, flags);
+			HRESULT hr = m_swapChain->Present(syncInterval, flags);
+			if (hr == DXGI_STATUS_OCCLUDED)
+			{
+				m_occluded = true;
+			}
+			else if (SUCCEEDED(hr))
+			{
+				m_occluded = false;
+			}
+			else if (hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET)
+			{
+				m_deviceRemoved = true;
+				DF_LOG_ERROR("RHI", "D3D11SwapChain::present: Device removed or reset! HRESULT 0x{:08X}", static_cast<uint32_t>(hr));
+			}
 		}
 	}
 
@@ -108,6 +121,11 @@ namespace Core::RHI
 
 	bool D3D11SwapChain::setMaximumFrameLatency(uint32_t maxLatency)
 	{
+		if (maxLatency == 0 || maxLatency > 16)
+		{
+			return false;
+		}
+		m_maxFrameLatency = maxLatency;
 		if (m_swapChain2)
 		{
 			HRESULT hr = m_swapChain2->SetMaximumFrameLatency(maxLatency);
@@ -118,6 +136,10 @@ namespace Core::RHI
 
 	bool D3D11SwapChain::waitForNextFrame(uint32_t timeoutMs)
 	{
+		if (m_deviceRemoved || m_occluded)
+		{
+			return false;
+		}
 		if (m_waitableObject)
 		{
 			DWORD result = WaitForSingleObjectEx(m_waitableObject, timeoutMs, TRUE);

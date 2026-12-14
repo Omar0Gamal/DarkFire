@@ -1,5 +1,10 @@
 #include "Engine/Core/Console/CVar.h"
 #include "Engine/Core/Log/Log.h"
+#include "Engine/Core/Memory/MemorySystem.h"
+#include "Engine/Core/Profiling/MemoryBenchmark.h"
+#include "Engine/Runtime/EngineContext.h"
+#include <fstream>
+#include <nlohmann/json.hpp>
 #include <sstream>
 #include <algorithm>
 
@@ -97,6 +102,11 @@ namespace Core
 		if (onChange) onChange(value);
 	}
 
+	void CVar::set(const char* val)
+	{
+		set(std::string_view(val ? val : ""));
+	}
+
 	CVarSystem& CVarSystem::Get()
 	{
 		static CVarSystem s_instance;
@@ -135,6 +145,39 @@ namespace Core
 		registerCommand("clear", "Clears the output log", [](const std::vector<std::string>&) {
 			Core::Log::Get().clear();
 		});
+
+		registerCommand("mem.stats", "Logs memory allocation statistics per tag and arena high-water marks", [](const std::vector<std::string>&) {
+			auto& memSys = Core::MemorySystem::Get();
+			auto totalStats = memSys.getTotalStats();
+			Core::Log::Get().info("Memory", "=== Memory Tag Telemetry ===");
+			for (uint8_t i = 0; i < static_cast<uint8_t>(Core::MemoryTag::Count); ++i)
+			{
+				auto tag = static_cast<Core::MemoryTag>(i);
+				auto stats = memSys.getTagStats(tag);
+				Core::Log::Get().info("Memory", "  Tag [{:8s}]: Active: {:8d} B | Peak: {:8d} B | Allocs: {:6d}",
+					Core::GetMemoryTagName(tag), stats.activeBytes, stats.peakBytes, stats.activeAllocationCount);
+			}
+			Core::Log::Get().info("Memory", "  Total Tracked: Active: {:8d} B | Peak: {:8d} B | Allocs: {:6d}",
+				totalStats.activeBytes, totalStats.peakBytes, totalStats.activeAllocationCount);
+
+			auto& engCtx = Core::EngineContext::Get();
+			Core::Log::Get().info("Memory", "=== Arena Statistics ===");
+			Core::Log::Get().info("Memory", "  FrameArena: High-Water Mark = {} B, Used = {} B, Capacity = {} B",
+				engCtx.frameArena.getHighWaterMark(), engCtx.frameArena.getUsedBytes(), engCtx.frameArena.getCapacity());
+			Core::Log::Get().info("Memory", "  DoubleBufferedArena: Buffer [{}] Current High-Water = {} B, Prev High-Water = {} B",
+				engCtx.doubleBufferedArena.getCurrentBufferIndex(),
+				engCtx.doubleBufferedArena.getCurrentArena().getHighWaterMark(),
+				engCtx.doubleBufferedArena.getPreviousArena().getHighWaterMark());
+		});
+
+		registerCommand("mem.dumpleaks", "Dumps all active allocations detected as memory leaks", [](const std::vector<std::string>&) {
+			Core::MemorySystem::DumpLeaks();
+		});
+
+		registerCommand("mem.benchmark", "Runs memory subsystem benchmarks", [](const std::vector<std::string>&) {
+			Core::Profiling::MemoryBenchmark::RunAll();
+		});
+
 	}
 
 	CVar* CVarSystem::registerCVar(
@@ -215,6 +258,17 @@ namespace Core
 		var.onChange = std::move(onChange);
 		m_cvars[key] = std::move(var);
 		return &m_cvars[key];
+	}
+
+	CVar* CVarSystem::registerCVar(
+		std::string_view name,
+		std::string_view description,
+		const char* defaultValue,
+		CVarFlags flags,
+		std::function<void(const CVarValue&)> onChange
+	)
+	{
+		return registerCVar(name, description, std::string_view(defaultValue ? defaultValue : ""), flags, std::move(onChange));
 	}
 
 	void CVarSystem::registerCommand(

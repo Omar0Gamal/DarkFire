@@ -6,6 +6,7 @@ namespace Core
 {
 	void ExtractRenderScene(const Scene& scene, Renderer::RenderScene& outRenderScene, float targetAspect, float alpha)
 	{
+		DF_PROFILE_SCOPE("ExtractRenderScene");
 		outRenderScene.clear();
 
 		const auto& registry = scene.getRegistry();
@@ -84,36 +85,61 @@ namespace Core
 			const auto& worldTransform = meshView.get<WorldTransform>(entity);
 
 			Matrix meshWorld = worldTransform.worldMatrix;
-			if (alpha < 0.999f)
+			Matrix prevMeshWorld = meshWorld;
+			uint32_t teleportGen = 0;
+
+			const auto* tc = registry.try_get<TransformComponent>(entity);
+			if (tc)
 			{
-				if (const auto* tc = registry.try_get<TransformComponent>(entity))
+				teleportGen = tc->teleportGeneration;
+				Matrix localPrev = Math::createTransformTRS(tc->prevPosition, tc->prevRotation, tc->scale);
+				const auto* h = registry.try_get<HierarchyComponent>(entity);
+				if (h && h->parent != entt::null && registry.valid(h->parent))
 				{
-					bool shouldInterpolate = tc->interpolate || registry.any_of<RigidbodyComponent>(entity);
-					if (shouldInterpolate)
+					if (const auto* parentWT = registry.try_get<WorldTransform>(h->parent))
 					{
-						Matrix localInterp = tc->getInterpolatedMatrix(alpha);
-						const auto* h = registry.try_get<HierarchyComponent>(entity);
-						if (h && h->parent != entt::null && registry.valid(h->parent))
+						prevMeshWorld = localPrev * parentWT->worldMatrix;
+					}
+					else
+					{
+						prevMeshWorld = localPrev;
+					}
+				}
+				else
+				{
+					prevMeshWorld = localPrev;
+				}
+			}
+
+			if (alpha < 0.999f && tc)
+			{
+				bool shouldInterpolate = tc->interpolate || registry.any_of<RigidbodyComponent>(entity);
+				if (shouldInterpolate)
+				{
+					Matrix localInterp = tc->getInterpolatedMatrix(alpha);
+					const auto* h = registry.try_get<HierarchyComponent>(entity);
+					if (h && h->parent != entt::null && registry.valid(h->parent))
+					{
+						if (const auto* parentWT = registry.try_get<WorldTransform>(h->parent))
 						{
-							if (const auto* parentWT = registry.try_get<WorldTransform>(h->parent))
-							{
-								meshWorld = localInterp * parentWT->worldMatrix;
-							}
-							else
-							{
-								meshWorld = localInterp;
-							}
+							meshWorld = localInterp * parentWT->worldMatrix;
 						}
 						else
 						{
 							meshWorld = localInterp;
 						}
 					}
+					else
+					{
+						meshWorld = localInterp;
+					}
 				}
 			}
 
 			Renderer::RenderMeshInstance meshInst{};
 			meshInst.world = meshWorld;
+			meshInst.prevWorld = prevMeshWorld;
+			meshInst.teleportGeneration = teleportGen;
 			meshInst.entityId = static_cast<uint32_t>(entity);
 			meshInst.meshPath = meshComp.meshPath;
 			meshInst.materialPath = meshComp.materialPath;
@@ -214,6 +240,8 @@ namespace Core
 			outRenderScene.environment.autoExposureSpeed = pp.autoExposureSpeed;
 			outRenderScene.environment.autoExposureSpeedUp = pp.autoExposureSpeedUp;
 			outRenderScene.environment.autoExposureSpeedDown = pp.autoExposureSpeedDown;
+			outRenderScene.environment.minExposure = pp.minExposure;
+			outRenderScene.environment.maxExposure = pp.maxExposure;
 			outRenderScene.environment.enableMotionBlur = pp.enableMotionBlur;
 			outRenderScene.environment.motionBlurShutterAngle = pp.motionBlurShutterAngle;
 			outRenderScene.environment.motionBlurMaxRadius = pp.motionBlurMaxRadius;
@@ -265,7 +293,7 @@ namespace Core
 			outRenderScene.environment.enableDDGI = ddgi.enabled;
 			if (const auto* wt = registry.try_get<WorldTransform>(entity))
 			{
-				outRenderScene.environment.ddgiOrigin = Math::getTranslation(wt->worldMatrix);
+				outRenderScene.environment.ddgiOrigin = Math::getTranslation(wt->worldMatrix) + ddgi.origin;
 			}
 			else
 			{

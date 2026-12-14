@@ -32,7 +32,7 @@ namespace Core
 			return res;
 		}
 
-		// 2. Check Physical Filesystem with standardized engine/project fallbacks
+		// 2. Check Physical Filesystem with standardized Build/Cooked and engine/project fallbacks
 		std::string rawPath = pathStr;
 		if (!rawPath.empty() && rawPath.front() == '/')
 		{
@@ -47,16 +47,39 @@ namespace Core
 
 		std::vector<std::string> candidates = {
 			rawPath,
+			"Build/Engine/Cooked/" + rawPath,
+			"Build/Engine/Cooked/Content/" + stripped,
+			"Build/Cooked/" + rawPath,
+			"Build/Cooked/Content/" + stripped,
+			"Build/Cooked/Assets/" + rawPath,
 			"Engine/Content/" + stripped,
 			"Engine/Content/" + std::filesystem::path(rawPath).filename().string(),
 			"Assets/" + rawPath,
+			"Build/Playground3D/Cooked/" + rawPath,
+			"Build/Playground3D/Cooked/Assets/" + rawPath,
 			"Templates/Playground3D/" + rawPath,
 			"Templates/Playground3D/Assets/" + rawPath,
+			"Build/Empty3D/Cooked/" + rawPath,
+			"Build/Empty3D/Cooked/Assets/" + rawPath,
 			"Templates/Empty3D/" + rawPath,
 			"Templates/Empty3D/Assets/" + rawPath,
+			"Build/GraphicsTest3D/Cooked/" + rawPath,
+			"Build/GraphicsTest3D/Cooked/Assets/" + rawPath,
 			"Templates/GraphicsTest3D/" + rawPath,
 			"Templates/GraphicsTest3D/Assets/" + rawPath
 		};
+
+		if (rawPath.starts_with("Templates/"))
+		{
+			std::string afterTemplates = rawPath.substr(10);
+			auto slashPos = afterTemplates.find('/');
+			if (slashPos != std::string::npos)
+			{
+				std::string projName = afterTemplates.substr(0, slashPos);
+				std::string projRel = afterTemplates.substr(slashPos + 1);
+				candidates.insert(candidates.begin() + 1, "Build/" + projName + "/Cooked/" + projRel);
+			}
+		}
 
 		for (const auto& candidate : candidates)
 		{

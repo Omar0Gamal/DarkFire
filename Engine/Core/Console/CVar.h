@@ -7,6 +7,7 @@
 #include <functional>
 #include <variant>
 #include <string_view>
+#include <filesystem>
 
 namespace Core
 {
@@ -41,6 +42,7 @@ namespace Core
 		void set(float val);
 		void set(bool val);
 		void set(std::string_view val);
+		void set(const char* val);
 	};
 
 	using CVarCommandFunc = std::function<void(const std::vector<std::string>& args)>;
@@ -89,6 +91,14 @@ namespace Core
 			std::function<void(const CVarValue&)> onChange = nullptr
 		);
 
+		CVar* registerCVar(
+			std::string_view name,
+			std::string_view description,
+			const char* defaultValue,
+			CVarFlags flags = CVarFlags::None,
+			std::function<void(const CVarValue&)> onChange = nullptr
+		);
+
 		void registerCommand(
 			std::string_view name,
 			std::string_view description,
@@ -101,6 +111,9 @@ namespace Core
 		bool execute(std::string_view commandLine);
 
 		std::vector<std::string> getCompletions(std::string_view prefix) const;
+
+		bool saveToFile(const std::filesystem::path& path, std::string_view prefixFilter = "") const;
+		bool loadFromFile(const std::filesystem::path& path);
 
 		const std::unordered_map<std::string, CVar>& getCVars() const noexcept { return m_cvars; }
 		const std::unordered_map<std::string, CVarCommand>& getCommands() const noexcept { return m_commands; }

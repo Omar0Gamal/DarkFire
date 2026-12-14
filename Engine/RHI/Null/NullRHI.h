@@ -232,7 +232,16 @@ namespace Core::RHI
 		void present(bool vsync) override;
 		void resize(uint32_t width, uint32_t height) override;
 		std::shared_ptr<IGpuTexture> getBackBufferTexture() override { return m_backBuffer; }
-		bool setMaximumFrameLatency(uint32_t) override { return true; }
+		bool setMaximumFrameLatency(uint32_t maxLatency) override
+		{
+			if (maxLatency == 0 || maxLatency > 16)
+			{
+				return false;
+			}
+			m_maxFrameLatency = maxLatency;
+			return true;
+		}
+		uint32_t getMaximumFrameLatency() const noexcept override { return m_maxFrameLatency; }
 		bool waitForNextFrame(uint32_t) override { return true; }
 
 		[[nodiscard]] uint32_t getPresentCount() const noexcept { return m_presentCount; }
@@ -243,6 +252,7 @@ namespace Core::RHI
 		uint32_t m_width = 0;
 		uint32_t m_height = 0;
 		uint32_t m_presentCount = 0;
+		uint32_t m_maxFrameLatency = 1;
 		std::shared_ptr<NullTexture> m_backBuffer;
 	};
 
@@ -367,6 +377,15 @@ namespace Core::RHI
 
 		Result<std::unique_ptr<ISwapChain>, std::string> createSwapChain(void* windowHandle, uint32_t width, uint32_t height) override;
 
+		// Milestone 4.3: Low-Latency Frame Markers & Capability Tracking
+		LowLatencyCapabilities getLowLatencyCapabilities() const noexcept override { return m_lowLatencyCaps; }
+		bool setLowLatencyMode(LowLatencyMode mode, uint32_t minimumIntervalUs = 0) noexcept override;
+		void setLowLatencyMarker(LowLatencyMarker marker, uint64_t frameId) noexcept override;
+		void lowLatencySleep() noexcept override;
+		uint64_t getLastLowLatencyFrameId() const noexcept override { return m_lastLatencyFrameId; }
+		[[nodiscard]] uint32_t getMarkerCount() const noexcept { return m_markerCount; }
+		[[nodiscard]] uint32_t getSleepCount() const noexcept { return m_sleepCount; }
+
 		// Hash calculation helpers
 		static uint64_t hashRasterizerDesc(const RasterizerStateDesc& desc) noexcept;
 		static uint64_t hashDepthStencilDesc(const DepthStencilStateDesc& desc) noexcept;
@@ -385,5 +404,10 @@ namespace Core::RHI
 		StateCache<DepthStencilStateDesc, IDepthStencilState> m_depthStencilCache;
 		StateCache<BlendStateDesc, IBlendState> m_blendCache;
 		StateCache<SamplerStateDesc, ISamplerState> m_samplerCache;
+
+		LowLatencyCapabilities m_lowLatencyCaps{};
+		uint64_t m_lastLatencyFrameId = 0;
+		uint32_t m_markerCount = 0;
+		uint32_t m_sleepCount = 0;
 	};
 }

@@ -52,8 +52,12 @@ namespace Core
 
 	void ThreadPool::parallelFor(size_t count, const std::function<void(size_t)>& func)
 	{
-		if (count == 0) return;
-		if (count == 1 || m_workers.empty())
+		if (count == 0)
+		{
+			return;
+		}
+
+		if (m_workers.empty() || m_stop.load(std::memory_order_relaxed))
 		{
 			for (size_t i = 0; i < count; ++i)
 			{
@@ -62,24 +66,82 @@ namespace Core
 			return;
 		}
 
-		std::atomic<size_t> remaining{count};
+		for (const auto& worker : m_workers)
+		{
+			if (worker.get_id() == std::this_thread::get_id())
+			{
+				for (size_t i = 0; i < count; ++i)
+				{
+					func(i);
+				}
+				return;
+			}
+		}
+
+		const size_t numWorkers = m_workers.size();
+		const size_t chunkSize = std::max<size_t>(1, count / (numWorkers * 4));
+		const size_t numTasks = std::min<size_t>(numWorkers, count);
+
+		std::atomic<size_t> nextIndex{0};
+		std::atomic<size_t> activeWorkers{numTasks};
 		std::mutex completionMutex;
 		std::condition_variable completionCv;
 
-		for (size_t i = 0; i < count; ++i)
+		auto executeChunks = [&]()
 		{
-			enqueue([&func, &remaining, &completionMutex, &completionCv, i]()
+			while (true)
 			{
-				func(i);
-				if (--remaining == 0)
+				size_t start = nextIndex.fetch_add(chunkSize, std::memory_order_relaxed);
+				if (start >= count)
 				{
-					std::lock_guard<std::mutex> lock(completionMutex);
-					completionCv.notify_one();
+					break;
 				}
+				size_t end = (count - start < chunkSize) ? count : (start + chunkSize);
+				for (size_t i = start; i < end; ++i)
+				{
+					func(i);
+				}
+			}
+		};
+
+		{
+			std::unique_lock<std::mutex> lock(m_queueMutex);
+			if (m_stop)
+			{
+				for (size_t i = 0; i < count; ++i)
+				{
+					func(i);
+				}
+				return;
+			}
+
+			for (size_t t = 0; t < numTasks; ++t)
+			{
+				m_tasks.emplace([&executeChunks, &completionMutex, &activeWorkers, &completionCv]()
+				{
+					executeChunks();
+					{
+						std::lock_guard<std::mutex> lock(completionMutex);
+						if (--activeWorkers == 0)
+						{
+							completionCv.notify_one();
+						}
+					}
+				});
+			}
+		}
+		m_cv.notify_all();
+
+		// Calling thread also participates in executing chunks
+		executeChunks();
+
+		// Wait for all worker tasks to complete
+		{
+			std::unique_lock<std::mutex> lock(completionMutex);
+			completionCv.wait(lock, [&activeWorkers]()
+			{
+				return activeWorkers.load(std::memory_order_relaxed) == 0;
 			});
 		}
-
-		std::unique_lock<std::mutex> lock(completionMutex);
-		completionCv.wait(lock, [&remaining]() { return remaining.load() == 0; });
 	}
 }

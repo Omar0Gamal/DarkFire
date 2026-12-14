@@ -14,6 +14,8 @@ namespace Core
 	class DF_API SceneSerializer
 	{
 	public:
+		static constexpr uint32_t kCurrentSceneSchemaVersion = 2;
+
 		explicit SceneSerializer(Scene* scene);
 
 		// Serialize to JSON string or atomic file write
@@ -31,7 +33,10 @@ namespace Core
 		std::string serializeEntities(std::span<const Entity> entities) const;
 		std::vector<Entity> deserializeEntities(const std::string& jsonString, bool remapUuids = false, const Vector3& positionOffset = Vector3(0.0f, 0.0f, 0.0f));
 
+		uint32_t getLastLoadedSchemaVersion() const noexcept { return m_lastLoadedSchemaVersion; }
+
 	private:
 		Scene* m_scene = nullptr;
+		uint32_t m_lastLoadedSchemaVersion = kCurrentSceneSchemaVersion;
 	};
 }

@@ -289,4 +289,45 @@ namespace Core::RHI
 		float minDepth = 0.0f;
 		float maxDepth = 1.0f;
 	};
+
+	// =========================================================================
+	// Milestone 4.3: Low-Latency RHI Capability Interface & Vendor Detection
+	// =========================================================================
+
+	enum class GpuVendor : uint8_t
+	{
+		Unknown = 0,
+		Nvidia,
+		AMD,
+		Intel,
+		MicrosoftSoftware
+	};
+
+	enum class LowLatencyMode : uint8_t
+	{
+		Off = 0,
+		On = 1,
+		Ultra = 2
+	};
+
+	enum class LowLatencyMarker : uint8_t
+	{
+		SimulationStart = 0,
+		SimulationEnd,
+		RenderSubmitStart,
+		RenderSubmitEnd,
+		PresentStart,
+		PresentEnd,
+		InputSample
+	};
+
+	struct DF_API LowLatencyCapabilities
+	{
+		GpuVendor vendor = GpuVendor::Unknown;
+		uint32_t vendorId = 0;
+		bool waitableSwapChainSupported = false;
+		bool reflexSupported = false;
+		bool antiLagSupported = false;
+		LowLatencyMode activeMode = LowLatencyMode::Off;
+	};
 }

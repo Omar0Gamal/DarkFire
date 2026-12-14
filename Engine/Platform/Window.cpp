@@ -58,6 +58,21 @@ namespace Platform
 		RECT wr{ 0, 0, static_cast<LONG>(m_width), static_cast<LONG>(m_height) };
 		AdjustWindowRect(&wr, style, FALSE);
 
+		int winX = CW_USEDEFAULT;
+		int winY = CW_USEDEFAULT;
+		int winW = wr.right - wr.left;
+		int winH = wr.bottom - wr.top;
+		const int screenW = GetSystemMetrics(SM_CXSCREEN);
+		const int screenH = GetSystemMetrics(SM_CYSCREEN);
+		if (desc.fullscreen || (screenH > 0 && winH > screenH) || (screenW > 0 && static_cast<int>(m_width) >= screenW && static_cast<int>(m_height) >= screenH))
+		{
+			style = WS_POPUP;
+			winX = 0;
+			winY = 0;
+			winW = static_cast<int>(m_width);
+			winH = static_cast<int>(m_height);
+		}
+
 		std::wstring wideTitle = Utf8ToWide(desc.title);
 
 		m_hwnd = CreateWindowExW(
@@ -65,9 +80,9 @@ namespace Platform
 			className,
 			wideTitle.c_str(),
 			style,
-			CW_USEDEFAULT, CW_USEDEFAULT,
-			wr.right - wr.left,
-			wr.bottom - wr.top,
+			winX, winY,
+			winW,
+			winH,
 			nullptr,
 			nullptr,
 			m_hinstance,

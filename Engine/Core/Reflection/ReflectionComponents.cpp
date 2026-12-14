@@ -187,6 +187,8 @@ namespace Core
 			.field("autoExposureMinEV", &PostProcessingComponent::autoExposureMinEV, { true, -8.0f, 0.0f })
 			.field("autoExposureMaxEV", &PostProcessingComponent::autoExposureMaxEV, { true, 0.0f, 8.0f })
 			.field("autoExposureSpeed", &PostProcessingComponent::autoExposureSpeed, { true, 0.1f, 10.0f })
+			.field("minExposure", &PostProcessingComponent::minExposure, { true, 0.05f, 5.0f })
+			.field("maxExposure", &PostProcessingComponent::maxExposure, { true, 0.1f, 20.0f })
 			.field("contrast", &PostProcessingComponent::contrast, { true, 0.5f, 1.8f })
 			.field("saturation", &PostProcessingComponent::saturation, { true, 0.0f, 2.0f })
 			.field("vignetteIntensity", &PostProcessingComponent::vignetteIntensity, { true, 0.0f, 1.0f })

@@ -251,6 +251,9 @@ namespace Core::RHI
 		bool setMaximumFrameLatency(uint32_t maxLatency) override;
 		bool waitForNextFrame(uint32_t timeoutMs = 1000) override;
 		bool isWaitable() const noexcept override { return m_waitableObject != nullptr; }
+		bool isOccluded() const noexcept override { return m_occluded; }
+		bool isDeviceRemoved() const noexcept override { return m_deviceRemoved; }
+		uint32_t getMaximumFrameLatency() const noexcept override { return m_maxFrameLatency; }
 
 	private:
 		ComPtr<IDXGISwapChain1> m_swapChain;
@@ -259,6 +262,9 @@ namespace Core::RHI
 		HWND m_hwnd = nullptr;
 		bool m_allowTearing = false;
 		HANDLE m_waitableObject = nullptr;
+		bool m_occluded = false;
+		bool m_deviceRemoved = false;
+		uint32_t m_maxFrameLatency = 1;
 	};
 
 	class D3D11StateTracker
@@ -427,6 +433,13 @@ namespace Core::RHI
 
 		Result<std::unique_ptr<ISwapChain>, std::string> createSwapChain(void* windowHandle, uint32_t width, uint32_t height) override;
 
+		// Milestone 4.3: Low-Latency Frame Markers & Vendor Capability Detection
+		LowLatencyCapabilities getLowLatencyCapabilities() const noexcept override { return m_lowLatencyCaps; }
+		bool setLowLatencyMode(LowLatencyMode mode, uint32_t minimumIntervalUs = 0) noexcept override;
+		void setLowLatencyMarker(LowLatencyMarker marker, uint64_t frameId) noexcept override;
+		void lowLatencySleep() noexcept override;
+		uint64_t getLastLowLatencyFrameId() const noexcept override { return m_lastLatencyFrameId; }
+
 		GpuMemoryStats queryMemoryStats() const override;
 
 		void* getNativeDevice() const override { return m_device.Get(); }
@@ -448,6 +461,9 @@ namespace Core::RHI
 		StateCache<DepthStencilStateDesc, IDepthStencilState> m_depthStencilCache;
 		StateCache<BlendStateDesc, IBlendState> m_blendCache;
 		StateCache<SamplerStateDesc, ISamplerState> m_samplerCache;
+
+		LowLatencyCapabilities m_lowLatencyCaps{};
+		uint64_t m_lastLatencyFrameId = 0;
 	};
 
 	DF_API std::shared_ptr<IRHIDevice> createD3D11Device(bool enableDebugLayer = false);

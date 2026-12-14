@@ -3,6 +3,7 @@
 #include "Engine/Core/Scene/Components.h"
 #include "Engine/Core/Reflection/Reflection.h"
 #include <nlohmann/json.hpp>
+#include "Engine/Core/Log/Log.h"
 #include <fstream>
 #include <vector>
 #include <algorithm>
@@ -20,6 +21,7 @@ namespace Core
 	{
 		nlohmann::ordered_json root;
 		root["scene_version"] = 1;
+		root["schemaVersion"] = kCurrentSceneSchemaVersion;
 
 		// Collect all entities and sort deterministically by UUID
 		std::vector<UUID> sortedUuids;
@@ -115,10 +117,28 @@ namespace Core
 			return false;
 		}
 
-		if (!root.contains("scene_version") || !root.contains("entities"))
+		if (!root.contains("entities"))
 		{
 			return false;
 		}
+
+		uint32_t schemaVer = 1;
+		if (root.contains("schemaVersion"))
+		{
+			schemaVer = root["schemaVersion"].get<uint32_t>();
+		}
+		else if (root.contains("scene_version"))
+		{
+			schemaVer = root["scene_version"].get<uint32_t>();
+		}
+
+		if (schemaVer == 0 || schemaVer > kCurrentSceneSchemaVersion)
+		{
+			DF_LOG_ERROR("SceneSerializer", "Unsupported scene schema version: {}", schemaVer);
+			return false;
+		}
+
+		m_lastLoadedSchemaVersion = schemaVer;
 
 		// Clear existing scene
 		m_scene->m_entityMap.clear();
@@ -238,6 +258,7 @@ namespace Core
 	{
 		nlohmann::ordered_json root;
 		root["version"] = 1;
+		root["schemaVersion"] = kCurrentSceneSchemaVersion;
 		nlohmann::ordered_json arr = nlohmann::ordered_json::array();
 		for (auto e : entities)
 		{
@@ -264,6 +285,23 @@ namespace Core
 		}
 
 		nlohmann::ordered_json entitiesArray;
+		uint32_t schemaVer = 1;
+		if (root.is_object() && root.contains("schemaVersion"))
+		{
+			schemaVer = root["schemaVersion"].get<uint32_t>();
+		}
+		else if (root.is_object() && root.contains("version"))
+		{
+			schemaVer = root["version"].get<uint32_t>();
+		}
+
+		if (schemaVer == 0 || schemaVer > kCurrentSceneSchemaVersion)
+		{
+			DF_LOG_ERROR("SceneSerializer", "Unsupported entities schema version: {}", schemaVer);
+			return result;
+		}
+
+		m_lastLoadedSchemaVersion = schemaVer;
 		if (root.is_object() && root.contains("entities") && root["entities"].is_array())
 		{
 			entitiesArray = root["entities"];

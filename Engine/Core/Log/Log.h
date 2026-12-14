@@ -7,6 +7,7 @@
 #include <mutex>
 #include <format>
 #include <cstdint>
+#include <fstream>
 
 namespace Core
 {
@@ -97,6 +98,7 @@ namespace Core
 
 		LogLevel m_minLevel = LogLevel::Trace;
 		std::mutex m_mutex;
+		std::ofstream m_logFile;
 		std::vector<LogMessage> m_ringBuffer;
 		size_t m_ringHead = 0;
 		bool m_ringFull = false;

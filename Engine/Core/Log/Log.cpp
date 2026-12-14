@@ -39,9 +39,28 @@ namespace Core
 	Log::Log()
 	{
 		m_ringBuffer.resize(RING_CAPACITY);
+#if defined(_WIN32)
+		char exePath[MAX_PATH];
+		if (GetModuleFileNameA(nullptr, exePath, MAX_PATH) > 0)
+		{
+			std::string exeName = exePath;
+			if (exeName.find("Tests.exe") != std::string::npos)
+			{
+				return;
+			}
+		}
+#endif
+		m_logFile.open("DarkFire.log", std::ios::app);
 	}
 
-	Log::~Log() = default;
+	Log::~Log()
+	{
+		if (m_logFile.is_open())
+		{
+			m_logFile.flush();
+			m_logFile.close();
+		}
+	}
 
 	Log& Log::Get()
 	{
@@ -60,6 +79,29 @@ namespace Core
 		std::string formatted = std::format("[{}] [{}] [{}] {}\n",
 			timeStr, LevelToString(level), catStr, message);
 
+		uint32_t profilerColor = 0;
+		bool emitProfiler = false;
+		if (level == LogLevel::Error || level == LogLevel::Fatal)
+		{
+			profilerColor = 0xFF4444;
+			emitProfiler = true;
+		}
+		else if (level == LogLevel::Warn)
+		{
+			profilerColor = 0xFFBB33;
+			emitProfiler = true;
+		}
+		else if (level == LogLevel::Info)
+		{
+			profilerColor = 0x66CCFF;
+			emitProfiler = true;
+		}
+
+		if (emitProfiler)
+		{
+			DF_PROFILE_MESSAGE_COLOR(formatted.c_str(), formatted.size(), profilerColor);
+		}
+
 		// 1. Stdout
 		std::cout << formatted;
 
@@ -67,10 +109,13 @@ namespace Core
 		OutputDebugStringA(formatted.c_str());
 
 		// 3. File sink (append)
-		std::ofstream logFile("DarkFire.log", std::ios::app);
-		if (logFile.is_open())
+		if (m_logFile.is_open())
 		{
-			logFile << formatted;
+			m_logFile << formatted;
+			if (level >= LogLevel::Warn)
+			{
+				m_logFile.flush();
+			}
 		}
 
 		// 4. Ring buffer sink

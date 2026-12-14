@@ -204,6 +204,39 @@ namespace Core::RHI
 				m_adapterDescription = nameBuf;
 				m_dedicatedVramMB = static_cast<uint32_t>(desc.DedicatedVideoMemory / (1024 * 1024));
 				adapter->GetParent(IID_PPV_ARGS(m_dxgiFactory.GetAddressOf()));
+
+				m_lowLatencyCaps.vendorId = desc.VendorId;
+				switch (desc.VendorId)
+				{
+					case 0x10DE:
+						m_lowLatencyCaps.vendor = GpuVendor::Nvidia;
+						break;
+					case 0x1002:
+					case 0x1022:
+						m_lowLatencyCaps.vendor = GpuVendor::AMD;
+						break;
+					case 0x8086:
+						m_lowLatencyCaps.vendor = GpuVendor::Intel;
+						break;
+					case 0x1414:
+						m_lowLatencyCaps.vendor = GpuVendor::MicrosoftSoftware;
+						break;
+					default:
+						m_lowLatencyCaps.vendor = GpuVendor::Unknown;
+						break;
+				}
+				m_lowLatencyCaps.waitableSwapChainSupported = true;
+
+				const HMODULE hNvApi = GetModuleHandleA("nvapi64.dll");
+				m_lowLatencyCaps.reflexSupported = (m_lowLatencyCaps.vendor == GpuVendor::Nvidia && hNvApi != nullptr);
+
+				const HMODULE hAmdAgs = GetModuleHandleA("amd_ags_x64.dll");
+				m_lowLatencyCaps.antiLagSupported = (m_lowLatencyCaps.vendor == GpuVendor::AMD && hAmdAgs != nullptr);
+
+				DF_LOG_INFO("RHI", "Vendor Detection: ID=0x{:04X}, Vendor={}, Reflex={}, AntiLag={}, WaitableSwapChain={}",
+					m_lowLatencyCaps.vendorId, static_cast<int>(m_lowLatencyCaps.vendor),
+					m_lowLatencyCaps.reflexSupported, m_lowLatencyCaps.antiLagSupported,
+					m_lowLatencyCaps.waitableSwapChainSupported);
 			}
 		}
 
@@ -243,489 +276,7 @@ namespace Core::RHI
 		m_device.Reset();
 	}
 
-	Result<std::shared_ptr<IGpuBuffer>, std::string> D3D11RHIDevice::createBuffer(const GpuBufferDesc& desc, const void* initialData)
-	{
-		if (!m_device)
-		{
-			return Result<std::shared_ptr<IGpuBuffer>, std::string>::error("D3D11 Device not initialized");
-		}
 
-		D3D11_BUFFER_DESC bDesc{};
-		bDesc.ByteWidth = static_cast<UINT>(desc.size);
-		bDesc.Usage = ToD3D11Usage(desc.usage);
-		bDesc.BindFlags = ToD3D11BindFlags(desc.bindFlags);
-		bDesc.CPUAccessFlags = (desc.usage == BufferUsage::Dynamic) ? D3D11_CPU_ACCESS_WRITE : 0;
-		bDesc.StructureByteStride = static_cast<UINT>(desc.structureByteStride);
-		if (desc.structureByteStride > 0)
-		{
-			bDesc.MiscFlags |= D3D11_RESOURCE_MISC_BUFFER_STRUCTURED;
-			bDesc.BindFlags |= D3D11_BIND_SHADER_RESOURCE;
-		}
-		if (hasFlag(desc.bindFlags, BufferBindFlags::UnorderedAccess))
-		{
-			bDesc.BindFlags |= D3D11_BIND_UNORDERED_ACCESS;
-		}
-		if (hasFlag(desc.bindFlags, BufferBindFlags::IndirectDrawArgs))
-		{
-			bDesc.MiscFlags |= D3D11_RESOURCE_MISC_DRAWINDIRECT_ARGS;
-		}
-
-		D3D11_SUBRESOURCE_DATA subData{};
-		subData.pSysMem = initialData;
-
-		ComPtr<ID3D11Buffer> buffer;
-		const HRESULT hr = m_device->CreateBuffer(&bDesc, initialData ? &subData : nullptr, buffer.GetAddressOf());
-		if (FAILED(hr))
-		{
-			return Result<std::shared_ptr<IGpuBuffer>, std::string>::error("CreateBuffer failed with HRESULT " + std::to_string(hr));
-		}
-
-		ComPtr<ID3D11ShaderResourceView> srv;
-		if ((bDesc.BindFlags & D3D11_BIND_SHADER_RESOURCE) && desc.structureByteStride > 0)
-		{
-			D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc{};
-			srvDesc.Format = DXGI_FORMAT_UNKNOWN;
-			srvDesc.ViewDimension = D3D11_SRV_DIMENSION_BUFFER;
-			srvDesc.Buffer.FirstElement = 0;
-			srvDesc.Buffer.NumElements = static_cast<UINT>(desc.size / desc.structureByteStride);
-			const HRESULT srvHr = m_device->CreateShaderResourceView(buffer.Get(), &srvDesc, srv.GetAddressOf());
-			if (FAILED(srvHr))
-			{
-				DF_LOG_ERROR("RHI", "Failed to create SRV for structured buffer: HRESULT 0x{:08X}", srvHr);
-			}
-		}
-
-		ComPtr<ID3D11UnorderedAccessView> uav;
-		if (hasFlag(desc.bindFlags, BufferBindFlags::UnorderedAccess))
-		{
-			D3D11_UNORDERED_ACCESS_VIEW_DESC uavDesc{};
-			uavDesc.ViewDimension = D3D11_UAV_DIMENSION_BUFFER;
-			uavDesc.Buffer.FirstElement = 0;
-			if (desc.structureByteStride > 0)
-			{
-				uavDesc.Format = DXGI_FORMAT_UNKNOWN;
-				uavDesc.Buffer.NumElements = static_cast<UINT>(desc.size / desc.structureByteStride);
-				uavDesc.Buffer.Flags = 0;
-			}
-			else
-			{
-				uavDesc.Format = DXGI_FORMAT_R32_UINT;
-				uavDesc.Buffer.NumElements = static_cast<UINT>(desc.size / sizeof(uint32_t));
-				uavDesc.Buffer.Flags = 0;
-			}
-			const HRESULT uavHr = m_device->CreateUnorderedAccessView(buffer.Get(), &uavDesc, uav.GetAddressOf());
-			if (FAILED(uavHr))
-			{
-				DF_LOG_ERROR("RHI", "Failed to create UAV for buffer: HRESULT 0x{:08X}", uavHr);
-			}
-		}
-
-		return Result<std::shared_ptr<IGpuBuffer>, std::string>::ok(std::make_shared<D3D11Buffer>(desc, buffer, srv, uav));
-	}
-
-	Result<std::shared_ptr<IGpuTexture>, std::string> D3D11RHIDevice::createTexture(const GpuTextureDesc& desc, const void* initialData)
-	{
-		if (initialData)
-		{
-			SubresourceData sub{};
-			sub.data = initialData;
-			sub.rowPitch = desc.width * GetFormatBytesPerPixel(desc.format);
-			sub.slicePitch = sub.rowPitch * desc.height;
-			return createTextureSubresources(desc, std::span<const SubresourceData>(&sub, 1));
-		}
-		return createTextureSubresources(desc, {});
-	}
-
-	Result<std::shared_ptr<IGpuTexture>, std::string> D3D11RHIDevice::createTextureSubresources(const GpuTextureDesc& desc, std::span<const SubresourceData> subresources)
-	{
-		if (!m_device)
-		{
-			return Result<std::shared_ptr<IGpuTexture>, std::string>::error("D3D11 Device not initialized");
-		}
-
-		if (desc.depth > 1)
-		{
-			D3D11_TEXTURE3D_DESC t3Desc{};
-			t3Desc.Width = desc.width;
-			t3Desc.Height = desc.height;
-			t3Desc.Depth = desc.depth;
-			t3Desc.MipLevels = desc.mipLevels;
-			t3Desc.Format = ToDXGIFormat(desc.format);
-			t3Desc.Usage = ToD3D11Usage(desc.usage);
-			t3Desc.BindFlags = ToD3D11BindFlags(desc.bindFlags);
-			t3Desc.CPUAccessFlags = (desc.usage == BufferUsage::Dynamic) ? D3D11_CPU_ACCESS_WRITE : 0;
-
-			std::vector<D3D11_SUBRESOURCE_DATA> d3dSub;
-			if (!subresources.empty())
-			{
-				d3dSub.resize(subresources.size());
-				for (size_t i = 0; i < subresources.size(); ++i)
-				{
-					d3dSub[i].pSysMem = subresources[i].data;
-					d3dSub[i].SysMemPitch = subresources[i].rowPitch;
-					d3dSub[i].SysMemSlicePitch = subresources[i].slicePitch;
-				}
-			}
-
-			ComPtr<ID3D11Texture3D> texture3D;
-			const HRESULT hr = m_device->CreateTexture3D(&t3Desc, d3dSub.empty() ? nullptr : d3dSub.data(), texture3D.GetAddressOf());
-			if (FAILED(hr))
-			{
-				return Result<std::shared_ptr<IGpuTexture>, std::string>::error("CreateTexture3D failed with HRESULT " + std::to_string(hr));
-			}
-
-			ComPtr<ID3D11ShaderResourceView> srv;
-			if (desc.bindFlags & BufferBindFlags::ShaderResource)
-			{
-				D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc{};
-				srvDesc.Format = ToDXGIFormat(desc.format);
-				srvDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE3D;
-				srvDesc.Texture3D.MostDetailedMip = 0;
-				srvDesc.Texture3D.MipLevels = (desc.mipLevels > 0) ? desc.mipLevels : static_cast<UINT>(-1);
-				m_device->CreateShaderResourceView(texture3D.Get(), &srvDesc, srv.GetAddressOf());
-			}
-
-			ComPtr<ID3D11UnorderedAccessView> uav;
-			if (hasFlag(desc.bindFlags, BufferBindFlags::UnorderedAccess))
-			{
-				D3D11_UNORDERED_ACCESS_VIEW_DESC uavDesc{};
-				uavDesc.Format = ToDXGIFormat(desc.format);
-				uavDesc.ViewDimension = D3D11_UAV_DIMENSION_TEXTURE3D;
-				uavDesc.Texture3D.MipSlice = 0;
-				uavDesc.Texture3D.FirstWSlice = 0;
-				uavDesc.Texture3D.WSize = desc.depth;
-				m_device->CreateUnorderedAccessView(texture3D.Get(), &uavDesc, uav.GetAddressOf());
-			}
-
-			return Result<std::shared_ptr<IGpuTexture>, std::string>::ok(
-				std::make_shared<D3D11Texture>(desc, texture3D, srv, nullptr, nullptr, uav)
-			);
-		}
-
-		D3D11_TEXTURE2D_DESC tDesc{};
-		tDesc.Width = desc.width;
-		tDesc.Height = desc.height;
-		tDesc.MipLevels = desc.mipLevels;
-		tDesc.ArraySize = desc.arraySize;
-		tDesc.SampleDesc.Count = desc.sampleCount;
-		tDesc.SampleDesc.Quality = 0;
-		tDesc.Usage = ToD3D11Usage(desc.usage);
-		tDesc.BindFlags = ToD3D11BindFlags(desc.bindFlags);
-		if (hasFlag(desc.bindFlags, BufferBindFlags::UnorderedAccess))
-		{
-			tDesc.BindFlags |= D3D11_BIND_UNORDERED_ACCESS;
-		}
-		if (desc.usage == BufferUsage::Dynamic)
-		{
-			tDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
-		}
-		else if (desc.usage == BufferUsage::Staging)
-		{
-			tDesc.CPUAccessFlags = D3D11_CPU_ACCESS_READ | D3D11_CPU_ACCESS_WRITE;
-		}
-		else
-		{
-			tDesc.CPUAccessFlags = 0;
-		}
-
-		const bool isDepth = (desc.bindFlags & BufferBindFlags::DepthStencil);
-		if (isDepth)
-		{
-			// Depth buffers typeless (e.g. R32_TYPELESS with D32_FLOAT DSV and R32_FLOAT SRV)
-			tDesc.Format = ToTypicalTypeless(desc.format);
-		}
-		else
-		{
-			tDesc.Format = ToDXGIFormat(desc.format);
-		}
-
-		std::vector<D3D11_SUBRESOURCE_DATA> d3dSub;
-		if (!subresources.empty())
-		{
-			d3dSub.resize(subresources.size());
-			for (size_t i = 0; i < subresources.size(); ++i)
-			{
-				d3dSub[i].pSysMem = subresources[i].data;
-				d3dSub[i].SysMemPitch = subresources[i].rowPitch;
-				d3dSub[i].SysMemSlicePitch = subresources[i].slicePitch;
-			}
-		}
-
-		ComPtr<ID3D11Texture2D> texture;
-		const HRESULT hr = m_device->CreateTexture2D(&tDesc, d3dSub.empty() ? nullptr : d3dSub.data(), texture.GetAddressOf());
-		if (FAILED(hr))
-		{
-			return Result<std::shared_ptr<IGpuTexture>, std::string>::error("CreateTexture2D failed with HRESULT " + std::to_string(hr));
-		}
-
-		ComPtr<ID3D11ShaderResourceView> srv;
-		if (desc.bindFlags & BufferBindFlags::ShaderResource)
-		{
-			D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc{};
-			srvDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
-			srvDesc.Texture2D.MostDetailedMip = 0;
-			srvDesc.Texture2D.MipLevels = (desc.mipLevels > 0) ? desc.mipLevels : static_cast<UINT>(-1);
-			srvDesc.Format = isDepth ? ToDepthSRVFormat(desc.format) : ToDXGIFormat(desc.format);
-
-			m_device->CreateShaderResourceView(texture.Get(), &srvDesc, srv.GetAddressOf());
-		}
-
-		ComPtr<ID3D11RenderTargetView> rtv;
-		if (desc.bindFlags & BufferBindFlags::RenderTarget)
-		{
-			D3D11_RENDER_TARGET_VIEW_DESC rtvDesc{};
-			rtvDesc.Format = ToDXGIFormat(desc.format);
-			rtvDesc.ViewDimension = D3D11_RTV_DIMENSION_TEXTURE2D;
-			m_device->CreateRenderTargetView(texture.Get(), &rtvDesc, rtv.GetAddressOf());
-		}
-
-		ComPtr<ID3D11DepthStencilView> dsv;
-		if (isDepth)
-		{
-			D3D11_DEPTH_STENCIL_VIEW_DESC dsvDesc{};
-			dsvDesc.Format = ToDSVFormat(desc.format);
-			dsvDesc.ViewDimension = D3D11_DSV_DIMENSION_TEXTURE2D;
-			m_device->CreateDepthStencilView(texture.Get(), &dsvDesc, dsv.GetAddressOf());
-		}
-
-		ComPtr<ID3D11UnorderedAccessView> uav;
-		std::vector<ComPtr<ID3D11UnorderedAccessView>> mipUAVs;
-		if (hasFlag(desc.bindFlags, BufferBindFlags::UnorderedAccess))
-		{
-			const uint32_t numMips = (desc.mipLevels > 0) ? desc.mipLevels : 1;
-			mipUAVs.resize(numMips);
-			for (uint32_t mip = 0; mip < numMips; ++mip)
-			{
-				D3D11_UNORDERED_ACCESS_VIEW_DESC uavDesc{};
-				uavDesc.Format = ToDXGIFormat(desc.format);
-				uavDesc.ViewDimension = D3D11_UAV_DIMENSION_TEXTURE2D;
-				uavDesc.Texture2D.MipSlice = mip;
-				const HRESULT uavHr = m_device->CreateUnorderedAccessView(texture.Get(), &uavDesc, mipUAVs[mip].GetAddressOf());
-				if (FAILED(uavHr))
-				{
-					DF_LOG_ERROR("RHI", "Failed to create UAV for texture mip {}: HRESULT 0x{:08X}", mip, uavHr);
-				}
-			}
-			if (!mipUAVs.empty())
-			{
-				uav = mipUAVs[0];
-			}
-		}
-
-		return Result<std::shared_ptr<IGpuTexture>, std::string>::ok(
-			std::make_shared<D3D11Texture>(desc, texture, srv, rtv, dsv, uav, std::move(mipUAVs)));
-	}
-
-	Result<std::shared_ptr<IVertexShader>, std::string> D3D11RHIDevice::createVertexShader(std::span<const uint8_t> bytecode)
-	{
-		if (!m_device || bytecode.empty())
-		{
-			return Result<std::shared_ptr<IVertexShader>, std::string>::error("Invalid device or bytecode");
-		}
-
-		ComPtr<ID3D11VertexShader> vs;
-		const HRESULT hr = m_device->CreateVertexShader(bytecode.data(), bytecode.size(), nullptr, vs.GetAddressOf());
-		if (FAILED(hr))
-		{
-			return Result<std::shared_ptr<IVertexShader>, std::string>::error("CreateVertexShader failed with HRESULT " + std::to_string(hr));
-		}
-
-		return Result<std::shared_ptr<IVertexShader>, std::string>::ok(
-			std::make_shared<D3D11VertexShader>(vs, bytecode));
-	}
-
-	Result<std::shared_ptr<IPixelShader>, std::string> D3D11RHIDevice::createPixelShader(std::span<const uint8_t> bytecode)
-	{
-		if (!m_device || bytecode.empty())
-		{
-			return Result<std::shared_ptr<IPixelShader>, std::string>::error("Invalid device or bytecode");
-		}
-
-		ComPtr<ID3D11PixelShader> ps;
-		const HRESULT hr = m_device->CreatePixelShader(bytecode.data(), bytecode.size(), nullptr, ps.GetAddressOf());
-		if (FAILED(hr))
-		{
-			return Result<std::shared_ptr<IPixelShader>, std::string>::error("CreatePixelShader failed with HRESULT " + std::to_string(hr));
-		}
-
-		return Result<std::shared_ptr<IPixelShader>, std::string>::ok(
-			std::make_shared<D3D11PixelShader>(ps, bytecode));
-	}
-
-	Result<std::shared_ptr<IHullShader>, std::string> D3D11RHIDevice::createHullShader(std::span<const uint8_t> bytecode)
-	{
-		if (!m_device || bytecode.empty())
-		{
-			return Result<std::shared_ptr<IHullShader>, std::string>::error("Invalid device or bytecode");
-		}
-
-		ComPtr<ID3D11HullShader> hs;
-		const HRESULT hr = m_device->CreateHullShader(bytecode.data(), bytecode.size(), nullptr, hs.GetAddressOf());
-		if (FAILED(hr))
-		{
-			return Result<std::shared_ptr<IHullShader>, std::string>::error("CreateHullShader failed with HRESULT " + std::to_string(hr));
-		}
-
-		return Result<std::shared_ptr<IHullShader>, std::string>::ok(
-			std::make_shared<D3D11HullShader>(hs, bytecode));
-	}
-
-	Result<std::shared_ptr<IDomainShader>, std::string> D3D11RHIDevice::createDomainShader(std::span<const uint8_t> bytecode)
-	{
-		if (!m_device || bytecode.empty())
-		{
-			return Result<std::shared_ptr<IDomainShader>, std::string>::error("Invalid device or bytecode");
-		}
-
-		ComPtr<ID3D11DomainShader> ds;
-		const HRESULT hr = m_device->CreateDomainShader(bytecode.data(), bytecode.size(), nullptr, ds.GetAddressOf());
-		if (FAILED(hr))
-		{
-			return Result<std::shared_ptr<IDomainShader>, std::string>::error("CreateDomainShader failed with HRESULT " + std::to_string(hr));
-		}
-
-		return Result<std::shared_ptr<IDomainShader>, std::string>::ok(
-			std::make_shared<D3D11DomainShader>(ds, bytecode));
-	}
-
-	Result<std::shared_ptr<IComputeShader>, std::string> D3D11RHIDevice::createComputeShader(std::span<const uint8_t> bytecode)
-	{
-		if (!m_device || bytecode.empty())
-		{
-			return Result<std::shared_ptr<IComputeShader>, std::string>::error("Invalid device or bytecode");
-		}
-
-		ComPtr<ID3D11ComputeShader> cs;
-		const HRESULT hr = m_device->CreateComputeShader(bytecode.data(), bytecode.size(), nullptr, cs.GetAddressOf());
-		if (FAILED(hr))
-		{
-			return Result<std::shared_ptr<IComputeShader>, std::string>::error("CreateComputeShader failed with HRESULT " + std::to_string(hr));
-		}
-
-		return Result<std::shared_ptr<IComputeShader>, std::string>::ok(
-			std::make_shared<D3D11ComputeShader>(cs, bytecode));
-	}
-
-	Result<std::shared_ptr<IInputLayout>, std::string> D3D11RHIDevice::createInputLayout(
-		std::span<const InputElementDesc> elements,
-		std::span<const uint8_t> vsBytecode)
-	{
-		if (!m_device || elements.empty() || vsBytecode.empty())
-		{
-			return Result<std::shared_ptr<IInputLayout>, std::string>::error("Invalid parameters for createInputLayout");
-		}
-
-		std::vector<D3D11_INPUT_ELEMENT_DESC> d3dElements;
-		d3dElements.reserve(elements.size());
-
-		for (const auto& elem : elements)
-		{
-			D3D11_INPUT_ELEMENT_DESC d{};
-			d.SemanticName = elem.semanticName.c_str();
-			d.SemanticIndex = elem.semanticIndex;
-			d.Format = ToDXGIFormat(elem.format);
-			d.InputSlot = elem.inputSlot;
-			d.AlignedByteOffset = (elem.alignedByteOffset == 0xFFFFFFFF) ? D3D11_APPEND_ALIGNED_ELEMENT : elem.alignedByteOffset;
-			d.InputSlotClass = elem.isPerInstance ? D3D11_INPUT_PER_INSTANCE_DATA : D3D11_INPUT_PER_VERTEX_DATA;
-			d.InstanceDataStepRate = elem.isPerInstance ? 1 : 0;
-			d3dElements.push_back(d);
-		}
-
-		ComPtr<ID3D11InputLayout> layout;
-		const HRESULT hr = m_device->CreateInputLayout(
-			d3dElements.data(),
-			static_cast<UINT>(d3dElements.size()),
-			vsBytecode.data(),
-			vsBytecode.size(),
-			layout.GetAddressOf());
-
-		if (FAILED(hr))
-		{
-			return Result<std::shared_ptr<IInputLayout>, std::string>::error("CreateInputLayout failed with HRESULT " + std::to_string(hr));
-		}
-
-		return Result<std::shared_ptr<IInputLayout>, std::string>::ok(std::make_shared<D3D11InputLayout>(layout));
-	}
-
-	std::shared_ptr<IRasterizerState> D3D11RHIDevice::getOrCreateRasterizerState(const RasterizerStateDesc& desc)
-	{
-		const uint64_t hash = NullRHIDevice::hashRasterizerDesc(desc);
-		return m_rasterizerCache.getOrCreate(desc, hash, [&]() -> std::shared_ptr<IRasterizerState> {
-			D3D11_RASTERIZER_DESC rDesc{};
-			rDesc.CullMode = ToD3D11CullMode(desc.cullMode);
-			rDesc.FillMode = ToD3D11FillMode(desc.fillMode);
-			rDesc.FrontCounterClockwise = desc.frontCounterClockwise ? TRUE : FALSE;
-			rDesc.DepthBias = desc.depthBias;
-			rDesc.SlopeScaledDepthBias = desc.slopeScaledDepthBias;
-			rDesc.DepthClipEnable = desc.depthClipEnable ? TRUE : FALSE;
-			rDesc.ScissorEnable = desc.scissorEnable ? TRUE : FALSE;
-
-			ComPtr<ID3D11RasterizerState> state;
-			m_device->CreateRasterizerState(&rDesc, state.GetAddressOf());
-			return std::make_shared<D3D11RasterizerState>(desc, state);
-		});
-	}
-
-	std::shared_ptr<IDepthStencilState> D3D11RHIDevice::getOrCreateDepthStencilState(const DepthStencilStateDesc& desc)
-	{
-		const uint64_t hash = NullRHIDevice::hashDepthStencilDesc(desc);
-		return m_depthStencilCache.getOrCreate(desc, hash, [&]() -> std::shared_ptr<IDepthStencilState> {
-			D3D11_DEPTH_STENCIL_DESC dDesc{};
-			dDesc.DepthEnable = desc.depthEnable ? TRUE : FALSE;
-			dDesc.DepthWriteMask = desc.depthWrite ? D3D11_DEPTH_WRITE_MASK_ALL : D3D11_DEPTH_WRITE_MASK_ZERO;
-			dDesc.DepthFunc = ToD3D11Comparison(desc.depthFunc);
-			dDesc.StencilEnable = desc.stencilEnable ? TRUE : FALSE;
-
-			ComPtr<ID3D11DepthStencilState> state;
-			m_device->CreateDepthStencilState(&dDesc, state.GetAddressOf());
-			return std::make_shared<D3D11DepthStencilState>(desc, state);
-		});
-	}
-
-	std::shared_ptr<IBlendState> D3D11RHIDevice::getOrCreateBlendState(const BlendStateDesc& desc)
-	{
-		const uint64_t hash = NullRHIDevice::hashBlendDesc(desc);
-		return m_blendCache.getOrCreate(desc, hash, [&]() -> std::shared_ptr<IBlendState> {
-			D3D11_BLEND_DESC bDesc{};
-			bDesc.RenderTarget[0].BlendEnable = desc.blendEnable ? TRUE : FALSE;
-			bDesc.RenderTarget[0].SrcBlend = ToD3D11BlendFactor(desc.srcBlend);
-			bDesc.RenderTarget[0].DestBlend = ToD3D11BlendFactor(desc.destBlend);
-			bDesc.RenderTarget[0].BlendOp = ToD3D11BlendOp(desc.blendOp);
-			bDesc.RenderTarget[0].SrcBlendAlpha = ToD3D11BlendFactor(desc.srcBlendAlpha);
-			bDesc.RenderTarget[0].DestBlendAlpha = ToD3D11BlendFactor(desc.destBlendAlpha);
-			bDesc.RenderTarget[0].BlendOpAlpha = ToD3D11BlendOp(desc.blendOpAlpha);
-			bDesc.RenderTarget[0].RenderTargetWriteMask = desc.renderTargetWriteMask;
-
-			ComPtr<ID3D11BlendState> state;
-			m_device->CreateBlendState(&bDesc, state.GetAddressOf());
-			return std::make_shared<D3D11BlendState>(desc, state);
-		});
-	}
-
-	std::shared_ptr<ISamplerState> D3D11RHIDevice::getOrCreateSamplerState(const SamplerStateDesc& desc)
-	{
-		const uint64_t hash = NullRHIDevice::hashSamplerDesc(desc);
-		return m_samplerCache.getOrCreate(desc, hash, [&]() -> std::shared_ptr<ISamplerState> {
-			D3D11_SAMPLER_DESC sDesc{};
-			bool isComparison = (desc.comparisonFunc != ComparisonFunc::Never);
-			sDesc.Filter = ToD3D11Filter(desc.filter, isComparison);
-			sDesc.AddressU = ToD3D11Address(desc.addressU);
-			sDesc.AddressV = ToD3D11Address(desc.addressV);
-			sDesc.AddressW = ToD3D11Address(desc.addressW);
-			sDesc.ComparisonFunc = ToD3D11Comparison(desc.comparisonFunc);
-			sDesc.MinLOD = desc.minLOD;
-			sDesc.MaxLOD = desc.maxLOD;
-			sDesc.BorderColor[0] = desc.borderColor[0];
-			sDesc.BorderColor[1] = desc.borderColor[1];
-			sDesc.BorderColor[2] = desc.borderColor[2];
-			sDesc.BorderColor[3] = desc.borderColor[3];
-			sDesc.MaxAnisotropy = std::clamp(desc.maxAnisotropy, 1u, 16u);
-
-			ComPtr<ID3D11SamplerState> state;
-			m_device->CreateSamplerState(&sDesc, state.GetAddressOf());
-			return std::make_shared<D3D11SamplerState>(desc, state);
-		});
-	}
 
 	Result<std::unique_ptr<ISwapChain>, std::string> D3D11RHIDevice::createSwapChain(void* windowHandle, uint32_t width, uint32_t height)
 	{
@@ -844,6 +395,27 @@ namespace Core::RHI
 		}
 
 		return stats;
+	}
+
+	bool D3D11RHIDevice::setLowLatencyMode(LowLatencyMode mode, uint32_t minimumIntervalUs) noexcept
+	{
+		(void)minimumIntervalUs;
+		m_lowLatencyCaps.activeMode = mode;
+		// If vendor SDK DLL is dynamically loaded, route to NvAPI_D3D_SetSleepMode / agsDriverExtensionsDX11_SetLowLatencyMode.
+		// Safe fallback: mode tracking is active and waitable swap chain (latency 1) is used.
+		return true;
+	}
+
+	void D3D11RHIDevice::setLowLatencyMarker(LowLatencyMarker marker, uint64_t frameId) noexcept
+	{
+		(void)marker;
+		m_lastLatencyFrameId = frameId;
+		// If vendor SDK DLL is dynamically loaded, route to NvAPI_D3D_SetLatencyMarker / agsDriverExtensionsDX11_SetLatencyMarker.
+	}
+
+	void D3D11RHIDevice::lowLatencySleep() noexcept
+	{
+		// If vendor SDK DLL is dynamically loaded, route to NvAPI_D3D_Sleep / agsDriverExtensionsDX11_Sleep.
 	}
 
 	std::shared_ptr<IRHIDevice> createD3D11Device(bool enableDebugLayer)

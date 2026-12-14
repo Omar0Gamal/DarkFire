@@ -7,10 +7,12 @@
 #include <string>
 #include <vector>
 #include <unordered_map>
+#include <memory>
 
 namespace Platform
 {
 	using Core::Vector2;
+	class InputActionMap;
 
 	class DF_API Input
 	{
@@ -48,6 +50,9 @@ namespace Platform
 		static bool isActionPressed(const std::string& actionName, uint32_t playerIndex = 0) noexcept;
 		static bool isActionJustPressed(const std::string& actionName, uint32_t playerIndex = 0) noexcept;
 		static float getAxis(const std::string& axisName, uint32_t playerIndex = 0) noexcept;
+		static Core::Vector2 getComposite2DAxis(const std::string& axisName, uint32_t playerIndex = 0) noexcept;
+		static void setActionMap(std::shared_ptr<InputActionMap> actionMap) noexcept;
+		static std::shared_ptr<InputActionMap> getActionMap() noexcept;
 
 		// Called by Window message handler
 		static void onKeyDown(KeyCode key) noexcept;
@@ -96,6 +101,7 @@ namespace Platform
 			std::array<GamepadState, kMaxGamepads> gamepads{};
 			std::unordered_map<std::string, std::vector<ActionBinding>> actionBindings;
 			std::unordered_map<std::string, std::vector<AxisBinding>> axisBindings;
+			std::shared_ptr<InputActionMap> actionMap;
 		};
 
 		static InputState s_state;

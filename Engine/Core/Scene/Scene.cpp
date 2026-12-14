@@ -1,6 +1,8 @@
 #include "Scene.h"
 #include "Engine/Core/Reflection/Reflection.h"
+#include "Engine/Runtime/EngineContext.h"
 #include <algorithm>
+#include <memory_resource>
 
 namespace Core
 {
@@ -170,6 +172,17 @@ namespace Core
 
 	void Scene::updateTransforms()
 	{
+		DF_PROFILE_SCOPE("Scene::updateTransforms");
+
+		struct TransformWorkItem
+		{
+			Matrix parentWorld;
+			entt::entity entity;
+		};
+
+		std::pmr::vector<TransformWorkItem> worklist(EngineContext::Get().frameArena.resource());
+		worklist.reserve(m_entityMap.size());
+
 		Matrix identity = DirectX::XMMatrixIdentity();
 		auto view = m_registry.view<HierarchyComponent, TransformComponent, WorldTransform>();
 
@@ -178,7 +191,43 @@ namespace Core
 			const auto& h = view.get<HierarchyComponent>(entity);
 			if (h.parent == entt::null)
 			{
-				updateTransformRecursive(entity, identity, false);
+				worklist.push_back({ identity, entity });
+			}
+		}
+
+		while (!worklist.empty())
+		{
+			TransformWorkItem item = worklist.back();
+			worklist.pop_back();
+
+			if (!m_registry.valid(item.entity))
+			{
+				continue;
+			}
+
+			auto* tc = m_registry.try_get<TransformComponent>(item.entity);
+			auto* wt = m_registry.try_get<WorldTransform>(item.entity);
+			Matrix currentWorld = item.parentWorld;
+
+			if (tc && wt)
+			{
+				Matrix local = tc->getLocalMatrix();
+				wt->worldMatrix = local * item.parentWorld;
+				wt->isDirty = false;
+				currentWorld = wt->worldMatrix;
+			}
+
+			const auto* h = m_registry.try_get<HierarchyComponent>(item.entity);
+			if (h)
+			{
+				for (auto it = h->children.rbegin(); it != h->children.rend(); ++it)
+				{
+					entt::entity child = *it;
+					if (m_registry.valid(child))
+					{
+						worklist.push_back({ currentWorld, child });
+					}
+				}
 			}
 		}
 	}

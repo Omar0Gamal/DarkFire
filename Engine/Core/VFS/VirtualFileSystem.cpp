@@ -30,6 +30,17 @@ namespace Core
 	uint64_t VirtualFileSystem::HashPath(std::string_view path) noexcept
 	{
 		uint64_t hash = FNV1A_OFFSET;
+		if (path.empty())
+		{
+			return hash;
+		}
+
+		if (path.front() != '/' && path.front() != '\\')
+		{
+			hash ^= static_cast<uint64_t>(static_cast<uint8_t>('/'));
+			hash *= FNV1A_PRIME;
+		}
+
 		for (char c : path)
 		{
 			char lower = (c >= 'A' && c <= 'Z') ? static_cast<char>(c + 32) : (c == '\\' ? '/' : c);
@@ -146,7 +157,7 @@ namespace Core
 				{
 					prefixed += vpath;
 				}
-				uint64_t prefixedHash = HashPath(NormalizeVirtualPath(prefixed));
+				uint64_t prefixedHash = HashPath(prefixed);
 				archive.entries[prefixedHash] = entry;
 			}
 		}
@@ -199,8 +210,7 @@ namespace Core
 	bool VirtualFileSystem::exists(std::string_view virtualPath) const
 	{
 		std::shared_lock lock(m_mutex);
-		std::string norm = NormalizeVirtualPath(virtualPath);
-		uint64_t hash = HashPath(norm);
+		uint64_t hash = HashPath(virtualPath);
 
 		for (const auto& archive : m_pakArchives)
 		{
@@ -211,6 +221,7 @@ namespace Core
 		}
 
 		// Fallback to disk
+		std::string norm = NormalizeVirtualPath(virtualPath);
 		for (const auto& [prefix, target] : m_mounts)
 		{
 			if (norm.rfind(prefix, 0) == 0)
@@ -230,8 +241,7 @@ namespace Core
 	Result<std::vector<uint8_t>> VirtualFileSystem::readBinaryFile(std::string_view virtualPath) const
 	{
 		std::shared_lock lock(m_mutex);
-		std::string norm = NormalizeVirtualPath(virtualPath);
-		uint64_t hash = HashPath(norm);
+		uint64_t hash = HashPath(virtualPath);
 
 		// 1. Check mounted Pak archives first
 		for (const auto& archive : m_pakArchives)
@@ -262,6 +272,7 @@ namespace Core
 		}
 
 		// 2. Check disk mounts
+		std::string norm = NormalizeVirtualPath(virtualPath);
 		const std::string* bestPrefix = nullptr;
 		const std::filesystem::path* bestTarget = nullptr;
 

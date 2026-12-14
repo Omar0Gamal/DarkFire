@@ -4,9 +4,42 @@
 #include <nlohmann/json.hpp>
 #include <fstream>
 #include <algorithm>
+#include <cctype>
+#include <string_view>
 
 namespace Core
 {
+	namespace
+	{
+		std::string toLowerCopy(std::string_view text)
+		{
+			std::string result(text);
+			for (char& c : result)
+			{
+				c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+			}
+			return result;
+		}
+
+		bool isExcludedScanDirectory(const std::filesystem::path& dirPath)
+		{
+			const std::string name = toLowerCopy(dirPath.filename().string());
+			return name == "source" || name == "build" || name == "bin" ||
+				name == "bin-int" || name == "intermediate" || name == ".vs" || name == ".git";
+		}
+
+		bool isAutoManagedAssetFile(const std::filesystem::path& filePath)
+		{
+			const std::string ext = toLowerCopy(filePath.extension().string());
+			if (ext == ".meta" || ext == ".cpp" || ext == ".c" || ext == ".cc" || ext == ".cxx" ||
+				ext == ".h" || ext == ".hpp" || ext == ".hh" || ext == ".inl")
+			{
+				return false;
+			}
+			return DetectAssetTypeFromExtension(filePath) != AssetType::Unknown;
+		}
+	}
+
 	AssetManager& AssetManager::Get()
 	{
 		static AssetManager instance;
@@ -108,16 +141,23 @@ namespace Core
 			return;
 		}
 
-		for (const auto& entry : std::filesystem::recursive_directory_iterator(directory))
+		std::error_code ec;
+		for (auto it = std::filesystem::recursive_directory_iterator(directory, ec);
+			it != std::filesystem::recursive_directory_iterator() && !ec;
+			it.increment(ec))
 		{
-			if (entry.is_regular_file())
+			const auto& path = it->path();
+			if (it->is_directory(ec))
 			{
-				const auto& path = entry.path();
-				if (path.extension() == ".meta")
+				if (isExcludedScanDirectory(path))
 				{
-					continue;
+					it.disable_recursion_pending();
 				}
+				continue;
+			}
 
+			if (it->is_regular_file(ec) && isAutoManagedAssetFile(path))
+			{
 				registerAsset(path);
 			}
 		}

@@ -283,6 +283,12 @@ namespace Core::RHI
 	NullRHIDevice::NullRHIDevice()
 		: m_immediateContext(std::make_shared<NullDeviceContext>())
 	{
+		m_lowLatencyCaps.vendor = GpuVendor::Unknown;
+		m_lowLatencyCaps.vendorId = 0;
+		m_lowLatencyCaps.waitableSwapChainSupported = true;
+		m_lowLatencyCaps.reflexSupported = false;
+		m_lowLatencyCaps.antiLagSupported = false;
+		m_lowLatencyCaps.activeMode = LowLatencyMode::Off;
 	}
 
 	Result<std::shared_ptr<IGpuBuffer>, std::string> NullRHIDevice::createBuffer(const GpuBufferDesc& desc, const void* initialData)
@@ -410,5 +416,24 @@ namespace Core::RHI
 	{
 		(void)windowHandle;
 		return Result<std::unique_ptr<ISwapChain>, std::string>::ok(std::make_unique<NullSwapChain>(width, height));
+	}
+
+	bool NullRHIDevice::setLowLatencyMode(LowLatencyMode mode, uint32_t minimumIntervalUs) noexcept
+	{
+		(void)minimumIntervalUs;
+		m_lowLatencyCaps.activeMode = mode;
+		return true;
+	}
+
+	void NullRHIDevice::setLowLatencyMarker(LowLatencyMarker marker, uint64_t frameId) noexcept
+	{
+		(void)marker;
+		m_lastLatencyFrameId = frameId;
+		++m_markerCount;
+	}
+
+	void NullRHIDevice::lowLatencySleep() noexcept
+	{
+		++m_sleepCount;
 	}
 }

@@ -87,6 +87,9 @@ namespace Core::RHI
 		virtual bool setMaximumFrameLatency(uint32_t maxLatency) { (void)maxLatency; return false; }
 		virtual bool waitForNextFrame(uint32_t timeoutMs = 1000) { (void)timeoutMs; return true; }
 		virtual bool isWaitable() const noexcept { return false; }
+		virtual bool isOccluded() const noexcept { return false; }
+		virtual bool isDeviceRemoved() const noexcept { return false; }
+		virtual uint32_t getMaximumFrameLatency() const noexcept { return 1; }
 	};
 
 	class DF_API IDeviceContext
@@ -211,5 +214,12 @@ namespace Core::RHI
 		virtual std::shared_ptr<ISamplerState> getOrCreateSamplerState(const SamplerStateDesc& desc) = 0;
 
 		virtual Result<std::unique_ptr<ISwapChain>, std::string> createSwapChain(void* windowHandle, uint32_t width, uint32_t height) = 0;
+
+		// Milestone 4.3: Low-Latency Frame Markers & Vendor Capability Detection
+		virtual LowLatencyCapabilities getLowLatencyCapabilities() const noexcept { return {}; }
+		virtual bool setLowLatencyMode(LowLatencyMode mode, uint32_t minimumIntervalUs = 0) noexcept { (void)mode; (void)minimumIntervalUs; return false; }
+		virtual void setLowLatencyMarker(LowLatencyMarker marker, uint64_t frameId) noexcept { (void)marker; (void)frameId; }
+		virtual void lowLatencySleep() noexcept {}
+		virtual uint64_t getLastLowLatencyFrameId() const noexcept { return 0; }
 	};
 }

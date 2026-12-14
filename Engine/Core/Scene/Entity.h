@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Engine/Core/Defines.h"
-#include "Engine/Core/Scene/Components.h"
+#include "Engine/Core/Scene/Components/TransformComponents.h"
 #include <entt/entt.hpp>
 #include <vector>
 #include <string>

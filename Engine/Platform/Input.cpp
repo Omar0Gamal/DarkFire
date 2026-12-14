@@ -1,4 +1,5 @@
-#include "Engine/Platform/Input.h"
+﻿#include "Engine/Platform/Input.h"
+#include "Engine/Platform/InputActionMap.h"
 #include <algorithm>
 #include <cmath>
 
@@ -258,6 +259,7 @@ namespace Platform
 
 	bool Input::isActionPressed(const std::string& actionName, uint32_t playerIndex) noexcept
 	{
+		if (s_state.actionMap) return s_state.actionMap->isActionPressed(actionName, playerIndex);
 		auto it = s_state.actionBindings.find(actionName);
 		if (it == s_state.actionBindings.end()) return false;
 
@@ -277,6 +279,7 @@ namespace Platform
 
 	bool Input::isActionJustPressed(const std::string& actionName, uint32_t playerIndex) noexcept
 	{
+		if (s_state.actionMap) return s_state.actionMap->isActionJustPressed(actionName, playerIndex);
 		auto it = s_state.actionBindings.find(actionName);
 		if (it == s_state.actionBindings.end()) return false;
 
@@ -296,6 +299,7 @@ namespace Platform
 
 	float Input::getAxis(const std::string& axisName, uint32_t playerIndex) noexcept
 	{
+		if (s_state.actionMap) return s_state.actionMap->getAxis(axisName, playerIndex);
 		auto it = s_state.axisBindings.find(axisName);
 		if (it == s_state.axisBindings.end()) return 0.0f;
 
@@ -322,6 +326,22 @@ namespace Platform
 		}
 
 		return std::clamp(value, -1.0f, 1.0f);
+	}
+
+	Vector2 Input::getComposite2DAxis(const std::string& axisName, uint32_t playerIndex) noexcept
+	{
+		if (s_state.actionMap) return s_state.actionMap->getComposite2DAxis(axisName, playerIndex);
+		return Vector2(0.0f, 0.0f);
+	}
+
+	void Input::setActionMap(std::shared_ptr<InputActionMap> actionMap) noexcept
+	{
+		s_state.actionMap = std::move(actionMap);
+	}
+
+	std::shared_ptr<InputActionMap> Input::getActionMap() noexcept
+	{
+		return s_state.actionMap;
 	}
 
 	void Input::onKeyDown(KeyCode key) noexcept

@@ -61,6 +61,16 @@ namespace GraphicsTest3D
 			Core::Log::Get().info("BenchmarkController", "Demo fly-through started ({:.1f}s loop). Press P to pause.", m_demoPath.duration());
 		}
 
+		// Deterministic playback for frame-sequence captures: start at demo.start, advance demo.step seconds per frame.
+		if (const auto step = app.getLaunchOption("demo.step"))
+		{
+			m_demoFixedStep = std::strtof(step->c_str(), nullptr);
+			m_demoPinnedTime.reset();
+			m_demoPlaying = true;
+			const auto start = app.getLaunchOption("demo.start");
+			m_demoTime = start ? std::strtof(start->c_str(), nullptr) : 0.0f;
+		}
+
 		// The reference still uses the scene's fixed exposure. A moving camera sees much brighter
 		// (sky) and darker (arcade) views, so playback adapts within +/-1 stop of that exposure.
 		const auto autoExp = app.getLaunchOption("demo.autoexposure");
@@ -104,6 +114,7 @@ namespace GraphicsTest3D
 		if (!m_demoPlaying && !m_demoPinnedTime) return;
 
 		const float duration = std::max(m_demoPath.duration(), 0.001f);
+		if (m_demoFixedStep > 0.0f) deltaTime = m_demoFixedStep;
 		if (m_demoPlaying && deltaTime > 0.0f && deltaTime < 0.25f)
 		{
 			m_demoTime = std::fmod(m_demoTime + deltaTime, duration);

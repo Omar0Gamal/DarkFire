@@ -29,7 +29,7 @@ namespace GraphicsTest3D
 		// Launch options: demo.play=1 autoplays, demo.time=<s> pins the camera at that point of the path.
 		void readDemoLaunchOptions();
 		void enableDemoAutoExposure(float exposureKey);
-		static constexpr float kDemoExposureKey = 0.8f;  // calibrated so the reference pose matches the fixed-exposure still
+		static constexpr float kDemoExposureKey = 0.275f; // calibrated so the reference pose matches the fixed-exposure still
 		void updateDemoCamera(float deltaTime);
 
 	private:
@@ -46,5 +46,6 @@ namespace GraphicsTest3D
 		bool m_demoPlaying = false;
 		float m_demoTime = 0.0f;
 		std::optional<float> m_demoPinnedTime;
+		float m_demoFixedStep = 0.0f; // > 0: deterministic playback step (seconds per frame)
 	};
 }

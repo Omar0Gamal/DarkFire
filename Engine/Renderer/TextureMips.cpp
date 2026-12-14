@@ -328,19 +328,28 @@ namespace Core::Renderer
 		DirectX::ScratchImage decompressed;
 		if (DirectX::IsCompressed(mipImg->format))
 		{
-			if (FAILED(DirectX::Decompress(*mipImg, DXGI_FORMAT_R8G8B8A8_UNORM, decompressed)))
+			// Decompress to the matching colour space: decoding a BC*_SRGB block into plain UNORM would
+			// linearize the bytes, and the explicit sRGB decode below would then darken them a second time.
+			const DXGI_FORMAT target = DirectX::IsSRGB(mipImg->format) ? DXGI_FORMAT_R8G8B8A8_UNORM_SRGB : DXGI_FORMAT_R8G8B8A8_UNORM;
+			if (FAILED(DirectX::Decompress(*mipImg, target, decompressed)))
 			{
 				return Math::Vector3(1.0f, 1.0f, 1.0f);
 			}
 			mipImg = decompressed.GetImage(0, 0, 0);
 		}
 
+		// Reinterpret sRGB-tagged data as raw bytes (no colour conversion); toLinear() decodes it once.
 		DirectX::ScratchImage rgbaImg;
+		DirectX::Image rawView{};
+		if (mipImg)
+		{
+			rawView = *mipImg;
+			rawView.format = DirectX::MakeLinear(rawView.format);
+			mipImg = &rawView;
+		}
 		if (mipImg && mipImg->format != DXGI_FORMAT_R8G8B8A8_UNORM)
 		{
-			DirectX::Image linearTag = *mipImg;
-			linearTag.format = DirectX::MakeLinear(linearTag.format);
-			if (SUCCEEDED(DirectX::Convert(linearTag, DXGI_FORMAT_R8G8B8A8_UNORM, DirectX::TEX_FILTER_DEFAULT, DirectX::TEX_THRESHOLD_DEFAULT, rgbaImg)))
+			if (SUCCEEDED(DirectX::Convert(*mipImg, DXGI_FORMAT_R8G8B8A8_UNORM, DirectX::TEX_FILTER_DEFAULT, DirectX::TEX_THRESHOLD_DEFAULT, rgbaImg)))
 			{
 				mipImg = rgbaImg.GetImage(0, 0, 0);
 			}

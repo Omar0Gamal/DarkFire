@@ -60,6 +60,33 @@ namespace GraphicsTest3D
 			m_demoTime = 0.0f;
 			Core::Log::Get().info("BenchmarkController", "Demo fly-through started ({:.1f}s loop). Press P to pause.", m_demoPath.duration());
 		}
+
+		// The reference still uses the scene's fixed exposure. A moving camera sees much brighter
+		// (sky) and darker (arcade) views, so playback adapts within +/-1 stop of that exposure.
+		const auto autoExp = app.getLaunchOption("demo.autoexposure");
+		if (autoExp ? (*autoExp != "0") : m_demoPlaying)
+		{
+			const auto key = app.getLaunchOption("demo.exposurekey");
+			enableDemoAutoExposure(key ? std::strtof(key->c_str(), nullptr) : kDemoExposureKey);
+		}
+	}
+
+	void BenchmarkController::enableDemoAutoExposure(float exposureKey)
+	{
+		if (!m_scene || exposureKey <= 0.0f) return;
+		auto ppView = m_scene->view<Core::PostProcessingComponent>();
+		for (auto e : ppView)
+		{
+			auto& pp = ppView.get<Core::PostProcessingComponent>(e);
+			const float fixedExposure = pp.exposure;
+			// Final exposure = key * (0.18 / average scene luminance), clamped to [0.5x, 2x] the fixed exposure.
+			pp.enableAutoExposure = true;
+			pp.exposure = exposureKey;
+			pp.autoExposureMinEV = -12.0f;
+			pp.autoExposureMaxEV = 4.0f;
+			pp.minExposure = fixedExposure * 0.5f / exposureKey;
+			pp.maxExposure = fixedExposure * 2.0f / exposureKey;
+		}
 	}
 
 	void BenchmarkController::updateDemoCamera(float deltaTime)

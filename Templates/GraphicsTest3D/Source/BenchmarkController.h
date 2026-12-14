@@ -28,6 +28,8 @@ namespace GraphicsTest3D
 		// Demo fly-through: P toggles playback; any flycam input (right mouse) takes over.
 		// Launch options: demo.play=1 autoplays, demo.time=<s> pins the camera at that point of the path.
 		void readDemoLaunchOptions();
+		void enableDemoAutoExposure(float exposureKey);
+		static constexpr float kDemoExposureKey = 0.8f;  // calibrated so the reference pose matches the fixed-exposure still
 		void updateDemoCamera(float deltaTime);
 
 	private:

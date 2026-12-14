@@ -163,6 +163,7 @@ namespace Core
 				SerializeColor(j, "groundColor", comp.groundColor);
 				SerializeColor(j, "ambientColor", comp.ambientColor);
 				j["skyIntensity"] = comp.skyIntensity;
+				j["skyLightingScale"] = comp.skyLightingScale;
 				j["skyboxTexturePath"] = comp.skyboxTexturePath;
 				j["enableFog"] = comp.enableFog;
 				SerializeColor(j, "fogColor", comp.fogColor);
@@ -180,6 +181,7 @@ namespace Core
 				DeserializeColor(j, "ambientColor", comp.ambientColor);
 				if (j.contains("skyIntensity")) comp.skyIntensity = j["skyIntensity"].get<float>();
 				else if (j.contains("ambientEnergy")) comp.skyIntensity = j["ambientEnergy"].get<float>(); // legacy key
+				if (j.contains("skyLightingScale")) comp.skyLightingScale = j["skyLightingScale"].get<float>();
 				if (j.contains("skyboxTexturePath")) comp.skyboxTexturePath = j["skyboxTexturePath"].get<std::string>();
 				if (j.contains("enableFog")) comp.enableFog = j["enableFog"].get<bool>();
 				DeserializeColor(j, "fogColor", comp.fogColor);
@@ -475,6 +477,8 @@ namespace Core
 				j["hysteresis"] = comp.hysteresis;
 				j["intensity"] = comp.intensity;
 				j["energyPreservation"] = comp.energyPreservation;
+				j["albedoBoost"] = comp.albedoBoost;
+				j["unoccludedSkyFraction"] = comp.unoccludedSkyFraction;
 			},
 			[](Scene& scene, entt::entity e, const void* jsonNode) {
 				const auto& j = *static_cast<const nlohmann::ordered_json*>(jsonNode);
@@ -487,6 +491,8 @@ namespace Core
 				if (j.contains("hysteresis")) comp.hysteresis = j["hysteresis"].get<float>();
 				if (j.contains("intensity")) comp.intensity = j["intensity"].get<float>();
 				if (j.contains("energyPreservation")) comp.energyPreservation = j["energyPreservation"].get<float>();
+				if (j.contains("albedoBoost")) comp.albedoBoost = j["albedoBoost"].get<float>();
+				if (j.contains("unoccludedSkyFraction")) comp.unoccludedSkyFraction = j["unoccludedSkyFraction"].get<float>();
 			});
 	}
 }

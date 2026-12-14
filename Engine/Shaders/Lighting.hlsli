@@ -389,25 +389,32 @@ float3 evaluateDirectLighting(
 				fallbackDiffuseIBL = float3(0.0f, 0.0f, 0.0f);
 			}
 			diffuseIBL = lerp(fallbackDiffuseIBL, ddgiTotal, ddgiWeight);
+			// Optional unoccluded, direction-independent sky ambient (bounceParams.y, 0 = physical); see
+			// DDGIProbeVolumeComponent. Uses the average sky radiance (coarsest mip, SH L0) so up-facing floors
+			// are not favored over vaults; only albedo and AO differentiate surfaces.
+			if (g_DDGI.bounceParams.y > 0.0f)
+			{
+				float3 skyAverage = (g_Pass.ambientLightColor.a > 0.0001f)
+					? g_TextureSkyEquirect.SampleLevel(g_SamplerLinearWrap, float2(0.5f, 0.5f), 16.0f).rgb * g_Pass.ambientLightColor.a
+					: skyHemi;
+				diffuseIBL += skyAverage * albedo * diffuseKd * diffuseAO * saturate(g_DDGI.bounceParams.y) * ddgiWeight;
+			}
 		}
 	}
 
 	bool indoorDDGIOnly = (g_DDGI.ddgiParams.w > 0.5f && ddgiWeight > 0.0f && g_Pass.ambientLightColor.a <= 0.0001f);
 
 	// 2. Pre-Filtered Specular IBL (Split-Sum with Multi-Scattering Energy Compensation)
+	// Source: box-projected local probe where available (blending to the sky outside its box), else the sky.
 	float3 R = reflect(-V, N);
 	float3 R_lookup = R;
-	float specProbeBlend = 1.0f;
-	float upwardFloorRefl = hasProbe ? (smoothstep(0.35f, 0.80f, R.y) * saturate((8.0f - worldPos.y) / 5.0f)) : 0.0f;
+	float specProbeBlend = 0.0f;
 	if (hasProbe)
 	{
 		float3 boxCenter = g_Pass.shGridMax.xyz;
 		float3 boxHalfExtents = max(g_Pass.probeBoxExtents.xyz, float3(0.5f, 0.5f, 0.5f));
 		float3 R_box = boxProjectDirectionWithFalloff(worldPos, R, boxCenter, boxHalfExtents, specProbeBlend);
 		R_lookup = normalize(lerp(R, R_box, specProbeBlend));
-
-		float3 horizonR = normalize(float3(R_lookup.x, min(R_lookup.y, 0.05f), R_lookup.z) + float3(0.0f, 0.0f, 1e-4f));
-		R_lookup = normalize(lerp(R_lookup, horizonR, upwardFloorRefl));
 	}
 
 	float rWeight = saturate(R_lookup.y * 0.5f + 0.5f);
@@ -415,31 +422,41 @@ float3 evaluateDirectLighting(
 		? float3(0.0f, 0.0f, 0.0f)
 		: lerp(g_Pass.skyGroundColor.rgb, lerp(g_Pass.skyHorizonColor.rgb, g_Pass.skyZenithColor.rgb, saturate(R_lookup.y)), rWeight) * g_Pass.ambientLightColor.a;
 
+	const float3 kLumWeights = float3(0.2126f, 0.7152f, 0.0722f);
 	float2 eqUV = float2(atan2(R_lookup.z, R_lookup.x) * (0.5f * INV_PI) + 0.5f, clamp(0.5f - asin(clamp(R_lookup.y, -1.0f, 1.0f)) * INV_PI, 0.001f, 0.999f));
-	float3 envRadiance = (g_Pass.ambientLightColor.a > 0.0001f)
+	const bool hasSkyTexture = (g_Pass.ambientLightColor.a > 0.0001f);
+	float3 envRadiance = hasSkyTexture
 		? g_TextureSkyEquirect.SampleLevel(g_SamplerLinearWrap, eqUV, roughness * 5.0f).rgb * g_Pass.ambientLightColor.a
+		: skyHemiSpec;
+	// Irradiance of the reflection source around R (lowest mip ~ cosine-convolved average radiance).
+	float3 envIrradianceR = hasSkyTexture
+		? g_TextureSkyEquirect.SampleLevel(g_SamplerLinearWrap, eqUV, 5.0f).rgb * g_Pass.ambientLightColor.a
 		: skyHemiSpec;
 
 	if (hasProbe)
 	{
-		float3 indoorCeilingRadiance = float3(0.20f, 0.18f, 0.15f) * g_Pass.ambientLightColor.a;
-		envRadiance = lerp(envRadiance, indoorCeilingRadiance, upwardFloorRefl);
-
-		float3 localProbeSample = g_TextureSpecularIBL.SampleLevel(g_SamplerLinearWrap, eqUV, roughness * 5.0f).rgb;
-		float3 localRadiance = localProbeSample * max(g_Pass.probeBoxExtents.w, 0.0f);
+		float probeIntensity = max(g_Pass.probeBoxExtents.w, 0.0f);
+		float3 localRadiance = g_TextureSpecularIBL.SampleLevel(g_SamplerLinearWrap, eqUV, roughness * 5.0f).rgb * probeIntensity;
+		float3 localIrradiance = g_TextureIrradianceIBL.SampleLevel(g_SamplerLinearWrap, eqUV, 0.0f).rgb * probeIntensity;
 		envRadiance = lerp(envRadiance, localRadiance, specProbeBlend);
+		envIrradianceR = lerp(envIrradianceR, localIrradiance, specProbeBlend);
 	}
-	else if (g_DDGI.ddgiParams.w > 0.5f && ddgiWeight > 0.0001f)
+
+	// Reflection-probe normalization against DDGI: a probe/sky captured at one point does not know that
+	// this surface sits under an arch. Scale it by (local DDGI irradiance around R) / (source irradiance
+	// around R), clamped to <= 1 so it can only occlude. Sealed rooms (DDGI = 0) receive no sky reflection.
+	if (g_DDGI.ddgiParams.w > 0.5f && ddgiWeight > 0.0001f)
 	{
-		// Attenuate outdoor sky specular inside occluded DDGI enclosures (e.g. sealed dark rooms)
-		float ddgiLuma = dot(ddgiIrradiance, float3(0.2126f, 0.7152f, 0.0722f));
-		float roomSkyVis = saturate(ddgiLuma * 4.0f);
-		envRadiance = lerp(envRadiance, envRadiance * roomSkyVis, ddgiWeight);
+		float ddgiWeightR = 0.0f;
+		float3 ddgiIrradianceR = sampleDDGI(worldPos, R, ddgiWeightR, V) * max(g_DDGI.ddgiParams.z, 0.0f);
+		float envLum = dot(envIrradianceR, kLumWeights);
+		float localToEnv = (envLum > 1e-4f) ? saturate(dot(ddgiIrradianceR, kLumWeights) / envLum) : 0.0f;
+		envRadiance *= lerp(1.0f, localToEnv, ddgiWeight * ddgiWeightR);
 	}
 
 	float specOcclusion = (ao >= 0.999f)
 		? 1.0f
-		: (computeSpecularOcclusion(NoV, ao, roughness) * lerp(1.0f, 0.55f, upwardFloorRefl));
+		: computeSpecularOcclusion(NoV, ao, roughness);
 	float horizOcclusion = computeHorizonOcclusion(R, N);
 
 	float3 specularIBL = envRadiance * F_spec * (specOcclusion * horizOcclusion);
@@ -459,13 +476,6 @@ float3 evaluateDirectLighting(
 	if (matFlags & DF_MAT_FLAG_CLOTH)
 	{
 		specularIBL *= metallic;
-	}
-
-	if (ddgiWeight > 0.0f && g_Pass.ambientLightColor.a > 0.0001f)
-	{
-		float ddgiLum = dot(ddgiIrradiance, float3(0.2126f, 0.7152f, 0.0722f));
-		float indoorSpecOcclusion = lerp(1.0f, saturate(ddgiLum * 1.8f) * ao, ddgiWeight);
-		specularIBL *= indoorSpecOcclusion;
 	}
 
 	if (hasClearCoat)

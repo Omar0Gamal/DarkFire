@@ -325,6 +325,8 @@ namespace Core::Renderer
 			scene.environment.ddgiIntensity > 0.0f ? scene.environment.ddgiIntensity : 1.0f,
 			scene.environment.enableDDGI ? 1.0f : 0.0f
 		);
+		cbDDGI.bounceParams = Math::Vector4(std::max(scene.environment.ddgiAlbedoBoost, 1.0f),
+			std::clamp(scene.environment.ddgiUnoccludedSkyFraction, 0.0f, 1.0f), 0.0f, 0.0f);
 		cbDDGI.ddgiPrimitiveCounts = { gpuPrimCount, m_frameIndex, m_cachedDDGIBVHNodeCount, static_cast<uint32_t>(scene.environment.skyType) };
 
 		if (m_cbDDGI)

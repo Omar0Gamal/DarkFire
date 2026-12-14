@@ -79,6 +79,9 @@ namespace Core
 		// Single sky radiance multiplier: scales the visible sky, sky lighting on surfaces (IBL) and
 		// sky radiance gathered by DDGI. (Replaces the legacy "ambientEnergy" key, still read on load.)
 		float skyIntensity = 1.0f;
+		// Scales only the light the sky casts (surface IBL + DDGI), not the visible sky; like Unity's
+		// "Environment Lighting Intensity Multiplier". 1 = physically consistent with the visible sky.
+		float skyLightingScale = 1.0f;
 		std::string skyboxTexturePath;
 
 		// Atmospheric Fog
@@ -192,6 +195,12 @@ namespace Core
 		float hysteresis = 0.95f;
 		float intensity = 1.0f;
 		float energyPreservation = 0.85f;
+		// Bounce-only albedo boost (as in Unity's lightmapper "Albedo Boost"): bounce albedo = albedo^(1/boost).
+		// 1 = physical. Brightens multi-bounce fill in dark-textured scenes without exceeding albedo 1.
+		float albedoBoost = 1.0f;
+		// Fraction of the average (direction-independent) sky radiance added on top of DDGI WITHOUT probe occlusion (AO still
+		// applies). 0 = physical. Emulates engines whose ambient is unoccluded skybox SH (e.g. Unity without GI).
+		float unoccludedSkyFraction = 0.0f;
 	};
 
 	struct DF_API ReflectionProbeComponent

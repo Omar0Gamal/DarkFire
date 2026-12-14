@@ -93,6 +93,8 @@ namespace Core::Renderer
 		Math::Vector4 ambientColor = Math::Vector4(0.2f, 0.22f, 0.28f, 1.0f);
 		// One sky radiance multiplier for the visible sky, surface IBL and DDGI miss rays.
 		float skyIntensity = 1.0f;
+		// Extra scale on sky *lighting* only (IBL + DDGI); 1 = physically consistent with the visible sky.
+		float skyLightingScale = 1.0f;
 		std::shared_ptr<RHI::IGpuTexture> skyboxTexture;
 		std::string skyboxTexturePath;
 
@@ -186,6 +188,8 @@ namespace Core::Renderer
 		float ddgiHysteresis = 0.95f;
 		float ddgiIntensity = 1.0f;
 		float ddgiEnergyPreservation = 0.85f;
+		float ddgiAlbedoBoost = 1.0f;
+		float ddgiUnoccludedSkyFraction = 0.0f;
 
 		uint32_t debugView = 0; // 0=Lit, 1=SSAO, 2=Bloom, 3=Shadows, 4=Normals, 5=Albedo, 6=MetallicRoughness
 	};

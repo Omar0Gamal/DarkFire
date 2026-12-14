@@ -219,6 +219,7 @@ struct CBDDGI
 	float4 gridCountsExtents;   // xyz = probeCounts (e.g. 16, 8, 12), w = normalBias
 	float4 ddgiParams;          // x = energyPreservation, y = hysteresis, z = intensity, w = enabled
 	uint4  ddgiPrimitiveCounts; // x = primitiveCount, y = frameIndex, z = bvhNodeCount, w = skyType (1=SkyboxTexture)
+	float4 bounceParams;        // x = albedoBoost (1 = physical), y = unoccludedSkyFraction (0 = physical), zw = reserved
 };
 
 // PerPass Buffer (b4)

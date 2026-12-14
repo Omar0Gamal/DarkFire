@@ -202,7 +202,9 @@ void main(uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Group
 					{
 						if (hit.hitBackface) localBackfaceHits++;
 
-						float3 hitDirect = evalHitDirectLighting(hit.worldPos, hit.worldNormal, hit.albedo, hit.flags, primCount, bvhNodeCount);
+						// Unity-style albedo boost applies to all bounced light (direct-at-hit and multi-bounce).
+						float3 bounceAlbedo = pow(saturate(hit.albedo), 1.0f / max(g_DDGI.bounceParams.x, 1.0f));
+						float3 hitDirect = evalHitDirectLighting(hit.worldPos, hit.worldNormal, bounceAlbedo, hit.flags, primCount, bvhNodeCount);
 
 						// Recursive multi-bounce indirect irradiance sampled from previous-frame DDGI atlases
 						float3 hitIndirect = float3(0.0f, 0.0f, 0.0f);
@@ -219,10 +221,26 @@ void main(uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Group
 								hit.worldNormal,
 								-rayDir,
 								bounceWeight);
-							float3 bounceAlbedo = max(hit.albedo, float3(0.22f, 0.22f, 0.22f));
+							// Outgoing diffuse radiance of the hit = albedo * (E/pi); prevIrrad already stores E/pi.
 							hitIndirect = prevIrrad * bounceWeight * bounceAlbedo * energyPreservation;
-							float indirectLum = dot(hitIndirect, float3(0.2126f, 0.7152f, 0.0722f));
-							hitIndirect = lerp(indirectLum.xxx, hitIndirect, 0.85f);
+
+							// Thin cloth also transmits the indirect light arriving on its far side (matches the
+							// surface shader's kClothTransmittance), so spaces behind curtains are not starved.
+							if ((hit.flags & 2u) != 0u)
+							{
+								float backWeight = 0.0f;
+								float3 backIrrad = ddgiSampleVolume(
+									g_PrevRadianceAtlas,
+									g_DDGIDepthHistoryTex,
+									g_DDGIProbeOffsets,
+									g_SamplerLinearClamp,
+									g_DDGI,
+									hit.worldPos - hit.worldNormal * 0.05f,
+									-hit.worldNormal,
+									rayDir,
+									backWeight);
+								hitIndirect += backIrrad * backWeight * bounceAlbedo * 0.20f * energyPreservation;
+							}
 						}
 						float3 raySample = hitDirect + hitIndirect + hit.emissive;
 						float rayLum = dot(raySample, float3(0.2126f, 0.7152f, 0.0722f));

@@ -158,7 +158,8 @@ namespace Core
 			.field("horizonColor", &EnvironmentComponent::horizonColor, { false, 0, 0, "", true })
 			.field("groundColor", &EnvironmentComponent::groundColor, { false, 0, 0, "", true })
 			.field("ambientColor", &EnvironmentComponent::ambientColor, { false, 0, 0, "", true })
-			.field("skyIntensity", &EnvironmentComponent::skyIntensity, { true, 0.0f, 20.0f })
+			.field("skyIntensity", &EnvironmentComponent::skyIntensity, { true, 0.0f, 100.0f })
+			.field("skyLightingScale", &EnvironmentComponent::skyLightingScale, { true, 0.0f, 2.0f })
 			.field("skyboxTexturePath", &EnvironmentComponent::skyboxTexturePath)
 			.field("enableFog", &EnvironmentComponent::enableFog)
 			.field("fogColor", &EnvironmentComponent::fogColor, { false, 0, 0, "", true })
@@ -320,6 +321,8 @@ namespace Core
 			.field("hysteresis", &DDGIProbeVolumeComponent::hysteresis, { true, 0.5f, 0.99f })
 			.field("intensity", &DDGIProbeVolumeComponent::intensity, { true, 0.0f, 10.0f })
 			.field("energyPreservation", &DDGIProbeVolumeComponent::energyPreservation, { true, 0.0f, 1.0f })
+			.field("albedoBoost", &DDGIProbeVolumeComponent::albedoBoost, { true, 1.0f, 10.0f })
+			.field("unoccludedSkyFraction", &DDGIProbeVolumeComponent::unoccludedSkyFraction, { true, 0.0f, 1.0f })
 			.registerSelf();
 
 		// 22. DecalComponent

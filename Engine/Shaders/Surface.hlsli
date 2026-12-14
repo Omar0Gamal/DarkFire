@@ -136,18 +136,18 @@ SurfaceData evaluateSurface(PSInput input, bool isFrontFace)
 		roughness = clamp(lerp(0.56f, 0.92f, mrSample.g), 0.56f, 0.92f);
 	}
 
-	// Specular anti-aliasing for high-frequency normal/detail maps without blurring smooth mirror surfaces
+	// Specular anti-aliasing (Tokuyoshi & Kaplanyan 2019): widen the GGX lobe by the screen-space variance of the
+	// shading normal, so bumps smaller than a pixel give a stable broader highlight instead of shimmering sparkles.
+	// Only normal/detail-mapped surfaces need it; smooth meshes keep their exact lobe (mirror spheres stay mirrors).
+	s.roughness = roughness;
 	if (g_Material.materialFlags & (DF_MAT_FLAG_HAS_NORMAL_MAP | DF_MAT_FLAG_HAS_DETAIL_MAP))
 	{
 		float3 dNdx = ddx(N);
 		float3 dNdy = ddy(N);
-		float normalVariance = 0.25f * max(dot(dNdx, dNdx), dot(dNdy, dNdy));
-		float kernelRoughness = min(0.5f * normalVariance, 0.18f);
-		s.roughness = sqrt(saturate(roughness * roughness + kernelRoughness));
-	}
-	else
-	{
-		s.roughness = roughness;
+		float normalVariance = 0.25f * (dot(dNdx, dNdx) + dot(dNdy, dNdy));
+		float kernelRoughness2 = min(2.0f * normalVariance, 0.18f);
+		float alpha = roughness * roughness;
+		s.roughness = sqrt(sqrt(saturate(alpha * alpha + kernelRoughness2)));
 	}
 	s.metallic = metallic;
 	s.matOcclusion = matOcclusion;

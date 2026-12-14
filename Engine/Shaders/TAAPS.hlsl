@@ -271,7 +271,8 @@ float4 main(PSInput input) : SV_Target0
 	}
 	else
 	{
-		historyColor = SampleHistoryDecima4Tap(g_HistoryColor, g_LinearClamp, historyUV, g_Resolution.xy, localContrast);
+		// Catmull-Rom keeps texture detail sharp under repeated reprojection (bilinear-style taps blur it every frame)
+		historyColor = SampleHistoryCatmullRom(g_HistoryColor, g_LinearClamp, historyUV, g_Resolution.xy);
 	}
 
 	float histLuma = max(dot(historyColor, float3(0.2126f, 0.7152f, 0.0722f)), 0.0f);
@@ -286,7 +287,8 @@ float4 main(PSInput input) : SV_Target0
 	{
 		baseBlend = min(baseBlend, 0.85f);
 	}
-	float motionRejection = saturate(speed * 0.20f);
+	// Measured on the Sponza fly-through (motion-error instability): 0.15 balances flicker against ghosting.
+	float motionRejection = saturate(speed * 0.15f);
 	float blend = offScreen ? 0.0f : lerp(baseBlend, 0.15f, motionRejection);
 
 	float3 blendedYCoCg = lerp(centerYCoCg, resolvedHistoryYCoCg, blend);

@@ -265,7 +265,7 @@ float3 evaluateDirectLighting(
 		if (isCloth)
 		{
 			// Charlie Sheen NDF (Estevez & Kulla 2017) + Neubelt Visibility
-			float wrapNdotL = saturate((NdotL_raw + 0.35f) / 1.35f);
+
 			float NdotH = saturate(dot(N, H));
 			float sinTheta = max(0.001f, sqrt(max(1.0f - NdotH * NdotH, 0.0001f)));
 			float sheenNDF = (2.0f + invAlpha) * pow(sinTheta, invAlpha) * (INV_PI * 0.5f);
@@ -275,7 +275,7 @@ float3 evaluateDirectLighting(
 
 			// Tinted cloth sheen (matches fabric weave color without white plastic rim)
 			float3 clothSheen = albedo * sheenVal * (sheenNDF * sheenVis) * (1.0f - metallic);
-			float3 clothDiffuse = albedo * INV_PI * wrapNdotL * (1.0f - metallic);
+			float3 clothDiffuse = albedo * INV_PI * NdotL * (1.0f - metallic); // Lambert; back-scatter is the transmittance term below
 
 			float backNdotL = max(dot(-N, L), 0.0f);
 			clothDiffuse += kD * albedo * INV_PI * kClothTransmittance * backNdotL;

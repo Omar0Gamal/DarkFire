@@ -41,6 +41,18 @@ namespace Physics
 			uint32_t& outTriangleIndex
 		) const;
 
+		bool raycastBruteForce(
+			const Vector3& origin,
+			const Vector3& dir,
+			float maxDist,
+			float& outT,
+			Vector3& outNormal,
+			uint32_t& outTriangleIndex
+		) const;
+
+		bool serialize(std::vector<uint8_t>& outBytes) const;
+		bool deserialize(const void* data, size_t sizeBytes);
+
 		void queryAABB(
 			const Vector3& boxMin,
 			const Vector3& boxMax,

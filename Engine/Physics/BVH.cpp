@@ -1,6 +1,7 @@
 #include "Engine/Physics/BVH.h"
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 
 #ifdef min
 #undef min
@@ -344,5 +345,42 @@ namespace Physics
 	{
 		Vector3 rVec(radius, radius, radius);
 		queryAABB(center - rVec, center + rVec, outTriangleIndices);
+	}
+
+	bool BVH::raycastBruteForce(
+		const Vector3& origin,
+		const Vector3& dir,
+		float maxDist,
+		float& outT,
+		Vector3& outNormal,
+		uint32_t& outTriangleIndex
+	) const
+	{
+		if (m_triangles.empty()) return false;
+
+		float closestT = maxDist;
+		bool hit = false;
+
+		for (uint32_t triIdx = 0; triIdx < static_cast<uint32_t>(m_triangles.size()); ++triIdx)
+		{
+			const auto& tri = m_triangles[triIdx];
+			float t = 0.0f;
+			if (RayTriangleMT(origin, dir, tri.v0, tri.v1, tri.v2, t))
+			{
+				if (t < closestT)
+				{
+					closestT = t;
+					outNormal = tri.normal;
+					outTriangleIndex = triIdx;
+					hit = true;
+				}
+			}
+		}
+
+		if (hit)
+		{
+			outT = closestT;
+		}
+		return hit;
 	}
 }

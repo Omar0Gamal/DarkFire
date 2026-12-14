@@ -105,6 +105,7 @@ namespace GraphicsTest3D
 			{ 16.0f, V( -1.00f, 1.60f, -1.40f),  -6.0f,  55.0f }, // drift left, looking into the arcade
 			{ 22.0f, V(  3.50f, 1.60f,  1.20f),  -6.0f, 125.0f }, // cross over, looking into the far arcade
 			{ 28.0f, V(  6.00f, 2.20f,  0.20f),  -6.0f,  90.0f }, // approach the far lion wall
+			{ 31.0f, V(  5.70f, 3.80f,  0.20f), -58.0f, 125.0f }, // tilt up to the open roof as the crane starts
 			{ 34.0f, V(  5.00f, 6.00f,  0.20f), -72.0f, 180.0f }, // crane up looking at the open roof, turning
 			{ 40.0f, V(  3.50f, 7.60f,  0.20f),   6.0f, 270.0f }, // settle at gallery level, looking back
 			{ 46.0f, V( -2.00f, 9.00f,  0.20f), -16.0f, 270.0f }, // rise toward the open roof

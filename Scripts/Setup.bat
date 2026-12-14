@@ -4,6 +4,19 @@ setlocal enabledelayedexpansion
 pushd "%~dp0.."
 set ROOT_DIR=%CD%
 
+set PREMAKE_EXE="%ROOT_DIR%\ThirdParty\Premake\Windows\premake5.exe"
+if not exist %PREMAKE_EXE% (
+    echo [ERROR] Premake binary not found at %PREMAKE_EXE%!
+    popd
+    exit /b 1
+)
+
+where git >nul 2>nul
+if %ERRORLEVEL% equ 0 (
+    echo [DarkFire] Verifying and updating git submodules...
+    git submodule update --init --recursive
+)
+
 set VSWHERE="%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
 if not exist %VSWHERE% (
     echo [ERROR] vswhere.exe not found at %VSWHERE%
@@ -43,7 +56,7 @@ if not exist "%ROOT_DIR%\ThirdParty\DirectXTK\Src\Shaders\Compiled\SpriteEffect_
 )
 
 echo [DarkFire] Running Premake with action: %PREMAKE_ACTION%
-"%ROOT_DIR%\ThirdParty\Premake\Windows\premake5.exe" --file="%ROOT_DIR%\premake5.lua" %PREMAKE_ACTION%
+%PREMAKE_EXE% --file="%ROOT_DIR%\premake5.lua" %PREMAKE_ACTION%
 
 if %ERRORLEVEL% neq 0 (
     echo [ERROR] Premake generation failed!

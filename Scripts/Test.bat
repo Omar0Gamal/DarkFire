@@ -4,8 +4,18 @@ setlocal enabledelayedexpansion
 pushd "%~dp0.."
 set ROOT_DIR=%CD%
 
-set CONFIG=%1
-if "%CONFIG%"=="" set CONFIG=Debug
+set CONFIG=Debug
+set "EXTRA_FLAGS="
+
+if not "%~1"=="" (
+    set "ARG1=%~1"
+    if "!ARG1:~0,1!"=="-" (
+        set "EXTRA_FLAGS=%*"
+    ) else (
+        set CONFIG=%~1
+        for /f "tokens=1,* delims= " %%a in ("%*") do set "EXTRA_FLAGS=%%b"
+    )
+)
 
 set TEST_EXE="%ROOT_DIR%\bin\%CONFIG%-windows-x86_64\Tests\Tests.exe"
 
@@ -25,7 +35,7 @@ if exist %VSWHERE% (
 
 echo [DarkFire] Running Tests (%CONFIG%)...
 set "PATH=%ROOT_DIR%\bin\%CONFIG%-windows-x86_64\DarkFire;!PATH!"
-%TEST_EXE%
+%TEST_EXE% !EXTRA_FLAGS!
 set TEST_RESULT=%ERRORLEVEL%
 
 if %TEST_RESULT% neq 0 (

@@ -1,408 +1,330 @@
 #include "CookCommon.h"
+#include "CookMeshes.h"
+#include "CookPak.h"
 
 #include <iostream>
 #include <fstream>
 #include <vector>
 #include <string>
-#include <string_view>
 #include <filesystem>
 #include <algorithm>
 #include <cstdint>
-#include <cstring>
+#include <chrono>
+#include <iomanip>
 
-namespace dfcook
+namespace
 {
-	std::vector<uint8_t> ReadDiskFile(const std::filesystem::path& path)
+	std::string ToLowerAscii(std::string s)
 	{
-		std::ifstream file(path, std::ios::binary | std::ios::ate);
-		if (!file.is_open()) return {};
-		auto sz = file.tellg();
-		file.seekg(0, std::ios::beg);
-		std::vector<uint8_t> buf(static_cast<size_t>(sz));
-		file.read(reinterpret_cast<char*>(buf.data()), sz);
-		return buf;
+		std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+		return s;
 	}
 
-	bool WritePakArchive(
-		const std::filesystem::path& pakPath,
-		const std::vector<std::pair<std::string, std::vector<uint8_t>>>& files,
-		std::vector<CookedAsset>& manifestAssets)
+	bool SyncFileByHash(const std::filesystem::path& src, const std::filesystem::path& dst, dfcook::CookCache* cache, const std::string& label)
 	{
-		std::filesystem::create_directories(pakPath.parent_path());
-		std::ofstream outFile(pakPath, std::ios::binary | std::ios::trunc);
-		if (!outFile.is_open())
+		std::error_code ec;
+		if (!std::filesystem::exists(src, ec)) return false;
+		const uint64_t srcHash = dfcook::CookCache::ComputeRawFileHash(src, cache);
+		if (std::filesystem::exists(dst, ec) && dfcook::CookCache::ComputeRawFileHash(dst, nullptr) == srcHash)
 		{
-			std::cerr << "[dfcook] Error: Failed to create pak file: " << pakPath.string() << std::endl;
-			return false;
+			return true;
 		}
-
-		PakHeader header{};
-		header.magic[0] = 'D';
-		header.magic[1] = 'F';
-		header.magic[2] = 'P';
-		header.magic[3] = 'K';
-		header.version = 1;
-		header.entryCount = static_cast<uint32_t>(files.size());
-		header.tableOffset = 0;
-
-		outFile.write(reinterpret_cast<const char*>(&header), sizeof(header));
-
-		struct EntryInfo
+		std::filesystem::create_directories(dst.parent_path(), ec);
+		std::filesystem::copy_file(src, dst, std::filesystem::copy_options::overwrite_existing, ec);
+		if (!ec)
 		{
-			uint64_t hash;
-			uint64_t offset;
-			uint64_t size;
-			std::string path;
+			if (cache) cache->invalidatePathMemo(dst);
+			std::cout << "[dfcook] Staged " << label << std::endl;
+			return true;
+		}
+		return false;
+	}
+
+	void SyncDirectoryByHash(const std::filesystem::path& srcDir, const std::filesystem::path& dstDir, dfcook::CookCache* cache, const std::string& prefix)
+	{
+		std::error_code ec;
+		if (!std::filesystem::exists(srcDir, ec)) return;
+		for (const auto& entry : std::filesystem::recursive_directory_iterator(srcDir, ec))
+		{
+			if (!entry.is_regular_file()) continue;
+			const auto rel = std::filesystem::relative(entry.path(), srcDir, ec);
+			if (!ec) SyncFileByHash(entry.path(), dstDir / rel, cache, prefix + "/" + rel.generic_string());
+		}
+	}
+
+	void StageRuntimeFiles(
+		const std::filesystem::path& projectPath,
+		const std::string& projectName,
+		const std::string& configName,
+		const std::filesystem::path& packageDir,
+		dfcook::CookCache* cache)
+	{
+		std::error_code ec;
+		std::filesystem::create_directories(packageDir, ec);
+
+		auto findFirstExisting = [&](const std::vector<std::filesystem::path>& candidates) -> std::filesystem::path {
+			for (const auto& c : candidates) if (std::filesystem::exists(c, ec)) return c;
+			return {};
 		};
 
-		std::vector<EntryInfo> entries;
-		entries.reserve(files.size());
+		const std::filesystem::path playerExe = findFirstExisting({
+			std::filesystem::path("bin") / (configName + "-windows-x86_64") / "Player" / "Player.exe",
+			"bin/Release-windows-x86_64/Player/Player.exe",
+			"bin/Dist-windows-x86_64/Player/Player.exe",
+			"bin/Debug-windows-x86_64/Player/Player.exe"
+		});
+		if (!playerExe.empty()) SyncFileByHash(playerExe, packageDir / (projectName + ".exe"), cache, projectName + ".exe");
 
-		for (const auto& [vpath, data] : files)
+		const std::filesystem::path moduleDll = findFirstExisting({
+			std::filesystem::path("bin") / (configName + "-windows-x86_64") / "Templates" / projectName / (projectName + ".dll"),
+			std::filesystem::path("bin") / (configName + "-windows-x86_64") / projectName / (projectName + ".dll"),
+			std::filesystem::path("bin/Debug-windows-x86_64/Templates") / projectName / (projectName + ".dll")
+		});
+		if (!moduleDll.empty()) SyncFileByHash(moduleDll, packageDir / (projectName + ".dll"), cache, projectName + ".dll");
+
+		const std::filesystem::path engineDll = findFirstExisting({
+			std::filesystem::path("bin") / (configName + "-windows-x86_64") / "DarkFire" / "DarkFire.dll",
+			"bin/Dist-windows-x86_64/DarkFire/DarkFire.dll",
+			"bin/Debug-windows-x86_64/DarkFire/DarkFire.dll"
+		});
+		if (!engineDll.empty()) SyncFileByHash(engineDll, packageDir / "DarkFire.dll", cache, "DarkFire.dll");
+
+		if (std::filesystem::exists(projectPath, ec))
 		{
-			std::string norm = NormalizeVirtualPath(vpath);
-			uint64_t hash = HashPath(norm);
-			uint64_t offset = static_cast<uint64_t>(outFile.tellp());
-			uint64_t size = static_cast<uint64_t>(data.size());
+			SyncFileByHash(projectPath, packageDir / "Project.dfproj", cache, "Project.dfproj");
+			SyncFileByHash(projectPath, packageDir / (projectName + ".dfproj"), cache, projectName + ".dfproj");
+		}
 
-			if (!data.empty())
+		const std::filesystem::path projectDir = projectPath.parent_path();
+		SyncDirectoryByHash(projectDir / "Scenes", packageDir / "Scenes", cache, "Scenes");
+		SyncDirectoryByHash("Docs/Licenses", packageDir / "Docs" / "Licenses", cache, "Docs/Licenses");
+
+		const std::filesystem::path verPath = packageDir / "version.txt";
+		const std::string verStr = "2.0.0\n";
+		bool writeVer = true;
+		if (std::filesystem::exists(verPath, ec))
+		{
+			auto existing = dfcook::ReadDiskFile(verPath);
+			if (existing.size() == verStr.size() && std::memcmp(existing.data(), verStr.data(), verStr.size()) == 0) writeVer = false;
+		}
+		if (writeVer)
+		{
+			std::ofstream vf(verPath, std::ios::binary | std::ios::trunc);
+			if (vf.is_open()) vf.write(verStr.data(), static_cast<std::streamsize>(verStr.size()));
+		}
+
+		// Prune stale loose intermediate folders and debug artifacts from distribution directory
+		std::filesystem::remove_all(packageDir / "Shaders", ec);
+		std::filesystem::remove_all(packageDir / "Content", ec);
+		std::filesystem::remove_all(packageDir / "Assets", ec);
+		std::filesystem::remove_all(packageDir / "Cache", ec);
+		std::filesystem::remove(packageDir / "d3dcompiler_47.dll", ec);
+		for (const auto& entry : std::filesystem::directory_iterator(packageDir, ec))
+		{
+			if (entry.is_regular_file() && ToLowerAscii(entry.path().extension().string()) == ".pdb")
 			{
-				outFile.write(reinterpret_cast<const char*>(data.data()), size);
+				std::filesystem::remove(entry.path(), ec);
 			}
-
-			entries.push_back({ hash, offset, size, norm });
-			manifestAssets.push_back({ norm, size, hash });
 		}
-
-		header.tableOffset = static_cast<uint64_t>(outFile.tellp());
-		for (const auto& entry : entries)
-		{
-			PakDiskEntry diskEntry{};
-			diskEntry.pathHash = entry.hash;
-			diskEntry.dataOffset = entry.offset;
-			diskEntry.dataSize = entry.size;
-			diskEntry.pathLength = static_cast<uint32_t>(entry.path.size());
-
-			outFile.write(reinterpret_cast<const char*>(&diskEntry), sizeof(diskEntry));
-			outFile.write(entry.path.data(), diskEntry.pathLength);
-		}
-
-		outFile.seekp(0, std::ios::beg);
-		outFile.write(reinterpret_cast<const char*>(&header), sizeof(header));
-		outFile.close();
-
-		std::cout << "[dfcook] Created Pak: " << pakPath.filename().string() << " (" << files.size() << " files, " << header.tableOffset << " payload bytes)" << std::endl;
-		return true;
 	}
-
-	bool CreateEnginePak(
-		const std::filesystem::path& cookedShadersDir,
-		const std::filesystem::path& engineContentDir,
-		const std::filesystem::path& bakedContentDir,
-		const std::filesystem::path& outPakPath,
-		std::vector<CookedAsset>& manifestAssets)
-	{
-		std::vector<std::pair<std::string, std::vector<uint8_t>>> files;
-
-		// 1. Pack Shaders
-		if (std::filesystem::exists(cookedShadersDir))
-		{
-			for (const auto& entry : std::filesystem::directory_iterator(cookedShadersDir))
-			{
-				if (entry.is_regular_file() && entry.path().extension() == ".cso")
-				{
-					std::string vpath = "/Shaders/" + entry.path().filename().string();
-					files.push_back({ vpath, ReadDiskFile(entry.path()) });
-				}
-			}
-		}
-
-		// 2. Pack Engine Content
-		if (std::filesystem::exists(engineContentDir))
-		{
-			for (const auto& entry : std::filesystem::recursive_directory_iterator(engineContentDir))
-			{
-				if (entry.is_regular_file())
-				{
-					auto rel = std::filesystem::relative(entry.path(), engineContentDir).string();
-					std::replace(rel.begin(), rel.end(), '\\', '/');
-					std::string vpath = "/Content/" + rel;
-					files.push_back({ vpath, ReadDiskFile(entry.path()) });
-				}
-			}
-		}
-
-		// 3. Pack Baked Content (BRDF LUT, Environment IBL, etc.)
-		if (std::filesystem::exists(bakedContentDir))
-		{
-			for (const auto& entry : std::filesystem::directory_iterator(bakedContentDir))
-			{
-				if (entry.is_regular_file())
-				{
-					std::string ext = entry.path().extension().string();
-					std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
-					if (ext == ".dds")
-					{
-						std::string vpath = "/Content/Baked/" + entry.path().filename().string();
-						auto it = std::find_if(files.begin(), files.end(), [&](const auto& item) {
-							return item.first == vpath;
-						});
-						if (it != files.end())
-						{
-							it->second = ReadDiskFile(entry.path());
-						}
-						else
-						{
-							files.push_back({ vpath, ReadDiskFile(entry.path()) });
-						}
-					}
-				}
-			}
-		}
-
-		return WritePakArchive(outPakPath, files, manifestAssets);
-	}
-
-	inline bool CreateEnginePak(
-		const std::filesystem::path& cookedShadersDir,
-		const std::filesystem::path& engineContentDir,
-		const std::filesystem::path& outPakPath,
-		std::vector<CookedAsset>& manifestAssets)
-	{
-		return CreateEnginePak(cookedShadersDir, engineContentDir, outPakPath.parent_path() / "Content" / "Baked", outPakPath, manifestAssets);
-	}
-
-	bool CreateGamePak(
-		const std::filesystem::path& projectFilePath,
-		const std::filesystem::path& outPakPath,
-		std::vector<CookedAsset>& manifestAssets)
-	{
-		std::vector<std::pair<std::string, std::vector<uint8_t>>> files;
-		std::filesystem::path projectDir = projectFilePath.parent_path();
-
-		// 1. Pack Project File
-		if (std::filesystem::exists(projectFilePath))
-		{
-			files.push_back({ "/Project.dfproj", ReadDiskFile(projectFilePath) });
-		}
-
-		// 2. Pack Scenes
-		std::filesystem::path scenesDir = projectDir / "Scenes";
-		if (std::filesystem::exists(scenesDir))
-		{
-			for (const auto& entry : std::filesystem::recursive_directory_iterator(scenesDir))
-			{
-				if (entry.is_regular_file() && entry.path().extension() == ".scene")
-				{
-					auto rel = std::filesystem::relative(entry.path(), projectDir).string();
-					std::replace(rel.begin(), rel.end(), '\\', '/');
-					files.push_back({ "/" + rel, ReadDiskFile(entry.path()) });
-				}
-			}
-		}
-
-		// 3. Pack Assets
-		std::filesystem::path assetsDir = projectDir / "Assets";
-		if (std::filesystem::exists(assetsDir))
-		{
-			for (const auto& entry : std::filesystem::recursive_directory_iterator(assetsDir))
-			{
-				if (entry.is_regular_file())
-				{
-					auto rel = std::filesystem::relative(entry.path(), projectDir).string();
-					std::replace(rel.begin(), rel.end(), '\\', '/');
-					files.push_back({ "/" + rel, ReadDiskFile(entry.path()) });
-				}
-			}
-		}
-
-		return WritePakArchive(outPakPath, files, manifestAssets);
-	}
-
-	void WriteManifest(const std::filesystem::path& manifestPath, const std::vector<CookedAsset>& assets)
-	{
-		std::ofstream f(manifestPath, std::ios::trunc);
-		if (!f.is_open()) return;
-
-		f << "{\n";
-		f << "  \"engine_version\": \"2.0.0\",\n";
-		f << "  \"asset_count\": " << assets.size() << ",\n";
-		f << "  \"assets\": [\n";
-
-		for (size_t i = 0; i < assets.size(); ++i)
-		{
-			const auto& a = assets[i];
-			f << "    {\n";
-			f << "      \"virtual_path\": \"" << a.virtualPath << "\",\n";
-			f << "      \"size\": " << a.size << ",\n";
-			f << "      \"hash\": " << a.hash << "\n";
-			f << "    }" << (i + 1 < assets.size() ? "," : "") << "\n";
-		}
-
-		f << "  ]\n";
-		f << "}\n";
-		f.close();
-		std::cout << "[dfcook] Wrote cook manifest to: " << manifestPath.filename().string() << std::endl;
-	}
-
-
 }
-
 
 int main(int argc, char** argv)
 {
+	auto startTime = std::chrono::high_resolution_clock::now();
+
 	std::cout << "========================================" << std::endl;
 	std::cout << "  DarkFire Engine Asset Cooker (dfcook) " << std::endl;
 	std::cout << "========================================" << std::endl;
 
 	std::filesystem::path projectPath = "Templates/Playground3D/Project.dfproj";
-	std::filesystem::path outputDir = "Cooked";
+	std::filesystem::path outputDir;
+	bool hasExplicitOutput = false;
 	bool cookShaders = false;
 	bool cookTextures = false;
+	bool cookMeshes = false;
 	bool cookPaks = false;
 	bool cookLighting = false;
-	bool useCache = false;
+	bool useCache = true;
+	bool forceRecook = false;
+	bool keepRawAssets = false;
+	bool stageRuntime = false;
+	std::string stageConfig = "Release";
 	dfcook::BakeQuality bakeQuality = dfcook::BakeQuality::Production;
 
 	for (int i = 1; i < argc; ++i)
 	{
 		std::string arg = argv[i];
-		if (arg == "--project" && i + 1 < argc)
-		{
-			projectPath = argv[++i];
-		}
-		else if (arg == "--output" && i + 1 < argc)
-		{
-			outputDir = argv[++i];
-		}
-		else if (arg == "--shaders")
-		{
-			cookShaders = true;
-		}
-		else if (arg == "--textures")
-		{
-			cookTextures = true;
-		}
-		else if (arg == "--pak" || arg == "--paks")
-		{
-			cookPaks = true;
-		}
-		else if (arg == "--ibl" || arg == "--lighting")
-		{
-			cookLighting = true;
-		}
+		if (arg == "--project" && i + 1 < argc) projectPath = argv[++i];
+		else if ((arg == "--output" || arg == "--pak-dir") && i + 1 < argc) { outputDir = argv[++i]; hasExplicitOutput = true; }
+		else if (arg == "--shaders") cookShaders = true;
+		else if (arg == "--textures") cookTextures = true;
+		else if (arg == "--meshes") cookMeshes = true;
+		else if (arg == "--pak" || arg == "--paks") cookPaks = true;
+		else if (arg == "--ibl" || arg == "--lighting") cookLighting = true;
 		else if ((arg == "--bake-quality" || arg == "-bq") && i + 1 < argc)
 		{
-			std::string qStr = argv[++i];
-			std::transform(qStr.begin(), qStr.end(), qStr.begin(), ::tolower);
+			std::string qStr = ToLowerAscii(argv[++i]);
 			if (qStr == "fast" || qStr == "0") bakeQuality = dfcook::BakeQuality::Fast;
 			else if (qStr == "balanced" || qStr == "1") bakeQuality = dfcook::BakeQuality::Balanced;
 			else bakeQuality = dfcook::BakeQuality::Production;
 		}
-		else if (arg == "--cache")
+		else if (arg == "--cache") useCache = true;
+		else if (arg == "--force") { useCache = true; forceRecook = true; }
+		else if (arg == "--no-cache") useCache = false;
+		else if (arg == "--keep-raw") keepRawAssets = true;
+		else if (arg == "--stage")
 		{
-			useCache = true;
+			stageRuntime = true;
+			if (i + 1 < argc && argv[i + 1][0] != '-') stageConfig = argv[++i];
 		}
 		else if (arg == "--all")
 		{
-			cookShaders = true;
-			cookTextures = true;
-			cookPaks = true;
-			cookLighting = true;
+			cookShaders = cookTextures = cookMeshes = cookPaks = cookLighting = true;
 		}
-		else if (!arg.starts_with("--") && i == 1)
-		{
-			projectPath = arg;
-		}
-		else if (!arg.starts_with("--") && i == 2)
-		{
-			outputDir = arg;
-		}
+		else if (!arg.starts_with("--") && i == 1) projectPath = arg;
+		else if (!arg.starts_with("--") && i == 2) { outputDir = arg; hasExplicitOutput = true; }
 	}
 
-	if (!cookShaders && !cookTextures && !cookPaks && !cookLighting)
+	if (!cookShaders && !cookTextures && !cookPaks && !cookLighting && !cookMeshes)
 	{
-		cookShaders = true;
-		cookTextures = true;
-		cookPaks = true;
-		cookLighting = true;
+		cookShaders = cookTextures = cookMeshes = cookPaks = cookLighting = true;
+	}
+	if (cookShaders || cookPaks) cookLighting = true;
+
+	std::string projectName = projectPath.parent_path().filename().string();
+	if (projectName.empty() || projectName == "." || projectName == "..") projectName = projectPath.stem().string();
+	if (projectName.empty()) projectName = "DefaultProject";
+
+	const std::filesystem::path projectBuildRoot = std::filesystem::path("Build") / projectName;
+	const bool separatePackageOut = cookPaks || stageRuntime;
+	const std::filesystem::path engineCookedDir = (!separatePackageOut && hasExplicitOutput) ? outputDir : std::filesystem::path("Build/Engine/Cooked");
+	const std::filesystem::path projectCookedDir = (!separatePackageOut && hasExplicitOutput) ? outputDir : (projectBuildRoot / "Cooked");
+	const std::filesystem::path pakOutputDir = hasExplicitOutput ? outputDir : projectCookedDir;
+
+	const std::filesystem::path engineShadersDir = "Engine/Shaders";
+	const std::filesystem::path engineContentDir = "Engine/Content";
+	const std::filesystem::path cookedShadersDir = engineCookedDir / "Shaders";
+	const std::filesystem::path cookedContentDir = engineCookedDir / "Content";
+	const std::filesystem::path cookedBakedDir = cookedContentDir / "Baked";
+
+	std::cout << "[dfcook] Target Project: " << projectPath.string() << " (" << projectName << ")" << std::endl;
+	std::cout << "[dfcook] Engine Cooked:  " << engineCookedDir.string() << std::endl;
+	std::cout << "[dfcook] Project Cooked: " << projectCookedDir.string() << std::endl;
+	if (separatePackageOut) std::cout << "[dfcook] Package Output: " << pakOutputDir.string() << std::endl;
+
+	const std::filesystem::path engineCachePath = (!separatePackageOut && hasExplicitOutput)
+		? (outputDir / "Cache" / ".cookcache") : std::filesystem::path("Build/Engine/Cache/.cookcache");
+	const std::filesystem::path projectCachePath = (!separatePackageOut && hasExplicitOutput)
+		? (outputDir / "Cache" / ".cookcache") : (projectBuildRoot / "Cache" / ".cookcache");
+
+	dfcook::CookCache engineCache;
+	dfcook::CookCache projectCache;
+	if (useCache)
+	{
+		engineCache.load(engineCachePath);
+		if (projectCachePath != engineCachePath) projectCache.load(projectCachePath);
+	}
+	engineCache.forceRecook = forceRecook;
+	projectCache.forceRecook = forceRecook;
+	dfcook::CookCache* engCachePtr = useCache ? &engineCache : nullptr;
+	dfcook::CookCache* projCachePtr = (projectCachePath == engineCachePath) ? engCachePtr : (useCache ? &projectCache : nullptr);
+
+	dfcook::CookCache::ScopedSession engSession(engCachePtr);
+	dfcook::CookCache::ScopedSession projSession((projCachePtr != engCachePtr) ? projCachePtr : nullptr);
+
+	if (useCache && std::filesystem::exists(projectPath))
+	{
+		projectCache.pruneDeletedOutputs(projectPath.parent_path() / "Assets", projectCookedDir / "Assets");
 	}
 
-	// Run CookLightingIBL automatically whenever --shaders, --pak, or --all is passed
-	if (cookShaders || cookPaks)
+	if (cookShaders && !dfcook::CookShaders(engineShadersDir, cookedShadersDir, engCachePtr))
 	{
-		cookLighting = true;
-	}
-
-	std::cout << "[dfcook] Target Project: " << projectPath.string() << std::endl;
-	std::cout << "[dfcook] Output Dir:     " << outputDir.string() << std::endl;
-
-	std::filesystem::path engineShadersDir = "Engine/Shaders";
-	std::filesystem::path engineContentDir = "Engine/Content";
-	std::filesystem::path cookedShadersDir = outputDir / "Shaders";
-	std::filesystem::path cookedContentDir = outputDir / "Content";
-	std::filesystem::path cookedBakedDir = outputDir / "Content" / "Baked";
-
-	std::vector<dfcook::CookedAsset> manifestAssets;
-
-	if (cookShaders)
-	{
-		if (!dfcook::CookShaders(engineShadersDir, cookedShadersDir))
-		{
-			std::cerr << "[dfcook] Warning: Some shaders failed compilation!" << std::endl;
-		}
+		std::cerr << "[dfcook] Warning: Some shaders failed compilation!" << std::endl;
 	}
 
 	if (cookLighting)
 	{
-		if (!dfcook::CookLightingIBL(cookedBakedDir, bakeQuality))
+		if (!dfcook::CookLightingIBL(cookedBakedDir, bakeQuality, engCachePtr))
 		{
 			std::cerr << "[dfcook] Warning: Offline Lighting & IBL baking failed!" << std::endl;
 		}
-
 		if (std::filesystem::exists(projectPath))
 		{
-			std::filesystem::path projectAssetsDir = projectPath.parent_path() / "Assets" / "Textures";
-			if (std::filesystem::exists(projectAssetsDir))
+			std::filesystem::path projectTexDir = projectPath.parent_path() / "Assets" / "Textures";
+			std::filesystem::path cookedTexOutDir = projectCookedDir / "Assets" / "Textures";
+			std::vector<std::filesystem::path> hdrFiles;
+			std::error_code ec;
+			if (std::filesystem::exists(projectTexDir, ec))
 			{
-				for (const auto& entry : std::filesystem::directory_iterator(projectAssetsDir))
+				for (const auto& entry : std::filesystem::directory_iterator(projectTexDir, ec))
 				{
-					if (entry.is_regular_file() && entry.path().extension() == ".hdr")
-					{
-						std::filesystem::path outDds = entry.path();
-						outDds.replace_extension(".dds");
-						if (!std::filesystem::exists(outDds))
-						{
-							dfcook::ConvolveProbeHDR(entry.path(), outDds, bakeQuality);
-						}
-					}
+					if (entry.is_regular_file() && ToLowerAscii(entry.path().extension().string()) == ".hdr") hdrFiles.push_back(entry.path());
 				}
 			}
+			dfcook::PrehashFilesParallel(hdrFiles, projCachePtr);
+			size_t skippedProbes = 0;
+			for (const auto& hdrPath : hdrFiles)
+			{
+				std::filesystem::path outDds = cookedTexOutDir / hdrPath.filename();
+				outDds.replace_extension(".dds");
+				std::filesystem::path outIrrad = cookedTexOutDir / (hdrPath.stem().string() + "_Irradiance.dds");
+				const uint64_t hdrHash = dfcook::CookCache::ComputeRawFileHash(hdrPath, projCachePtr);
+				const uint64_t probeSig = dfcook::CombineHashes(
+					dfcook::CombineHashes(hdrHash, static_cast<uint64_t>(bakeQuality)),
+					static_cast<uint64_t>(dfcook::kCookerVersion) ^ 0x48445250ULL);
+				const std::string vkey = "Assets/Textures/" + hdrPath.filename().string() + "#probe";
+				if (projCachePtr && std::filesystem::exists(outDds, ec) && std::filesystem::exists(outIrrad, ec) && projCachePtr->isKeyUpToDate(vkey, probeSig))
+				{
+					++skippedProbes;
+					continue;
+				}
+				if (dfcook::ConvolveProbeHDR(hdrPath, outDds, bakeQuality) && projCachePtr)
+				{
+					projCachePtr->invalidatePathMemo(outDds);
+					projCachePtr->invalidatePathMemo(outIrrad);
+					projCachePtr->setKeyHash(vkey, probeSig);
+				}
+			}
+			if (skippedProbes > 0) std::cout << "[dfcook] Skipped " << skippedProbes << " cached HDR probe convolutions." << std::endl;
 		}
 	}
 
 	if (cookTextures)
 	{
-		dfcook::CookTextures(engineContentDir, cookedContentDir);
-		if (!cookPaks && std::filesystem::exists(projectPath))
+		dfcook::CookTextures(engineContentDir, cookedContentDir, engCachePtr);
+		if (std::filesystem::exists(projectPath))
 		{
-			std::filesystem::path projectAssetsDir = projectPath.parent_path() / "Assets";
-			dfcook::CookTextures(projectAssetsDir, outputDir / "Assets");
+			dfcook::CookTextures(projectPath.parent_path() / "Assets", projectCookedDir / "Assets", projCachePtr);
 		}
+	}
+
+	if ((cookMeshes || cookTextures || cookPaks) && std::filesystem::exists(projectPath))
+	{
+		dfcook::CookMeshes(projectPath.parent_path() / "Assets", projectCookedDir / "Assets", projCachePtr);
 	}
 
 	if (cookPaks)
 	{
-		std::filesystem::path enginePakPath = outputDir / "Engine.pak";
-		dfcook::CreateEnginePak(cookedShadersDir, engineContentDir, cookedBakedDir, enginePakPath, manifestAssets);
-
-		std::filesystem::path gamePakPath = outputDir / "Game.pak";
-		dfcook::CreateGamePak(projectPath, gamePakPath, manifestAssets);
-
-		std::filesystem::path manifestPath = outputDir / "cook_manifest.json";
-		dfcook::WriteManifest(manifestPath, manifestAssets);
+		std::vector<dfcook::CookedAsset> manifestAssets;
+		dfcook::CreateEnginePak(cookedShadersDir, engineContentDir, cookedBakedDir, pakOutputDir / "Engine.pak", manifestAssets, projCachePtr);
+		dfcook::CreateGamePak(projectPath, projectCookedDir / "Assets", pakOutputDir / "Game.pak", manifestAssets, projCachePtr, keepRawAssets);
+		dfcook::WriteManifest(pakOutputDir / "cook_manifest.json", manifestAssets);
 	}
 
-	std::cout << "[dfcook] Cooking process finished successfully." << std::endl;
+	if (stageRuntime)
+	{
+		StageRuntimeFiles(projectPath, projectName, stageConfig, pakOutputDir, projCachePtr);
+	}
+
+	if (useCache)
+	{
+		engineCache.save(engineCachePath);
+		if (projectCachePath != engineCachePath) projectCache.save(projectCachePath);
+	}
+
+	auto endTime = std::chrono::high_resolution_clock::now();
+	std::chrono::duration<double, std::milli> elapsed = endTime - startTime;
+	std::cout << "[dfcook] Cook completed in " << std::fixed << std::setprecision(2) << elapsed.count() << " ms" << std::endl;
 	return 0;
 }

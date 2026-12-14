@@ -25,5 +25,8 @@ namespace dfcook
 		std::vector<uint32_t>& outputIndices
 	);
 
+	// Linear / Tipsy-style Vertex Cache Optimization (Roadmap 8.6)
+	void OptimizeVertexCache(std::vector<uint32_t>& indices, size_t vertexCount);
+
 	bool CookMeshes(const std::filesystem::path& inDir, const std::filesystem::path& outDir, CookCache* cache);
 }

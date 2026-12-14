@@ -7,8 +7,13 @@
 *.slnx
 *.i64
 Makefile
+*.suo
+*.user
+*.db
+*.opendb
 
 # Build Output Directories
+Build/
 bin/
 bin-int/
 Binaries/
@@ -19,15 +24,20 @@ Saved/
 *.cso
 *.asm
 
+# Tracy profiling captures
+*.tracy
+.tracy/
+
 # Crash dumps, logs & caches
 *.log
 *.dmp
+DarkFire.log
 prof_out.txt
 Cache/
-.tracy/
 .darkfire/
 
-# Configuration files (ignore by default, allow in Templates/ and Editor/Config/)
+# Workspace root runtime settings & configuration
+/imgui.ini
 *.ini
 !Templates/**/*.ini
 !Editor/Config/**/*.ini

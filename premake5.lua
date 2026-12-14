@@ -62,7 +62,8 @@ workspace "DarkFire"
 				"ThirdParty/ImGuizmo/src/ImGuizmo.cpp",
 				"ThirdParty/ufbx/ufbx.h",
 				"ThirdParty/ufbx/ufbx.c",
-				"ThirdParty/miniaudio/miniaudio.h"
+				"ThirdParty/miniaudio/miniaudio.h",
+				"ThirdParty/tracy/public/TracyClient.cpp"
 			}
 
 			includedirs
@@ -92,15 +93,18 @@ workspace "DarkFire"
 				"d3dcompiler",
 				"dxguid",
 				"dbghelp",
-				"version"
+				"version",
+				"ws2_32"
 			}
 
 			warnings "Extra"
-			buildoptions { "/WX", "/MP", "/utf-8", "/permissive-", "/Zc:preprocessor", "/Zc:__cplusplus", "/fp:precise", "/wd4100", "/wd4251" }
+			fatalwarnings { "All" }
+			buildoptions { "/MP", "/utf-8", "/permissive-", "/Zc:preprocessor", "/Zc:__cplusplus", "/fp:precise", "/wd4100", "/wd4251" }
 
 			filter "files:ThirdParty/**"
 				warnings "Off"
-				buildoptions { "/WX-" }
+				removefatalwarnings { "All" }
+			filter {}
 
 			filter "configurations:not Dist"
 				kind "SharedLib"
@@ -185,7 +189,8 @@ workspace "DarkFire"
 			}
 
 			warnings "Extra"
-			buildoptions { "/WX", "/MP", "/utf-8", "/permissive-", "/Zc:preprocessor", "/Zc:__cplusplus", "/fp:precise", "/wd4100", "/wd4251" }
+			fatalwarnings { "All" }
+			buildoptions { "/MP", "/utf-8", "/permissive-", "/Zc:preprocessor", "/Zc:__cplusplus", "/fp:precise", "/wd4100", "/wd4251" }
 
 			defines
 			{
@@ -256,7 +261,8 @@ workspace "DarkFire"
 			}
 
 			warnings "Extra"
-			buildoptions { "/WX", "/MP", "/utf-8", "/permissive-", "/Zc:preprocessor", "/Zc:__cplusplus", "/fp:precise", "/wd4100", "/wd4251" }
+			fatalwarnings { "All" }
+			buildoptions { "/MP", "/utf-8", "/permissive-", "/Zc:preprocessor", "/Zc:__cplusplus", "/fp:precise", "/wd4100", "/wd4251" }
 
 			defines
 			{
@@ -301,7 +307,10 @@ workspace "DarkFire"
 				"Tests/Source/**.h",
 				"Tests/Source/**.cpp",
 				"Tools/dfcook/CookMeshes.h",
-				"Tools/dfcook/CookMeshes.cpp"
+				"Tools/dfcook/CookMeshes.cpp",
+				"Tools/dfcook/CookTextures.cpp",
+				"Tools/dfcook/CookPak.h",
+				"Tools/dfcook/CookPak.cpp"
 			}
 
 			includedirs
@@ -311,16 +320,20 @@ workspace "DarkFire"
 				"%{wks.location}/ThirdParty/entt/src",
 				"%{wks.location}/ThirdParty/json/include",
 				"%{wks.location}/ThirdParty/imgui",
-				"%{wks.location}/ThirdParty/imgui/backends"
+				"%{wks.location}/ThirdParty/imgui/backends",
+				"%{wks.location}/ThirdParty/DirectXTex/DirectXTex"
 			}
 
 			links
 			{
-				"DarkFire"
+				"DarkFire",
+				"DirectXTK",
+				"DirectXTex"
 			}
 
 			warnings "Extra"
-			buildoptions { "/WX", "/MP", "/utf-8", "/permissive-", "/Zc:preprocessor", "/Zc:__cplusplus", "/fp:precise", "/wd4100", "/wd4251", "/wd5285" }
+			fatalwarnings { "All" }
+			buildoptions { "/MP", "/utf-8", "/permissive-", "/Zc:preprocessor", "/Zc:__cplusplus", "/fp:precise", "/wd4100", "/wd4251", "/wd5285" }
 
 			defines
 			{
@@ -346,214 +359,82 @@ workspace "DarkFire"
 				runtime "Release"
 				optimize "On"
 				symbols "On"
-
-			filter "configurations:Dist"
-				defines { "NDEBUG", "DIST", "DF_DIST" }
-				staticruntime "on"
-				runtime "Release"
-				optimize "On"
-				symbols "Off"
 	group ""
 
-	-- Playground3D Reference Template Module
+	local function defineTemplateProject(name)
+		project(name)
+			location ("Templates/" .. name)
+			language "C++"
+			cppdialect "C++20"
+
+			targetdir ("bin/" .. OutputDir .. "/Templates/%{prj.name}")
+			objdir ("bin-int/" .. OutputDir .. "/%{prj.name}")
+
+			files
+			{
+				"Templates/" .. name .. "/Source/**.h",
+				"Templates/" .. name .. "/Source/**.cpp"
+			}
+
+			includedirs
+			{
+				"%{wks.location}",
+				"%{wks.location}/ThirdParty/entt/src",
+				"%{wks.location}/ThirdParty/json/include"
+			}
+
+			links
+			{
+				"DarkFire"
+			}
+
+			warnings "Extra"
+			fatalwarnings { "All" }
+			buildoptions { "/MP", "/utf-8", "/permissive-", "/Zc:preprocessor", "/Zc:__cplusplus", "/fp:precise", "/wd4100", "/wd4251" }
+
+			defines
+			{
+				"ENTT_API_IMPORT",
+				"DF_MODULE_EXPORT"
+			}
+
+			filter "configurations:not Dist"
+				kind "SharedLib"
+
+			filter "configurations:Dist"
+				kind "StaticLib"
+				staticruntime "on"
+
+			filter "configurations:Debug"
+				defines { "DEBUG", "_DEBUG", "DF_DEBUG" }
+				runtime "Debug"
+				symbols "On"
+
+			filter "configurations:Debug-ASan"
+				defines { "DEBUG", "_DEBUG", "DF_DEBUG", "DF_ASAN" }
+				runtime "Debug"
+				symbols "On"
+				buildoptions { "/fsanitize=address" }
+				links { "clang_rt.asan_dynamic-x86_64.lib", "clang_rt.asan_dynamic_runtime_thunk-x86_64.lib" }
+
+			filter "configurations:Release"
+				defines { "NDEBUG", "RELEASE", "DF_RELEASE" }
+				runtime "Release"
+				optimize "On"
+				symbols "On"
+
+			filter "configurations:Dist"
+				defines { "NDEBUG", "DIST", "DF_DIST" }
+				runtime "Release"
+				optimize "On"
+				symbols "Off"
+	end
+
+	-- Active Reference Template Modules
 	group "Templates"
-		project "Playground3D"
-			location "Templates/Playground3D"
-			language "C++"
-			cppdialect "C++20"
-
-			targetdir ("bin/" .. OutputDir .. "/Templates/%{prj.name}")
-			objdir ("bin-int/" .. OutputDir .. "/%{prj.name}")
-
-			files
-			{
-				"Templates/Playground3D/Source/**.h",
-				"Templates/Playground3D/Source/**.cpp"
-			}
-
-			includedirs
-			{
-				"%{wks.location}",
-				"%{wks.location}/ThirdParty/entt/src",
-				"%{wks.location}/ThirdParty/json/include"
-			}
-
-			links
-			{
-				"DarkFire"
-			}
-
-			warnings "Extra"
-			buildoptions { "/WX", "/MP", "/utf-8", "/permissive-", "/Zc:preprocessor", "/Zc:__cplusplus", "/fp:precise", "/wd4100", "/wd4251" }
-
-			defines
-			{
-				"ENTT_API_IMPORT",
-				"DF_MODULE_EXPORT"
-			}
-
-			filter "configurations:not Dist"
-				kind "SharedLib"
-
-			filter "configurations:Dist"
-				kind "StaticLib"
-				staticruntime "on"
-
-			filter "configurations:Debug"
-				defines { "DEBUG", "_DEBUG", "DF_DEBUG" }
-				runtime "Debug"
-				symbols "On"
-
-			filter "configurations:Debug-ASan"
-				defines { "DEBUG", "_DEBUG", "DF_DEBUG", "DF_ASAN" }
-				runtime "Debug"
-				symbols "On"
-				buildoptions { "/fsanitize=address" }
-				links { "clang_rt.asan_dynamic-x86_64.lib", "clang_rt.asan_dynamic_runtime_thunk-x86_64.lib" }
-
-			filter "configurations:Release"
-				defines { "NDEBUG", "RELEASE", "DF_RELEASE" }
-				runtime "Release"
-				optimize "On"
-				symbols "On"
-
-			filter "configurations:Dist"
-				defines { "NDEBUG", "DIST", "DF_DIST" }
-				runtime "Release"
-				optimize "On"
-				symbols "Off"
-
-		project "Empty3D"
-			location "Templates/Empty3D"
-			language "C++"
-			cppdialect "C++20"
-
-			targetdir ("bin/" .. OutputDir .. "/Templates/%{prj.name}")
-			objdir ("bin-int/" .. OutputDir .. "/%{prj.name}")
-
-			files
-			{
-				"Templates/Empty3D/Source/**.h",
-				"Templates/Empty3D/Source/**.cpp"
-			}
-
-			includedirs
-			{
-				"%{wks.location}",
-				"%{wks.location}/ThirdParty/entt/src",
-				"%{wks.location}/ThirdParty/json/include"
-			}
-
-			links
-			{
-				"DarkFire"
-			}
-
-			warnings "Extra"
-			buildoptions { "/WX", "/MP", "/utf-8", "/permissive-", "/Zc:preprocessor", "/Zc:__cplusplus", "/fp:precise", "/wd4100", "/wd4251" }
-
-			defines
-			{
-				"ENTT_API_IMPORT",
-				"DF_MODULE_EXPORT"
-			}
-
-			filter "configurations:not Dist"
-				kind "SharedLib"
-
-			filter "configurations:Dist"
-				kind "StaticLib"
-				staticruntime "on"
-
-			filter "configurations:Debug"
-				defines { "DEBUG", "_DEBUG", "DF_DEBUG" }
-				runtime "Debug"
-				symbols "On"
-
-			filter "configurations:Debug-ASan"
-				defines { "DEBUG", "_DEBUG", "DF_DEBUG", "DF_ASAN" }
-				runtime "Debug"
-				symbols "On"
-				buildoptions { "/fsanitize=address" }
-				links { "clang_rt.asan_dynamic-x86_64.lib", "clang_rt.asan_dynamic_runtime_thunk-x86_64.lib" }
-
-			filter "configurations:Release"
-				defines { "NDEBUG", "RELEASE", "DF_RELEASE" }
-				runtime "Release"
-				optimize "On"
-				symbols "On"
-
-			filter "configurations:Dist"
-				defines { "NDEBUG", "DIST", "DF_DIST" }
-				runtime "Release"
-				optimize "On"
-				symbols "Off"
-
-		project "GraphicsTest3D"
-			location "Templates/GraphicsTest3D"
-			language "C++"
-			cppdialect "C++20"
-
-			targetdir ("bin/" .. OutputDir .. "/Templates/%{prj.name}")
-			objdir ("bin-int/" .. OutputDir .. "/%{prj.name}")
-
-			files
-			{
-				"Templates/GraphicsTest3D/Source/**.h",
-				"Templates/GraphicsTest3D/Source/**.cpp"
-			}
-
-			includedirs
-			{
-				"%{wks.location}",
-				"%{wks.location}/ThirdParty/entt/src",
-				"%{wks.location}/ThirdParty/json/include"
-			}
-
-			links
-			{
-				"DarkFire"
-			}
-
-			warnings "Extra"
-			buildoptions { "/WX", "/MP", "/utf-8", "/permissive-", "/Zc:preprocessor", "/Zc:__cplusplus", "/fp:precise", "/wd4100", "/wd4251" }
-
-			defines
-			{
-				"ENTT_API_IMPORT",
-				"DF_MODULE_EXPORT"
-			}
-
-			filter "configurations:not Dist"
-				kind "SharedLib"
-
-			filter "configurations:Dist"
-				kind "StaticLib"
-				staticruntime "on"
-
-			filter "configurations:Debug"
-				defines { "DEBUG", "_DEBUG", "DF_DEBUG" }
-				runtime "Debug"
-				symbols "On"
-
-			filter "configurations:Debug-ASan"
-				defines { "DEBUG", "_DEBUG", "DF_DEBUG", "DF_ASAN" }
-				runtime "Debug"
-				symbols "On"
-				buildoptions { "/fsanitize=address" }
-				links { "clang_rt.asan_dynamic-x86_64.lib", "clang_rt.asan_dynamic_runtime_thunk-x86_64.lib" }
-
-			filter "configurations:Release"
-				defines { "NDEBUG", "RELEASE", "DF_RELEASE" }
-				runtime "Release"
-				optimize "On"
-				symbols "On"
-
-			filter "configurations:Dist"
-				defines { "NDEBUG", "DIST", "DF_DIST" }
-				runtime "Release"
-				optimize "On"
-				symbols "Off"
+		defineTemplateProject("Playground3D")
+		defineTemplateProject("Empty3D")
+		defineTemplateProject("GraphicsTest3D")
 	group ""
 
 	-- CLI Tools
@@ -574,7 +455,8 @@ workspace "DarkFire"
 			}
 
 			warnings "Extra"
-			buildoptions { "/WX", "/MP", "/utf-8", "/permissive-", "/Zc:preprocessor", "/Zc:__cplusplus", "/fp:precise", "/wd4100", "/wd4251" }
+			fatalwarnings { "All" }
+			buildoptions { "/MP", "/utf-8", "/permissive-", "/Zc:preprocessor", "/Zc:__cplusplus", "/fp:precise", "/wd4100", "/wd4251" }
 
 			filter "configurations:Debug"
 				defines { "DEBUG", "_DEBUG", "DF_DEBUG" }
@@ -630,7 +512,8 @@ workspace "DarkFire"
 			}
 
 			warnings "Extra"
-			buildoptions { "/WX", "/MP", "/utf-8", "/permissive-", "/Zc:preprocessor", "/Zc:__cplusplus", "/fp:precise", "/wd4100", "/wd4251" }
+			fatalwarnings { "All" }
+			buildoptions { "/MP", "/utf-8", "/permissive-", "/Zc:preprocessor", "/Zc:__cplusplus", "/fp:precise", "/wd4100", "/wd4251" }
 
 			filter "configurations:Debug"
 				defines { "DEBUG", "_DEBUG", "DF_DEBUG" }

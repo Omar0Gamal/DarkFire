@@ -35,6 +35,16 @@ jobs:
       - name: Run Tests (Release)
         run: cmd /c Scripts\Test.bat Release
 
+      - name: Headless Cook and Smoke Test Gate
+        shell: cmd
+        run: |
+          set DFCOOK=bin\Release-windows-x86_64\Tools\dfcook\dfcook.exe
+          if not exist %DFCOOK% set DFCOOK=bin\Release-windows-x86_64\Tools\dfcook.exe
+          set DFPROJ=Templates\Playground3D\Project.dfproj
+          if not exist %DFPROJ% set DFPROJ=Templates\Playground3D\Playground3D.dfproj
+          %DFCOOK% --project %DFPROJ%
+          bin\Release-windows-x86_64\Player\Player.exe --project %DFPROJ% --headless --max-frames 10
+
       - name: Build Debug-ASan
         run: cmd /c Scripts\Build.bat Debug-ASan
 

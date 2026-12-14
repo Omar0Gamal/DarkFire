@@ -1,10 +1,60 @@
 #include <iostream>
 #include <string>
+#include <string_view>
 #include <filesystem>
 #include <fstream>
 #include <vector>
+#include <cctype>
 
 namespace fs = std::filesystem;
+
+static std::string ToLowerCopy(std::string_view text)
+{
+	std::string result(text);
+	for (char& c : result)
+	{
+		c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+	}
+	return result;
+}
+
+static bool IsExcludedTemplateDirectory(const fs::path& dirPath)
+{
+	const std::string name = ToLowerCopy(dirPath.filename().string());
+	return name == "bin" || name == "bin-int" || name == "build" ||
+		name == "intermediate" || name == ".vs" || name == ".git";
+}
+
+static bool IsNonProjectArtifactExtension(std::string_view ext)
+{
+	return ext == ".vcxproj" || ext == ".filters" || ext == ".user" ||
+		ext == ".sln" || ext == ".slnx" || ext == ".pdb" ||
+		ext == ".dll" || ext == ".exe" || ext == ".ilk" ||
+		ext == ".exp" || ext == ".log" || ext == ".ini";
+}
+
+static bool ShouldSkipTemplateFile(const fs::path& filePath)
+{
+	const std::string ext = ToLowerCopy(filePath.extension().string());
+	if (IsNonProjectArtifactExtension(ext))
+	{
+		return true;
+	}
+
+	if (ext == ".meta")
+	{
+		const fs::path underlying = filePath.stem();
+		const std::string underlyingExt = ToLowerCopy(underlying.extension().string());
+		if (IsNonProjectArtifactExtension(underlyingExt) || underlyingExt == ".dfproj" ||
+			underlyingExt == ".cpp" || underlyingExt == ".c" || underlyingExt == ".cc" ||
+			underlyingExt == ".h" || underlyingExt == ".hpp" || underlyingExt == ".inl")
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
 
 static void ReplaceAllInFile(const fs::path& filePath, const std::string& from, const std::string& to)
 {
@@ -93,18 +143,28 @@ int main(int argc, char** argv)
 	std::cout << "[dfnew] Creating project '" << projectName << "' from template '" << templateName << "'...\n";
 	fs::create_directories(destDir);
 
-	// Copy recursively
-	for (const auto& entry : fs::recursive_directory_iterator(templateDir))
+	// Copy recursively, excluding generated IDE/build artifacts and non-asset .meta files
+	for (auto it = fs::recursive_directory_iterator(templateDir); it != fs::recursive_directory_iterator(); ++it)
 	{
-		fs::path relPath = fs::relative(entry.path(), templateDir);
-		fs::path targetFilePath = destDir / relPath;
-
+		const auto& entry = *it;
 		if (entry.is_directory())
 		{
-			fs::create_directories(targetFilePath);
+			if (IsExcludedTemplateDirectory(entry.path()))
+			{
+				it.disable_recursion_pending();
+				continue;
+			}
+
+			fs::path relPath = fs::relative(entry.path(), templateDir);
+			fs::create_directories(destDir / relPath);
+			continue;
 		}
-		else if (entry.is_regular_file())
+
+		if (entry.is_regular_file() && !ShouldSkipTemplateFile(entry.path()))
 		{
+			fs::path relPath = fs::relative(entry.path(), templateDir);
+			fs::path targetFilePath = destDir / relPath;
+
 			fs::create_directories(targetFilePath.parent_path());
 			fs::copy_file(entry.path(), targetFilePath, fs::copy_options::overwrite_existing);
 
@@ -121,8 +181,8 @@ int main(int argc, char** argv)
 			}
 
 			// Replace template occurrences in text file contents
-			std::string ext = targetFilePath.extension().string();
-			if (ext == ".dfproj" || ext == ".cpp" || ext == ".h" || ext == ".lua" || ext == ".scene" || ext == ".vcxproj" || ext == ".filters")
+			std::string ext = ToLowerCopy(targetFilePath.extension().string());
+			if (ext == ".dfproj" || ext == ".cpp" || ext == ".h" || ext == ".lua" || ext == ".scene")
 			{
 				ReplaceAllInFile(targetFilePath, templateName, projectName);
 			}

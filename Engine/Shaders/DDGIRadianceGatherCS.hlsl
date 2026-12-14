@@ -125,6 +125,17 @@ float3 evalHitDirectLighting(
 	return totalDirect;
 }
 
+// Radiance of a ray that escaped the scene geometry (BVH path): occlusion is already resolved by the
+// trace, so return the sky as-is (no horizon fade). Same multiplier as the visible sky and surface IBL.
+float3 evalEscapedRayRadiance(float3 rayDir)
+{
+	float phi = atan2(rayDir.z, rayDir.x);
+	float theta = acos(clamp(rayDir.y, -1.0f, 1.0f));
+	float2 eqUV = float2(phi * (0.5f * INV_PI) + 0.5f, theta * INV_PI);
+	return g_TextureSkyEquirect.SampleLevel(g_SamplerLinearWrap, eqUV, 4.0f).rgb * g_Pass.ambientLightColor.a;
+}
+
+// Procedural fallback (no scene geometry): approximate occlusion with a horizon fade and indoor mask.
 float3 evalSkyAlongRay(float3 rayDir, float indoorMask)
 {
 	float phi = atan2(rayDir.z, rayDir.x);
@@ -132,8 +143,8 @@ float3 evalSkyAlongRay(float3 rayDir, float indoorMask)
 	float2 eqUV = float2(phi * (0.5f * INV_PI) + 0.5f, theta * INV_PI);
 	float3 skySample = g_TextureSkyEquirect.SampleLevel(g_SamplerLinearWrap, eqUV, 4.0f).rgb;
 	float skyVis = smoothstep(-0.20f, 0.50f, rayDir.y) * indoorMask;
-	float skyScale = (g_DDGI.ddgiPrimitiveCounts.w == 1u) ? 3.2f : g_Pass.ambientLightColor.a;
-	return skySample * skyScale * skyVis;
+	// Same sky radiance multiplier as the visible sky and surface IBL (environment skyIntensity).
+	return skySample * g_Pass.ambientLightColor.a * skyVis;
 }
 
 [numthreads(8, 8, 1)]
@@ -174,10 +185,11 @@ void main(uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Group
 		{
 			// Stratified 2x2 sub-rays per interior texel (36*4 = 144 rays per probe per frame)
 			float3 accum = float3(0.0f, 0.0f, 0.0f);
-			[unroll]
+			// [loop], not [unroll]: unrolling inlines the full BVH traversal 4x and makes FXC take minutes.
+			[loop]
 			for (uint sy = 0u; sy < 2u; ++sy)
 			{
-				[unroll]
+				[loop]
 				for (uint sx = 0u; sx < 2u; ++sx)
 				{
 					float2 subUV = (interiorIdx + float2((sx + 0.5f) * 0.5f, (sy + 0.5f) * 0.5f)) / 6.0f;
@@ -223,7 +235,7 @@ void main(uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Group
 					}
 					else
 					{
-						accum += evalSkyAlongRay(rayDir, 1.0f);
+						accum += evalEscapedRayRadiance(rayDir);
 					}
 				}
 			}

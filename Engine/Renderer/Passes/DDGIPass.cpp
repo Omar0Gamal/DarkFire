@@ -1,6 +1,7 @@
 #include "Engine/Renderer/SceneRenderer.h"
 #include "Engine/Renderer/Passes/DDGIInternal.h"
 #include "Engine/Renderer/Passes/DDGIBVHBuilder.h"
+#include "Engine/Core/Log/Log.h"
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -353,6 +354,17 @@ namespace Core::Renderer
 				origin, countX, countY, countZ, cbDDGI.gridOriginSpacing.w,
 				nonBvhSpan, m_cachedDDGIBVHs, m_cachedDDGITriangles, kMaxDDGIProbes);
 			m_context->updateSubresource(m_bufDDGIProbeOffsets, probeOffsets.data(), sizeof(Math::Vector4) * kMaxDDGIProbes);
+
+			uint32_t inactive = 0u, relocated = 0u;
+			const uint32_t probeCount = std::min(totalProbes, kMaxDDGIProbes);
+			for (uint32_t i = 0; i < probeCount; ++i)
+			{
+				const Math::Vector4& o = probeOffsets[i];
+				if (o.w < 0.5f) ++inactive;
+				else if (o.x != 0.0f || o.y != 0.0f || o.z != 0.0f) ++relocated;
+			}
+			DF_LOG_INFO("DDGI", "Probe relocation: {} probes, {} active ({} relocated), {} deactivated; {} BVH nodes, {} proxy primitives",
+				probeCount, probeCount - inactive, relocated, inactive, m_cachedDDGIBVHNodeCount, gpuPrimCount);
 		}
 
 		// Preserve previous frame's atlases in SRV history buffers for temporal hysteresis

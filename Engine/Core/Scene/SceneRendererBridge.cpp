@@ -209,7 +209,7 @@ namespace Core
 			outRenderScene.environment.horizonColor = Math::Vector4(env.horizonColor.R(), env.horizonColor.G(), env.horizonColor.B(), env.horizonColor.A());
 			outRenderScene.environment.groundColor = Math::Vector4(env.groundColor.R(), env.groundColor.G(), env.groundColor.B(), env.groundColor.A());
 			outRenderScene.environment.ambientColor = Math::Vector4(env.ambientColor.R(), env.ambientColor.G(), env.ambientColor.B(), env.ambientColor.A());
-			outRenderScene.environment.ambientIntensity = env.ambientEnergy;
+			outRenderScene.environment.skyIntensity = env.skyIntensity;
 			outRenderScene.environment.skyboxTexturePath = env.skyboxTexturePath;
 			outRenderScene.environment.enableFog = env.enableFog;
 			outRenderScene.environment.fogColor = Math::Vector4(env.fogColor.R(), env.fogColor.G(), env.fogColor.B(), env.fogColor.A());

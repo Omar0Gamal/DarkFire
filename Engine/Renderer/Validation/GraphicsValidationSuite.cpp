@@ -724,7 +724,7 @@ namespace Core::Renderer::Validation
 			InitValidationEnvironment(scene.environment);
 			scene.environment.skyType = SkyType::SkyboxTexture;
 			scene.environment.skyboxTexture = CreateUniformWhiteHDRSky(renderer.getDevice());
-			scene.environment.ambientIntensity = 1.0f;
+			scene.environment.skyIntensity = 1.0f;
 			scene.environment.enableShadows = false;
 			scene.environment.enableSSAO = false;
 			scene.environment.enableDDGI = false;
@@ -756,7 +756,7 @@ namespace Core::Renderer::Validation
 			InitValidationEnvironment(scene.environment);
 			scene.environment.skyType = SkyType::SkyboxTexture;
 			scene.environment.skyboxTexture = CreateStudioHDRSky(renderer.getDevice());
-			scene.environment.ambientIntensity = 0.55f;
+			scene.environment.skyIntensity = 0.55f;
 			scene.environment.enableShadows = false;
 			scene.environment.enableSSAO = false;
 			scene.environment.enableDDGI = false;
@@ -795,7 +795,7 @@ namespace Core::Renderer::Validation
 			InitValidationEnvironment(scene.environment);
 			scene.environment.skyType = SkyType::SkyboxTexture;
 			scene.environment.skyboxTexture = CreateLookdevDaySky(renderer.getDevice());
-			scene.environment.ambientIntensity = 0.27f;
+			scene.environment.skyIntensity = 0.27f;
 			scene.environment.enableShadows = true;
 			scene.environment.enableSSAO = false;
 			scene.environment.enableDDGI = false;
@@ -863,7 +863,7 @@ namespace Core::Renderer::Validation
 			scene.environment.horizonColor = Math::Vector4(0.0f, 0.0f, 0.0f, 1.0f);
 			scene.environment.groundColor = Math::Vector4(0.0f, 0.0f, 0.0f, 1.0f);
 			scene.environment.ambientColor = Math::Vector4(0.0f, 0.0f, 0.0f, 1.0f);
-			scene.environment.ambientIntensity = 0.0f;
+			scene.environment.skyIntensity = 0.0f;
 			scene.environment.enableShadows = true;
 			scene.environment.enableSSAO = true;
 			scene.environment.ssaoRadius = 0.45f;
@@ -921,7 +921,7 @@ namespace Core::Renderer::Validation
 			InitValidationEnvironment(scene.environment);
 			scene.environment.skyType = SkyType::SkyboxTexture;
 			scene.environment.skyboxTexture = CreateLookdevDaySky(renderer.getDevice());
-			scene.environment.ambientIntensity = 1.0f;
+			scene.environment.skyIntensity = 1.0f;
 			scene.environment.enableShadows = true;
 			scene.environment.enableSSAO = false;
 			scene.environment.tonemapper = TonemapperType::ACES;
@@ -975,7 +975,7 @@ namespace Core::Renderer::Validation
 			InitValidationEnvironment(scene.environment);
 			scene.environment.skyType = SkyType::SkyboxTexture;
 			scene.environment.skyboxTexture = CreateLookdevDaySky(renderer.getDevice());
-			scene.environment.ambientIntensity = 0.35f;
+			scene.environment.skyIntensity = 0.35f;
 			scene.environment.enableShadows = true;
 			scene.environment.enableDDGI = false;
 			scene.environment.enableSSAO = true;
@@ -1135,7 +1135,7 @@ namespace Core::Renderer::Validation
 
 			// Measure specular highlight spread using direct-light-only render (isolates analytical BRDF specular lobe & diffuse term)
 			RenderScene directOnly = scene;
-			directOnly.environment.ambientIntensity = 0.0f;
+			directOnly.environment.skyIntensity = 0.0f;
 			directOnly.environment.skyType = SkyType::CustomColor;
 			directOnly.environment.skyColor = Math::Vector4(0.0f, 0.0f, 0.0f, 1.0f);
 			directOnly.environment.horizonColor = Math::Vector4(0.0f, 0.0f, 0.0f, 1.0f);

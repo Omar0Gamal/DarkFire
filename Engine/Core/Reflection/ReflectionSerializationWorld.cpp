@@ -162,7 +162,7 @@ namespace Core
 				SerializeColor(j, "horizonColor", comp.horizonColor);
 				SerializeColor(j, "groundColor", comp.groundColor);
 				SerializeColor(j, "ambientColor", comp.ambientColor);
-				j["ambientEnergy"] = comp.ambientEnergy;
+				j["skyIntensity"] = comp.skyIntensity;
 				j["skyboxTexturePath"] = comp.skyboxTexturePath;
 				j["enableFog"] = comp.enableFog;
 				SerializeColor(j, "fogColor", comp.fogColor);
@@ -178,7 +178,8 @@ namespace Core
 				DeserializeColor(j, "horizonColor", comp.horizonColor);
 				DeserializeColor(j, "groundColor", comp.groundColor);
 				DeserializeColor(j, "ambientColor", comp.ambientColor);
-				if (j.contains("ambientEnergy")) comp.ambientEnergy = j["ambientEnergy"].get<float>();
+				if (j.contains("skyIntensity")) comp.skyIntensity = j["skyIntensity"].get<float>();
+				else if (j.contains("ambientEnergy")) comp.skyIntensity = j["ambientEnergy"].get<float>(); // legacy key
 				if (j.contains("skyboxTexturePath")) comp.skyboxTexturePath = j["skyboxTexturePath"].get<std::string>();
 				if (j.contains("enableFog")) comp.enableFog = j["enableFog"].get<bool>();
 				DeserializeColor(j, "fogColor", comp.fogColor);

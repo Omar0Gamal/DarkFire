@@ -135,7 +135,7 @@ namespace Core::Renderer
 			scene.environment.ambientColor.x,
 			scene.environment.ambientColor.y,
 			scene.environment.ambientColor.z,
-			scene.environment.ambientIntensity
+			scene.environment.skyIntensity
 		);
 		passData.skyZenithColor = scene.environment.skyColor;
 		passData.skyHorizonColor = scene.environment.horizonColor;

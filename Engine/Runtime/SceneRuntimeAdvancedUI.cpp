@@ -414,7 +414,7 @@ namespace Runtime
 									env->skyType = (skyMode == 1) ? Core::SkyType::SkyboxTexture : Core::SkyType::ProceduralGradient;
 									if (skyMode == 1) env->skyboxTexturePath = "Assets/Textures/05-18_Day_D.hdr";
 								}
-								ImGui::SliderFloat("Ambient Energy", &env->ambientEnergy, 0.0f, 3.0f, "%.2f");
+								ImGui::SliderFloat("Sky Intensity", &env->skyIntensity, 0.0f, 20.0f, "%.2f");
 								ImGui::SliderFloat("Fog Sun Scattering", &env->fogSunScattering, 0.0f, 2.0f, "%.2f");
 								ImGui::SliderFloat("Fog Height Falloff", &env->fogHeightFalloff, 0.001f, 0.5f, "%.3f");
 							}

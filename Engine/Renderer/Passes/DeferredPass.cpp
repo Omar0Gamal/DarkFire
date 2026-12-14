@@ -15,9 +15,9 @@ namespace Core::Renderer
 		}
 
 		Color envClearColor(
-			scene.environment.ambientColor.x * scene.environment.ambientIntensity * 0.35f,
-			scene.environment.ambientColor.y * scene.environment.ambientIntensity * 0.38f,
-			scene.environment.ambientColor.z * scene.environment.ambientIntensity * 0.44f,
+			scene.environment.ambientColor.x * scene.environment.skyIntensity * 0.35f,
+			scene.environment.ambientColor.y * scene.environment.skyIntensity * 0.38f,
+			scene.environment.ambientColor.z * scene.environment.skyIntensity * 0.44f,
 			1.0f
 		);
 

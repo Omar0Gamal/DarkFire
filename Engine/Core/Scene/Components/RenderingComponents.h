@@ -76,7 +76,9 @@ namespace Core
 		Color horizonColor = Color(0.35f, 0.38f, 0.44f, 1.0f);
 		Color groundColor = Color(0.08f, 0.08f, 0.09f, 1.0f);
 		Color ambientColor = Color(0.2f, 0.22f, 0.28f, 1.0f);
-		float ambientEnergy = 0.5f;
+		// Single sky radiance multiplier: scales the visible sky, sky lighting on surfaces (IBL) and
+		// sky radiance gathered by DDGI. (Replaces the legacy "ambientEnergy" key, still read on load.)
+		float skyIntensity = 1.0f;
 		std::string skyboxTexturePath;
 
 		// Atmospheric Fog

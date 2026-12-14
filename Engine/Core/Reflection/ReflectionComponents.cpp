@@ -158,7 +158,7 @@ namespace Core
 			.field("horizonColor", &EnvironmentComponent::horizonColor, { false, 0, 0, "", true })
 			.field("groundColor", &EnvironmentComponent::groundColor, { false, 0, 0, "", true })
 			.field("ambientColor", &EnvironmentComponent::ambientColor, { false, 0, 0, "", true })
-			.field("ambientEnergy", &EnvironmentComponent::ambientEnergy, { true, 0.0f, 5.0f })
+			.field("skyIntensity", &EnvironmentComponent::skyIntensity, { true, 0.0f, 20.0f })
 			.field("skyboxTexturePath", &EnvironmentComponent::skyboxTexturePath)
 			.field("enableFog", &EnvironmentComponent::enableFog)
 			.field("fogColor", &EnvironmentComponent::fogColor, { false, 0, 0, "", true })

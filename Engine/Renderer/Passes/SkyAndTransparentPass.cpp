@@ -26,8 +26,8 @@ namespace Core::Renderer
 		envData.skyHorizon = scene.environment.horizonColor;
 		envData.groundColor = scene.environment.groundColor;
 		envData.ambientColor = scene.environment.ambientColor;
-		envData.skyIntensity = (scene.environment.skyType == SkyType::SkyboxTexture) ? 3.2f : 1.0f;
-		envData.ambientIntensity = scene.environment.ambientIntensity;
+		envData.skyIntensity = scene.environment.skyIntensity;
+		envData.ambientIntensity = scene.environment.skyIntensity;
 		envData.skyType = static_cast<uint32_t>(scene.environment.skyType);
 
 		if (scene.environment.skyType == SkyType::SkyboxTexture)

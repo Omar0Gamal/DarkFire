@@ -91,7 +91,8 @@ namespace Core::Renderer
 		Math::Vector4 horizonColor = Math::Vector4(0.35f, 0.38f, 0.44f, 1.0f);
 		Math::Vector4 groundColor = Math::Vector4(0.08f, 0.08f, 0.09f, 1.0f);
 		Math::Vector4 ambientColor = Math::Vector4(0.2f, 0.22f, 0.28f, 1.0f);
-		float ambientIntensity = 0.5f;
+		// One sky radiance multiplier for the visible sky, surface IBL and DDGI miss rays.
+		float skyIntensity = 1.0f;
 		std::shared_ptr<RHI::IGpuTexture> skyboxTexture;
 		std::string skyboxTexturePath;
 

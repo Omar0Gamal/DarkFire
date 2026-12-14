@@ -67,7 +67,7 @@ namespace Editor
 				float ambCol[4] = { env.ambientColor.R(), env.ambientColor.G(), env.ambientColor.B(), env.ambientColor.A() };
 				if (ImGui::ColorEdit3("Ambient Color", ambCol)) env.ambientColor = Core::Color(ambCol[0], ambCol[1], ambCol[2], ambCol[3]);
 
-				ImGui::SliderFloat("Ambient Energy", &env.ambientEnergy, 0.0f, 5.0f, "%.2f");
+				ImGui::SliderFloat("Sky Intensity", &env.skyIntensity, 0.0f, 20.0f, "%.2f");
 
 				char texBuf[256];
 				memset(texBuf, 0, sizeof(texBuf));

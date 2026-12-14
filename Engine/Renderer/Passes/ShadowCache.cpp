@@ -48,7 +48,10 @@ namespace Core::Renderer
 
 	void SceneRenderer::renderShadowCasters(const RenderScene& scene, const Math::Matrix& vp, uint32_t cascadeIdx)
 	{
-			int32_t shadowLodBias = (scene.environment.meshLodBias == 0 && cascadeIdx >= 2) ? static_cast<int32_t>(cascadeIdx) : scene.environment.meshLodBias;
+			// Shadow casters always use full-detail geometry. Picking caster LODs by camera distance or by cascade
+			// makes a shadow change shape (pop) whenever its caster crosses an LOD distance or a cascade split.
+			(void)cascadeIdx;
+			const int32_t shadowLodBias = 1; // selectLodSubmeshes: bias 1 = LOD0
 			m_cachedDrawItems.clear();
 
 			for (const auto& mesh : scene.meshes)

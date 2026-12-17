@@ -2,9 +2,9 @@ name: DarkFire CI
 
 on:
   push:
-    branches: [ main, v2-engine ]
+    branches: [ main ]
   pull_request:
-    branches: [ main, v2-engine ]
+    branches: [ main ]
 
 jobs:
   build-and-test:
@@ -16,6 +16,11 @@ jobs:
         with:
           submodules: recursive
           lfs: true
+
+      - name: Check Formatting
+        run: |
+          pip install clang-format==21.1.8
+          python Scripts/check_format.py
 
       - name: Setup Visual Studio MSBuild
         uses: microsoft/setup-msbuild@v2

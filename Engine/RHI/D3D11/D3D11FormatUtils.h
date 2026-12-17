@@ -15,81 +15,81 @@ namespace Core::RHI
 	using D3D11GpuTexture = D3D11Texture;
 
 	// Format conversions
-	DXGI_FORMAT ToDXGIFormat(PixelFormat format) noexcept;
-	inline DXGI_FORMAT ToDxgiFormat(PixelFormat format) noexcept
+	DXGI_FORMAT toDXGIFormat(PixelFormat format) noexcept;
+	inline DXGI_FORMAT toDxgiFormat(PixelFormat format) noexcept
 	{
-		return ToDXGIFormat(format);
+		return toDXGIFormat(format);
 	}
 
-	DXGI_FORMAT ToTypicalTypeless(PixelFormat format) noexcept;
-	DXGI_FORMAT ToDepthSRVFormat(PixelFormat format) noexcept;
-	DXGI_FORMAT ToDSVFormat(PixelFormat format) noexcept;
-	uint32_t GetFormatBytesPerPixel(PixelFormat format) noexcept;
-	inline uint32_t GetBytesPerPixel(PixelFormat format) noexcept
+	DXGI_FORMAT toTypicalTypeless(PixelFormat format) noexcept;
+	DXGI_FORMAT toDepthSRVFormat(PixelFormat format) noexcept;
+	DXGI_FORMAT toDSVFormat(PixelFormat format) noexcept;
+	uint32_t getFormatBytesPerPixel(PixelFormat format) noexcept;
+	inline uint32_t getBytesPerPixel(PixelFormat format) noexcept
 	{
-		return GetFormatBytesPerPixel(format);
+		return getFormatBytesPerPixel(format);
 	}
 
 	// Usage and Bind flags
-	D3D11_USAGE ToD3D11Usage(BufferUsage usage) noexcept;
-	inline D3D11_USAGE ToDxgiUsage(BufferUsage usage) noexcept
+	D3D11_USAGE toD3D11Usage(BufferUsage usage) noexcept;
+	inline D3D11_USAGE toDxgiUsage(BufferUsage usage) noexcept
 	{
-		return ToD3D11Usage(usage);
+		return toD3D11Usage(usage);
 	}
 
-	UINT ToD3D11BindFlags(BufferBindFlags flags) noexcept;
-	inline UINT ToDxgiBindFlags(BufferBindFlags flags) noexcept
+	UINT toD3D11BindFlags(BufferBindFlags flags) noexcept;
+	inline UINT toDxgiBindFlags(BufferBindFlags flags) noexcept
 	{
-		return ToD3D11BindFlags(flags);
+		return toD3D11BindFlags(flags);
 	}
 
 	// Topology
-	D3D11_PRIMITIVE_TOPOLOGY ToD3D11Topology(PrimitiveTopology topo) noexcept;
-	inline D3D11_PRIMITIVE_TOPOLOGY ToDxgiTopology(PrimitiveTopology topo) noexcept
+	D3D11_PRIMITIVE_TOPOLOGY toD3D11Topology(PrimitiveTopology topo) noexcept;
+	inline D3D11_PRIMITIVE_TOPOLOGY toDxgiTopology(PrimitiveTopology topo) noexcept
 	{
-		return ToD3D11Topology(topo);
+		return toD3D11Topology(topo);
 	}
 
 	// Pipeline states
-	D3D11_CULL_MODE ToD3D11CullMode(CullMode mode) noexcept;
-	inline D3D11_CULL_MODE ToDxgiCullMode(CullMode mode) noexcept
+	D3D11_CULL_MODE toD3D11CullMode(CullMode mode) noexcept;
+	inline D3D11_CULL_MODE toDxgiCullMode(CullMode mode) noexcept
 	{
-		return ToD3D11CullMode(mode);
+		return toD3D11CullMode(mode);
 	}
 
-	D3D11_FILL_MODE ToD3D11FillMode(FillMode mode) noexcept;
-	inline D3D11_FILL_MODE ToDxgiFillMode(FillMode mode) noexcept
+	D3D11_FILL_MODE toD3D11FillMode(FillMode mode) noexcept;
+	inline D3D11_FILL_MODE toDxgiFillMode(FillMode mode) noexcept
 	{
-		return ToD3D11FillMode(mode);
+		return toD3D11FillMode(mode);
 	}
 
-	D3D11_COMPARISON_FUNC ToD3D11Comparison(ComparisonFunc func) noexcept;
-	inline D3D11_COMPARISON_FUNC ToDxgiComparison(ComparisonFunc func) noexcept
+	D3D11_COMPARISON_FUNC toD3D11Comparison(ComparisonFunc func) noexcept;
+	inline D3D11_COMPARISON_FUNC toDxgiComparison(ComparisonFunc func) noexcept
 	{
-		return ToD3D11Comparison(func);
+		return toD3D11Comparison(func);
 	}
 
-	D3D11_BLEND ToD3D11BlendFactor(BlendFactor factor) noexcept;
-	inline D3D11_BLEND ToDxgiBlendFactor(BlendFactor factor) noexcept
+	D3D11_BLEND toD3D11BlendFactor(BlendFactor factor) noexcept;
+	inline D3D11_BLEND toDxgiBlendFactor(BlendFactor factor) noexcept
 	{
-		return ToD3D11BlendFactor(factor);
+		return toD3D11BlendFactor(factor);
 	}
 
-	D3D11_BLEND_OP ToD3D11BlendOp(BlendOp op) noexcept;
-	inline D3D11_BLEND_OP ToDxgiBlendOp(BlendOp op) noexcept
+	D3D11_BLEND_OP toD3D11BlendOp(BlendOp op) noexcept;
+	inline D3D11_BLEND_OP toDxgiBlendOp(BlendOp op) noexcept
 	{
-		return ToD3D11BlendOp(op);
+		return toD3D11BlendOp(op);
 	}
 
-	D3D11_FILTER ToD3D11Filter(FilterMode filter, bool isComparison = false) noexcept;
-	inline D3D11_FILTER ToDxgiFilter(FilterMode filter, bool isComparison = false) noexcept
+	D3D11_FILTER toD3D11Filter(FilterMode filter, bool isComparison = false) noexcept;
+	inline D3D11_FILTER toDxgiFilter(FilterMode filter, bool isComparison = false) noexcept
 	{
-		return ToD3D11Filter(filter, isComparison);
+		return toD3D11Filter(filter, isComparison);
 	}
 
-	D3D11_TEXTURE_ADDRESS_MODE ToD3D11Address(AddressMode mode) noexcept;
-	inline D3D11_TEXTURE_ADDRESS_MODE ToDxgiAddress(AddressMode mode) noexcept
+	D3D11_TEXTURE_ADDRESS_MODE toD3D11Address(AddressMode mode) noexcept;
+	inline D3D11_TEXTURE_ADDRESS_MODE toDxgiAddress(AddressMode mode) noexcept
 	{
-		return ToD3D11Address(mode);
+		return toD3D11Address(mode);
 	}
 }

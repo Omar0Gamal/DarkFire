@@ -230,7 +230,7 @@ namespace Core::Renderer
 
 	namespace
 	{
-		static float RadicalInverse_VdC(uint32_t bits)
+		static float radicalInverseVdC(uint32_t bits)
 		{
 			bits = (bits << 16u) | (bits >> 16u);
 			bits = ((bits & 0x55555555u) << 1u) | ((bits & 0xAAAAAAAAu) >> 1u);
@@ -240,12 +240,12 @@ namespace Core::Renderer
 			return static_cast<float>(bits) * 2.3283064365386963e-10f;
 		}
 
-		static Math::Vector2 Hammersley(uint32_t i, uint32_t N)
+		static Math::Vector2 hammersley(uint32_t i, uint32_t N)
 		{
-			return Math::Vector2(static_cast<float>(i) / static_cast<float>(N), RadicalInverse_VdC(i));
+			return Math::Vector2(static_cast<float>(i) / static_cast<float>(N), radicalInverseVdC(i));
 		}
 
-		static Math::Vector3 ImportanceSampleGGX(Math::Vector2 Xi, Math::Vector3 N, float roughness)
+		static Math::Vector3 importanceSampleGGX(Math::Vector2 Xi, Math::Vector3 N, float roughness)
 		{
 			float a = roughness * roughness;
 			float phi = 2.0f * 3.14159265359f * Xi.x;
@@ -262,7 +262,7 @@ namespace Core::Renderer
 			return tangent * H.x + bitangent * H.y + N * H.z;
 		}
 
-		static Math::Vector2 IntegrateBRDF(float NoV, float roughness)
+		static Math::Vector2 integrateBRDF(float NoV, float roughness)
 		{
 			Math::Vector3 V(std::sqrt(std::max(0.0f, 1.0f - NoV * NoV)), 0.0f, NoV);
 			Math::Vector3 N(0.0f, 0.0f, 1.0f);
@@ -273,8 +273,8 @@ namespace Core::Renderer
 
 			for (uint32_t i = 0; i < kNumSamples; ++i)
 			{
-				Math::Vector2 Xi = Hammersley(i, kNumSamples);
-				Math::Vector3 H = ImportanceSampleGGX(Xi, N, roughness);
+				Math::Vector2 Xi = hammersley(i, kNumSamples);
+				Math::Vector3 H = importanceSampleGGX(Xi, N, roughness);
 				Math::Vector3 L = H * (2.0f * V.Dot(H)) - V;
 
 				float NoL = std::max(L.z, 0.0f);
@@ -299,7 +299,7 @@ namespace Core::Renderer
 			return Math::Vector2(A / static_cast<float>(kNumSamples), B / static_cast<float>(kNumSamples));
 		}
 
-		static uint16_t FloatToHalf(float f)
+		static uint16_t floatToHalf(float f)
 		{
 			uint32_t x = *reinterpret_cast<uint32_t*>(&f);
 			uint32_t sign = (x >> 16) & 0x8000;
@@ -357,13 +357,13 @@ namespace Core::Renderer
 						{
 							float NoV =
 								std::clamp((static_cast<float>(x) + 0.5f) / static_cast<float>(size), 0.001f, 1.0f);
-							Math::Vector2 res = IntegrateBRDF(NoV, roughness);
+							Math::Vector2 res = integrateBRDF(NoV, roughness);
 
 							size_t idx = (y * size + x) * 4;
-							lutData[idx + 0] = FloatToHalf(res.x);
-							lutData[idx + 1] = FloatToHalf(res.y);
-							lutData[idx + 2] = FloatToHalf(0.0f);
-							lutData[idx + 3] = FloatToHalf(1.0f);
+							lutData[idx + 0] = floatToHalf(res.x);
+							lutData[idx + 1] = floatToHalf(res.y);
+							lutData[idx + 2] = floatToHalf(0.0f);
+							lutData[idx + 3] = floatToHalf(1.0f);
 						}
 					}
 				});

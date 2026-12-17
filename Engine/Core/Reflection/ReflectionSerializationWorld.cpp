@@ -50,7 +50,7 @@ namespace Core
 				auto& j = *static_cast<nlohmann::ordered_json*>(jsonNode);
 				const auto& comp = scene.getRegistry().get<ColliderComponent>(e);
 				j["shape"] = static_cast<uint8_t>(comp.shape);
-				SerializeVec3(j, "size", comp.size);
+				serializeVec3(j, "size", comp.size);
 				j["radius"] = comp.radius;
 				j["height"] = comp.height;
 				j["isTrigger"] = comp.isTrigger;
@@ -61,7 +61,7 @@ namespace Core
 				const auto& j = *static_cast<const nlohmann::ordered_json*>(jsonNode);
 				auto& comp = scene.getRegistry().get_or_emplace<ColliderComponent>(e);
 				if (j.contains("shape")) comp.shape = static_cast<ColliderShape>(j["shape"].get<uint8_t>());
-				DeserializeVec3(j, "size", comp.size);
+				deserializeVec3(j, "size", comp.size);
 				if (j.contains("radius")) comp.radius = j["radius"].get<float>();
 				if (j.contains("height")) comp.height = j["height"].get<float>();
 				if (j.contains("isTrigger")) comp.isTrigger = j["isTrigger"].get<bool>();
@@ -78,13 +78,13 @@ namespace Core
 				j["maxParticles"] = comp.maxParticles;
 				j["emissionRate"] = comp.emissionRate;
 				j["lifetime"] = comp.lifetime;
-				SerializeVec3(j, "startVelocity", comp.startVelocity);
+				serializeVec3(j, "startVelocity", comp.startVelocity);
 				j["velocityRandomness"] = comp.velocityRandomness;
 				j["gravityScale"] = comp.gravityScale;
 				j["startSize"] = comp.startSize;
 				j["endSize"] = comp.endSize;
-				SerializeColor(j, "startColor", comp.startColor);
-				SerializeColor(j, "endColor", comp.endColor);
+				serializeColor(j, "startColor", comp.startColor);
+				serializeColor(j, "endColor", comp.endColor);
 				j["blendMode"] = static_cast<uint8_t>(comp.blendMode);
 				j["simulationSpace"] = static_cast<uint8_t>(comp.simulationSpace);
 				j["looping"] = comp.looping;
@@ -98,13 +98,13 @@ namespace Core
 				if (j.contains("maxParticles")) comp.maxParticles = j["maxParticles"].get<int>();
 				if (j.contains("emissionRate")) comp.emissionRate = j["emissionRate"].get<float>();
 				if (j.contains("lifetime")) comp.lifetime = j["lifetime"].get<float>();
-				DeserializeVec3(j, "startVelocity", comp.startVelocity);
+				deserializeVec3(j, "startVelocity", comp.startVelocity);
 				if (j.contains("velocityRandomness")) comp.velocityRandomness = j["velocityRandomness"].get<float>();
 				if (j.contains("gravityScale")) comp.gravityScale = j["gravityScale"].get<float>();
 				if (j.contains("startSize")) comp.startSize = j["startSize"].get<float>();
 				if (j.contains("endSize")) comp.endSize = j["endSize"].get<float>();
-				DeserializeColor(j, "startColor", comp.startColor);
-				DeserializeColor(j, "endColor", comp.endColor);
+				deserializeColor(j, "startColor", comp.startColor);
+				deserializeColor(j, "endColor", comp.endColor);
 				if (j.contains("blendMode"))
 					comp.blendMode = static_cast<ParticleBlendMode>(j["blendMode"].get<uint8_t>());
 				if (j.contains("simulationSpace"))
@@ -122,15 +122,15 @@ namespace Core
 				auto& j = *static_cast<nlohmann::ordered_json*>(jsonNode);
 				const auto& comp = scene.getRegistry().get<EnvironmentComponent>(e);
 				j["skyType"] = static_cast<uint8_t>(comp.skyType);
-				SerializeColor(j, "skyColor", comp.skyColor);
-				SerializeColor(j, "horizonColor", comp.horizonColor);
-				SerializeColor(j, "groundColor", comp.groundColor);
-				SerializeColor(j, "ambientColor", comp.ambientColor);
+				serializeColor(j, "skyColor", comp.skyColor);
+				serializeColor(j, "horizonColor", comp.horizonColor);
+				serializeColor(j, "groundColor", comp.groundColor);
+				serializeColor(j, "ambientColor", comp.ambientColor);
 				j["skyIntensity"] = comp.skyIntensity;
 				j["skyLightingScale"] = comp.skyLightingScale;
 				j["skyboxTexturePath"] = comp.skyboxTexturePath;
 				j["enableFog"] = comp.enableFog;
-				SerializeColor(j, "fogColor", comp.fogColor);
+				serializeColor(j, "fogColor", comp.fogColor);
 				j["fogDensity"] = comp.fogDensity;
 				j["fogHeightFalloff"] = comp.fogHeightFalloff;
 				j["fogSunScattering"] = comp.fogSunScattering;
@@ -140,16 +140,16 @@ namespace Core
 				const auto& j = *static_cast<const nlohmann::ordered_json*>(jsonNode);
 				auto& comp = scene.getRegistry().get_or_emplace<EnvironmentComponent>(e);
 				if (j.contains("skyType")) comp.skyType = static_cast<SkyType>(j["skyType"].get<uint8_t>());
-				DeserializeColor(j, "skyColor", comp.skyColor);
-				DeserializeColor(j, "horizonColor", comp.horizonColor);
-				DeserializeColor(j, "groundColor", comp.groundColor);
-				DeserializeColor(j, "ambientColor", comp.ambientColor);
+				deserializeColor(j, "skyColor", comp.skyColor);
+				deserializeColor(j, "horizonColor", comp.horizonColor);
+				deserializeColor(j, "groundColor", comp.groundColor);
+				deserializeColor(j, "ambientColor", comp.ambientColor);
 				if (j.contains("skyIntensity")) comp.skyIntensity = j["skyIntensity"].get<float>();
 				else if (j.contains("ambientEnergy")) comp.skyIntensity = j["ambientEnergy"].get<float>(); // legacy key
 				if (j.contains("skyLightingScale")) comp.skyLightingScale = j["skyLightingScale"].get<float>();
 				if (j.contains("skyboxTexturePath")) comp.skyboxTexturePath = j["skyboxTexturePath"].get<std::string>();
 				if (j.contains("enableFog")) comp.enableFog = j["enableFog"].get<bool>();
-				DeserializeColor(j, "fogColor", comp.fogColor);
+				deserializeColor(j, "fogColor", comp.fogColor);
 				if (j.contains("fogDensity")) comp.fogDensity = j["fogDensity"].get<float>();
 				if (j.contains("fogHeightFalloff")) comp.fogHeightFalloff = j["fogHeightFalloff"].get<float>();
 				if (j.contains("fogSunScattering")) comp.fogSunScattering = j["fogSunScattering"].get<float>();
@@ -184,8 +184,8 @@ namespace Core
 				j["vignetteIntensity"] = comp.vignetteIntensity;
 				j["colorTemperature"] = comp.colorTemperature;
 				j["enableBoxProjectedIBL"] = comp.enableBoxProjectedIBL;
-				SerializeVec3(j, "iblBoxCenter", comp.iblBoxCenter);
-				SerializeVec3(j, "iblBoxExtents", comp.iblBoxExtents);
+				serializeVec3(j, "iblBoxCenter", comp.iblBoxCenter);
+				serializeVec3(j, "iblBoxExtents", comp.iblBoxExtents);
 				j["enableFXAA"] = comp.enableFXAA;
 				j["fxaaSubpix"] = comp.fxaaSubpix;
 				j["fxaaEdgeThreshold"] = comp.fxaaEdgeThreshold;
@@ -244,8 +244,8 @@ namespace Core
 				if (j.contains("colorTemperature")) comp.colorTemperature = j["colorTemperature"].get<float>();
 				if (j.contains("enableBoxProjectedIBL"))
 					comp.enableBoxProjectedIBL = j["enableBoxProjectedIBL"].get<bool>();
-				DeserializeVec3(j, "iblBoxCenter", comp.iblBoxCenter);
-				DeserializeVec3(j, "iblBoxExtents", comp.iblBoxExtents);
+				deserializeVec3(j, "iblBoxCenter", comp.iblBoxCenter);
+				deserializeVec3(j, "iblBoxExtents", comp.iblBoxExtents);
 				if (j.contains("enableFXAA")) comp.enableFXAA = j["enableFXAA"].get<bool>();
 				if (j.contains("fxaaSubpix")) comp.fxaaSubpix = j["fxaaSubpix"].get<float>();
 				if (j.contains("fxaaEdgeThreshold")) comp.fxaaEdgeThreshold = j["fxaaEdgeThreshold"].get<float>();

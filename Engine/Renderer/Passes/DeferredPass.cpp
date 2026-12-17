@@ -179,7 +179,7 @@ namespace Core::Renderer
 			// Sort and batch directly in-place with zero per-frame allocations
 			std::sort(m_cachedDrawItems.begin(), m_cachedDrawItems.end());
 
-			BatchDrawItems(m_cachedDrawItems, m_cachedInstances, m_cachedBatches);
+			batchDrawItems(m_cachedDrawItems, m_cachedInstances, m_cachedBatches);
 			m_batchCount += static_cast<uint32_t>(m_cachedBatches.size());
 			m_instanceCount += static_cast<uint32_t>(m_cachedInstances.size());
 

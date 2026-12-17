@@ -36,11 +36,11 @@ namespace Core
 			{
 				return false;
 			}
-			return DetectAssetTypeFromExtension(filePath) != AssetType::Unknown;
+			return detectAssetTypeFromExtension(filePath) != AssetType::Unknown;
 		}
 	}
 
-	AssetManager& AssetManager::Get()
+	AssetManager& AssetManager::get()
 	{
 		static AssetManager instance;
 		return instance;
@@ -102,7 +102,7 @@ namespace Core
 
 			if (j.contains("type") && j["type"].is_string())
 			{
-				outType = AssetTypeFromString(j["type"].get<std::string>());
+				outType = assetTypeFromString(j["type"].get<std::string>());
 			}
 
 			return outGuid.isValid();
@@ -119,7 +119,7 @@ namespace Core
 		{
 			nlohmann::ordered_json j;
 			j["guid"] = guid.value();
-			j["type"] = std::string(AssetTypeToString(type));
+			j["type"] = std::string(assetTypeToString(type));
 			j["version"] = 1;
 
 			std::ofstream file(metaPath);
@@ -173,7 +173,7 @@ namespace Core
 		metaPath += ".meta";
 
 		AssetGuid guid = explicitGuid;
-		AssetType type = DetectAssetTypeFromExtension(filePath);
+		AssetType type = detectAssetTypeFromExtension(filePath);
 
 		if (std::filesystem::exists(metaPath))
 		{
@@ -307,7 +307,7 @@ namespace Core
 		}
 		catch (const std::exception& e)
 		{
-			Log::Get().error("AssetManager", "Failed to rename asset {} to {}: {}", oldPath.string(), newPath.string(),
+			Log::get().error("AssetManager", "Failed to rename asset {} to {}: {}", oldPath.string(), newPath.string(),
 				e.what());
 			return false;
 		}
@@ -316,7 +316,7 @@ namespace Core
 		m_pathToGuid[newNorm] = guid;
 		m_assets[guid].filePath = newPath;
 
-		Log::Get().info("AssetManager", "Renamed asset from {} to {} (GUID: {})", oldPath.string(), newPath.string(),
+		Log::get().info("AssetManager", "Renamed asset from {} to {} (GUID: {})", oldPath.string(), newPath.string(),
 			guid.value());
 		return true;
 	}

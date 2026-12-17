@@ -6,7 +6,7 @@ namespace Core
 	namespace
 	{
 		// SplitMix64 generator used to initialize Xoshiro256** state from a single 64-bit seed
-		uint64_t SplitMix64(uint64_t& x) noexcept
+		uint64_t splitMix64(uint64_t& x) noexcept
 		{
 			uint64_t z = (x += 0x9e3779b97f4a7c15ull);
 			z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9ull;
@@ -30,10 +30,10 @@ namespace Core
 	void Random::seed(uint64_t s)
 	{
 		uint64_t sm = s;
-		m_s[0] = SplitMix64(sm);
-		m_s[1] = SplitMix64(sm);
-		m_s[2] = SplitMix64(sm);
-		m_s[3] = SplitMix64(sm);
+		m_s[0] = splitMix64(sm);
+		m_s[1] = splitMix64(sm);
+		m_s[2] = splitMix64(sm);
+		m_s[3] = splitMix64(sm);
 		if (m_s[0] == 0 && m_s[1] == 0 && m_s[2] == 0 && m_s[3] == 0)
 		{
 			m_s[0] = 0x9e3779b97f4a7c15ull;

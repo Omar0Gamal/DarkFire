@@ -14,7 +14,7 @@ namespace Core::Renderer
 {
 	static constexpr float M_PI_F = 3.14159265358979323846f;
 
-	static std::string ToLower(std::string_view s)
+	static std::string toLower(std::string_view s)
 	{
 		std::string result;
 		result.reserve(s.size());
@@ -25,7 +25,7 @@ namespace Core::Renderer
 		return result;
 	}
 
-	void ComputeLocalBounds(MeshData& data)
+	void computeLocalBounds(MeshData& data)
 	{
 		if (data.vertices.empty())
 		{
@@ -44,7 +44,7 @@ namespace Core::Renderer
 		data.localBounds.Extents = (bMax - bMin) * 0.5f;
 	}
 
-	MeshData CreateCubeMesh(float size)
+	MeshData createCubeMesh(float size)
 	{
 		MeshData data;
 		const float h = size * 0.5f;
@@ -98,11 +98,11 @@ namespace Core::Renderer
 			data.indices.push_back(base + 3);
 		}
 
-		ComputeLocalBounds(data);
+		computeLocalBounds(data);
 		return data;
 	}
 
-	MeshData CreatePlaneMesh(float width, float depth)
+	MeshData createPlaneMesh(float width, float depth)
 	{
 		MeshData data;
 		const float hw = width * 0.5f;
@@ -115,11 +115,11 @@ namespace Core::Renderer
 
 		data.indices = {0, 1, 2, 0, 2, 3};
 
-		ComputeLocalBounds(data);
+		computeLocalBounds(data);
 		return data;
 	}
 
-	MeshData CreateGrassBladeMesh(uint32_t segments)
+	MeshData createGrassBladeMesh(uint32_t segments)
 	{
 		MeshData data;
 		segments = std::max(segments, 1u);
@@ -180,7 +180,7 @@ namespace Core::Renderer
 			data.indices.push_back(i2);
 		}
 
-		ComputeLocalBounds(data);
+		computeLocalBounds(data);
 
 		Submesh submesh{};
 		submesh.startIndexLocation = 0;
@@ -193,7 +193,7 @@ namespace Core::Renderer
 		return data;
 	}
 
-	MeshData CreateSubdividedPlaneMesh(float size, uint32_t resolution)
+	MeshData createSubdividedPlaneMesh(float size, uint32_t resolution)
 	{
 		MeshData data;
 		resolution = std::max(resolution, 1u);
@@ -242,7 +242,7 @@ namespace Core::Renderer
 			}
 		}
 
-		ComputeLocalBounds(data);
+		computeLocalBounds(data);
 
 		Submesh submesh{};
 		submesh.startIndexLocation = 0;
@@ -255,7 +255,7 @@ namespace Core::Renderer
 		return data;
 	}
 
-	MeshData CreateSphereMesh(float radius, uint32_t rings, uint32_t slices)
+	MeshData createSphereMesh(float radius, uint32_t rings, uint32_t slices)
 	{
 		MeshData data;
 
@@ -299,17 +299,17 @@ namespace Core::Renderer
 			}
 		}
 
-		ComputeLocalBounds(data);
+		computeLocalBounds(data);
 		return data;
 	}
 
-	MeshData LoadMesh(const std::string& filePath)
+	MeshData loadMesh(const std::string& filePath)
 	{
-		std::string lower = ToLower(filePath);
+		std::string lower = toLower(filePath);
 		if (lower.ends_with(".dfmesh"))
 		{
 			MeshData binaryData;
-			if (LoadBinaryMesh(filePath, binaryData))
+			if (loadBinaryMesh(filePath, binaryData))
 			{
 				return binaryData;
 			}
@@ -331,33 +331,33 @@ namespace Core::Renderer
 				{
 					std::string projName = after.substr(0, slashPos);
 					std::string projRel = after.substr(slashPos + 1);
-					if (LoadBinaryMesh("Build/" + projName + "/Cooked/" + projRel, companionData))
+					if (loadBinaryMesh("Build/" + projName + "/Cooked/" + projRel, companionData))
 					{
 						return companionData;
 					}
-					if (LoadBinaryMesh("Build/" + projName + "/Cache/Meshes/" + projRel, companionData))
+					if (loadBinaryMesh("Build/" + projName + "/Cache/Meshes/" + projRel, companionData))
 					{
 						return companionData;
 					}
 				}
 			}
-			if (LoadBinaryMesh("Build/Cooked/" + companionStr, companionData))
+			if (loadBinaryMesh("Build/Cooked/" + companionStr, companionData))
 			{
 				return companionData;
 			}
-			if (LoadBinaryMesh("Build/Engine/Cache/Meshes/" + companionStr, companionData))
+			if (loadBinaryMesh("Build/Engine/Cache/Meshes/" + companionStr, companionData))
 			{
 				return companionData;
 			}
-			if (LoadBinaryMesh("Build/Cache/Meshes/" + companionStr, companionData))
+			if (loadBinaryMesh("Build/Cache/Meshes/" + companionStr, companionData))
 			{
 				return companionData;
 			}
-			if (LoadBinaryMesh("Cooked/" + companionStr, companionData))
+			if (loadBinaryMesh("Cooked/" + companionStr, companionData))
 			{
 				return companionData;
 			}
-			if (LoadBinaryMesh(companionStr, companionData))
+			if (loadBinaryMesh(companionStr, companionData))
 			{
 				return companionData;
 			}
@@ -366,12 +366,12 @@ namespace Core::Renderer
 		MeshData loadedData;
 		if (lower.ends_with(".fbx"))
 		{
-			loadedData = LoadFbxMesh(filePath);
+			loadedData = loadFbxMesh(filePath);
 		}
 		else
 		{
-			loadedData = LoadObjMesh(filePath);
-			GenerateMeshLODs(loadedData);
+			loadedData = loadObjMesh(filePath);
+			generateMeshLODs(loadedData);
 		}
 
 		auto resolvedSrc = Core::AssetPathResolver::resolve(filePath);
@@ -392,7 +392,7 @@ namespace Core::Renderer
 			{
 				outDfMesh = std::filesystem::path("Build/Engine/Cache/Meshes") / companionStr;
 			}
-			SaveBinaryMesh(outDfMesh, loadedData);
+			saveBinaryMesh(outDfMesh, loadedData);
 		}
 
 		return loadedData;

@@ -22,7 +22,7 @@ extern "C"
 
 int main(int argc, char** argv)
 {
-	Platform::CrashHandler::Install();
+	Platform::CrashHandler::install();
 
 	// Ensure working directory is set to repository / engine root if launched from bin/
 	std::filesystem::path exeDir = std::filesystem::absolute(std::filesystem::path(argv[0])).parent_path();
@@ -56,7 +56,7 @@ int main(int argc, char** argv)
 		{
 			std::filesystem::path projPath = argv[++i];
 			initialProjPath = projPath;
-			auto projRes = Runtime::ProjectConfig::Load(projPath);
+			auto projRes = Runtime::ProjectConfig::load(projPath);
 			if (projRes.isOk())
 			{
 				config = projRes.value();

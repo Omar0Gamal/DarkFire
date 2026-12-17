@@ -31,8 +31,8 @@ void* operator new(size_t size)
 		{
 			actualSize = size;
 		}
-		Core::MemoryTag tag = Core::MemorySystem::GetActiveTag();
-		Core::MemorySystem::Get().recordAllocation(tag, actualSize);
+		Core::MemoryTag tag = Core::MemorySystem::getActiveTag();
+		Core::MemorySystem::get().recordAllocation(tag, actualSize);
 		// DF_PROFILE_ALLOC(ptr, actualSize);
 		t_inNewDelete = false;
 	}
@@ -61,8 +61,8 @@ void* operator new(size_t size, const std::nothrow_t&) noexcept
 		{
 			actualSize = size;
 		}
-		Core::MemoryTag tag = Core::MemorySystem::GetActiveTag();
-		Core::MemorySystem::Get().recordAllocation(tag, actualSize);
+		Core::MemoryTag tag = Core::MemorySystem::getActiveTag();
+		Core::MemorySystem::get().recordAllocation(tag, actualSize);
 		// DF_PROFILE_ALLOC(ptr, actualSize);
 		t_inNewDelete = false;
 	}
@@ -87,8 +87,8 @@ void operator delete(void* ptr) noexcept
 		size_t actualSize = _msize(ptr);
 		if (actualSize != static_cast<size_t>(-1))
 		{
-			Core::MemoryTag tag = Core::MemorySystem::GetActiveTag();
-			Core::MemorySystem::Get().recordDeallocation(tag, actualSize);
+			Core::MemoryTag tag = Core::MemorySystem::getActiveTag();
+			Core::MemorySystem::get().recordDeallocation(tag, actualSize);
 		}
 		// DF_PROFILE_FREE(ptr);
 		t_inNewDelete = false;
@@ -117,8 +117,8 @@ void operator delete(void* ptr, size_t size) noexcept
 		{
 			actualSize = size;
 		}
-		Core::MemoryTag tag = Core::MemorySystem::GetActiveTag();
-		Core::MemorySystem::Get().recordDeallocation(tag, actualSize);
+		Core::MemoryTag tag = Core::MemorySystem::getActiveTag();
+		Core::MemorySystem::get().recordDeallocation(tag, actualSize);
 		// DF_PROFILE_FREE(ptr);
 		t_inNewDelete = false;
 	}
@@ -164,8 +164,8 @@ void* operator new(size_t size, std::align_val_t al)
 		{
 			actualSize = size;
 		}
-		Core::MemoryTag tag = Core::MemorySystem::GetActiveTag();
-		Core::MemorySystem::Get().recordAllocation(tag, actualSize);
+		Core::MemoryTag tag = Core::MemorySystem::getActiveTag();
+		Core::MemorySystem::get().recordAllocation(tag, actualSize);
 		// DF_PROFILE_ALLOC(ptr, actualSize);
 		t_inNewDelete = false;
 	}
@@ -195,8 +195,8 @@ void* operator new(size_t size, std::align_val_t al, const std::nothrow_t&) noex
 		{
 			actualSize = size;
 		}
-		Core::MemoryTag tag = Core::MemorySystem::GetActiveTag();
-		Core::MemorySystem::Get().recordAllocation(tag, actualSize);
+		Core::MemoryTag tag = Core::MemorySystem::getActiveTag();
+		Core::MemorySystem::get().recordAllocation(tag, actualSize);
 		// DF_PROFILE_ALLOC(ptr, actualSize);
 		t_inNewDelete = false;
 	}
@@ -222,8 +222,8 @@ void operator delete(void* ptr, std::align_val_t al) noexcept
 		size_t actualSize = _aligned_msize(ptr, alignment, 0);
 		if (actualSize != static_cast<size_t>(-1))
 		{
-			Core::MemoryTag tag = Core::MemorySystem::GetActiveTag();
-			Core::MemorySystem::Get().recordDeallocation(tag, actualSize);
+			Core::MemoryTag tag = Core::MemorySystem::getActiveTag();
+			Core::MemorySystem::get().recordDeallocation(tag, actualSize);
 		}
 		// DF_PROFILE_FREE(ptr);
 		t_inNewDelete = false;
@@ -253,8 +253,8 @@ void operator delete(void* ptr, size_t size, std::align_val_t al) noexcept
 		{
 			actualSize = size;
 		}
-		Core::MemoryTag tag = Core::MemorySystem::GetActiveTag();
-		Core::MemorySystem::Get().recordDeallocation(tag, actualSize);
+		Core::MemoryTag tag = Core::MemorySystem::getActiveTag();
+		Core::MemorySystem::get().recordDeallocation(tag, actualSize);
 		// DF_PROFILE_FREE(ptr);
 		t_inNewDelete = false;
 	}

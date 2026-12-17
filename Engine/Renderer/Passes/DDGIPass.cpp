@@ -297,10 +297,10 @@ namespace Core::Renderer
 		}
 		else
 		{
-			const uint64_t sceneHash = Detail::ComputeDDGIBVHSceneHash(bvhSources);
+			const uint64_t sceneHash = Detail::computeDDGIBVHSceneHash(bvhSources);
 			if (sceneHash != m_cachedDDGIBVHHash || !m_bufDDGIBVHNodes || !m_bufDDGITriangles)
 			{
-				Detail::AssembleWorldDDGIBVH(bvhSources, m_cachedDDGITriangles, m_cachedDDGIBVHs);
+				Detail::assembleWorldDDGIBVH(bvhSources, m_cachedDDGITriangles, m_cachedDDGIBVHs);
 				uploadDDGIStructuredBuffer(m_device, *m_context, m_bufDDGIBVHNodes, m_ddgiBvhNodeCapacity,
 					m_cachedDDGIBVHs);
 				uploadDDGIStructuredBuffer(m_device, *m_context, m_bufDDGITriangles, m_ddgiTriangleCapacity,
@@ -362,7 +362,7 @@ namespace Core::Renderer
 			const Math::Vector3 origin(cbDDGI.gridOriginSpacing.x, cbDDGI.gridOriginSpacing.y,
 				cbDDGI.gridOriginSpacing.z);
 			const std::span<const DDGIScenePrimitive> nonBvhSpan(m_cachedDDGIUploadPrimitives.data(), gpuPrimCount);
-			auto probeOffsets = Detail::ComputeDDGIProbeOffsets(origin, countX, countY, countZ,
+			auto probeOffsets = Detail::computeDDGIProbeOffsets(origin, countX, countY, countZ,
 				cbDDGI.gridOriginSpacing.w, nonBvhSpan, m_cachedDDGIBVHs, m_cachedDDGITriangles, kMaxDDGIProbes);
 			m_context->updateSubresource(m_bufDDGIProbeOffsets, probeOffsets.data(),
 				sizeof(Math::Vector4) * kMaxDDGIProbes);

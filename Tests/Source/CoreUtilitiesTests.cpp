@@ -17,7 +17,7 @@ TEST_CASE("Core::Result - Basic Operations")
 {
 	SUBCASE("Ok Result with Value")
 	{
-		auto res = Core::Result<int>::Ok(42);
+		auto res = Core::Result<int>::ok(42);
 		CHECK(res.isOk());
 		CHECK_FALSE(res.isErr());
 		CHECK(res.value() == 42);
@@ -26,7 +26,7 @@ TEST_CASE("Core::Result - Basic Operations")
 
 	SUBCASE("Err Result with Message")
 	{
-		auto res = Core::Result<int>::Err("Sample Error");
+		auto res = Core::Result<int>::error("Sample Error");
 		CHECK_FALSE(res.isOk());
 		CHECK(res.isErr());
 		CHECK(res.error() == "Sample Error");
@@ -35,10 +35,10 @@ TEST_CASE("Core::Result - Basic Operations")
 
 	SUBCASE("Void Result")
 	{
-		auto okRes = Core::Result<void>::Ok();
+		auto okRes = Core::Result<void>::ok();
 		CHECK(okRes.isOk());
 
-		auto errRes = Core::Result<void>::Err("Void Error");
+		auto errRes = Core::Result<void>::error("Void Error");
 		CHECK(errRes.isErr());
 		CHECK(errRes.error() == "Void Error");
 	}
@@ -126,7 +126,7 @@ TEST_CASE("Core::ThreadPool - Task Scheduling & ParallelFor")
 
 TEST_CASE("Core::Log - Formatting and RingBuffer")
 {
-	auto& log = Core::Log::Get();
+	auto& log = Core::Log::get();
 	log.setLogLevel(Core::LogLevel::Trace);
 
 	DF_LOG_INFO("UnitTest", "Test log message with value: {}", 42);
@@ -161,7 +161,7 @@ TEST_CASE("Core::VirtualFileSystem - Pak Archive Creation, FNV-1a Hashing & Read
 		{"/Shaders/TestVS.cso", std::vector<uint8_t>(file1Content.begin(), file1Content.end())},
 		{"/Assets/BinaryData.bin", file2Content}};
 
-	bool created = Core::VirtualFileSystem::CreatePakArchive(tempPak, testFiles);
+	bool created = Core::VirtualFileSystem::createPakArchive(tempPak, testFiles);
 	CHECK(created);
 	CHECK(std::filesystem::exists(tempPak));
 

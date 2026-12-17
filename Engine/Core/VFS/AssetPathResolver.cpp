@@ -23,7 +23,7 @@ namespace Core
 		}
 
 		// 1. Check Virtual File System
-		auto& vfs = EngineContext::Get().vfs;
+		auto& vfs = EngineContext::get().vfs;
 		if (vfs.exists(vpath))
 		{
 			ResolvedAsset res{};
@@ -93,7 +93,7 @@ namespace Core
 
 		if (resolved->isVFS)
 		{
-			auto& vfs = EngineContext::Get().vfs;
+			auto& vfs = EngineContext::get().vfs;
 			return vfs.readTextFile(resolved->virtualPath);
 		}
 
@@ -117,7 +117,7 @@ namespace Core
 
 		if (resolved->isVFS)
 		{
-			auto& vfs = EngineContext::Get().vfs;
+			auto& vfs = EngineContext::get().vfs;
 			return vfs.readBinaryFile(resolved->virtualPath);
 		}
 

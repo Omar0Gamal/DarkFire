@@ -27,9 +27,9 @@ namespace Core
 		{
 			if (isOrthographic)
 			{
-				return Math::orthographicLH_ReversedZ(orthoWidth, orthoHeight, nearZ, farZ);
+				return Math::orthographicLHReversedZ(orthoWidth, orthoHeight, nearZ, farZ);
 			}
-			return Math::perspectiveFovLH_ReversedZ(Math::toRadians(fov), aspectRatio, nearZ, farZ);
+			return Math::perspectiveFovLHReversedZ(Math::toRadians(fov), aspectRatio, nearZ, farZ);
 		}
 	};
 

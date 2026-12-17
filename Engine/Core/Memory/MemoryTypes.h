@@ -18,7 +18,7 @@ namespace Core
 		Count
 	};
 
-	constexpr const char* GetMemoryTagName(MemoryTag tag) noexcept
+	constexpr const char* getMemoryTagName(MemoryTag tag) noexcept
 	{
 		switch (tag)
 		{
@@ -41,11 +41,6 @@ namespace Core
 			default:
 				return "Unknown";
 		}
-	}
-
-	constexpr const char* getMemoryTagName(MemoryTag tag) noexcept
-	{
-		return GetMemoryTagName(tag);
 	}
 
 	struct AllocationStats

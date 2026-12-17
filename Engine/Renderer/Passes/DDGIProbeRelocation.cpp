@@ -24,7 +24,7 @@ namespace Core::Renderer::Detail
 		}
 	}
 
-	std::vector<Math::Vector4> ComputeDDGIProbeOffsets(const Math::Vector3& origin, uint32_t countX, uint32_t countY,
+	std::vector<Math::Vector4> computeDDGIProbeOffsets(const Math::Vector3& origin, uint32_t countX, uint32_t countY,
 		uint32_t countZ, float spacing, std::span<const DDGIScenePrimitive> primitives,
 		const std::vector<DDGIBVHNode>& bvhNodes, const std::vector<DDGITriangle>& bvhTris, uint32_t maxProbes)
 	{
@@ -70,7 +70,7 @@ namespace Core::Renderer::Detail
 					float bvhT = bestT;
 					Math::Vector3 bvhN(0.0f, 1.0f, 0.0f);
 					bool bvhBack = false;
-					if (TraceDDGIBVHRay(bvhNodes, bvhTris, pos, rDir, bestT, bvhT, bvhN, bvhBack))
+					if (traceDDGIBVHRay(bvhNodes, bvhTris, pos, rDir, bestT, bvhT, bvhN, bvhBack))
 					{
 						bestHit = true;
 						bestT = bvhT;

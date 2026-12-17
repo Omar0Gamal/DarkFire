@@ -74,7 +74,7 @@ namespace Editor
 		ImGui::SameLine();
 		if (ImGui::Button("Instantiate Prefab"))
 		{
-			std::string prefabPath = FileDialogs::OpenFile("DarkFire Prefab (*.prefab)\0*.prefab\0\0");
+			std::string prefabPath = FileDialogs::openFile("DarkFire Prefab (*.prefab)\0*.prefab\0\0");
 			if (!prefabPath.empty())
 			{
 				auto ent = m_scene->createEntity(generateUniqueName("Prefab Instance"));

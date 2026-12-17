@@ -10,7 +10,7 @@
 
 TEST_CASE("Milestone 8.1: In-Engine CVar Registry & Terminal Autocomplete")
 {
-	auto& cvars = Core::CVarSystem::Get();
+	auto& cvars = Core::CVarSystem::get();
 
 	// Test registration
 	auto* testVar = cvars.registerCVar("test.latency", "Test simulated latency", 42.0f);
@@ -54,7 +54,7 @@ TEST_CASE("Milestone 8.1: ProjectConfig Schema Versioning & Migration")
 		}
 	})";
 
-	auto v1Res = Runtime::ProjectConfig::LoadFromString(v1Json);
+	auto v1Res = Runtime::ProjectConfig::loadFromString(v1Json);
 	REQUIRE(v1Res.isOk());
 	auto v1Config = v1Res.value();
 	CHECK(v1Config.name == "LegacyProject");
@@ -68,7 +68,7 @@ TEST_CASE("Milestone 8.1: ProjectConfig Schema Versioning & Migration")
 			"Name": "FutureProject"
 		}
 	})";
-	auto futureRes = Runtime::ProjectConfig::LoadFromString(futureJson);
+	auto futureRes = Runtime::ProjectConfig::loadFromString(futureJson);
 	CHECK(futureRes.isErr());
 
 	// 3. Schema version 0 -> rejected with Err
@@ -78,16 +78,16 @@ TEST_CASE("Milestone 8.1: ProjectConfig Schema Versioning & Migration")
 			"Name": "ZeroProject"
 		}
 	})";
-	auto zeroRes = Runtime::ProjectConfig::LoadFromString(zeroJson);
+	auto zeroRes = Runtime::ProjectConfig::loadFromString(zeroJson);
 	CHECK(zeroRes.isErr());
 
 	// 4. Saving writes schemaVersion 2 to disk
 	std::filesystem::path tempProjPath = "Temp_M8/TestSaved.dfproj";
 	std::error_code ec;
 	std::filesystem::create_directories("Temp_M8", ec);
-	CHECK(v1Config.Save(tempProjPath).isOk());
+	CHECK(v1Config.save(tempProjPath).isOk());
 
-	auto loadedSavedRes = Runtime::ProjectConfig::Load(tempProjPath);
+	auto loadedSavedRes = Runtime::ProjectConfig::load(tempProjPath);
 	REQUIRE(loadedSavedRes.isOk());
 	CHECK(loadedSavedRes.value().schemaVersion == Runtime::ProjectConfig::kCurrentSchemaVersion);
 	CHECK(loadedSavedRes.value().name == "LegacyProject");
@@ -143,7 +143,7 @@ TEST_CASE("Milestone 8.1: SceneSerializer Schema Versioning & Upgrades")
 
 TEST_CASE("Milestone 8.1: CVarSystem File Persistence & Overrides")
 {
-	auto& cvars = Core::CVarSystem::Get();
+	auto& cvars = Core::CVarSystem::get();
 	cvars.registerCVar("persist.test.int", "Test int persistence", 10);
 	cvars.registerCVar("persist.test.float", "Test float persistence", 3.14f);
 	cvars.registerCVar("persist.test.bool", "Test bool persistence", false);

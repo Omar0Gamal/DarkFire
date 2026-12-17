@@ -21,8 +21,8 @@ namespace Physics
 	{
 		auto dispatchScriptPair = [&](uint64_t uuid1, uint64_t uuid2, bool isCollision, bool isEnter)
 		{
-			Core::Entity entity1 = FindEntityByCanonicalUUID(scene, uuid1);
-			Core::Entity entity2 = FindEntityByCanonicalUUID(scene, uuid2);
+			Core::Entity entity1 = findEntityByCanonicalUUID(scene, uuid1);
+			Core::Entity entity2 = findEntityByCanonicalUUID(scene, uuid2);
 
 			if (!entity1.isValid() || !entity2.isValid())
 			{
@@ -101,7 +101,7 @@ namespace Physics
 		snapshot.rngSeedState = m_simSeed;
 
 		auto& reg = scene.getRegistry();
-		auto* arenaRes = Core::EngineContext::Get().frameArena.resource();
+		auto* arenaRes = Core::EngineContext::get().frameArena.resource();
 		std::pmr::vector<entt::entity> bodies(arenaRes);
 		auto rbView = reg.view<Core::RigidbodyComponent, Core::TransformComponent>();
 		for (auto entity : rbView)
@@ -110,13 +110,13 @@ namespace Physics
 		}
 
 		std::sort(bodies.begin(), bodies.end(), [&](entt::entity a, entt::entity b)
-			{ return GetEntityCanonicalUUID(reg, a) < GetEntityCanonicalUUID(reg, b); });
+			{ return getEntityCanonicalUUID(reg, a) < getEntityCanonicalUUID(reg, b); });
 
 		snapshot.bodies.reserve(bodies.size());
 		for (auto entity : bodies)
 		{
 			RigidBodyStateRecord record;
-			record.entityUuid = GetEntityCanonicalUUID(reg, entity);
+			record.entityUuid = getEntityCanonicalUUID(reg, entity);
 
 			const auto& trans = reg.get<Core::TransformComponent>(entity);
 			record.position = trans.position;
@@ -152,7 +152,7 @@ namespace Physics
 
 		for (const auto& record : snapshot.bodies)
 		{
-			Core::Entity ent = FindEntityByCanonicalUUID(scene, record.entityUuid);
+			Core::Entity ent = findEntityByCanonicalUUID(scene, record.entityUuid);
 
 			if (ent.isValid())
 			{
@@ -220,7 +220,7 @@ namespace Physics
 		hash = hashU64(hash, m_tickIndex);
 
 		auto& reg = scene.getRegistry();
-		auto* arenaRes = Core::EngineContext::Get().frameArena.resource();
+		auto* arenaRes = Core::EngineContext::get().frameArena.resource();
 		std::pmr::vector<entt::entity> bodies(arenaRes);
 		auto rbView = reg.view<Core::RigidbodyComponent, Core::TransformComponent>();
 		for (auto entity : rbView)
@@ -229,11 +229,11 @@ namespace Physics
 		}
 
 		std::sort(bodies.begin(), bodies.end(), [&](entt::entity a, entt::entity b)
-			{ return GetEntityCanonicalUUID(reg, a) < GetEntityCanonicalUUID(reg, b); });
+			{ return getEntityCanonicalUUID(reg, a) < getEntityCanonicalUUID(reg, b); });
 
 		for (auto entity : bodies)
 		{
-			uint64_t uuid = GetEntityCanonicalUUID(reg, entity);
+			uint64_t uuid = getEntityCanonicalUUID(reg, entity);
 			hash = hashU64(hash, uuid);
 
 			const auto& trans = reg.get<Core::TransformComponent>(entity);

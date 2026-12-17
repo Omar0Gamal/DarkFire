@@ -42,23 +42,23 @@ namespace Core
 			{
 				auto& j = *static_cast<nlohmann::ordered_json*>(jsonNode);
 				const auto& comp = scene.getRegistry().get<TransformComponent>(e);
-				SerializeVec3(j, "position", comp.position);
+				serializeVec3(j, "position", comp.position);
 				j["rotation"] = {comp.rotation.x, comp.rotation.y, comp.rotation.z, comp.rotation.w};
-				SerializeVec3(j, "scale", comp.scale);
-				SerializeVec3(j, "eulerDegrees", comp.eulerDegrees);
+				serializeVec3(j, "scale", comp.scale);
+				serializeVec3(j, "eulerDegrees", comp.eulerDegrees);
 				j["interpolate"] = comp.interpolate;
 			},
 			[](Scene& scene, entt::entity e, const void* jsonNode)
 			{
 				const auto& j = *static_cast<const nlohmann::ordered_json*>(jsonNode);
 				auto& comp = scene.getRegistry().get_or_emplace<TransformComponent>(e);
-				DeserializeVec3(j, "position", comp.position);
+				deserializeVec3(j, "position", comp.position);
 				if (j.contains("rotation") && j["rotation"].is_array() && j["rotation"].size() == 4)
 				{
 					comp.rotation = Quaternion(j["rotation"][0], j["rotation"][1], j["rotation"][2], j["rotation"][3]);
 				}
-				DeserializeVec3(j, "scale", comp.scale);
-				DeserializeVec3(j, "eulerDegrees", comp.eulerDegrees);
+				deserializeVec3(j, "scale", comp.scale);
+				deserializeVec3(j, "eulerDegrees", comp.eulerDegrees);
 				if (j.contains("interpolate")) comp.interpolate = j["interpolate"].get<bool>();
 			});
 
@@ -122,7 +122,7 @@ namespace Core
 				auto& j = *static_cast<nlohmann::ordered_json*>(jsonNode);
 				const auto& comp = scene.getRegistry().get<LightComponent>(e);
 				j["type"] = static_cast<uint8_t>(comp.type);
-				SerializeColor(j, "color", comp.color);
+				serializeColor(j, "color", comp.color);
 				j["intensity"] = comp.intensity;
 				j["range"] = comp.range;
 				j["spotInnerAngle"] = comp.spotInnerAngle;
@@ -138,7 +138,7 @@ namespace Core
 				const auto& j = *static_cast<const nlohmann::ordered_json*>(jsonNode);
 				auto& comp = scene.getRegistry().get_or_emplace<LightComponent>(e);
 				if (j.contains("type")) comp.type = static_cast<LightType>(j["type"].get<uint8_t>());
-				DeserializeColor(j, "color", comp.color);
+				deserializeColor(j, "color", comp.color);
 				if (j.contains("intensity")) comp.intensity = j["intensity"].get<float>();
 				if (j.contains("range")) comp.range = j["range"].get<float>();
 				if (j.contains("spotInnerAngle")) comp.spotInnerAngle = j["spotInnerAngle"].get<float>();
@@ -316,11 +316,11 @@ namespace Core
 				const auto& comp = scene.getRegistry().get<DecalComponent>(e);
 				j["albedoTexturePath"] = comp.albedoTexturePath;
 				j["normalTexturePath"] = comp.normalTexturePath;
-				SerializeColor(j, "color", comp.color);
+				serializeColor(j, "color", comp.color);
 				j["normalStrength"] = comp.normalStrength;
 				j["roughness"] = comp.roughness;
 				j["fadeDistance"] = comp.fadeDistance;
-				SerializeVec3(j, "extents", comp.extents);
+				serializeVec3(j, "extents", comp.extents);
 			},
 			[](Scene& scene, entt::entity e, const void* jsonNode)
 			{
@@ -328,11 +328,11 @@ namespace Core
 				auto& comp = scene.getRegistry().get_or_emplace<DecalComponent>(e);
 				if (j.contains("albedoTexturePath")) comp.albedoTexturePath = j["albedoTexturePath"].get<std::string>();
 				if (j.contains("normalTexturePath")) comp.normalTexturePath = j["normalTexturePath"].get<std::string>();
-				DeserializeColor(j, "color", comp.color);
+				deserializeColor(j, "color", comp.color);
 				if (j.contains("normalStrength")) comp.normalStrength = j["normalStrength"].get<float>();
 				if (j.contains("roughness")) comp.roughness = j["roughness"].get<float>();
 				if (j.contains("fadeDistance")) comp.fadeDistance = j["fadeDistance"].get<float>();
-				DeserializeVec3(j, "extents", comp.extents);
+				deserializeVec3(j, "extents", comp.extents);
 			});
 
 		registerWorldComponentSerializers(registry);

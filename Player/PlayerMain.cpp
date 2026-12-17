@@ -31,7 +31,7 @@ extern "C"
 }
 #endif
 
-static std::filesystem::path GetExecutablePath()
+static std::filesystem::path getExecutablePath()
 {
 #ifdef _WIN32
 	wchar_t path[MAX_PATH];
@@ -46,14 +46,14 @@ static std::filesystem::path GetExecutablePath()
 
 int main(int argc, char** argv)
 {
-	Platform::CrashHandler::Install();
+	Platform::CrashHandler::install();
 
-	auto& ctx = Core::EngineContext::Get();
+	auto& ctx = Core::EngineContext::get();
 	ctx.log.info("Player", "DarkFire Player Runtime booting up (v2.0)...");
 
 	try
 	{
-		std::filesystem::path exePath = GetExecutablePath();
+		std::filesystem::path exePath = getExecutablePath();
 		std::filesystem::path exeDir = exePath.parent_path();
 		std::string exeStem = exePath.stem().string();
 
@@ -79,12 +79,12 @@ int main(int argc, char** argv)
 			ctx.vfs.mountPak("", "Game.pak");
 			ctx.log.info("Player", "Mounted Game.pak from current directory.");
 		}
-		PlayerOptions opts = ParsePlayerOptions(argc, argv);
+		PlayerOptions opts = parsePlayerOptions(argc, argv);
 
 		if (!opts.validateGfxArg.empty())
 		{
 			ctx.log.info("Player", "Starting Graphics Validation Suite (--validate-gfx {})...", opts.validateGfxArg);
-			auto rhiDevice = Core::RHI::CreateRHIDevice(Core::RHI::BackendType::D3D11, false);
+			auto rhiDevice = Core::RHI::createRHIDevice(Core::RHI::BackendType::D3D11, false);
 			if (!rhiDevice)
 			{
 				ctx.log.fatal("Player", "Failed to initialize D3D11 RHI device for headless graphics validation.");
@@ -95,25 +95,25 @@ int main(int argc, char** argv)
 			if (opts.validateGfxArg == "all" || opts.validateGfxArg == "ALL")
 			{
 				auto report =
-					Core::Renderer::Validation::GraphicsValidationSuite::RunAll(renderer, opts.validateOutDir);
+					Core::Renderer::Validation::GraphicsValidationSuite::runAll(renderer, opts.validateOutDir);
 				ctx.log.info("Player", "Graphics Validation Suite complete: {} (report: {})",
 					report.allPassed ? "ALL TESTS PASSED" : "FAILURES DETECTED", report.reportMarkdownPath);
 				return report.allPassed ? 0 : 1;
 			}
 
 			int singleId = std::stoi(opts.validateGfxArg);
-			auto res = Core::Renderer::Validation::GraphicsValidationSuite::RunSingleTest(
+			auto res = Core::Renderer::Validation::GraphicsValidationSuite::runSingleTest(
 				static_cast<uint32_t>(singleId), renderer, opts.validateOutDir);
 			Core::Renderer::Validation::ValidationSuiteReport singleReport{};
 			singleReport.allPassed = res.passed;
 			singleReport.results.push_back(res);
-			Core::Renderer::Validation::GraphicsValidationSuite::WriteReportMarkdown(singleReport,
+			Core::Renderer::Validation::GraphicsValidationSuite::writeReportMarkdown(singleReport,
 				opts.validateOutDir + "/validation_report.md");
 
 			if (opts.overrideDebugView >= 0)
 			{
 				Core::Renderer::RenderScene dvScene{};
-				if (Core::Renderer::Validation::GraphicsValidationSuite::BuildTestScene(static_cast<uint32_t>(singleId),
+				if (Core::Renderer::Validation::GraphicsValidationSuite::buildTestScene(static_cast<uint32_t>(singleId),
 						renderer, dvScene))
 				{
 					dvScene.environment.debugView = static_cast<uint32_t>(opts.overrideDebugView);
@@ -186,7 +186,7 @@ int main(int argc, char** argv)
 		if (!opts.projectPath.empty() && std::filesystem::exists(opts.projectPath))
 		{
 			ctx.log.info("Player", "Target Project: {}", opts.projectPath);
-			auto configRes = Runtime::ProjectConfig::Load(opts.projectPath);
+			auto configRes = Runtime::ProjectConfig::load(opts.projectPath);
 			if (configRes.isOk())
 			{
 				config = configRes.value();
@@ -206,7 +206,7 @@ int main(int argc, char** argv)
 			auto fileRes = ctx.vfs.readTextFile("/Project.dfproj");
 			if (fileRes.isOk())
 			{
-				auto configRes = Runtime::ProjectConfig::LoadFromString(fileRes.value());
+				auto configRes = Runtime::ProjectConfig::loadFromString(fileRes.value());
 				if (configRes.isOk())
 				{
 					config = configRes.value();
@@ -255,7 +255,7 @@ int main(int argc, char** argv)
 			}
 			else if (std::filesystem::exists("Templates/Playground3D/Project.dfproj"))
 			{
-				auto configRes = Runtime::ProjectConfig::Load("Templates/Playground3D/Project.dfproj");
+				auto configRes = Runtime::ProjectConfig::load("Templates/Playground3D/Project.dfproj");
 				if (configRes.isOk())
 				{
 					config = configRes.value();
@@ -297,7 +297,7 @@ int main(int argc, char** argv)
 		bool isPackaged = std::filesystem::exists(exeDir / "Game.pak") || std::filesystem::exists("Game.pak");
 		if (!isPackaged && !projectDir.empty() && std::filesystem::exists(projectDir / config.assetDirectory))
 		{
-			Core::AssetManager::Get().init(projectDir);
+			Core::AssetManager::get().init(projectDir);
 		}
 
 		// Resolve config name
@@ -339,7 +339,7 @@ int main(int argc, char** argv)
 		}
 
 		ctx.log.info("Player", "Loading game module from: {}", modulePath.string());
-		auto moduleRes = Runtime::GameModuleLoader::Load(modulePath, ctx);
+		auto moduleRes = Runtime::GameModuleLoader::load(modulePath, ctx);
 		if (moduleRes.isErr())
 		{
 			ctx.log.error("Player", "Failed to load game module: {}", moduleRes.error());
@@ -418,7 +418,7 @@ int main(int argc, char** argv)
 				ctx.log.error("Player", "Failed to capture screenshot '{}'.", opts.screenshotPath);
 				exitCode = 1;
 			}
-			else if (!RunReferenceComparison(opts))
+			else if (!runReferenceComparison(opts))
 			{
 				exitCode = 2; // --gate: reference comparison outside thresholds
 			}

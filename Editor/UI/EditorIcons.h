@@ -6,7 +6,7 @@
 
 namespace Editor::Icons
 {
-	inline void DrawPlayIcon(ImDrawList* drawList, ImVec2 pos, float size, ImU32 color = IM_COL32(75, 181, 67, 255))
+	inline void drawPlayIcon(ImDrawList* drawList, ImVec2 pos, float size, ImU32 color = IM_COL32(75, 181, 67, 255))
 	{
 		ImVec2 p1 = ImVec2(pos.x, pos.y);
 		ImVec2 p2 = ImVec2(pos.x, pos.y + size);
@@ -14,14 +14,14 @@ namespace Editor::Icons
 		drawList->AddTriangleFilled(p1, p2, p3, color);
 	}
 
-	inline void DrawPauseIcon(ImDrawList* drawList, ImVec2 pos, float size, ImU32 color = IM_COL32(255, 184, 48, 255))
+	inline void drawPauseIcon(ImDrawList* drawList, ImVec2 pos, float size, ImU32 color = IM_COL32(255, 184, 48, 255))
 	{
 		float w = size * 0.3f;
 		drawList->AddRectFilled(pos, ImVec2(pos.x + w, pos.y + size), color, 1.0f);
 		drawList->AddRectFilled(ImVec2(pos.x + size - w, pos.y), ImVec2(pos.x + size, pos.y + size), color, 1.0f);
 	}
 
-	inline void DrawStepIcon(ImDrawList* drawList, ImVec2 pos, float size, ImU32 color = IM_COL32(56, 182, 255, 255))
+	inline void drawStepIcon(ImDrawList* drawList, ImVec2 pos, float size, ImU32 color = IM_COL32(56, 182, 255, 255))
 	{
 		float w = size * 0.2f;
 		drawList->AddRectFilled(pos, ImVec2(pos.x + w, pos.y + size), color, 1.0f);
@@ -31,12 +31,12 @@ namespace Editor::Icons
 		drawList->AddTriangleFilled(p1, p2, p3, color);
 	}
 
-	inline void DrawStopIcon(ImDrawList* drawList, ImVec2 pos, float size, ImU32 color = IM_COL32(230, 57, 70, 255))
+	inline void drawStopIcon(ImDrawList* drawList, ImVec2 pos, float size, ImU32 color = IM_COL32(230, 57, 70, 255))
 	{
 		drawList->AddRectFilled(pos, ImVec2(pos.x + size, pos.y + size), color, 2.0f);
 	}
 
-	inline void DrawSimulateIcon(ImDrawList* drawList, ImVec2 pos, float size,
+	inline void drawSimulateIcon(ImDrawList* drawList, ImVec2 pos, float size,
 		ImU32 color = IM_COL32(255, 146, 51, 255))
 	{
 		// Lightning bolt shape
@@ -46,7 +46,7 @@ namespace Editor::Icons
 		drawList->AddConvexPolyFilled(pts, 6, color);
 	}
 
-	inline void DrawStandaloneIcon(ImDrawList* drawList, ImVec2 pos, float size,
+	inline void drawStandaloneIcon(ImDrawList* drawList, ImVec2 pos, float size,
 		ImU32 color = IM_COL32(71, 140, 191, 255))
 	{
 		// Rocket shape
@@ -60,7 +60,7 @@ namespace Editor::Icons
 			ImVec2(pos.x + size * 0.9f, pos.y + size), color);
 	}
 
-	inline void DrawNode3DIcon(ImDrawList* drawList, ImVec2 pos, float size, ImU32 color = IM_COL32(252, 127, 127, 255))
+	inline void drawNode3DIcon(ImDrawList* drawList, ImVec2 pos, float size, ImU32 color = IM_COL32(252, 127, 127, 255))
 	{
 		// Godot 3D Node red cube isometric
 		float cx = pos.x + size * 0.5f;
@@ -87,12 +87,12 @@ namespace Editor::Icons
 		drawList->AddLine(mid, botL, color, 1.5f);
 	}
 
-	inline void DrawMeshIcon(ImDrawList* drawList, ImVec2 pos, float size, ImU32 color = IM_COL32(181, 203, 232, 255))
+	inline void drawMeshIcon(ImDrawList* drawList, ImVec2 pos, float size, ImU32 color = IM_COL32(181, 203, 232, 255))
 	{
-		DrawNode3DIcon(drawList, pos, size, color);
+		drawNode3DIcon(drawList, pos, size, color);
 	}
 
-	inline void DrawCameraIcon(ImDrawList* drawList, ImVec2 pos, float size, ImU32 color = IM_COL32(83, 223, 186, 255))
+	inline void drawCameraIcon(ImDrawList* drawList, ImVec2 pos, float size, ImU32 color = IM_COL32(83, 223, 186, 255))
 	{
 		// Video camera outline
 		float bodyW = size * 0.65f;
@@ -107,7 +107,7 @@ namespace Editor::Icons
 		drawList->AddConvexPolyFilled(lensPts, 4, color);
 	}
 
-	inline void DrawLightIcon(ImDrawList* drawList, ImVec2 pos, float size, ImU32 color = IM_COL32(255, 224, 102, 255))
+	inline void drawLightIcon(ImDrawList* drawList, ImVec2 pos, float size, ImU32 color = IM_COL32(255, 224, 102, 255))
 	{
 		// Sun with rays
 		float cx = pos.x + size * 0.5f;
@@ -126,7 +126,7 @@ namespace Editor::Icons
 		}
 	}
 
-	inline void DrawRigidBodyIcon(ImDrawList* drawList, ImVec2 pos, float size,
+	inline void drawRigidBodyIcon(ImDrawList* drawList, ImVec2 pos, float size,
 		ImU32 color = IM_COL32(141, 165, 243, 255))
 	{
 		// Physics sphere with equator ring
@@ -137,7 +137,7 @@ namespace Editor::Icons
 		drawList->AddEllipse(ImVec2(cx, cy), ImVec2(r, r * 0.4f), color, 0.0f, 16, 1.2f);
 	}
 
-	inline void DrawColliderIcon(ImDrawList* drawList, ImVec2 pos, float size,
+	inline void drawColliderIcon(ImDrawList* drawList, ImVec2 pos, float size,
 		ImU32 color = IM_COL32(109, 224, 167, 255))
 	{
 		// Dashed box
@@ -145,7 +145,7 @@ namespace Editor::Icons
 			2.0f, 0, 1.5f);
 	}
 
-	inline void DrawScriptIcon(ImDrawList* drawList, ImVec2 pos, float size, ImU32 color = IM_COL32(142, 239, 151, 255))
+	inline void drawScriptIcon(ImDrawList* drawList, ImVec2 pos, float size, ImU32 color = IM_COL32(142, 239, 151, 255))
 	{
 		// Curly braces { } or document scroll
 		float w = size * 0.7f;
@@ -161,7 +161,7 @@ namespace Editor::Icons
 		drawList->AddLine(ImVec2(x0 + w * 0.25f, y0 + h * 0.75f), ImVec2(x0 + w * 0.55f, y0 + h * 0.75f), color, 1.2f);
 	}
 
-	inline void DrawFolderIcon(ImDrawList* drawList, ImVec2 pos, float size, ImU32 color = IM_COL32(245, 192, 74, 255))
+	inline void drawFolderIcon(ImDrawList* drawList, ImVec2 pos, float size, ImU32 color = IM_COL32(245, 192, 74, 255))
 	{
 		float x = pos.x;
 		float y = pos.y;
@@ -173,7 +173,7 @@ namespace Editor::Icons
 		drawList->AddRectFilled(ImVec2(x, y + h * 0.2f), ImVec2(x + w, y + h), color, 2.0f);
 	}
 
-	inline void DrawFileIcon(ImDrawList* drawList, ImVec2 pos, float size, ImU32 color = IM_COL32(200, 205, 215, 255))
+	inline void drawFileIcon(ImDrawList* drawList, ImVec2 pos, float size, ImU32 color = IM_COL32(200, 205, 215, 255))
 	{
 		float x = pos.x + size * 0.15f;
 		float y = pos.y + size * 0.05f;

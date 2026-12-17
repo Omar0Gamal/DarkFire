@@ -16,9 +16,9 @@ namespace Runtime
 	static std::string s_screenshotToastText;
 
 	// Capture happens in Application before ImGui/Present, so UI and overlays never end up in the image.
-	static void RequestRuntimeScreenshot()
+	static void requestRuntimeScreenshot()
 	{
-		Application::Get().requestScreenshot(kScreenshotDestination,
+		Application::get().requestScreenshot(kScreenshotDestination,
 			[](bool ok, const std::string& path)
 			{
 				s_screenshotToastText =
@@ -34,7 +34,7 @@ namespace Runtime
 		// [F12] Take Screenshot
 		if (Platform::Input::isKeyJustPressed(Platform::KeyCode::F12))
 		{
-			RequestRuntimeScreenshot();
+			requestRuntimeScreenshot();
 		}
 
 		if (Platform::Input::isKeyJustPressed(Platform::KeyCode::G) ||
@@ -63,13 +63,13 @@ namespace Runtime
 					int requested = k + 1;
 					m_activeValidationTestId = (m_activeValidationTestId == requested) ? 0 : requested;
 					m_validationSceneDirty = true;
-					Application::Get().getRenderer().resetDDGIHistory();
+					Application::get().getRenderer().resetDDGIHistory();
 					break;
 				}
 			}
 		}
 
-		DrawProbePlacementGizmos(*m_scene, m_showDDGIProbesGizmo, m_showReflectionProbeGizmo);
+		drawProbePlacementGizmos(*m_scene, m_showDDGIProbesGizmo, m_showReflectionProbeGizmo);
 
 		if (Platform::Input::isKeyJustPressed(Platform::KeyCode::R))
 		{
@@ -105,11 +105,11 @@ namespace Runtime
 				ImGui::Separator();
 				float fps = ImGui::GetIO().Framerate;
 				float ms = 1000.0f / (fps > 0.0f ? fps : 60.0f);
-				auto& app = Application::Get();
+				auto& app = Application::get();
 				ImGui::TextColored(ImVec4(0.4f, 0.9f, 0.4f, 1.0f), "GPU: %s (%u MB VRAM)",
 					app.getDevice().getAdapterName().c_str(), app.getDevice().getDedicatedVramMB());
 				ImGui::Text("FPS: %.1f (%.2f ms) | %s", fps, ms, app.isVSync() ? "VSync: ON" : "VSync: OFF");
-				const auto& r = Application::Get().getRenderer();
+				const auto& r = Application::get().getRenderer();
 				ImGui::Text("Draw Calls: %u | Batches: %u | Instances: %u", r.getDrawCallCount(), r.getBatchCount(),
 					r.getInstanceCount());
 
@@ -120,7 +120,7 @@ namespace Runtime
 				ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.15f, 0.5f, 0.28f, 1.0f));
 				if (ImGui::Button("Take Screenshot [F12]", ImVec2(-1.0f, 28.0f)))
 				{
-					RequestRuntimeScreenshot();
+					requestRuntimeScreenshot();
 				}
 				ImGui::PopStyleColor(3);
 
@@ -176,7 +176,7 @@ namespace Runtime
 				if (ImGui::Begin("Graphics & Lighting Options", &m_showEffectsMenu,
 						ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings))
 				{
-					auto* m_renderer = &Application::Get().getRenderer();
+					auto* m_renderer = &Application::get().getRenderer();
 					ImGui::TextColored(ImVec4(0.35f, 0.85f, 1.0f, 1.0f), "Draw Calls: %u | Batches: %u | Instances: %u",
 						m_renderer->getDrawCallCount(), m_renderer->getBatchCount(), m_renderer->getInstanceCount());
 					ImGui::Separator();
@@ -303,10 +303,10 @@ namespace Runtime
 								{
 									pp->renderPipeline = static_cast<uint8_t>(curPipeline);
 								}
-								bool vsync = Application::Get().isVSync();
+								bool vsync = Application::get().isVSync();
 								if (ImGui::Checkbox("VSync (Vertical Sync)", &vsync))
 								{
-									Application::Get().setVSync(vsync);
+									Application::get().setVSync(vsync);
 								}
 
 								ImGui::Separator();
@@ -341,7 +341,7 @@ namespace Runtime
 								ImGui::Checkbox("Ambient Occlusion (SSAO)", &pp->enableSSAO);
 								ImGui::Checkbox("Screen-Space Reflections (SSR)", &pp->enableSSR);
 
-								RenderProbeLiveEditingControls(m_scene, pp, m_showDDGIProbesGizmo,
+								renderProbeLiveEditingControls(m_scene, pp, m_showDDGIProbesGizmo,
 									m_showReflectionProbeGizmo, true);
 
 								if (env)
@@ -382,7 +382,7 @@ namespace Runtime
 						// =========================================================================
 						if (ImGui::BeginTabItem("Advanced"))
 						{
-							RenderAdvancedDeveloperToolsTab(m_scene, pp, env, m_showDDGIProbesGizmo,
+							renderAdvancedDeveloperToolsTab(m_scene, pp, env, m_showDDGIProbesGizmo,
 								m_showReflectionProbeGizmo);
 							ImGui::EndTabItem();
 						}
@@ -411,11 +411,11 @@ namespace Runtime
 					ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings))
 			{
 				ImGui::TextColored(ImVec4(0.35f, 1.0f, 0.55f, 1.0f), "%s",
-					Core::Renderer::Validation::GraphicsValidationSuite::GetTestDisplayName(
+					Core::Renderer::Validation::GraphicsValidationSuite::getTestDisplayName(
 						static_cast<uint32_t>(m_activeValidationTestId))
 						.c_str());
 				ImGui::Text("Debug View: %s",
-					Core::Renderer::Validation::GraphicsValidationSuite::GetDebugViewDisplayName(m_validationDebugView)
+					Core::Renderer::Validation::GraphicsValidationSuite::getDebugViewDisplayName(m_validationDebugView)
 						.c_str());
 				int dv = static_cast<int>(m_validationDebugView);
 				const char* valViews[] = {"0: Final Lit + Tonemapped", "1: Albedo Clay Override (0.8)",

@@ -3,13 +3,13 @@
 
 namespace Editor
 {
-	static void CollectSubtree(Core::Entity root, std::vector<Core::Entity>& outList)
+	static void collectSubtree(Core::Entity root, std::vector<Core::Entity>& outList)
 	{
 		if (!root.isValid()) return;
 		outList.push_back(root);
 		for (auto child : root.getChildren())
 		{
-			CollectSubtree(child, outList);
+			collectSubtree(child, outList);
 		}
 	}
 
@@ -22,7 +22,7 @@ namespace Editor
 	{
 		Core::SceneSerializer serializer(m_scene);
 		std::vector<Core::Entity> subtree;
-		CollectSubtree(entity, subtree);
+		collectSubtree(entity, subtree);
 		m_snapshotJson = serializer.serializeEntities(subtree);
 	}
 
@@ -68,7 +68,7 @@ namespace Editor
 	{
 		Core::SceneSerializer serializer(m_scene);
 		std::vector<Core::Entity> subtree;
-		CollectSubtree(entity, subtree);
+		collectSubtree(entity, subtree);
 		m_snapshotJson = serializer.serializeEntities(subtree);
 	}
 

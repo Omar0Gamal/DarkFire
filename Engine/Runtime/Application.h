@@ -87,9 +87,9 @@ namespace Runtime
 		Application(const Application&) = delete;
 		Application& operator=(const Application&) = delete;
 
-		static Application& Get() noexcept { return *s_instance; }
-		static Application* GetInstance() noexcept { return s_instance; }
-		static bool HasInstance() noexcept { return s_instance != nullptr; }
+		static Application& get() noexcept { return *s_instance; }
+		static Application* getInstance() noexcept { return s_instance; }
+		static bool hasInstance() noexcept { return s_instance != nullptr; }
 
 		bool init();
 		void run(int maxFrames = -1);

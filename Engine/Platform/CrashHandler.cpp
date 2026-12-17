@@ -9,7 +9,7 @@
 
 namespace Platform
 {
-	void CrashHandler::Install()
+	void CrashHandler::install()
 	{
 #if defined(DF_DEBUG)
 		_CrtSetDbgFlag(_CRTDBG_ALLOC_MEM_DF | _CRTDBG_LEAK_CHECK_DF);
@@ -17,10 +17,10 @@ namespace Platform
 		CreateDirectoryA("Build", nullptr);
 		CreateDirectoryA("Build/Saved", nullptr);
 		CreateDirectoryA("Build/Saved/Crashes", nullptr);
-		SetUnhandledExceptionFilter(ExceptionFilter);
+		SetUnhandledExceptionFilter(exceptionFilter);
 	}
 
-	LONG WINAPI CrashHandler::ExceptionFilter(EXCEPTION_POINTERS* pExceptionPointers)
+	LONG WINAPI CrashHandler::exceptionFilter(EXCEPTION_POINTERS* pExceptionPointers)
 	{
 		CreateDirectoryA("Build", nullptr);
 		CreateDirectoryA("Build/Saved", nullptr);
@@ -83,7 +83,7 @@ namespace Platform
 
 			crashLog << "--- Last 100 Log Lines ---\n";
 
-			auto messages = Core::Log::Get().getRecentMessages(100);
+			auto messages = Core::Log::get().getRecentMessages(100);
 			for (const auto& msg : messages)
 			{
 				crashLog << "[" << msg.timestamp << "] [" << msg.category << "] " << msg.text << "\n";

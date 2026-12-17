@@ -11,19 +11,19 @@ namespace Runtime
 		collisionMatrix.fill(0xFFFF);
 	}
 
-	Core::Result<ProjectConfig, std::string> ProjectConfig::Load(const std::filesystem::path& path)
+	Core::Result<ProjectConfig, std::string> ProjectConfig::load(const std::filesystem::path& path)
 	{
 		std::ifstream file(path);
 		if (!file.is_open())
 		{
-			return Core::Result<ProjectConfig, std::string>::Err("Failed to open project file: " + path.string());
+			return Core::Result<ProjectConfig, std::string>::error("Failed to open project file: " + path.string());
 		}
 
 		std::string content((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
-		return LoadFromString(content);
+		return loadFromString(content);
 	}
 
-	Core::Result<ProjectConfig, std::string> ProjectConfig::LoadFromString(const std::string& jsonContent)
+	Core::Result<ProjectConfig, std::string> ProjectConfig::loadFromString(const std::string& jsonContent)
 	{
 		try
 		{
@@ -39,7 +39,7 @@ namespace Runtime
 
 			if (fileSchemaVersion == 0 || fileSchemaVersion > kCurrentSchemaVersion)
 			{
-				return Core::Result<ProjectConfig, std::string>::Err(
+				return Core::Result<ProjectConfig, std::string>::error(
 					"Unsupported schema version: " + std::to_string(fileSchemaVersion) +
 					" (engine supports up to version " + std::to_string(kCurrentSchemaVersion) + ")");
 			}
@@ -101,15 +101,15 @@ namespace Runtime
 				}
 			}
 
-			return Core::Result<ProjectConfig, std::string>::Ok(std::move(config));
+			return Core::Result<ProjectConfig, std::string>::ok(std::move(config));
 		}
 		catch (const std::exception& e)
 		{
-			return Core::Result<ProjectConfig, std::string>::Err(std::string("JSON parse error: ") + e.what());
+			return Core::Result<ProjectConfig, std::string>::error(std::string("JSON parse error: ") + e.what());
 		}
 	}
 
-	Core::Result<void, std::string> ProjectConfig::Save(const std::filesystem::path& path) const
+	Core::Result<void, std::string> ProjectConfig::save(const std::filesystem::path& path) const
 	{
 		try
 		{
@@ -140,15 +140,15 @@ namespace Runtime
 			std::ofstream file(path);
 			if (!file.is_open())
 			{
-				return Core::Result<void, std::string>::Err("Failed to write to file: " + path.string());
+				return Core::Result<void, std::string>::error("Failed to write to file: " + path.string());
 			}
 
 			file << j.dump(2);
-			return Core::Result<void, std::string>::Ok();
+			return Core::Result<void, std::string>::ok();
 		}
 		catch (const std::exception& e)
 		{
-			return Core::Result<void, std::string>::Err(std::string("JSON write error: ") + e.what());
+			return Core::Result<void, std::string>::error(std::string("JSON write error: ") + e.what());
 		}
 	}
 }

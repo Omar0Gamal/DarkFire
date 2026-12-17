@@ -65,7 +65,7 @@ namespace Core
 				auto& j = *static_cast<nlohmann::ordered_json*>(jsonNode);
 				const auto& comp = scene.getRegistry().get<FoliageComponent>(e);
 				j["bladeCount"] = comp.bladeCount;
-				SerializeVec2(j, "patchDimensions", comp.patchDimensions);
+				serializeVec2(j, "patchDimensions", comp.patchDimensions);
 				j["bladeHeightMin"] = comp.bladeHeightMin;
 				j["bladeHeightMax"] = comp.bladeHeightMax;
 				j["bladeWidth"] = comp.bladeWidth;
@@ -73,8 +73,8 @@ namespace Core
 				j["windStrength"] = comp.windStrength;
 				j["windFrequency"] = comp.windFrequency;
 				j["maxDrawDistance"] = comp.maxDrawDistance;
-				SerializeColor(j, "rootColor", comp.rootColor);
-				SerializeColor(j, "tipColor", comp.tipColor);
+				serializeColor(j, "rootColor", comp.rootColor);
+				serializeColor(j, "tipColor", comp.tipColor);
 				j["snapToTerrain"] = comp.snapToTerrain;
 				j["minAltitude"] = comp.minAltitude;
 				j["maxAltitude"] = comp.maxAltitude;
@@ -85,7 +85,7 @@ namespace Core
 				const auto& j = *static_cast<const nlohmann::ordered_json*>(jsonNode);
 				auto& comp = scene.getRegistry().get_or_emplace<FoliageComponent>(e);
 				if (j.contains("bladeCount")) comp.bladeCount = j["bladeCount"].get<uint32_t>();
-				DeserializeVec2(j, "patchDimensions", comp.patchDimensions);
+				deserializeVec2(j, "patchDimensions", comp.patchDimensions);
 				if (j.contains("bladeHeightMin")) comp.bladeHeightMin = j["bladeHeightMin"].get<float>();
 				if (j.contains("bladeHeightMax")) comp.bladeHeightMax = j["bladeHeightMax"].get<float>();
 				if (j.contains("bladeWidth")) comp.bladeWidth = j["bladeWidth"].get<float>();
@@ -93,8 +93,8 @@ namespace Core
 				if (j.contains("windStrength")) comp.windStrength = j["windStrength"].get<float>();
 				if (j.contains("windFrequency")) comp.windFrequency = j["windFrequency"].get<float>();
 				if (j.contains("maxDrawDistance")) comp.maxDrawDistance = j["maxDrawDistance"].get<float>();
-				DeserializeColor(j, "rootColor", comp.rootColor);
-				DeserializeColor(j, "tipColor", comp.tipColor);
+				deserializeColor(j, "rootColor", comp.rootColor);
+				deserializeColor(j, "tipColor", comp.tipColor);
 				if (j.contains("snapToTerrain")) comp.snapToTerrain = j["snapToTerrain"].get<bool>();
 				if (j.contains("minAltitude")) comp.minAltitude = j["minAltitude"].get<float>();
 				if (j.contains("maxAltitude")) comp.maxAltitude = j["maxAltitude"].get<float>();
@@ -115,9 +115,9 @@ namespace Core
 				j["waveFrequency"] = comp.waveFrequency;
 				j["waveSpeed"] = comp.waveSpeed;
 				j["waveSteepness"] = comp.waveSteepness;
-				SerializeColor(j, "shallowColor", comp.shallowColor);
-				SerializeColor(j, "deepColor", comp.deepColor);
-				SerializeColor(j, "foamColor", comp.foamColor);
+				serializeColor(j, "shallowColor", comp.shallowColor);
+				serializeColor(j, "deepColor", comp.deepColor);
+				serializeColor(j, "foamColor", comp.foamColor);
 				j["depthAbsorption"] = comp.depthAbsorption;
 				j["foamDepthThreshold"] = comp.foamDepthThreshold;
 				j["refractionStrength"] = comp.refractionStrength;
@@ -136,9 +136,9 @@ namespace Core
 				if (j.contains("waveFrequency")) comp.waveFrequency = j["waveFrequency"].get<float>();
 				if (j.contains("waveSpeed")) comp.waveSpeed = j["waveSpeed"].get<float>();
 				if (j.contains("waveSteepness")) comp.waveSteepness = j["waveSteepness"].get<float>();
-				DeserializeColor(j, "shallowColor", comp.shallowColor);
-				DeserializeColor(j, "deepColor", comp.deepColor);
-				DeserializeColor(j, "foamColor", comp.foamColor);
+				deserializeColor(j, "shallowColor", comp.shallowColor);
+				deserializeColor(j, "deepColor", comp.deepColor);
+				deserializeColor(j, "foamColor", comp.foamColor);
 				if (j.contains("depthAbsorption")) comp.depthAbsorption = j["depthAbsorption"].get<float>();
 				if (j.contains("foamDepthThreshold")) comp.foamDepthThreshold = j["foamDepthThreshold"].get<float>();
 				if (j.contains("refractionStrength")) comp.refractionStrength = j["refractionStrength"].get<float>();
@@ -154,7 +154,7 @@ namespace Core
 			{
 				auto& j = *static_cast<nlohmann::ordered_json*>(jsonNode);
 				const auto& comp = scene.getRegistry().get<ReflectionProbeComponent>(e);
-				SerializeVec3(j, "boxExtents", comp.boxExtents);
+				serializeVec3(j, "boxExtents", comp.boxExtents);
 				j["intensity"] = comp.intensity;
 				j["boxProjection"] = comp.boxProjection;
 				j["captureSceneGeometry"] = comp.captureSceneGeometry;
@@ -165,7 +165,7 @@ namespace Core
 			{
 				const auto& j = *static_cast<const nlohmann::ordered_json*>(jsonNode);
 				auto& comp = scene.getRegistry().get_or_emplace<ReflectionProbeComponent>(e);
-				DeserializeVec3(j, "boxExtents", comp.boxExtents);
+				deserializeVec3(j, "boxExtents", comp.boxExtents);
 				if (j.contains("intensity")) comp.intensity = j["intensity"].get<float>();
 				if (j.contains("boxProjection")) comp.boxProjection = j["boxProjection"].get<bool>();
 				if (j.contains("captureSceneGeometry"))
@@ -209,8 +209,8 @@ namespace Core
 				auto& j = *static_cast<nlohmann::ordered_json*>(jsonNode);
 				const auto& comp = scene.getRegistry().get<DDGIProbeVolumeComponent>(e);
 				j["enabled"] = comp.enabled;
-				SerializeVec3(j, "origin", comp.origin);
-				SerializeVec3(j, "probeCounts", comp.probeCounts);
+				serializeVec3(j, "origin", comp.origin);
+				serializeVec3(j, "probeCounts", comp.probeCounts);
 				j["probeSpacing"] = comp.probeSpacing;
 				j["normalBias"] = comp.normalBias;
 				j["hysteresis"] = comp.hysteresis;
@@ -224,8 +224,8 @@ namespace Core
 				const auto& j = *static_cast<const nlohmann::ordered_json*>(jsonNode);
 				auto& comp = scene.getRegistry().get_or_emplace<DDGIProbeVolumeComponent>(e);
 				if (j.contains("enabled")) comp.enabled = j["enabled"].get<bool>();
-				DeserializeVec3(j, "origin", comp.origin);
-				DeserializeVec3(j, "probeCounts", comp.probeCounts);
+				deserializeVec3(j, "origin", comp.origin);
+				deserializeVec3(j, "probeCounts", comp.probeCounts);
 				if (j.contains("probeSpacing")) comp.probeSpacing = j["probeSpacing"].get<float>();
 				if (j.contains("normalBias")) comp.normalBias = j["normalBias"].get<float>();
 				if (j.contains("hysteresis")) comp.hysteresis = j["hysteresis"].get<float>();

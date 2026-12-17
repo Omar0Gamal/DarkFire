@@ -19,38 +19,18 @@ namespace Core
 	class DF_API Profiler
 	{
 	public:
-		static void MarkFrame(const char* name = nullptr) noexcept;
-		static void TraceAlloc(const void* ptr, size_t size) noexcept;
-		static void TraceFree(const void* ptr) noexcept;
-		static void TraceAllocNamed(const void* ptr, size_t size, const char* name) noexcept;
-		static void TraceFreeNamed(const void* ptr, const char* name) noexcept;
-		static void SetThreadName(const char* name) noexcept;
-		static void Plot(const char* name, int64_t val) noexcept;
-		static void PlotFloat(const char* name, double val) noexcept;
-		static void Message(const char* text, size_t size) noexcept;
-		static void MessageColor(const char* text, size_t size, uint32_t color) noexcept;
-		static bool IsConnected() noexcept;
-		static bool WaitForConnection(uint32_t timeoutMs = 2000) noexcept;
-
-		// PascalCase and camelCase aliases
-		static void markFrame(const char* name = nullptr) noexcept { MarkFrame(name); }
-		static void traceAlloc(const void* ptr, size_t size) noexcept { TraceAlloc(ptr, size); }
-		static void traceFree(const void* ptr) noexcept { TraceFree(ptr); }
-		static void traceAllocNamed(const void* ptr, size_t size, const char* name) noexcept
-		{
-			TraceAllocNamed(ptr, size, name);
-		}
-		static void traceFreeNamed(const void* ptr, const char* name) noexcept { TraceFreeNamed(ptr, name); }
-		static void setThreadName(const char* name) noexcept { SetThreadName(name); }
-		static void plot(const char* name, int64_t val) noexcept { Plot(name, val); }
-		static void plotFloat(const char* name, double val) noexcept { PlotFloat(name, val); }
-		static void message(const char* text, size_t size) noexcept { Message(text, size); }
-		static void messageColor(const char* text, size_t size, uint32_t color) noexcept
-		{
-			MessageColor(text, size, color);
-		}
-		static bool isConnected() noexcept { return IsConnected(); }
-		static bool waitForConnection(uint32_t timeoutMs = 2000) noexcept { return WaitForConnection(timeoutMs); }
+		static void markFrame(const char* name = nullptr) noexcept;
+		static void traceAlloc(const void* ptr, size_t size) noexcept;
+		static void traceFree(const void* ptr) noexcept;
+		static void traceAllocNamed(const void* ptr, size_t size, const char* name) noexcept;
+		static void traceFreeNamed(const void* ptr, const char* name) noexcept;
+		static void setThreadName(const char* name) noexcept;
+		static void plot(const char* name, int64_t val) noexcept;
+		static void plotFloat(const char* name, double val) noexcept;
+		static void message(const char* text, size_t size) noexcept;
+		static void messageColor(const char* text, size_t size, uint32_t color) noexcept;
+		static bool isConnected() noexcept;
+		static bool waitForConnection(uint32_t timeoutMs = 2000) noexcept;
 	};
 
 	class DF_API ScopedZone
@@ -78,7 +58,7 @@ namespace Core
 
 // Profiling Macros
 #ifndef DF_PROFILE_FRAME
-#define DF_PROFILE_FRAME(name) ::Core::Profiler::MarkFrame(name)
+#define DF_PROFILE_FRAME(name) ::Core::Profiler::markFrame(name)
 #endif
 
 #if defined(TRACY_ENABLE)
@@ -95,37 +75,37 @@ namespace Core
 #endif
 
 #ifndef DF_PROFILE_ALLOC
-#define DF_PROFILE_ALLOC(ptr, size) ::Core::Profiler::TraceAlloc(ptr, size)
+#define DF_PROFILE_ALLOC(ptr, size) ::Core::Profiler::traceAlloc(ptr, size)
 #endif
 
 #ifndef DF_PROFILE_FREE
-#define DF_PROFILE_FREE(ptr) ::Core::Profiler::TraceFree(ptr)
+#define DF_PROFILE_FREE(ptr) ::Core::Profiler::traceFree(ptr)
 #endif
 
 #ifndef DF_PROFILE_ALLOC_NAMED
-#define DF_PROFILE_ALLOC_NAMED(ptr, size, name) ::Core::Profiler::TraceAllocNamed(ptr, size, name)
+#define DF_PROFILE_ALLOC_NAMED(ptr, size, name) ::Core::Profiler::traceAllocNamed(ptr, size, name)
 #endif
 
 #ifndef DF_PROFILE_FREE_NAMED
-#define DF_PROFILE_FREE_NAMED(ptr, name) ::Core::Profiler::TraceFreeNamed(ptr, name)
+#define DF_PROFILE_FREE_NAMED(ptr, name) ::Core::Profiler::traceFreeNamed(ptr, name)
 #endif
 
 #ifndef DF_PROFILE_THREAD
-#define DF_PROFILE_THREAD(name) ::Core::Profiler::SetThreadName(name)
+#define DF_PROFILE_THREAD(name) ::Core::Profiler::setThreadName(name)
 #endif
 
 #ifndef DF_PROFILE_PLOT
-#define DF_PROFILE_PLOT(name, val) ::Core::Profiler::Plot(name, val)
+#define DF_PROFILE_PLOT(name, val) ::Core::Profiler::plot(name, val)
 #endif
 
 #ifndef DF_PROFILE_PLOT_FLOAT
-#define DF_PROFILE_PLOT_FLOAT(name, val) ::Core::Profiler::PlotFloat(name, val)
+#define DF_PROFILE_PLOT_FLOAT(name, val) ::Core::Profiler::plotFloat(name, val)
 #endif
 
 #ifndef DF_PROFILE_MESSAGE
-#define DF_PROFILE_MESSAGE(text, size) ::Core::Profiler::Message(text, size)
+#define DF_PROFILE_MESSAGE(text, size) ::Core::Profiler::message(text, size)
 #endif
 
 #ifndef DF_PROFILE_MESSAGE_COLOR
-#define DF_PROFILE_MESSAGE_COLOR(text, size, color) ::Core::Profiler::MessageColor(text, size, color)
+#define DF_PROFILE_MESSAGE_COLOR(text, size, color) ::Core::Profiler::messageColor(text, size, color)
 #endif

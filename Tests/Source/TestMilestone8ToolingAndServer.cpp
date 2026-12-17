@@ -23,7 +23,7 @@ TEST_CASE("Milestone 8.2: Incremental Content-Hash Cook Cache (.cookcache)")
 	}
 
 	dfcook::CookCache cache;
-	uint64_t hash1 = dfcook::CookCache::ComputeFileHash(dummyAsset);
+	uint64_t hash1 = dfcook::CookCache::computeFileHash(dummyAsset);
 	CHECK(hash1 != 0);
 
 	cache.update(dummyAsset, "/Shaders/dummy.cso");
@@ -49,7 +49,7 @@ TEST_CASE("Milestone 8.2: Incremental Content-Hash Cook Cache (.cookcache)")
 		std::ofstream f(sameSizeAsset, std::ios::binary);
 		f << "AlphaVersion1234";
 	}
-	uint64_t hashSame1 = dfcook::CookCache::ComputeFileHash(sameSizeAsset);
+	uint64_t hashSame1 = dfcook::CookCache::computeFileHash(sameSizeAsset);
 	loadedCache.update(sameSizeAsset, "/Assets/samesize.txt");
 	CHECK(loadedCache.isUpToDate(sameSizeAsset, "/Assets/samesize.txt") == true);
 
@@ -58,7 +58,7 @@ TEST_CASE("Milestone 8.2: Incremental Content-Hash Cook Cache (.cookcache)")
 		std::ofstream f(sameSizeAsset, std::ios::binary | std::ios::trunc);
 		f << "Beta_Version1234";
 	}
-	uint64_t hashSame2 = dfcook::CookCache::ComputeFileHash(sameSizeAsset);
+	uint64_t hashSame2 = dfcook::CookCache::computeFileHash(sameSizeAsset);
 	CHECK(hashSame1 != hashSame2);
 	CHECK(loadedCache.isUpToDate(sameSizeAsset, "/Assets/samesize.txt") == false);
 
@@ -96,7 +96,7 @@ TEST_CASE("Milestone 8.4: Headless Dedicated Server Runtime Architecture")
 	config.name = "TestDedicatedServer";
 	config.headless = true; // Zero-GPU mode
 
-	Platform::CrashHandler::Install();
+	Platform::CrashHandler::install();
 	Runtime::Application app(config);
 	bool initOk = app.init();
 	CHECK(initOk == true);
@@ -144,21 +144,21 @@ TEST_CASE("Milestone 8.5: Quadric Error Metric (QEM) Mesh LOD Generation")
 
 	// Simplify to 50% (LOD1)
 	std::vector<uint32_t> indicesLOD1;
-	bool ok50 = dfcook::SimplifyMeshQEM(positions, indicesLOD0, 0.5f, indicesLOD1);
+	bool ok50 = dfcook::simplifyMeshQEM(positions, indicesLOD0, 0.5f, indicesLOD1);
 	CHECK(ok50 == true);
 	CHECK(indicesLOD1.size() < indicesLOD0.size());
 	CHECK(indicesLOD1.size() % 3 == 0);
 
 	// Simplify to 25% (LOD2)
 	std::vector<uint32_t> indicesLOD2;
-	bool ok25 = dfcook::SimplifyMeshQEM(positions, indicesLOD0, 0.25f, indicesLOD2);
+	bool ok25 = dfcook::simplifyMeshQEM(positions, indicesLOD0, 0.25f, indicesLOD2);
 	CHECK(ok25 == true);
 	CHECK(indicesLOD2.size() <= indicesLOD1.size());
 	CHECK(indicesLOD2.size() % 3 == 0);
 
 	// Test Tipsy / Linear vertex cache optimizer
 	std::vector<uint32_t> reorderedIndices = indicesLOD0;
-	dfcook::OptimizeVertexCache(reorderedIndices, 8);
+	dfcook::optimizeVertexCache(reorderedIndices, 8);
 	CHECK(reorderedIndices.size() == indicesLOD0.size());
 	for (uint32_t idx : reorderedIndices)
 	{
@@ -202,7 +202,7 @@ TEST_CASE("Milestone 8.5: Quadric Error Metric (QEM) Mesh LOD Generation")
 	REQUIRE(gridIndices.size() == 54);
 
 	std::vector<uint32_t> simplifiedGrid;
-	bool okGrid = dfcook::SimplifyMeshQEM(gridPositions, gridIndices, 0.5f, simplifiedGrid);
+	bool okGrid = dfcook::simplifyMeshQEM(gridPositions, gridIndices, 0.5f, simplifiedGrid);
 	CHECK(okGrid == true);
 	CHECK(simplifiedGrid.size() < gridIndices.size());
 	CHECK(simplifiedGrid.size() % 3 == 0);

@@ -21,7 +21,7 @@ namespace Core::Renderer
 			return it->second;
 		}
 
-		MeshData data = CreateSubdividedPlaneMesh(wc.planeSize, wc.gridResolution);
+		MeshData data = createSubdividedPlaneMesh(wc.planeSize, wc.gridResolution);
 		GpuMesh gpu = createGpuMesh(data);
 		auto [insertedIt, inserted] = m_waterMeshCache.emplace(key, std::move(gpu));
 		return insertedIt->second;

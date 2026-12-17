@@ -30,7 +30,7 @@ struct PlayerOptions
 	std::filesystem::path userDir;
 };
 
-PlayerOptions ParsePlayerOptions(int argc, char** argv);
+PlayerOptions parsePlayerOptions(int argc, char** argv);
 
 // Runs the --compare-ref check for a finished capture. Returns true when it passed (or no gate requested).
-bool RunReferenceComparison(const PlayerOptions& options);
+bool runReferenceComparison(const PlayerOptions& options);

@@ -20,14 +20,14 @@ namespace dfcook
 			uint64_t hash = 0;
 		};
 
-		std::string ToLowerAscii(std::string s)
+		std::string toLowerAscii(std::string s)
 		{
 			std::transform(s.begin(), s.end(), s.begin(),
 				[](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 			return s;
 		}
 
-		std::string ReplaceExtensionLower(const std::string& lowerVPath, const std::string& suffixExt)
+		std::string replaceExtensionLower(const std::string& lowerVPath, const std::string& suffixExt)
 		{
 			const size_t dotPos = lowerVPath.rfind('.');
 			const size_t slashPos = lowerVPath.rfind('/');
@@ -38,7 +38,7 @@ namespace dfcook
 			return lowerVPath + suffixExt;
 		}
 
-		bool VerifyExistingPakHeader(const std::filesystem::path& pakPath, uint32_t expectedEntries)
+		bool verifyExistingPakHeader(const std::filesystem::path& pakPath, uint32_t expectedEntries)
 		{
 			std::ifstream f(pakPath, std::ios::binary);
 			if (!f.is_open()) return false;
@@ -47,7 +47,7 @@ namespace dfcook
 			return std::memcmp(hdr.magic, "DFPK", 4) == 0 && hdr.version == 1u && hdr.entryCount == expectedEntries;
 		}
 
-		bool StreamEntriesToPak(const std::filesystem::path& pakPath, const std::vector<PakSourceEntry>& entries)
+		bool streamEntriesToPak(const std::filesystem::path& pakPath, const std::vector<PakSourceEntry>& entries)
 		{
 			std::error_code ec;
 			std::filesystem::create_directories(pakPath.parent_path(), ec);
@@ -82,7 +82,7 @@ namespace dfcook
 
 			for (const auto& entry : entries)
 			{
-				const uint64_t pathHash = HashPath(entry.vpath);
+				const uint64_t pathHash = hashPath(entry.vpath);
 				const uint64_t offset = static_cast<uint64_t>(outFile.tellp());
 				uint64_t written = 0u;
 
@@ -137,7 +137,7 @@ namespace dfcook
 			return true;
 		}
 
-		bool FinalizePakFromMap(const std::map<std::string, PakSourceEntry>& entriesMap,
+		bool finalizePakFromMap(const std::map<std::string, PakSourceEntry>& entriesMap,
 			const std::filesystem::path& outPakPath, const std::string& pakCacheKey,
 			std::vector<CookedAsset>& manifestAssets, CookCache* cache)
 		{
@@ -151,33 +151,33 @@ namespace dfcook
 				sorted.push_back(entry);
 			}
 
-			PrehashFilesParallel(diskPaths, cache);
+			prehashFilesParallel(diskPaths, cache);
 
 			static constexpr uint64_t kPakSignatureVersion = 102ULL;
-			uint64_t pakSig = CombineHashes(FNV1A_OFFSET, kPakSignatureVersion);
+			uint64_t pakSig = combineHashes(FNV1A_OFFSET, kPakSignatureVersion);
 			std::error_code ec;
 
 			for (auto& entry : sorted)
 			{
 				entry.size = static_cast<uint64_t>(std::filesystem::file_size(entry.diskPath, ec));
 				if (ec) entry.size = 0u;
-				entry.hash = CookCache::ComputeRawFileHash(entry.diskPath, cache);
+				entry.hash = CookCache::computeRawFileHash(entry.diskPath, cache);
 
-				pakSig = MixBytes64(pakSig, entry.vpath.data(), entry.vpath.size());
-				pakSig = CombineHashes(pakSig, entry.hash);
-				pakSig = CombineHashes(pakSig, entry.size);
+				pakSig = mixBytes64(pakSig, entry.vpath.data(), entry.vpath.size());
+				pakSig = combineHashes(pakSig, entry.hash);
+				pakSig = combineHashes(pakSig, entry.size);
 				manifestAssets.push_back({entry.vpath, entry.size, entry.hash});
 			}
 
 			if (cache && std::filesystem::exists(outPakPath, ec) && cache->isKeyUpToDate(pakCacheKey, pakSig) &&
-				VerifyExistingPakHeader(outPakPath, static_cast<uint32_t>(sorted.size())))
+				verifyExistingPakHeader(outPakPath, static_cast<uint32_t>(sorted.size())))
 			{
 				std::cout << "[dfcook] Pak up to date (hash-cached): " << outPakPath.filename().string() << " ("
 						  << sorted.size() << " files)" << std::endl;
 				return true;
 			}
 
-			if (!StreamEntriesToPak(outPakPath, sorted)) return false;
+			if (!streamEntriesToPak(outPakPath, sorted)) return false;
 
 			if (cache)
 			{
@@ -188,7 +188,7 @@ namespace dfcook
 		}
 	}
 
-	bool WritePakArchive(const std::filesystem::path& pakPath,
+	bool writePakArchive(const std::filesystem::path& pakPath,
 		const std::vector<std::pair<std::string, std::vector<uint8_t>>>& files,
 		std::vector<CookedAsset>& manifestAssets)
 	{
@@ -218,8 +218,8 @@ namespace dfcook
 
 		for (const auto& [vpath, data] : files)
 		{
-			std::string norm = NormalizeVirtualPath(vpath);
-			uint64_t hash = HashPath(norm);
+			std::string norm = normalizeVirtualPath(vpath);
+			uint64_t hash = hashPath(norm);
 			uint64_t offset = static_cast<uint64_t>(outFile.tellp());
 			uint64_t size = static_cast<uint64_t>(data.size());
 			if (!data.empty()) outFile.write(reinterpret_cast<const char*>(data.data()), size);
@@ -244,7 +244,7 @@ namespace dfcook
 		return true;
 	}
 
-	bool CreateEnginePak(const std::filesystem::path& cookedShadersDir, const std::filesystem::path& engineContentDir,
+	bool createEnginePak(const std::filesystem::path& cookedShadersDir, const std::filesystem::path& engineContentDir,
 		const std::filesystem::path& bakedContentDir, const std::filesystem::path& outPakPath,
 		std::vector<CookedAsset>& manifestAssets, CookCache* cache)
 	{
@@ -253,8 +253,8 @@ namespace dfcook
 
 		auto insertEntry = [&](const std::string& rawVPath, const std::filesystem::path& diskPath)
 		{
-			std::string norm = NormalizeVirtualPath(rawVPath);
-			std::string lower = ToLowerAscii(norm);
+			std::string norm = normalizeVirtualPath(rawVPath);
+			std::string lower = toLowerAscii(norm);
 			entriesMap.insert_or_assign(std::move(lower), PakSourceEntry{std::move(norm), diskPath, 0u, 0u});
 		};
 
@@ -262,7 +262,7 @@ namespace dfcook
 		{
 			for (const auto& entry : std::filesystem::directory_iterator(cookedShadersDir, ec))
 			{
-				if (entry.is_regular_file() && ToLowerAscii(entry.path().extension().string()) == ".cso")
+				if (entry.is_regular_file() && toLowerAscii(entry.path().extension().string()) == ".cso")
 				{
 					insertEntry("/Shaders/" + entry.path().filename().string(), entry.path());
 				}
@@ -285,17 +285,17 @@ namespace dfcook
 		{
 			for (const auto& entry : std::filesystem::directory_iterator(bakedContentDir, ec))
 			{
-				if (entry.is_regular_file() && ToLowerAscii(entry.path().extension().string()) == ".dds")
+				if (entry.is_regular_file() && toLowerAscii(entry.path().extension().string()) == ".dds")
 				{
 					insertEntry("/Content/Baked/" + entry.path().filename().string(), entry.path());
 				}
 			}
 		}
 
-		return FinalizePakFromMap(entriesMap, outPakPath, "/Pak/Engine.pak", manifestAssets, cache);
+		return finalizePakFromMap(entriesMap, outPakPath, "/Pak/Engine.pak", manifestAssets, cache);
 	}
 
-	bool CreateGamePak(const std::filesystem::path& projectFilePath, const std::filesystem::path& cookedAssetsDir,
+	bool createGamePak(const std::filesystem::path& projectFilePath, const std::filesystem::path& cookedAssetsDir,
 		const std::filesystem::path& outPakPath, std::vector<CookedAsset>& manifestAssets, CookCache* cache,
 		bool keepRawAssets)
 	{
@@ -306,8 +306,8 @@ namespace dfcook
 
 		auto insertEntry = [&](const std::string& rawVPath, const std::filesystem::path& diskPath)
 		{
-			std::string norm = NormalizeVirtualPath(rawVPath);
-			std::string lower = ToLowerAscii(norm);
+			std::string norm = normalizeVirtualPath(rawVPath);
+			std::string lower = toLowerAscii(norm);
 			entriesMap.insert_or_assign(std::move(lower), PakSourceEntry{std::move(norm), diskPath, 0u, 0u});
 		};
 
@@ -317,12 +317,12 @@ namespace dfcook
 			for (const auto& entry : std::filesystem::recursive_directory_iterator(cookedAssetsDir, ec))
 			{
 				if (!entry.is_regular_file()) continue;
-				const std::string ext = ToLowerAscii(entry.path().extension().string());
+				const std::string ext = toLowerAscii(entry.path().extension().string());
 				if (ext == ".dds" || ext == ".dfmesh")
 				{
-					std::string norm = NormalizeVirtualPath(
+					std::string norm = normalizeVirtualPath(
 						"/Assets/" + std::filesystem::relative(entry.path(), cookedAssetsDir, ec).generic_string());
-					cookedVPathsLower.insert(ToLowerAscii(norm));
+					cookedVPathsLower.insert(toLowerAscii(norm));
 					cookedFiles.emplace_back(std::move(norm), entry.path());
 				}
 			}
@@ -338,7 +338,7 @@ namespace dfcook
 		{
 			for (const auto& entry : std::filesystem::recursive_directory_iterator(scenesDir, ec))
 			{
-				if (entry.is_regular_file() && ToLowerAscii(entry.path().extension().string()) == ".scene")
+				if (entry.is_regular_file() && toLowerAscii(entry.path().extension().string()) == ".scene")
 				{
 					insertEntry("/" + std::filesystem::relative(entry.path(), projectDir, ec).generic_string(),
 						entry.path());
@@ -352,21 +352,21 @@ namespace dfcook
 			for (const auto& entry : std::filesystem::recursive_directory_iterator(assetsDir, ec))
 			{
 				if (!entry.is_regular_file()) continue;
-				const std::string norm = NormalizeVirtualPath(
+				const std::string norm = normalizeVirtualPath(
 					"/" + std::filesystem::relative(entry.path(), projectDir, ec).generic_string());
-				const std::string lower = ToLowerAscii(norm);
-				const std::string ext = ToLowerAscii(entry.path().extension().string());
+				const std::string lower = toLowerAscii(norm);
+				const std::string ext = toLowerAscii(entry.path().extension().string());
 
 				if (!keepRawAssets)
 				{
 					if (ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".bmp")
 					{
-						if (cookedVPathsLower.count(ReplaceExtensionLower(lower, ".dds")) > 0) continue;
+						if (cookedVPathsLower.count(replaceExtensionLower(lower, ".dds")) > 0) continue;
 					}
 					else if (ext == ".hdr")
 					{
-						const std::string ddsKey = ReplaceExtensionLower(lower, ".dds");
-						const std::string irrKey = ReplaceExtensionLower(lower, "_irradiance.dds");
+						const std::string ddsKey = replaceExtensionLower(lower, ".dds");
+						const std::string irrKey = replaceExtensionLower(lower, "_irradiance.dds");
 						if (cookedVPathsLower.count(ddsKey) > 0 && cookedVPathsLower.count(irrKey) > 0) continue;
 					}
 				}
@@ -376,13 +376,13 @@ namespace dfcook
 
 		for (const auto& [norm, diskPath] : cookedFiles)
 		{
-			entriesMap[ToLowerAscii(norm)] = {norm, diskPath, 0u, 0u};
+			entriesMap[toLowerAscii(norm)] = {norm, diskPath, 0u, 0u};
 		}
 
-		return FinalizePakFromMap(entriesMap, outPakPath, "/Pak/Game.pak", manifestAssets, cache);
+		return finalizePakFromMap(entriesMap, outPakPath, "/Pak/Game.pak", manifestAssets, cache);
 	}
 
-	void WriteManifest(const std::filesystem::path& manifestPath, const std::vector<CookedAsset>& assets)
+	void writeManifest(const std::filesystem::path& manifestPath, const std::vector<CookedAsset>& assets)
 	{
 		std::ostringstream oss;
 		oss << "{\n  \"engine_version\": \"2.0.0\",\n  \"asset_count\": " << assets.size() << ",\n  \"assets\": [\n";
@@ -395,11 +395,11 @@ namespace dfcook
 		oss << "  ]\n}\n";
 		const std::string content = oss.str();
 
-		const uint64_t newHash = MixBytes64(FNV1A_OFFSET, content.data(), content.size());
+		const uint64_t newHash = mixBytes64(FNV1A_OFFSET, content.data(), content.size());
 		if (std::filesystem::exists(manifestPath))
 		{
-			const auto existing = ReadDiskFile(manifestPath);
-			if (!existing.empty() && MixBytes64(FNV1A_OFFSET, existing.data(), existing.size()) == newHash)
+			const auto existing = readDiskFile(manifestPath);
+			if (!existing.empty() && mixBytes64(FNV1A_OFFSET, existing.data(), existing.size()) == newHash)
 			{
 				return;
 			}

@@ -51,30 +51,11 @@ namespace Core
 			}
 		}
 
-		template<typename T, typename... Args>
-		T* Create(Args&&... args)
-		{
-			return create<T>(std::forward<Args>(args)...);
-		}
-
-		template<typename T>
-		void Destroy(T* ptr)
-		{
-			destroy<T>(ptr);
-		}
-
 		size_t getBlockSize() const noexcept { return m_actualBlockSize; }
 		size_t getBlocksPerPage() const noexcept { return m_blocksPerPage; }
 		size_t getUsedBlocks() const noexcept { return m_usedBlocks; }
 		size_t getTotalBlocks() const noexcept { return m_pages.size() * m_blocksPerPage; }
 		size_t getPageCount() const noexcept { return m_pages.size(); }
-
-		// PascalCase aliases
-		size_t GetBlockSize() const noexcept { return getBlockSize(); }
-		size_t GetBlocksPerPage() const noexcept { return getBlocksPerPage(); }
-		size_t GetUsedBlocks() const noexcept { return getUsedBlocks(); }
-		size_t GetTotalBlocks() const noexcept { return getTotalBlocks(); }
-		size_t GetPageCount() const noexcept { return getPageCount(); }
 
 	private:
 		struct FreeNode

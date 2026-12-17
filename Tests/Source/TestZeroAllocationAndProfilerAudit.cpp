@@ -131,14 +131,14 @@ TEST_SUITE("Milestones 5, 6, 7 & 8: Profiler, Tracy, Zero-Allocation and Memory 
 			// Warm up 2 steps
 			for (int i = 0; i < 2; ++i)
 			{
-				Physics::SolveMultiPointGroundContacts(scene, physics, chassis, mounts, 1.0f / 60.0f);
+				Physics::solveMultiPointGroundContacts(scene, physics, chassis, mounts, 1.0f / 60.0f);
 			}
 
 			// Steady-state verification: ZERO heap allocations
 			for (int f = 0; f < 10; ++f)
 			{
 				Core::ScopedZeroHeapScope zeroHeap(false);
-				Physics::SolveMultiPointGroundContacts(scene, physics, chassis, mounts, 1.0f / 60.0f);
+				Physics::solveMultiPointGroundContacts(scene, physics, chassis, mounts, 1.0f / 60.0f);
 				CHECK_MESSAGE(zeroHeap.getAllocationDelta() == 0, "SolveMultiPointGroundContacts allocated on heap!");
 				CHECK_FALSE(zeroHeap.hasAllocations());
 			}
@@ -334,11 +334,11 @@ TEST_SUITE("Milestones 5, 6, 7 & 8: Profiler, Tracy, Zero-Allocation and Memory 
 	TEST_CASE("Audit 3: Profiler, Tracy Scopes and Frame Pacing Telemetry Verification")
 	{
 		// 3.1 Profiler API calls (safe with and without Tracy connection)
-		Core::Profiler::MarkFrame("AuditFrame");
-		Core::Profiler::Plot("ActiveBodies", 64);
-		Core::Profiler::PlotFloat("SimStepMs", 1.25);
-		Core::Profiler::Message("Profiler Verification Step", 26);
-		Core::Profiler::SetThreadName("AuditThread");
+		Core::Profiler::markFrame("AuditFrame");
+		Core::Profiler::plot("ActiveBodies", 64);
+		Core::Profiler::plotFloat("SimStepMs", 1.25);
+		Core::Profiler::message("Profiler Verification Step", 26);
+		Core::Profiler::setThreadName("AuditThread");
 
 		// Scoped Zone test
 		{

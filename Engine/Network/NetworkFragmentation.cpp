@@ -26,61 +26,61 @@ namespace Core::Network
 		auto magicRes = reader.readUInt16();
 		if (!magicRes.isOk())
 		{
-			return Core::Result<NetPacketHeader, std::string>::Err("Failed to read header magic");
+			return Core::Result<NetPacketHeader, std::string>::error("Failed to read header magic");
 		}
 		h.protocolMagic = magicRes.value();
 		if (h.protocolMagic != 0xDF35)
 		{
-			return Core::Result<NetPacketHeader, std::string>::Err("Invalid protocol magic");
+			return Core::Result<NetPacketHeader, std::string>::error("Invalid protocol magic");
 		}
 
 		auto verRes = reader.readUInt16();
 		if (!verRes.isOk())
 		{
-			return Core::Result<NetPacketHeader, std::string>::Err("Failed to read header version");
+			return Core::Result<NetPacketHeader, std::string>::error("Failed to read header version");
 		}
 		h.protocolVersion = verRes.value();
 		if (h.protocolVersion != kNetworkProtocolVersion)
 		{
-			return Core::Result<NetPacketHeader, std::string>::Err("Protocol version mismatch");
+			return Core::Result<NetPacketHeader, std::string>::error("Protocol version mismatch");
 		}
 
 		auto chanRes = reader.readUInt8();
 		if (!chanRes.isOk())
 		{
-			return Core::Result<NetPacketHeader, std::string>::Err("Failed to read channel");
+			return Core::Result<NetPacketHeader, std::string>::error("Failed to read channel");
 		}
 		h.channel = static_cast<NetChannel>(chanRes.value());
 
 		auto flagsRes = reader.readUInt8();
 		if (!flagsRes.isOk())
 		{
-			return Core::Result<NetPacketHeader, std::string>::Err("Failed to read flags");
+			return Core::Result<NetPacketHeader, std::string>::error("Failed to read flags");
 		}
 		h.flags = flagsRes.value();
 
 		auto seqRes = reader.readUInt32();
 		if (!seqRes.isOk())
 		{
-			return Core::Result<NetPacketHeader, std::string>::Err("Failed to read sequence");
+			return Core::Result<NetPacketHeader, std::string>::error("Failed to read sequence");
 		}
 		h.sequence = seqRes.value();
 
 		auto ackRes = reader.readUInt32();
 		if (!ackRes.isOk())
 		{
-			return Core::Result<NetPacketHeader, std::string>::Err("Failed to read ack");
+			return Core::Result<NetPacketHeader, std::string>::error("Failed to read ack");
 		}
 		h.ack = ackRes.value();
 
 		auto ackBfRes = reader.readUInt32();
 		if (!ackBfRes.isOk())
 		{
-			return Core::Result<NetPacketHeader, std::string>::Err("Failed to read ack bitfield");
+			return Core::Result<NetPacketHeader, std::string>::error("Failed to read ack bitfield");
 		}
 		h.ackBitfield = ackBfRes.value();
 
-		return Core::Result<NetPacketHeader, std::string>::Ok(h);
+		return Core::Result<NetPacketHeader, std::string>::ok(h);
 	}
 
 	// -------------------------------------------------------------------------
@@ -140,19 +140,19 @@ namespace Core::Network
 	{
 		if (fragmentCount == 0 || fragmentCount > kMaxFragmentsPerPacket || fragmentIndex >= fragmentCount)
 		{
-			return Core::Result<std::optional<std::vector<uint8_t>>, std::string>::Err(
+			return Core::Result<std::optional<std::vector<uint8_t>>, std::string>::error(
 				"Invalid fragment index or count");
 		}
 
 		if (totalPayloadSize == 0 || totalPayloadSize > kMaxReassembledSize)
 		{
-			return Core::Result<std::optional<std::vector<uint8_t>>, std::string>::Err(
+			return Core::Result<std::optional<std::vector<uint8_t>>, std::string>::error(
 				"Total payload size exceeds bounds");
 		}
 
 		if (fragmentSize > totalPayloadSize)
 		{
-			return Core::Result<std::optional<std::vector<uint8_t>>, std::string>::Err(
+			return Core::Result<std::optional<std::vector<uint8_t>>, std::string>::error(
 				"Fragment size exceeds total payload size");
 		}
 
@@ -171,7 +171,7 @@ namespace Core::Network
 			size_t clientPending = getPendingAssemblyCount(clientId);
 			if (clientPending >= kMaxPendingAssemblies)
 			{
-				return Core::Result<std::optional<std::vector<uint8_t>>, std::string>::Err(
+				return Core::Result<std::optional<std::vector<uint8_t>>, std::string>::error(
 					"Client assembly quota exceeded");
 			}
 
@@ -190,7 +190,7 @@ namespace Core::Network
 
 		if (assembly->totalPayloadSize != totalPayloadSize || assembly->fragmentCount != fragmentCount)
 		{
-			return Core::Result<std::optional<std::vector<uint8_t>>, std::string>::Err(
+			return Core::Result<std::optional<std::vector<uint8_t>>, std::string>::error(
 				"Fragment assembly parameter mismatch");
 		}
 
@@ -215,7 +215,7 @@ namespace Core::Network
 			if (reassembled.size() != assembly->totalPayloadSize)
 			{
 				resetClient(clientId);
-				return Core::Result<std::optional<std::vector<uint8_t>>, std::string>::Err(
+				return Core::Result<std::optional<std::vector<uint8_t>>, std::string>::error(
 					"Reassembled payload size mismatch");
 			}
 
@@ -228,10 +228,10 @@ namespace Core::Network
 				}
 			}
 
-			return Core::Result<std::optional<std::vector<uint8_t>>, std::string>::Ok(std::move(reassembled));
+			return Core::Result<std::optional<std::vector<uint8_t>>, std::string>::ok(std::move(reassembled));
 		}
 
-		return Core::Result<std::optional<std::vector<uint8_t>>, std::string>::Ok(std::nullopt);
+		return Core::Result<std::optional<std::vector<uint8_t>>, std::string>::ok(std::nullopt);
 	}
 
 	void PacketFragmenter::purgeStaleAssemblies(double currentTimeSec, double maxAgeSec)

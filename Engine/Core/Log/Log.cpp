@@ -10,7 +10,7 @@ namespace Core
 {
 	namespace
 	{
-		const char* LevelToString(LogLevel level)
+		const char* levelToString(LogLevel level)
 		{
 			switch (level)
 			{
@@ -29,7 +29,7 @@ namespace Core
 			}
 		}
 
-		std::string GetCurrentTimestamp()
+		std::string getCurrentTimestamp()
 		{
 			auto now = std::chrono::system_clock::now();
 			auto time = std::chrono::system_clock::to_time_t(now);
@@ -82,7 +82,7 @@ namespace Core
 		}
 	}
 
-	Log& Log::Get()
+	Log& Log::get()
 	{
 		static Log s_instance;
 		return s_instance;
@@ -92,11 +92,11 @@ namespace Core
 	{
 		std::lock_guard<std::mutex> lock(m_mutex);
 
-		std::string timeStr = GetCurrentTimestamp();
+		std::string timeStr = getCurrentTimestamp();
 		std::string catStr(category);
 
 		// Format output line: [HH:MM:SS.mmm] [LEVEL] [Category] message\n
-		std::string formatted = std::format("[{}] [{}] [{}] {}\n", timeStr, LevelToString(level), catStr, message);
+		std::string formatted = std::format("[{}] [{}] [{}] {}\n", timeStr, levelToString(level), catStr, message);
 
 		uint32_t profilerColor = 0;
 		bool emitProfiler = false;
@@ -171,13 +171,13 @@ namespace Core
 		m_ringFull = false;
 	}
 
-	void ReportAssertionFailure(const char* expr, const char* msg, const char* file, int line)
+	void reportAssertionFailure(const char* expr, const char* msg, const char* file, int line)
 	{
-		Log::Get().fatal("Assert", "ASSERTION FAILED: {} | {} ({}:{})", expr, msg, file, line);
+		Log::get().fatal("Assert", "ASSERTION FAILED: {} | {} ({}:{})", expr, msg, file, line);
 	}
 
-	void ReportVerifyFailure(const char* expr, const char* msg, const char* file, int line)
+	void reportVerifyFailure(const char* expr, const char* msg, const char* file, int line)
 	{
-		Log::Get().error("Verify", "VERIFY FAILED: {} | {} ({}:{})", expr, msg, file, line);
+		Log::get().error("Verify", "VERIFY FAILED: {} | {} ({}:{})", expr, msg, file, line);
 	}
 }

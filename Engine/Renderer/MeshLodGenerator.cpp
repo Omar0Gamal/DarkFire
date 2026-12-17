@@ -6,7 +6,7 @@
 
 namespace Core::Renderer
 {
-	void GenerateMeshLODs(MeshData& data)
+	void generateMeshLODs(MeshData& data)
 	{
 		DF_PROFILE_SCOPE("GenerateMeshLODs");
 		data.lodLevels.clear();
@@ -19,7 +19,7 @@ namespace Core::Renderer
 		if (data.localBounds.Extents.x <= 0.0f && data.localBounds.Extents.y <= 0.0f &&
 			data.localBounds.Extents.z <= 0.0f)
 		{
-			ComputeLocalBounds(data);
+			computeLocalBounds(data);
 		}
 
 		// LOD 0: Full Detail

@@ -107,7 +107,7 @@ namespace GraphicsTest3D
 		return {s.position, s.pitch, s.yaw};
 	}
 
-	DemoCameraPath DemoCameraPath::SponzaTour()
+	DemoCameraPath DemoCameraPath::sponzaTour()
 	{
 		using V = Core::Vector3;
 		// Yaw: 90 = +X down the nave, 270 = -X back toward the entrance. Pitch: negative looks up.

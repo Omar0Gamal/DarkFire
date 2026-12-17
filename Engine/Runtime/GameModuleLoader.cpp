@@ -33,13 +33,13 @@ namespace Runtime
 		return *this;
 	}
 
-	Core::Result<GameModuleLoader, std::string> GameModuleLoader::Load(const std::filesystem::path& modulePath,
+	Core::Result<GameModuleLoader, std::string> GameModuleLoader::load(const std::filesystem::path& modulePath,
 		Core::EngineContext& ctx)
 	{
-		auto libRes = Platform::DynamicLibrary::Load(modulePath);
+		auto libRes = Platform::DynamicLibrary::load(modulePath);
 		if (libRes.isErr())
 		{
-			return Core::Result<GameModuleLoader, std::string>::Err(libRes.error());
+			return Core::Result<GameModuleLoader, std::string>::error(libRes.error());
 		}
 
 		auto library = std::move(libRes.value());
@@ -51,16 +51,16 @@ namespace Runtime
 
 		if (!pfnGetInfo || !pfnOnLoad)
 		{
-			return Core::Result<GameModuleLoader, std::string>::Err(
+			return Core::Result<GameModuleLoader, std::string>::error(
 				"Game module is missing required entry points (DF_GetModuleInfo, DF_OnLoad)");
 		}
 
 		Core::ModuleInfo info = pfnGetInfo();
 		if (info.apiVersion != Core::DARKFIRE_API_VERSION)
 		{
-			return Core::Result<GameModuleLoader, std::string>::Err("Game module API version mismatch! Expected " +
-																	std::to_string(Core::DARKFIRE_API_VERSION) +
-																	", got " + std::to_string(info.apiVersion));
+			return Core::Result<GameModuleLoader, std::string>::error("Game module API version mismatch! Expected " +
+																	  std::to_string(Core::DARKFIRE_API_VERSION) +
+																	  ", got " + std::to_string(info.apiVersion));
 		}
 
 		if (pfnRegisterTypes)
@@ -75,7 +75,7 @@ namespace Runtime
 		loader.m_info = info;
 		loader.m_pfnOnUnload = pfnOnUnload;
 
-		return Core::Result<GameModuleLoader, std::string>::Ok(std::move(loader));
+		return Core::Result<GameModuleLoader, std::string>::ok(std::move(loader));
 	}
 
 	void GameModuleLoader::unload()
@@ -87,7 +87,7 @@ namespace Runtime
 				m_pfnOnUnload();
 				m_pfnOnUnload = nullptr;
 			}
-			Core::ScriptRegistry::Get().clear();
+			Core::ScriptRegistry::get().clear();
 			m_library.unload();
 		}
 		m_info = Core::ModuleInfo{};

@@ -53,16 +53,6 @@ namespace Core
 		size_t getActiveBytes() const noexcept { return m_activeBytes; }
 		const AllocationHeader* getHead() const noexcept { return m_head; }
 
-		// PascalCase aliases
-		bool ValidateAllocation(const void* ptr) const noexcept { return validateAllocation(ptr); }
-		bool RepairCanaries(void* ptr) noexcept { return repairCanaries(ptr); }
-		void SetSuppressCorruptionAssert(bool suppress) noexcept { setSuppressCorruptionAssert(suppress); }
-		size_t GetCorruptionCount() const noexcept { return getCorruptionCount(); }
-		size_t DumpActiveAllocations() const { return dumpActiveAllocations(); }
-		size_t GetActiveAllocationCount() const noexcept { return getActiveAllocationCount(); }
-		size_t GetActiveBytes() const noexcept { return getActiveBytes(); }
-		const AllocationHeader* GetHead() const noexcept { return getHead(); }
-
 	private:
 		void* m_heap = nullptr;
 		AllocationHeader* m_head = nullptr;

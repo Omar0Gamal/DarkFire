@@ -180,7 +180,7 @@ namespace Core::Renderer
 		if (!m_cachedDrawItems.empty())
 		{
 			std::sort(m_cachedDrawItems.begin(), m_cachedDrawItems.end());
-			BatchDrawItems(m_cachedDrawItems, m_cachedInstances, m_cachedBatches);
+			batchDrawItems(m_cachedDrawItems, m_cachedInstances, m_cachedBatches);
 
 			if (!m_cachedInstances.empty() && m_gpuInstanceBuffer)
 			{

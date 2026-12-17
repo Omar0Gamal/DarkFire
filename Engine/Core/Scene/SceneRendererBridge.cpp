@@ -4,7 +4,7 @@
 
 namespace Core
 {
-	void ExtractRenderScene(const Scene& scene, Renderer::RenderScene& outRenderScene, float targetAspect, float alpha)
+	void extractRenderScene(const Scene& scene, Renderer::RenderScene& outRenderScene, float targetAspect, float alpha)
 	{
 		DF_PROFILE_SCOPE("ExtractRenderScene");
 		outRenderScene.clear();

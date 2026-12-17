@@ -14,7 +14,7 @@ namespace Physics
 {
 	namespace
 	{
-		inline bool RayAABB(const Vector3& origin, const Vector3& invDir, const Vector3& boxMin, const Vector3& boxMax,
+		inline bool rayAABB(const Vector3& origin, const Vector3& invDir, const Vector3& boxMin, const Vector3& boxMax,
 			float maxDist, float& outNear)
 		{
 			float t1 = (boxMin.x - origin.x) * invDir.x;
@@ -35,7 +35,7 @@ namespace Physics
 			return true;
 		}
 
-		inline bool RayTriangleMT(const Vector3& orig, const Vector3& dir, const Vector3& v0, const Vector3& v1,
+		inline bool rayTriangleMT(const Vector3& orig, const Vector3& dir, const Vector3& v0, const Vector3& v1,
 			const Vector3& v2, float& outT)
 		{
 			const float EPSILON = 1e-7f;
@@ -64,7 +64,7 @@ namespace Physics
 			return false;
 		}
 
-		inline bool AABBOverlap(const Vector3& aMin, const Vector3& aMax, const Vector3& bMin, const Vector3& bMax)
+		inline bool aabbOverlap(const Vector3& aMin, const Vector3& aMax, const Vector3& bMin, const Vector3& bMax)
 		{
 			if (aMax.x < bMin.x || aMin.x > bMax.x) return false;
 			if (aMax.y < bMin.y || aMin.y > bMax.y) return false;
@@ -230,7 +230,7 @@ namespace Physics
 			const auto& node = m_nodes[currIdx];
 
 			float nearT = 0.0f;
-			if (!RayAABB(origin, invDir, node.aabbMin, node.aabbMax, closestT, nearT))
+			if (!rayAABB(origin, invDir, node.aabbMin, node.aabbMax, closestT, nearT))
 			{
 				continue;
 			}
@@ -242,7 +242,7 @@ namespace Physics
 					uint32_t triIdx = m_triangleIndices[node.firstTriangle + i];
 					const auto& tri = m_triangles[triIdx];
 					float t = 0.0f;
-					if (RayTriangleMT(origin, dir, tri.v0, tri.v1, tri.v2, t))
+					if (rayTriangleMT(origin, dir, tri.v0, tri.v1, tri.v2, t))
 					{
 						if (t < closestT)
 						{
@@ -282,7 +282,7 @@ namespace Physics
 			int currIdx = stack[--stackPtr];
 			const auto& node = m_nodes[currIdx];
 
-			if (!AABBOverlap(node.aabbMin, node.aabbMax, boxMin, boxMax))
+			if (!aabbOverlap(node.aabbMin, node.aabbMax, boxMin, boxMax))
 			{
 				continue;
 			}
@@ -297,7 +297,7 @@ namespace Physics
 					Vector3 tMin = Vector3::Min(tri.v0, Vector3::Min(tri.v1, tri.v2));
 					Vector3 tMax = Vector3::Max(tri.v0, Vector3::Max(tri.v1, tri.v2));
 
-					if (AABBOverlap(tMin, tMax, boxMin, boxMax))
+					if (aabbOverlap(tMin, tMax, boxMin, boxMax))
 					{
 						outTriangleIndices.push_back(triIdx);
 					}
@@ -329,7 +329,7 @@ namespace Physics
 		{
 			const auto& tri = m_triangles[triIdx];
 			float t = 0.0f;
-			if (RayTriangleMT(origin, dir, tri.v0, tri.v1, tri.v2, t))
+			if (rayTriangleMT(origin, dir, tri.v0, tri.v1, tri.v2, t))
 			{
 				if (t < closestT)
 				{

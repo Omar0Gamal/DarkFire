@@ -14,7 +14,7 @@ namespace Core
 		: m_scene(scene)
 	{
 		DF_ASSERT(m_scene != nullptr, "Scene cannot be null in SceneSerializer!");
-		ComponentRegistry::Get().registerBuiltinTypes();
+		ComponentRegistry::get().registerBuiltinTypes();
 	}
 
 	std::string SceneSerializer::serializeToString() const
@@ -33,7 +33,7 @@ namespace Core
 		std::sort(sortedUuids.begin(), sortedUuids.end());
 
 		nlohmann::ordered_json entitiesArray = nlohmann::ordered_json::array();
-		const auto& registry = ComponentRegistry::Get();
+		const auto& registry = ComponentRegistry::get();
 		const auto& allComponents = registry.getAll();
 
 		for (UUID uuid : sortedUuids)
@@ -144,7 +144,7 @@ namespace Core
 		m_scene->m_entityMap.clear();
 		m_scene->m_registry.clear();
 
-		const auto& registry = ComponentRegistry::Get();
+		const auto& registry = ComponentRegistry::get();
 		const auto& entitiesArray = root["entities"];
 
 		struct EntityParentPair
@@ -213,7 +213,7 @@ namespace Core
 		return deserializeFromString(content);
 	}
 
-	static nlohmann::ordered_json SerializeSingleEntityNode(const Scene* scene, Entity entity)
+	static nlohmann::ordered_json serializeSingleEntityNode(const Scene* scene, Entity entity)
 	{
 		nlohmann::ordered_json node;
 		auto handle = entity.getHandle();
@@ -233,7 +233,7 @@ namespace Core
 		}
 
 		nlohmann::ordered_json componentsNode = nlohmann::ordered_json::object();
-		const auto& registry = ComponentRegistry::Get();
+		const auto& registry = ComponentRegistry::get();
 		for (const auto& desc : registry.getAll())
 		{
 			if (desc.isAuthored && desc.name != "IdentityComponent" && desc.hasComponent(*scene, handle))
@@ -250,7 +250,7 @@ namespace Core
 	std::string SceneSerializer::serializeEntity(Entity entity) const
 	{
 		if (!entity.isValid()) return "";
-		nlohmann::ordered_json node = SerializeSingleEntityNode(m_scene, entity);
+		nlohmann::ordered_json node = serializeSingleEntityNode(m_scene, entity);
 		return node.dump(4);
 	}
 
@@ -264,7 +264,7 @@ namespace Core
 		{
 			if (e.isValid())
 			{
-				arr.push_back(SerializeSingleEntityNode(m_scene, e));
+				arr.push_back(serializeSingleEntityNode(m_scene, e));
 			}
 		}
 		root["entities"] = arr;
@@ -326,7 +326,7 @@ namespace Core
 			}
 		}
 
-		const auto& registry = ComponentRegistry::Get();
+		const auto& registry = ComponentRegistry::get();
 		struct HierPair
 		{
 			Entity ent;

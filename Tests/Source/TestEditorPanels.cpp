@@ -266,7 +266,7 @@ TEST_SUITE("EditorPanels")
 		CHECK(std::string(Editor::UI::PanelNames::Profiler).find("###DF_Profiler") != std::string::npos);
 
 		// 2. Workspace IDs
-		auto& layout = Editor::UI::DockLayout::Get();
+		auto& layout = Editor::UI::DockLayout::get();
 		ImGuiID id3D = layout.getDockspaceId(Editor::UI::Workspace::Viewport3D);
 		ImGuiID idGame = layout.getDockspaceId(Editor::UI::Workspace::Game);
 		ImGuiID idScript = layout.getDockspaceId(Editor::UI::Workspace::Script);

@@ -13,7 +13,7 @@
 
 namespace Physics
 {
-	bool TestSphereTriangleMesh(const Core::ColliderComponent& sphereCol, const Core::TransformComponent& sphereTrans,
+	bool testSphereTriangleMesh(const Core::ColliderComponent& sphereCol, const Core::TransformComponent& sphereTrans,
 		const Core::ColliderComponent& meshCol, const Core::TransformComponent& meshTrans, Vector3& outNormal,
 		float& outPenetration)
 	{
@@ -38,7 +38,7 @@ namespace Physics
 			const auto& tri = meshCol.collisionMesh->bvh->getTriangles()[triIdx];
 			Vector3 n;
 			float pen = 0.0f;
-			if (TestSphereTriangle(localSphereCenter, localSphereRadius, tri.v0, tri.v1, tri.v2, n, pen))
+			if (testSphereTriangle(localSphereCenter, localSphereRadius, tri.v0, tri.v1, tri.v2, n, pen))
 			{
 				if (pen > maxPen)
 				{
@@ -58,13 +58,13 @@ namespace Physics
 		return hit;
 	}
 
-	bool TestOBBTriangleMesh(const Core::ColliderComponent& boxCol, const Core::TransformComponent& boxTrans,
+	bool testOBBTriangleMesh(const Core::ColliderComponent& boxCol, const Core::TransformComponent& boxTrans,
 		const Core::ColliderComponent& meshCol, const Core::TransformComponent& meshTrans, Vector3& outNormal,
 		float& outPenetration)
 	{
 		if (!meshCol.collisionMesh || !meshCol.collisionMesh->bvh) return false;
 
-		OBB obb = MakeOBB(boxTrans, boxCol);
+		OBB obb = makeOBB(boxTrans, boxCol);
 		Matrix worldMesh = meshTrans.getLocalMatrix();
 		Matrix invWorldMesh = worldMesh.Invert();
 
@@ -110,7 +110,7 @@ namespace Physics
 			const auto& tri = meshCol.collisionMesh->bvh->getTriangles()[triIdx];
 			Vector3 n;
 			float pen = 0.0f;
-			if (TestOBBTriangle(localOBB, tri.v0, tri.v1, tri.v2, n, pen))
+			if (testOBBTriangle(localOBB, tri.v0, tri.v1, tri.v2, n, pen))
 			{
 				if (pen > maxPen)
 				{
@@ -131,7 +131,7 @@ namespace Physics
 		return hit;
 	}
 
-	bool TestCapsuleTriangleMesh(const Core::ColliderComponent& capCol, const Core::TransformComponent& capTrans,
+	bool testCapsuleTriangleMesh(const Core::ColliderComponent& capCol, const Core::TransformComponent& capTrans,
 		const Core::ColliderComponent& meshCol, const Core::TransformComponent& meshTrans, Vector3& outNormal,
 		float& outPenetration)
 	{
@@ -169,7 +169,7 @@ namespace Physics
 			const auto& tri = meshCol.collisionMesh->bvh->getTriangles()[triIdx];
 			Vector3 n;
 			float pen = 0.0f;
-			if (TestCapsuleTriangle(localP0, localP1, localRadius, tri.v0, tri.v1, tri.v2, n, pen))
+			if (testCapsuleTriangle(localP0, localP1, localRadius, tri.v0, tri.v1, tri.v2, n, pen))
 			{
 				if (pen > maxPen)
 				{

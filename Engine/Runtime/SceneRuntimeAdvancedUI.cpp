@@ -10,7 +10,7 @@ namespace Runtime
 {
 	namespace
 	{
-		void ClampDDGIProbeCounts(int counts[3], const Core::Vector3& previous)
+		void clampDDGIProbeCounts(int counts[3], const Core::Vector3& previous)
 		{
 			constexpr int kMaxProbes = 2048;
 			for (int i = 0; i < 3; ++i)
@@ -46,7 +46,7 @@ namespace Runtime
 			}
 		}
 
-		Core::Vector3 ResolveEntityWorldPosition(const Core::Scene& scene, entt::entity entity,
+		Core::Vector3 resolveEntityWorldPosition(const Core::Scene& scene, entt::entity entity,
 			const Core::TransformComponent*& outTc)
 		{
 			const auto& registry = scene.getRegistry();
@@ -59,7 +59,7 @@ namespace Runtime
 		}
 	}
 
-	void DrawProbePlacementGizmos(Core::Scene& scene, bool showDDGIProbesGizmo, bool showReflectionProbeGizmo)
+	void drawProbePlacementGizmos(Core::Scene& scene, bool showDDGIProbesGizmo, bool showReflectionProbeGizmo)
 	{
 		if (!showDDGIProbesGizmo && !showReflectionProbeGizmo) return;
 
@@ -72,7 +72,7 @@ namespace Runtime
 			{
 				const auto& ddgi = ddgiView.get<Core::DDGIProbeVolumeComponent>(de);
 				const Core::TransformComponent* tc = nullptr;
-				Core::Vector3 entityPos = ResolveEntityWorldPosition(scene, de, tc);
+				Core::Vector3 entityPos = resolveEntityWorldPosition(scene, de, tc);
 				Core::Vector3 gridOrigin = entityPos + ddgi.origin;
 
 				int cx = std::clamp(static_cast<int>(ddgi.probeCounts.x + 0.5f), 1, 32);
@@ -124,7 +124,7 @@ namespace Runtime
 			{
 				const auto& pr = probeView.get<Core::ReflectionProbeComponent>(pe);
 				const Core::TransformComponent* tc = nullptr;
-				Core::Vector3 center = ResolveEntityWorldPosition(scene, pe, tc);
+				Core::Vector3 center = resolveEntityWorldPosition(scene, pe, tc);
 				Core::Quaternion rot = tc ? tc->rotation : Core::Quaternion::Identity;
 
 				Core::Vector4 boxColor = pr.bakedCubemapPath.empty() ? Core::Vector4(0.6f, 0.5f, 0.35f, 1.0f)
@@ -144,7 +144,7 @@ namespace Runtime
 		}
 	}
 
-	void RenderProbeLiveEditingControls(std::shared_ptr<Core::Scene>& scene, Core::PostProcessingComponent* pp,
+	void renderProbeLiveEditingControls(std::shared_ptr<Core::Scene>& scene, Core::PostProcessingComponent* pp,
 		bool& showDDGIProbesGizmo, bool& showReflectionProbeGizmo, bool includeFineTuning)
 	{
 		if (!scene) return;
@@ -212,7 +212,7 @@ namespace Runtime
 					std::clamp(static_cast<int>(ddgi.probeCounts.z + 0.5f), 2, 32)};
 				if (ImGui::SliderInt3("DDGI Probe Counts", counts, 2, 32))
 				{
-					ClampDDGIProbeCounts(counts, ddgi.probeCounts);
+					clampDDGIProbeCounts(counts, ddgi.probeCounts);
 					ddgi.probeCounts = Core::Vector3(static_cast<float>(counts[0]), static_cast<float>(counts[1]),
 						static_cast<float>(counts[2]));
 				}
@@ -267,7 +267,7 @@ namespace Runtime
 		}
 	}
 
-	void RenderAdvancedDeveloperToolsTab(std::shared_ptr<Core::Scene>& scene, Core::PostProcessingComponent* pp,
+	void renderAdvancedDeveloperToolsTab(std::shared_ptr<Core::Scene>& scene, Core::PostProcessingComponent* pp,
 		Core::EnvironmentComponent* env, bool& showDDGIProbesGizmo, bool& showReflectionProbeGizmo)
 	{
 		ImGui::Spacing();
@@ -375,7 +375,7 @@ namespace Runtime
 
 			ImGui::Separator();
 			ImGui::TextColored(ImVec4(0.4f, 0.9f, 1.0f, 1.0f), "Probe Placement & Live Fine-Tuning:");
-			RenderProbeLiveEditingControls(scene, pp, showDDGIProbesGizmo, showReflectionProbeGizmo, true);
+			renderProbeLiveEditingControls(scene, pp, showDDGIProbesGizmo, showReflectionProbeGizmo, true);
 
 			ImGui::Separator();
 			ImGui::TextColored(ImVec4(0.4f, 0.9f, 1.0f, 1.0f), "Motion Blur & Bloom:");

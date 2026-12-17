@@ -153,14 +153,14 @@ namespace Core::Network
 	{
 		if (currentTimestampSec < req.timestampSec || (currentTimestampSec - req.timestampSec) > cookieMaxAgeSec)
 		{
-			return Core::Result<std::pair<ServerAuthResponseMsg, SessionKey256>, std::string>::Err(
+			return Core::Result<std::pair<ServerAuthResponseMsg, SessionKey256>, std::string>::error(
 				"Handshake cookie expired");
 		}
 
 		auto expectedCookie = generateCookie(clientEndpointId, req.clientNonce, req.serverNonce, req.timestampSec);
 		if (!PacketCipherAEAD::constantTimeEqual16(expectedCookie.data(), req.cookie.data()))
 		{
-			return Core::Result<std::pair<ServerAuthResponseMsg, SessionKey256>, std::string>::Err(
+			return Core::Result<std::pair<ServerAuthResponseMsg, SessionKey256>, std::string>::error(
 				"Invalid or forged handshake cookie");
 		}
 
@@ -172,7 +172,7 @@ namespace Core::Network
 		resp.assignedClientId = ++m_nextClientId;
 		resp.serverAck = 1;
 
-		return Core::Result<std::pair<ServerAuthResponseMsg, SessionKey256>, std::string>::Ok(
+		return Core::Result<std::pair<ServerAuthResponseMsg, SessionKey256>, std::string>::ok(
 			std::make_pair(resp, sessionKey));
 	}
 
@@ -300,24 +300,24 @@ namespace Core::Network
 
 		if (isBadFloat(cmd.moveInput.x) || isBadFloat(cmd.moveInput.y) || isBadFloat(cmd.moveInput.z))
 		{
-			return Core::Result<void, std::string>::Err("Move input contains NaN or Inf");
+			return Core::Result<void, std::string>::error("Move input contains NaN or Inf");
 		}
 
 		if (isBadFloat(cmd.viewRotation.x) || isBadFloat(cmd.viewRotation.y) || isBadFloat(cmd.viewRotation.z) ||
 			isBadFloat(cmd.viewRotation.w))
 		{
-			return Core::Result<void, std::string>::Err("View rotation contains NaN or Inf");
+			return Core::Result<void, std::string>::error("View rotation contains NaN or Inf");
 		}
 
 		if (isBadFloat(cmd.clientClaimedPosition.x) || isBadFloat(cmd.clientClaimedPosition.y) ||
 			isBadFloat(cmd.clientClaimedPosition.z))
 		{
-			return Core::Result<void, std::string>::Err("Claimed position contains NaN or Inf");
+			return Core::Result<void, std::string>::error("Claimed position contains NaN or Inf");
 		}
 
 		if (std::isnan(cmd.clientTimestamp) || std::isinf(cmd.clientTimestamp))
 		{
-			return Core::Result<void, std::string>::Err("Client timestamp is NaN or Inf");
+			return Core::Result<void, std::string>::error("Client timestamp is NaN or Inf");
 		}
 
 		// Clamp movement axes
@@ -331,7 +331,7 @@ namespace Core::Network
 
 		if (lenSq < 0.25f || lenSq > 4.0f)
 		{
-			return Core::Result<void, std::string>::Err("View rotation quaternion is not normalized");
+			return Core::Result<void, std::string>::error("View rotation quaternion is not normalized");
 		}
 		cmd.viewRotation.Normalize();
 
@@ -339,16 +339,16 @@ namespace Core::Network
 		{
 			if (cmd.clientTimestamp < 0.0)
 			{
-				return Core::Result<void, std::string>::Err("Negative client timestamp");
+				return Core::Result<void, std::string>::error("Negative client timestamp");
 			}
 
 			if (cmd.clientTimestamp > currentServerTimeSec + m_config.maxClockDriftAheadSec)
 			{
-				return Core::Result<void, std::string>::Err("Client timestamp excessively ahead of server authority");
+				return Core::Result<void, std::string>::error("Client timestamp excessively ahead of server authority");
 			}
 		}
 
-		return Core::Result<void, std::string>::Ok();
+		return Core::Result<void, std::string>::ok();
 	}
 
 	void ClientAbuseGuard::reset()

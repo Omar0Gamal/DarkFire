@@ -12,7 +12,7 @@ namespace Editor
 {
 	void EditorLayer::buildAndReloadGameModule()
 	{
-		Core::Log::Get().info("Editor", "Starting C++ Project Build & Hot-Reload (F7)...");
+		Core::Log::get().info("Editor", "Starting C++ Project Build & Hot-Reload (F7)...");
 
 		// 1. Unload existing Game Module safely
 		if (m_gameModule && m_gameModule->isLoaded())
@@ -50,11 +50,11 @@ namespace Editor
 #endif
 
 		std::string buildCmd = "cmd.exe /c Scripts\\Build.bat " + configName;
-		Core::Log::Get().info("Editor", "Executing: {}", buildCmd);
+		Core::Log::get().info("Editor", "Executing: {}", buildCmd);
 		int exitCode = std::system(buildCmd.c_str());
 		if (exitCode != 0)
 		{
-			Core::Log::Get().error("Editor", "Build failed with exit code: {}", exitCode);
+			Core::Log::get().error("Editor", "Build failed with exit code: {}", exitCode);
 			return;
 		}
 
@@ -86,13 +86,13 @@ namespace Editor
 
 		if (std::filesystem::exists(modPath) && !std::filesystem::is_directory(modPath))
 		{
-			auto& ctx = Core::EngineContext::Get();
-			auto modRes = Runtime::GameModuleLoader::Load(modPath, ctx);
+			auto& ctx = Core::EngineContext::get();
+			auto modRes = Runtime::GameModuleLoader::load(modPath, ctx);
 			if (modRes.isOk())
 			{
 				m_gameModule = std::make_unique<Runtime::GameModuleLoader>(std::move(modRes.value()));
-				Core::Log::Get().info("Editor", "Hot-reloaded Module '{}' successfully! ({} scripts registered)",
-					m_gameModule->getInfo().name, Core::ScriptRegistry::Get().getRegisteredNames().size());
+				Core::Log::get().info("Editor", "Hot-reloaded Module '{}' successfully! ({} scripts registered)",
+					m_gameModule->getInfo().name, Core::ScriptRegistry::get().getRegisteredNames().size());
 
 				// 4. Re-bind instances on scene
 				if (m_activeScene)
@@ -103,7 +103,7 @@ namespace Editor
 						auto& sc = view.get<Core::ScriptsComponent>(e);
 						for (auto& s : sc.scripts)
 						{
-							s.instance = Core::ScriptRegistry::Get().instantiate(s.scriptName);
+							s.instance = Core::ScriptRegistry::get().instantiate(s.scriptName);
 							if (s.instance)
 							{
 								s.instance->bind(Core::Entity(e, m_activeScene.get()), m_activeScene.get());
@@ -119,7 +119,7 @@ namespace Editor
 			}
 			else
 			{
-				Core::Log::Get().error("Editor", "Failed to hot-reload Game Module: {}", modRes.error());
+				Core::Log::get().error("Editor", "Failed to hot-reload Game Module: {}", modRes.error());
 			}
 		}
 	}

@@ -178,8 +178,8 @@ namespace Core
 		if (!valid)
 		{
 			++m_corruptionCount;
-			Log::Get().error("Memory", "Memory corruption detected in allocation at {} (size: {} bytes, tag: {})!", ptr,
-				header->size, GetMemoryTagName(header->tag));
+			Log::get().error("Memory", "Memory corruption detected in allocation at {} (size: {} bytes, tag: {})!", ptr,
+				header->size, getMemoryTagName(header->tag));
 			if (!m_suppressCorruptionAssert)
 			{
 				DF_ASSERT(false, "Memory corruption detected in TrackedAllocator::deallocate!");
@@ -236,9 +236,9 @@ namespace Core
 
 		while (curr)
 		{
-			Log::Get().warn("Memory", "Active Allocation: ptr={} size={} tag={} file={}:{}",
+			Log::get().warn("Memory", "Active Allocation: ptr={} size={} tag={} file={}:{}",
 				static_cast<const void*>(reinterpret_cast<const uint8_t*>(curr) + sizeof(AllocationHeader)), curr->size,
-				GetMemoryTagName(curr->tag), curr->file ? curr->file : "Unknown", curr->line);
+				getMemoryTagName(curr->tag), curr->file ? curr->file : "Unknown", curr->line);
 			curr = curr->next;
 			++count;
 		}

@@ -51,7 +51,7 @@ namespace Editor
 			{
 				if (!s.instance && !s.scriptName.empty())
 				{
-					s.instance = Core::ScriptRegistry::Get().instantiate(s.scriptName);
+					s.instance = Core::ScriptRegistry::get().instantiate(s.scriptName);
 					if (s.instance)
 					{
 						s.instance->bind(Core::Entity(handle, activeScene.get()), activeScene.get());
@@ -71,8 +71,8 @@ namespace Editor
 			}
 		}
 
-		Audio::AudioSystem::Get().init();
-		Core::Log::Get().info("Editor", "Play mode started.");
+		Audio::AudioSystem::get().init();
+		Core::Log::get().info("Editor", "Play mode started.");
 	}
 
 	void PlaySession::onPause(std::function<void()> onStateChanged)
@@ -81,13 +81,13 @@ namespace Editor
 		{
 			m_playState = PlayState::Paused;
 			if (onStateChanged) onStateChanged();
-			Core::Log::Get().info("Editor", "Play mode paused.");
+			Core::Log::get().info("Editor", "Play mode paused.");
 		}
 		else if (m_playState == PlayState::Paused)
 		{
 			m_playState = PlayState::Playing;
 			if (onStateChanged) onStateChanged();
-			Core::Log::Get().info("Editor", "Play mode resumed.");
+			Core::Log::get().info("Editor", "Play mode resumed.");
 		}
 	}
 
@@ -96,7 +96,7 @@ namespace Editor
 		if (m_playState == PlayState::Paused && activeScene)
 		{
 			float dt = 1.0f / 60.0f;
-			Runtime::Application::Get().getPhysicsWorld().step(*activeScene, dt);
+			Runtime::Application::get().getPhysicsWorld().step(*activeScene, dt);
 
 			auto view = activeScene->view<Core::ScriptsComponent>();
 			for (auto handle : view)
@@ -111,7 +111,7 @@ namespace Editor
 					}
 				}
 			}
-			Core::Log::Get().info("Editor", "Stepped 1 frame (1/60s).");
+			Core::Log::get().info("Editor", "Stepped 1 frame (1/60s).");
 		}
 	}
 
@@ -127,7 +127,7 @@ namespace Editor
 		m_playState = PlayState::Playing;
 
 		if (onSceneChanged) onSceneChanged();
-		Core::Log::Get().info("Editor", "Simulate mode started (physics only).");
+		Core::Log::get().info("Editor", "Simulate mode started (physics only).");
 	}
 
 	void PlaySession::onStop(std::shared_ptr<Core::Scene>& activeScene, std::function<void()> onSceneChanged)
@@ -162,8 +162,8 @@ namespace Editor
 		m_playState = PlayState::Stopped;
 
 		if (onSceneChanged) onSceneChanged();
-		Audio::AudioSystem::Get().shutdown();
-		Core::Log::Get().info("Editor", "Simulation stopped. Restored edit scene.");
+		Audio::AudioSystem::get().shutdown();
+		Core::Log::get().info("Editor", "Simulation stopped. Restored edit scene.");
 	}
 
 	void PlaySession::onFixedUpdate(std::shared_ptr<Core::Scene>& activeScene, float fixedDeltaTime)
@@ -173,7 +173,7 @@ namespace Editor
 		{
 			if (activeScene)
 			{
-				Runtime::Application::Get().getPhysicsWorld().step(*activeScene, fixedDeltaTime);
+				Runtime::Application::get().getPhysicsWorld().step(*activeScene, fixedDeltaTime);
 
 				if (m_editorMode == EditorMode::Play)
 				{
@@ -212,7 +212,7 @@ namespace Editor
 				}
 			}
 
-			Audio::AudioSystem::Get().update(*activeScene, deltaTime);
+			Audio::AudioSystem::get().update(*activeScene, deltaTime);
 		}
 	}
 
@@ -250,7 +250,7 @@ namespace Editor
 			m_jobObjectHandle = nullptr;
 		}
 #endif
-		Core::Log::Get().info("Editor", "Stopped all multi-instance PIE sessions.");
+		Core::Log::get().info("Editor", "Stopped all multi-instance PIE sessions.");
 	}
 
 	void PlaySession::launchMultiInstance(const std::filesystem::path& projectPath, PIEMode mode)
@@ -274,7 +274,7 @@ namespace Editor
 		}
 		if (!std::filesystem::exists(playerExe))
 		{
-			Core::Log::Get().error("Editor", "Cannot launch PIE: Player.exe not found.");
+			Core::Log::get().error("Editor", "Cannot launch PIE: Player.exe not found.");
 			return;
 		}
 
@@ -311,7 +311,7 @@ namespace Editor
 #endif
 		}
 
-		Core::Log::Get().info("Editor", "Launched {} multi-instance PIE sessions in isolated job object.",
+		Core::Log::get().info("Editor", "Launched {} multi-instance PIE sessions in isolated job object.",
 			m_spawnedProcessHandles.size());
 	}
 }

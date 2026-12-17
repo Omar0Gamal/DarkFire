@@ -32,14 +32,14 @@ namespace Editor
 	{
 		if (!std::filesystem::exists(projPath))
 		{
-			Core::Log::Get().error("Editor", "Project file not found: {}", projPath.string());
+			Core::Log::get().error("Editor", "Project file not found: {}", projPath.string());
 			return false;
 		}
 
-		auto cfgRes = Runtime::ProjectConfig::Load(projPath);
+		auto cfgRes = Runtime::ProjectConfig::load(projPath);
 		if (cfgRes.isErr())
 		{
-			Core::Log::Get().error("Editor", "Failed to load project config: {}", cfgRes.error());
+			Core::Log::get().error("Editor", "Failed to load project config: {}", cfgRes.error());
 			return false;
 		}
 
@@ -71,7 +71,7 @@ namespace Editor
 		}
 
 		// 2. Mount VFS
-		auto& ctx = Core::EngineContext::Get();
+		auto& ctx = Core::EngineContext::get();
 		if (std::filesystem::exists("Engine/Content"))
 		{
 			ctx.vfs.mount("/engine", "Engine/Content");
@@ -83,7 +83,7 @@ namespace Editor
 		ctx.vfs.mount("", projectDir);
 
 		// 3. Initialize AssetManager & ContentBrowser
-		Core::AssetManager::Get().init(projectDir);
+		Core::AssetManager::get().init(projectDir);
 		m_contentBrowserPanel.setRootDirectory(projectDir);
 
 		// 4. Load Game Module DLL
@@ -119,17 +119,17 @@ namespace Editor
 
 		if (std::filesystem::exists(modPath) && !std::filesystem::is_directory(modPath))
 		{
-			Core::Log::Get().info("Editor", "Loading project Game Module DLL: {}", modPath.string());
-			auto modRes = Runtime::GameModuleLoader::Load(modPath, ctx);
+			Core::Log::get().info("Editor", "Loading project Game Module DLL: {}", modPath.string());
+			auto modRes = Runtime::GameModuleLoader::load(modPath, ctx);
 			if (modRes.isOk())
 			{
 				m_gameModule = std::make_unique<Runtime::GameModuleLoader>(std::move(modRes.value()));
-				Core::Log::Get().info("Editor", "Loaded Module '{}' successfully. Registered scripts: {}",
-					m_gameModule->getInfo().name, Core::ScriptRegistry::Get().getRegisteredNames().size());
+				Core::Log::get().info("Editor", "Loaded Module '{}' successfully. Registered scripts: {}",
+					m_gameModule->getInfo().name, Core::ScriptRegistry::get().getRegisteredNames().size());
 			}
 			else
 			{
-				Core::Log::Get().warn("Editor", "Could not load Game Module: {}", modRes.error());
+				Core::Log::get().warn("Editor", "Could not load Game Module: {}", modRes.error());
 			}
 		}
 
@@ -147,7 +147,7 @@ namespace Editor
 		m_inProjectManager = false;
 		m_playSession.setMode(EditorMode::Edit);
 		m_focusFileSystemOnOpen = true;
-		UI::DockLayout::Get().setProjectDirectory(projectDir);
+		UI::DockLayout::get().setProjectDirectory(projectDir);
 		updateWindowTitle();
 
 		return true;
@@ -157,7 +157,7 @@ namespace Editor
 	{
 		m_inProjectManager = true;
 		m_playSession.setMode(EditorMode::ProjectManager);
-		UI::DockLayout::Get().setProjectDirectory("");
+		UI::DockLayout::get().setProjectDirectory("");
 
 		discoverProjects();
 		updateWindowTitle();
@@ -247,12 +247,12 @@ namespace Editor
 
 		m_isSceneDirty = true;
 		updateWindowTitle();
-		Core::Log::Get().info("Editor", "Spawned interactive 3D physics sandbox scene.");
+		Core::Log::get().info("Editor", "Spawned interactive 3D physics sandbox scene.");
 	}
 
 	void EditorLayer::openScene()
 	{
-		std::string path = FileDialogs::OpenFile("DarkFire Scene (*.scene)\0*.scene\0All Files (*.*)\0*.*\0\0");
+		std::string path = FileDialogs::openFile("DarkFire Scene (*.scene)\0*.scene\0All Files (*.*)\0*.*\0\0");
 		if (!path.empty())
 		{
 			openScene(path);
@@ -277,11 +277,11 @@ namespace Editor
 			m_inspectorPanel.setContext(m_activeScene);
 			m_worldSettingsPanel.setScene(m_activeScene);
 			updateWindowTitle();
-			Core::Log::Get().info("Editor", "Loaded scene: {}", path.string());
+			Core::Log::get().info("Editor", "Loaded scene: {}", path.string());
 		}
 		else
 		{
-			Core::Log::Get().error("Editor", "Failed to deserialize scene: {}", path.string());
+			Core::Log::get().error("Editor", "Failed to deserialize scene: {}", path.string());
 		}
 	}
 
@@ -298,13 +298,13 @@ namespace Editor
 		{
 			m_isSceneDirty = false;
 			updateWindowTitle();
-			Core::Log::Get().info("Editor", "Saved scene to: {}", m_currentScenePath.string());
+			Core::Log::get().info("Editor", "Saved scene to: {}", m_currentScenePath.string());
 		}
 	}
 
 	void EditorLayer::saveSceneAs()
 	{
-		std::string path = FileDialogs::SaveFile("DarkFire Scene (*.scene)\0*.scene\0All Files (*.*)\0*.*\0\0");
+		std::string path = FileDialogs::saveFile("DarkFire Scene (*.scene)\0*.scene\0All Files (*.*)\0*.*\0\0");
 		if (!path.empty())
 		{
 			std::filesystem::path p = path;
@@ -377,7 +377,7 @@ namespace Editor
 		std::filesystem::path playerExe = "bin/" + configName + "-windows-x86_64/Player/Player.exe";
 		if (!std::filesystem::exists(playerExe))
 		{
-			Core::Log::Get().error("Editor", "Player executable not found at: {}", playerExe.string());
+			Core::Log::get().error("Editor", "Player executable not found at: {}", playerExe.string());
 			return;
 		}
 
@@ -390,11 +390,11 @@ namespace Editor
 		{
 			CloseHandle(pi.hProcess);
 			CloseHandle(pi.hThread);
-			Core::Log::Get().info("Editor", "Launched Standalone Player: {}", cmd);
+			Core::Log::get().info("Editor", "Launched Standalone Player: {}", cmd);
 		}
 		else
 		{
-			Core::Log::Get().error("Editor", "Failed to launch Player.exe");
+			Core::Log::get().error("Editor", "Failed to launch Player.exe");
 		}
 	}
 
@@ -408,7 +408,7 @@ namespace Editor
 		Core::SceneSerializer serializer(m_activeScene.get());
 		if (serializer.serializeToFile(autosavePath))
 		{
-			Core::Log::Get().info("Editor", "Autosaved scene snapshot to: {}", autosavePath.string());
+			Core::Log::get().info("Editor", "Autosaved scene snapshot to: {}", autosavePath.string());
 		}
 	}
 
@@ -430,7 +430,7 @@ namespace Editor
 			title += " - Project Manager";
 		}
 
-		Runtime::Application::Get().getWindow().setTitle(title);
+		Runtime::Application::get().getWindow().setTitle(title);
 	}
 
 }

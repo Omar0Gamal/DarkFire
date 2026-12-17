@@ -19,7 +19,7 @@ using namespace Core::Renderer;
 namespace
 {
 	// Canonical Octahedral encoding & decoding test helpers
-	Vector2 OctEncode(const Vector3& n)
+	Vector2 octEncode(const Vector3& n)
 	{
 		float invL1 = 1.0f / (std::abs(n.x) + std::abs(n.y) + std::abs(n.z));
 		Vector2 oct;
@@ -36,7 +36,7 @@ namespace
 		return Vector2(oct.x * 0.5f + 0.5f, oct.y * 0.5f + 0.5f);
 	}
 
-	Vector3 OctDecode(const Vector2& uv)
+	Vector3 octDecode(const Vector2& uv)
 	{
 		Vector2 f(uv.x * 2.0f - 1.0f, uv.y * 2.0f - 1.0f);
 		Vector3 n(f.x, f.y, 1.0f - std::abs(f.x) - std::abs(f.y));
@@ -48,7 +48,7 @@ namespace
 	}
 
 	// Chebyshev Upper Bound visibility test
-	float ChebyshevVisibility(float mean, float meanSq, float dist)
+	float chebyshevVisibility(float mean, float meanSq, float dist)
 	{
 		float variance = std::max(meanSq - mean * mean, 0.0001f);
 		float d = dist - mean;
@@ -58,7 +58,7 @@ namespace
 	}
 
 	// Anisotropic GGX NDF
-	float DistributionAnisotropicGGX(float NdotH, float HdotT, float HdotB, float at, float ab)
+	float distributionAnisotropicGGX(float NdotH, float HdotT, float HdotB, float at, float ab)
 	{
 		constexpr float kPI = 3.14159265359f;
 		float term1 = HdotT / at;
@@ -81,13 +81,13 @@ TEST_SUITE("Tier2Tier3Rendering")
 			Vector3 dir = originalDir;
 			dir.Normalize();
 
-			Vector2 uv = OctEncode(dir);
+			Vector2 uv = octEncode(dir);
 			CHECK(uv.x >= 0.0f);
 			CHECK(uv.x <= 1.0f);
 			CHECK(uv.y >= 0.0f);
 			CHECK(uv.y <= 1.0f);
 
-			Vector3 reconstructed = OctDecode(uv);
+			Vector3 reconstructed = octDecode(uv);
 			float dotProduct = dir.Dot(reconstructed);
 			CHECK(dotProduct > 0.999f); // Excellent angular fidelity
 		}
@@ -96,15 +96,15 @@ TEST_SUITE("Tier2Tier3Rendering")
 	TEST_CASE("DDGI: Chebyshev Upper Bound Visibility")
 	{
 		// Test case A: Point is closer than blocker mean depth -> full visibility
-		float visClose = ChebyshevVisibility(10.0f, 105.0f, 8.0f);
+		float visClose = chebyshevVisibility(10.0f, 105.0f, 8.0f);
 		CHECK(visClose == 1.0f);
 
 		// Test case B: Point is behind blocker mean depth -> rapid falloff
-		float visFar = ChebyshevVisibility(10.0f, 105.0f, 15.0f);
+		float visFar = chebyshevVisibility(10.0f, 105.0f, 15.0f);
 		CHECK(visFar < 0.1f);
 
 		// Test case C: Point at exact mean depth -> boundary
-		float visBoundary = ChebyshevVisibility(10.0f, 105.0f, 10.0f);
+		float visBoundary = chebyshevVisibility(10.0f, 105.0f, 10.0f);
 		CHECK(visBoundary == 1.0f);
 	}
 
@@ -219,8 +219,8 @@ TEST_SUITE("Tier2Tier3Rendering")
 		float ab = std::max(roughness * roughness * (1.0f - aniso), 0.001f);
 
 		// Along tangent vs along bitangent
-		float ndfTangent = DistributionAnisotropicGGX(0.8f, 0.6f, 0.0f, at, ab);
-		float ndfBitangent = DistributionAnisotropicGGX(0.8f, 0.0f, 0.6f, at, ab);
+		float ndfTangent = distributionAnisotropicGGX(0.8f, 0.6f, 0.0f, at, ab);
+		float ndfBitangent = distributionAnisotropicGGX(0.8f, 0.0f, 0.6f, at, ab);
 
 		CHECK(ndfTangent > 0.0f);
 		CHECK(ndfBitangent > 0.0f);
@@ -311,7 +311,7 @@ TEST_SUITE("Tier2Tier3Rendering")
 		CHECK(probe.intensity > 0.0f);
 
 		RenderScene sponzaRender;
-		ExtractRenderScene(sponzaScene, sponzaRender);
+		extractRenderScene(sponzaScene, sponzaRender);
 		renderer.render(sponzaRender, view);
 
 		const auto& sponzaPrims = renderer.getCachedDDGIPrimitives();
@@ -332,7 +332,7 @@ TEST_SUITE("Tier2Tier3Rendering")
 		float skyHitT = 0.0f;
 		Vector3 skyHitN(0.0f, 1.0f, 0.0f);
 		bool skyBack = false;
-		const bool hitSkyCeiling = Detail::TraceDDGIBVHRay(sponzaGpu.ddgiBvhNodes, sponzaGpu.ddgiTriangles,
+		const bool hitSkyCeiling = Detail::traceDDGIBVHRay(sponzaGpu.ddgiBvhNodes, sponzaGpu.ddgiTriangles,
 			Vector3(0.0f, 3.0f, 0.0f), Vector3(0.0f, 1.0f, 0.0f), 100.0f, skyHitT, skyHitN, skyBack);
 		CHECK_FALSE(hitSkyCeiling);
 
@@ -340,7 +340,7 @@ TEST_SUITE("Tier2Tier3Rendering")
 		float floorT = 0.0f;
 		Vector3 floorN(0.0f, 0.0f, 0.0f);
 		bool floorBack = false;
-		const bool hitFloor = Detail::TraceDDGIBVHRay(sponzaGpu.ddgiBvhNodes, sponzaGpu.ddgiTriangles,
+		const bool hitFloor = Detail::traceDDGIBVHRay(sponzaGpu.ddgiBvhNodes, sponzaGpu.ddgiTriangles,
 			Vector3(0.0f, 3.0f, 0.0f), Vector3(0.0f, -1.0f, 0.0f), 20.0f, floorT, floorN, floorBack);
 		REQUIRE(hitFloor);
 		CHECK(floorT == doctest::Approx(3.0f).epsilon(0.15f));
@@ -353,7 +353,7 @@ TEST_SUITE("Tier2Tier3Rendering")
 		CHECK(cubeGpu.ddgiTriangles.empty());
 
 		// Probe relocation with BVH keeps open atrium probes active instead of deactivating all interior probes
-		auto offsets = Detail::ComputeDDGIProbeOffsets(Vector3(-0.5f, 5.5f, 0.0f), 16u, 8u, 8u, 2.0f, {},
+		auto offsets = Detail::computeDDGIProbeOffsets(Vector3(-0.5f, 5.5f, 0.0f), 16u, 8u, 8u, 2.0f, {},
 			sponzaGpu.ddgiBvhNodes, sponzaGpu.ddgiTriangles, 1024u);
 		uint32_t activeProbes = 0u;
 		for (uint32_t i = 0; i < 16u * 8u * 8u; ++i)

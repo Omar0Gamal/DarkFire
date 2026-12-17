@@ -9,7 +9,7 @@ namespace Core::Renderer
 {
 	namespace
 	{
-		static uint16_t FloatToHalf(float f)
+		static uint16_t floatToHalf(float f)
 		{
 			uint32_t x = *reinterpret_cast<uint32_t*>(&f);
 			uint32_t sign = (x >> 16) & 0x8000;
@@ -218,10 +218,10 @@ namespace Core::Renderer
 					}
 
 					size_t idx = (static_cast<size_t>(y) * w + x) * 4;
-					buf[idx + 0] = FloatToHalf(envColor.x);
-					buf[idx + 1] = FloatToHalf(envColor.y);
-					buf[idx + 2] = FloatToHalf(envColor.z);
-					buf[idx + 3] = FloatToHalf(1.0f);
+					buf[idx + 0] = floatToHalf(envColor.x);
+					buf[idx + 1] = floatToHalf(envColor.y);
+					buf[idx + 2] = floatToHalf(envColor.z);
+					buf[idx + 3] = floatToHalf(1.0f);
 				}
 			}
 

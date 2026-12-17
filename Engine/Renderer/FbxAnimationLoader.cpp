@@ -13,7 +13,7 @@
 
 namespace Core::Renderer
 {
-	static ufbx_scene* LoadUfbxScene(const std::string& filePath, std::vector<uint8_t>& outFbxBytes)
+	static ufbx_scene* loadUfbxScene(const std::string& filePath, std::vector<uint8_t>& outFbxBytes)
 	{
 		std::string resolvedPath = filePath;
 		auto resolved = Core::AssetPathResolver::resolve(filePath);
@@ -51,7 +51,7 @@ namespace Core::Renderer
 		return scene;
 	}
 
-	static Matrix4x4 ConvertMatrix(const ufbx_matrix& m)
+	static Matrix4x4 convertMatrix(const ufbx_matrix& m)
 	{
 		Matrix4x4 mat;
 		mat._11 = static_cast<float>(m.m00);
@@ -73,10 +73,10 @@ namespace Core::Renderer
 		return mat;
 	}
 
-	bool LoadFbxSkeleton(const std::string& filePath, Skeleton& outSkeleton)
+	bool loadFbxSkeleton(const std::string& filePath, Skeleton& outSkeleton)
 	{
 		std::vector<uint8_t> fbxBytes;
-		ufbx_scene* scene = LoadUfbxScene(filePath, fbxBytes);
+		ufbx_scene* scene = loadUfbxScene(filePath, fbxBytes);
 		if (!scene)
 		{
 			return false;
@@ -94,7 +94,7 @@ namespace Core::Renderer
 					std::string parentName(node->parent->name.data, node->parent->name.length);
 					parentIdx = outSkeleton.findBoneIndex(parentName);
 				}
-				Matrix4x4 localBind = ConvertMatrix(node->node_to_parent);
+				Matrix4x4 localBind = convertMatrix(node->node_to_parent);
 				outSkeleton.addBone(name, parentIdx, localBind);
 			}
 		}
@@ -104,11 +104,11 @@ namespace Core::Renderer
 		return outSkeleton.getBoneCount() > 0;
 	}
 
-	bool LoadFbxAnimationClips(const std::string& filePath, const Skeleton& skeleton,
+	bool loadFbxAnimationClips(const std::string& filePath, const Skeleton& skeleton,
 		std::vector<AnimationClip>& outClips)
 	{
 		std::vector<uint8_t> fbxBytes;
-		ufbx_scene* scene = LoadUfbxScene(filePath, fbxBytes);
+		ufbx_scene* scene = loadUfbxScene(filePath, fbxBytes);
 		if (!scene)
 		{
 			return false;

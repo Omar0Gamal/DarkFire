@@ -2,7 +2,7 @@
 
 namespace Core
 {
-	ScriptRegistry& ScriptRegistry::Get()
+	ScriptRegistry& ScriptRegistry::get()
 	{
 		static ScriptRegistry instance;
 		return instance;

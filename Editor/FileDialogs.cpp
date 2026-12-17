@@ -15,7 +15,7 @@
 
 namespace Editor
 {
-	static std::wstring Utf8FilterToWide(const char* filter)
+	static std::wstring utf8FilterToWide(const char* filter)
 	{
 		if (!filter) return L"";
 		// Scan to end of double-null terminated filter string
@@ -32,7 +32,7 @@ namespace Editor
 		return result;
 	}
 
-	static std::string WideToUtf8(std::wstring_view wideStr)
+	static std::string wideToUtf8(std::wstring_view wideStr)
 	{
 		if (wideStr.empty()) return "";
 		int sizeNeeded = WideCharToMultiByte(CP_UTF8, 0, wideStr.data(), static_cast<int>(wideStr.size()), nullptr, 0,
@@ -43,53 +43,53 @@ namespace Editor
 		return result;
 	}
 
-	std::string FileDialogs::OpenFile(const char* filter)
+	std::string FileDialogs::openFile(const char* filter)
 	{
 		OPENFILENAMEW ofn{};
 		wchar_t szFile[MAX_PATH] = {0};
 
 		ofn.lStructSize = sizeof(OPENFILENAMEW);
-		ofn.hwndOwner = Runtime::Application::Get().getWindow().getNativeHandle();
+		ofn.hwndOwner = Runtime::Application::get().getWindow().getNativeHandle();
 		ofn.lpstrFile = szFile;
 		ofn.nMaxFile = sizeof(szFile) / sizeof(wchar_t);
 
-		std::wstring wideFilter = Utf8FilterToWide(filter);
+		std::wstring wideFilter = utf8FilterToWide(filter);
 		ofn.lpstrFilter = wideFilter.c_str();
 		ofn.nFilterIndex = 1;
 		ofn.Flags = OFN_PATHMUSTEXIST | OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR;
 
 		if (GetOpenFileNameW(&ofn) == TRUE)
 		{
-			return WideToUtf8(ofn.lpstrFile);
+			return wideToUtf8(ofn.lpstrFile);
 		}
 
 		return "";
 	}
 
-	std::string FileDialogs::SaveFile(const char* filter)
+	std::string FileDialogs::saveFile(const char* filter)
 	{
 		OPENFILENAMEW ofn{};
 		wchar_t szFile[MAX_PATH] = {0};
 
 		ofn.lStructSize = sizeof(OPENFILENAMEW);
-		ofn.hwndOwner = Runtime::Application::Get().getWindow().getNativeHandle();
+		ofn.hwndOwner = Runtime::Application::get().getWindow().getNativeHandle();
 		ofn.lpstrFile = szFile;
 		ofn.nMaxFile = sizeof(szFile) / sizeof(wchar_t);
 
-		std::wstring wideFilter = Utf8FilterToWide(filter);
+		std::wstring wideFilter = utf8FilterToWide(filter);
 		ofn.lpstrFilter = wideFilter.c_str();
 		ofn.nFilterIndex = 1;
 		ofn.Flags = OFN_PATHMUSTEXIST | OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR;
 
 		if (GetSaveFileNameW(&ofn) == TRUE)
 		{
-			return WideToUtf8(ofn.lpstrFile);
+			return wideToUtf8(ofn.lpstrFile);
 		}
 
 		return "";
 	}
 
-	std::string FileDialogs::SelectFolder()
+	std::string FileDialogs::selectFolder()
 	{
 		std::string resultPath;
 		HRESULT hr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
@@ -106,7 +106,7 @@ namespace Editor
 				pFileOpen->SetOptions(dwOptions | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST);
 			}
 
-			HWND hwndOwner = Runtime::Application::Get().getWindow().getNativeHandle();
+			HWND hwndOwner = Runtime::Application::get().getWindow().getNativeHandle();
 			hr = pFileOpen->Show(hwndOwner);
 			if (SUCCEEDED(hr))
 			{
@@ -118,7 +118,7 @@ namespace Editor
 					hr = pItem->GetDisplayName(SIGDN_FILESYSPATH, &pszFilePath);
 					if (SUCCEEDED(hr))
 					{
-						resultPath = WideToUtf8(pszFilePath);
+						resultPath = wideToUtf8(pszFilePath);
 						CoTaskMemFree(pszFilePath);
 					}
 					pItem->Release();
@@ -135,7 +135,7 @@ namespace Editor
 		return resultPath;
 	}
 
-	std::filesystem::path FileDialogs::GetDocumentsPath()
+	std::filesystem::path FileDialogs::getDocumentsPath()
 	{
 		PWSTR pPath = nullptr;
 		if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Documents, 0, nullptr, &pPath)))
@@ -155,9 +155,9 @@ namespace Editor
 		return "Projects";
 	}
 
-	std::filesystem::path FileDialogs::GetDefaultProjectsDirectory()
+	std::filesystem::path FileDialogs::getDefaultProjectsDirectory()
 	{
-		std::filesystem::path dir = GetDocumentsPath() / "DarkFireProjects";
+		std::filesystem::path dir = getDocumentsPath() / "DarkFireProjects";
 		std::error_code ec;
 		std::filesystem::create_directories(dir, ec);
 		return dir;

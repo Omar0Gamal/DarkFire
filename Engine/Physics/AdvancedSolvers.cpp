@@ -15,7 +15,7 @@
 
 namespace Physics
 {
-	float ComputeSpringDamperForce(const SpringDamperParams& params, float currentLength,
+	float computeSpringDamperForce(const SpringDamperParams& params, float currentLength,
 		float compressionVelocity) noexcept
 	{
 		float x = params.restLength - currentLength;
@@ -40,7 +40,7 @@ namespace Physics
 		return force;
 	}
 
-	void ComputeAntiRollForces(float leftCompression, float rightCompression, float antiRollStiffness,
+	void computeAntiRollForces(float leftCompression, float rightCompression, float antiRollStiffness,
 		float& outLeftDeltaForce, float& outRightDeltaForce) noexcept
 	{
 		float rollForce = (leftCompression - rightCompression) * antiRollStiffness;
@@ -48,20 +48,20 @@ namespace Physics
 		outRightDeltaForce = -rollForce;
 	}
 
-	float ComputeLongitudinalSlipRatio(float wheelLinearSpeed, float groundForwardSpeed) noexcept
+	float computeLongitudinalSlipRatio(float wheelLinearSpeed, float groundForwardSpeed) noexcept
 	{
 		float denom = std::max(std::abs(groundForwardSpeed), 0.1f);
 		float slipRatio = (wheelLinearSpeed - groundForwardSpeed) / denom;
 		return std::clamp(slipRatio, -1.0f, 1.0f);
 	}
 
-	float ComputeLateralSlipAngle(float groundForwardSpeed, float groundLateralSpeed) noexcept
+	float computeLateralSlipAngle(float groundForwardSpeed, float groundLateralSpeed) noexcept
 	{
 		float denom = std::max(std::abs(groundForwardSpeed), 0.1f);
 		return std::atan2(groundLateralSpeed, denom);
 	}
 
-	TireForceResult ComputeCombinedTireForces(const TireSlipParams& params, float normalLoad, float slipRatio,
+	TireForceResult computeCombinedTireForces(const TireSlipParams& params, float normalLoad, float slipRatio,
 		float slipAngleRad, float surfaceFriction) noexcept
 	{
 		TireForceResult result{};
@@ -109,7 +109,7 @@ namespace Physics
 		return result;
 	}
 
-	AerodynamicWrench ComputeAerodynamicWrench(const AerodynamicsParams& params, const Vector3& worldVelocity,
+	AerodynamicWrench computeAerodynamicWrench(const AerodynamicsParams& params, const Vector3& worldVelocity,
 		const Quaternion& bodyRotation) noexcept
 	{
 		AerodynamicWrench wrench{};
@@ -136,7 +136,7 @@ namespace Physics
 		return wrench;
 	}
 
-	void SolveMultiPointGroundContacts(Core::Scene& scene, IPhysicsWorld& physics, Core::Entity bodyEntity,
+	void solveMultiPointGroundContacts(Core::Scene& scene, IPhysicsWorld& physics, Core::Entity bodyEntity,
 		std::vector<GroundContactMount>& mounts, float fixedDt, uint16_t groundLayerMask)
 	{
 		DF_PROFILE_SCOPE("SolveMultiPointGroundContacts");
@@ -212,7 +212,7 @@ namespace Physics
 				mount.contactPoint = closestHit.point;
 				mount.contactNormal = closestHit.normal;
 
-				mount.normalLoad = ComputeSpringDamperForce(mount.suspension, mount.currentLength, compVel);
+				mount.normalLoad = computeSpringDamperForce(mount.suspension, mount.currentLength, compVel);
 			}
 			else
 			{
@@ -243,7 +243,7 @@ namespace Physics
 					float rightComp = paired.suspension.restLength - paired.currentLength;
 					float leftDelta = 0.0f;
 					float rightDelta = 0.0f;
-					ComputeAntiRollForces(leftComp, rightComp, mount.antiRollStiffness, leftDelta, rightDelta);
+					computeAntiRollForces(leftComp, rightComp, mount.antiRollStiffness, leftDelta, rightDelta);
 					mount.normalLoad = std::max(0.0f, mount.normalLoad + leftDelta);
 				}
 			}
@@ -285,10 +285,10 @@ namespace Physics
 			float groundFwdSpeed = patchVel.Dot(fwdOnPlane);
 			float groundLatSpeed = patchVel.Dot(latOnPlane);
 
-			float slipRatio = ComputeLongitudinalSlipRatio(mount.drivenWheelLinearSpeed, groundFwdSpeed);
-			float slipAngle = ComputeLateralSlipAngle(groundFwdSpeed, groundLatSpeed);
+			float slipRatio = computeLongitudinalSlipRatio(mount.drivenWheelLinearSpeed, groundFwdSpeed);
+			float slipAngle = computeLateralSlipAngle(groundFwdSpeed, groundLatSpeed);
 
-			TireForceResult tire = ComputeCombinedTireForces(mount.tire, mount.normalLoad, slipRatio, slipAngle, 1.0f);
+			TireForceResult tire = computeCombinedTireForces(mount.tire, mount.normalLoad, slipRatio, slipAngle, 1.0f);
 
 			// Longitudinal force drives along fwdOnPlane
 			Vector3 fLong = fwdOnPlane * tire.longitudinalForce;

@@ -19,8 +19,8 @@
 
 namespace Core
 {
-	DF_API void ReportAssertionFailure(const char* expr, const char* msg, const char* file, int line);
-	DF_API void ReportVerifyFailure(const char* expr, const char* msg, const char* file, int line);
+	DF_API void reportAssertionFailure(const char* expr, const char* msg, const char* file, int line);
+	DF_API void reportVerifyFailure(const char* expr, const char* msg, const char* file, int line);
 }
 
 // Profiling toggle
@@ -38,7 +38,7 @@ namespace Core
 	{                                                                                                                  \
 		if (!(expr))                                                                                                   \
 		{                                                                                                              \
-			::Core::ReportAssertionFailure(#expr, msg, __FILE__, __LINE__);                                            \
+			::Core::reportAssertionFailure(#expr, msg, __FILE__, __LINE__);                                            \
 			DF_DEBUGBREAK();                                                                                           \
 		}                                                                                                              \
 	} while (0)
@@ -51,7 +51,7 @@ namespace Core
 	{                                                                                                                  \
 		if (!(expr))                                                                                                   \
 		{                                                                                                              \
-			::Core::ReportVerifyFailure(#expr, msg, __FILE__, __LINE__);                                               \
+			::Core::reportVerifyFailure(#expr, msg, __FILE__, __LINE__);                                               \
 		}                                                                                                              \
 	} while (0)
 #else // DF_DIST

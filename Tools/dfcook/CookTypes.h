@@ -42,7 +42,7 @@ namespace dfcook
 	static constexpr uint64_t FNV1A_PRIME = 1099511628211ULL;
 	static constexpr uint32_t kCookerVersion = 3u;
 
-	inline uint64_t MixBytes64(uint64_t h, const void* data, size_t len) noexcept
+	inline uint64_t mixBytes64(uint64_t h, const void* data, size_t len) noexcept
 	{
 		const uint8_t* p = static_cast<const uint8_t*>(data);
 		size_t i = 0;
@@ -64,13 +64,13 @@ namespace dfcook
 		return h ? h : 1ULL;
 	}
 
-	inline uint64_t CombineHashes(uint64_t a, uint64_t b) noexcept
+	inline uint64_t combineHashes(uint64_t a, uint64_t b) noexcept
 	{
 		const uint64_t buf[2] = {a, b};
-		return MixBytes64(FNV1A_OFFSET, buf, sizeof(buf));
+		return mixBytes64(FNV1A_OFFSET, buf, sizeof(buf));
 	}
 
-	inline uint64_t HashPath(std::string_view path) noexcept
+	inline uint64_t hashPath(std::string_view path) noexcept
 	{
 		uint64_t hash = FNV1A_OFFSET;
 		for (char c : path)
@@ -82,7 +82,7 @@ namespace dfcook
 		return hash;
 	}
 
-	inline std::string NormalizeVirtualPath(std::string_view path)
+	inline std::string normalizeVirtualPath(std::string_view path)
 	{
 		std::string result(path);
 		std::replace(result.begin(), result.end(), '\\', '/');

@@ -11,10 +11,10 @@ namespace Core
 		, m_freeList(nullptr)
 	{
 		size_t minSize = std::max(blockSize, sizeof(FreeNode));
-		m_actualBlockSize = PlatformMemory::AlignUp(minSize, m_alignment);
+		m_actualBlockSize = PlatformMemory::alignUp(minSize, m_alignment);
 
 		size_t rawPageSize = m_actualBlockSize * std::max<size_t>(blocksPerPage, 1);
-		m_pageSizeBytes = PlatformMemory::AlignUp(rawPageSize, PlatformMemory::GetPageSize());
+		m_pageSizeBytes = PlatformMemory::alignUp(rawPageSize, PlatformMemory::getPageSize());
 		m_blocksPerPage = m_pageSizeBytes / m_actualBlockSize;
 
 		// Preallocate initial page
@@ -26,7 +26,7 @@ namespace Core
 		std::lock_guard<std::mutex> lock(m_mutex);
 		for (void* page : m_pages)
 		{
-			PlatformMemory::Release(page);
+			PlatformMemory::release(page);
 		}
 		m_pages.clear();
 		m_freeList = nullptr;
@@ -56,7 +56,7 @@ namespace Core
 			std::scoped_lock lock(m_mutex, other.m_mutex);
 			for (void* page : m_pages)
 			{
-				PlatformMemory::Release(page);
+				PlatformMemory::release(page);
 			}
 			m_pages.clear();
 
@@ -77,12 +77,12 @@ namespace Core
 
 	void PoolAllocator::allocateNewPage()
 	{
-		void* page = PlatformMemory::Reserve(m_pageSizeBytes);
+		void* page = PlatformMemory::reserve(m_pageSizeBytes);
 		DF_ASSERT(page != nullptr, "Failed to reserve page for PoolAllocator!");
 
 		if (page)
 		{
-			PlatformMemory::Commit(page, m_pageSizeBytes);
+			PlatformMemory::commit(page, m_pageSizeBytes);
 			m_pages.push_back(page);
 
 			uint8_t* bytePtr = static_cast<uint8_t*>(page);

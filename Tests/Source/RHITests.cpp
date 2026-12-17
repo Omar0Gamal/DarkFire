@@ -275,7 +275,7 @@ TEST_SUITE("Milestone P3: RHI, GPU Resource Layer, Shaders & Materials")
 
 		// Batch consecutive compatible items
 		std::vector<InstanceData> instanceBuffer;
-		auto batches = BatchDrawItems(items, instanceBuffer);
+		auto batches = batchDrawItems(items, instanceBuffer);
 
 		// Exit Criterion 5: 1,000 entities sharing 10 materials batch into exactly 10 batches!
 		CHECK(batches.size() == NUM_MATERIALS);

@@ -63,7 +63,7 @@ namespace Core
 	class DF_API CVarSystem
 	{
 	public:
-		static CVarSystem& Get();
+		static CVarSystem& get();
 
 		CVar* registerCVar(std::string_view name, std::string_view description, int32_t defaultValue,
 			CVarFlags flags = CVarFlags::None, std::function<void(const CVarValue&)> onChange = nullptr);

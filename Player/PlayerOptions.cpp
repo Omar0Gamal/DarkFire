@@ -3,7 +3,7 @@
 #include "Engine/Renderer/Validation/ImageMetrics.h"
 #include <fstream>
 
-PlayerOptions ParsePlayerOptions(int argc, char** argv)
+PlayerOptions parsePlayerOptions(int argc, char** argv)
 {
 	PlayerOptions o;
 	for (int i = 1; i < argc; ++i)
@@ -39,10 +39,10 @@ PlayerOptions ParsePlayerOptions(int argc, char** argv)
 	return o;
 }
 
-bool RunReferenceComparison(const PlayerOptions& options)
+bool runReferenceComparison(const PlayerOptions& options)
 {
 	using namespace Core::Renderer::Validation;
-	auto& log = Core::EngineContext::Get().log;
+	auto& log = Core::EngineContext::get().log;
 	if (options.compareRefPath.empty())
 	{
 		return true;
@@ -54,22 +54,22 @@ bool RunReferenceComparison(const PlayerOptions& options)
 	}
 
 	std::string error;
-	const auto comparison = ImageMetrics::CompareFiles(options.screenshotPath, options.compareRefPath, &error);
+	const auto comparison = ImageMetrics::compareFiles(options.screenshotPath, options.compareRefPath, &error);
 	if (!comparison)
 	{
 		log.error("Player", "Reference comparison failed: {}", error);
 		return !options.gateOnMetrics;
 	}
 
-	const auto checks = ImageMetrics::Evaluate(*comparison);
-	log.info("Player", "\n{}", ImageMetrics::ToTextReport(*comparison, checks));
+	const auto checks = ImageMetrics::evaluate(*comparison);
+	log.info("Player", "\n{}", ImageMetrics::toTextReport(*comparison, checks));
 
 	if (!options.metricsOutPath.empty())
 	{
 		std::error_code ec;
 		const std::filesystem::path out(options.metricsOutPath);
 		if (out.has_parent_path()) std::filesystem::create_directories(out.parent_path(), ec);
-		std::ofstream(out) << ImageMetrics::ToJson(*comparison, checks);
+		std::ofstream(out) << ImageMetrics::toJson(*comparison, checks);
 		log.info("Player", "Wrote reference metrics to '{}'", options.metricsOutPath);
 	}
 

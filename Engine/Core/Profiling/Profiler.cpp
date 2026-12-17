@@ -11,7 +11,7 @@
 
 namespace Core
 {
-	void Profiler::MarkFrame(const char* name) noexcept
+	void Profiler::markFrame(const char* name) noexcept
 	{
 #if defined(TRACY_ENABLE)
 		if (name && std::strcmp(name, "MainFrame") != 0)
@@ -27,7 +27,7 @@ namespace Core
 #endif
 	}
 
-	void Profiler::TraceAlloc(const void* ptr, size_t size) noexcept
+	void Profiler::traceAlloc(const void* ptr, size_t size) noexcept
 	{
 #if defined(TRACY_ENABLE)
 		TracyAlloc(ptr, size);
@@ -37,7 +37,7 @@ namespace Core
 #endif
 	}
 
-	void Profiler::TraceFree(const void* ptr) noexcept
+	void Profiler::traceFree(const void* ptr) noexcept
 	{
 #if defined(TRACY_ENABLE)
 		TracyFree(ptr);
@@ -46,7 +46,7 @@ namespace Core
 #endif
 	}
 
-	void Profiler::TraceAllocNamed(const void* ptr, size_t size, const char* name) noexcept
+	void Profiler::traceAllocNamed(const void* ptr, size_t size, const char* name) noexcept
 	{
 #if defined(TRACY_ENABLE)
 		TracyAllocN(ptr, size, name);
@@ -57,7 +57,7 @@ namespace Core
 #endif
 	}
 
-	void Profiler::TraceFreeNamed(const void* ptr, const char* name) noexcept
+	void Profiler::traceFreeNamed(const void* ptr, const char* name) noexcept
 	{
 #if defined(TRACY_ENABLE)
 		TracyFreeN(ptr, name);
@@ -67,7 +67,7 @@ namespace Core
 #endif
 	}
 
-	void Profiler::SetThreadName(const char* name) noexcept
+	void Profiler::setThreadName(const char* name) noexcept
 	{
 #if defined(TRACY_ENABLE)
 		tracy::SetThreadName(name);
@@ -76,7 +76,7 @@ namespace Core
 #endif
 	}
 
-	void Profiler::Plot(const char* name, int64_t val) noexcept
+	void Profiler::plot(const char* name, int64_t val) noexcept
 	{
 #if defined(TRACY_ENABLE)
 		TracyPlot(name, val);
@@ -86,7 +86,7 @@ namespace Core
 #endif
 	}
 
-	void Profiler::PlotFloat(const char* name, double val) noexcept
+	void Profiler::plotFloat(const char* name, double val) noexcept
 	{
 #if defined(TRACY_ENABLE)
 		TracyPlot(name, val);
@@ -96,7 +96,7 @@ namespace Core
 #endif
 	}
 
-	void Profiler::Message(const char* text, size_t size) noexcept
+	void Profiler::message(const char* text, size_t size) noexcept
 	{
 #if defined(TRACY_ENABLE)
 		if (text)
@@ -109,7 +109,7 @@ namespace Core
 #endif
 	}
 
-	void Profiler::MessageColor(const char* text, size_t size, uint32_t color) noexcept
+	void Profiler::messageColor(const char* text, size_t size, uint32_t color) noexcept
 	{
 #if defined(TRACY_ENABLE)
 		if (text)
@@ -123,7 +123,7 @@ namespace Core
 #endif
 	}
 
-	bool Profiler::IsConnected() noexcept
+	bool Profiler::isConnected() noexcept
 	{
 #if defined(TRACY_ENABLE)
 		return ___tracy_connected() != 0;
@@ -132,10 +132,10 @@ namespace Core
 #endif
 	}
 
-	bool Profiler::WaitForConnection(uint32_t timeoutMs) noexcept
+	bool Profiler::waitForConnection(uint32_t timeoutMs) noexcept
 	{
 #if defined(TRACY_ENABLE)
-		if (IsConnected())
+		if (isConnected())
 		{
 			return true;
 		}
@@ -143,13 +143,13 @@ namespace Core
 		while (std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count() <
 			   timeoutMs)
 		{
-			if (IsConnected())
+			if (isConnected())
 			{
 				return true;
 			}
 			std::this_thread::sleep_for(std::chrono::milliseconds(5));
 		}
-		return IsConnected();
+		return isConnected();
 #else
 		(void)timeoutMs;
 		return false;

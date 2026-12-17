@@ -27,7 +27,7 @@ namespace Core
 	static constexpr uint64_t FNV1A_OFFSET = 14695981039346656037ULL;
 	static constexpr uint64_t FNV1A_PRIME = 1099511628211ULL;
 
-	uint64_t VirtualFileSystem::HashPath(std::string_view path) noexcept
+	uint64_t VirtualFileSystem::hashPath(std::string_view path) noexcept
 	{
 		uint64_t hash = FNV1A_OFFSET;
 		if (path.empty())
@@ -52,7 +52,7 @@ namespace Core
 
 	VirtualFileSystem::VirtualFileSystem() = default;
 
-	std::string VirtualFileSystem::NormalizeVirtualPath(std::string_view path)
+	std::string VirtualFileSystem::normalizeVirtualPath(std::string_view path)
 	{
 		std::string result(path);
 		std::replace(result.begin(), result.end(), '\\', '/');
@@ -66,7 +66,7 @@ namespace Core
 	void VirtualFileSystem::mount(std::string_view virtualPrefix, const std::filesystem::path& physicalPath)
 	{
 		std::unique_lock lock(m_mutex);
-		std::string prefix = NormalizeVirtualPath(virtualPrefix);
+		std::string prefix = normalizeVirtualPath(virtualPrefix);
 		if (!prefix.empty() && prefix.back() != '/')
 		{
 			prefix += '/';
@@ -79,7 +79,7 @@ namespace Core
 	void VirtualFileSystem::unmount(std::string_view virtualPrefix)
 	{
 		std::unique_lock lock(m_mutex);
-		std::string prefix = NormalizeVirtualPath(virtualPrefix);
+		std::string prefix = normalizeVirtualPath(virtualPrefix);
 		if (!prefix.empty() && prefix.back() != '/')
 		{
 			prefix += '/';
@@ -117,7 +117,7 @@ namespace Core
 		PakArchive archive;
 		std::error_code ec;
 		archive.pakFilePath = std::filesystem::absolute(pakPath, ec);
-		archive.mountPrefix = NormalizeVirtualPath(virtualPrefix);
+		archive.mountPrefix = normalizeVirtualPath(virtualPrefix);
 		if (!archive.mountPrefix.empty() && archive.mountPrefix.back() != '/')
 		{
 			archive.mountPrefix += '/';
@@ -157,7 +157,7 @@ namespace Core
 				{
 					prefixed += vpath;
 				}
-				uint64_t prefixedHash = HashPath(prefixed);
+				uint64_t prefixedHash = hashPath(prefixed);
 				archive.entries[prefixedHash] = entry;
 			}
 		}
@@ -178,7 +178,7 @@ namespace Core
 	Result<std::filesystem::path> VirtualFileSystem::resolve(std::string_view virtualPath) const
 	{
 		std::shared_lock lock(m_mutex);
-		std::string norm = NormalizeVirtualPath(virtualPath);
+		std::string norm = normalizeVirtualPath(virtualPath);
 
 		// Find best matching mount point (longest prefix match)
 		const std::string* bestPrefix = nullptr;
@@ -198,18 +198,18 @@ namespace Core
 
 		if (!bestPrefix)
 		{
-			return Result<std::filesystem::path>::Err("No mount point found for virtual path: " + norm);
+			return Result<std::filesystem::path>::error("No mount point found for virtual path: " + norm);
 		}
 
 		std::string relativePath = norm.substr(bestPrefix->length());
 		std::filesystem::path resolved = *bestTarget / relativePath;
-		return Result<std::filesystem::path>::Ok(resolved);
+		return Result<std::filesystem::path>::ok(resolved);
 	}
 
 	bool VirtualFileSystem::exists(std::string_view virtualPath) const
 	{
 		std::shared_lock lock(m_mutex);
-		uint64_t hash = HashPath(virtualPath);
+		uint64_t hash = hashPath(virtualPath);
 
 		for (const auto& archive : m_pakArchives)
 		{
@@ -220,7 +220,7 @@ namespace Core
 		}
 
 		// Fallback to disk
-		std::string norm = NormalizeVirtualPath(virtualPath);
+		std::string norm = normalizeVirtualPath(virtualPath);
 		for (const auto& [prefix, target] : m_mounts)
 		{
 			if (norm.rfind(prefix, 0) == 0)
@@ -240,7 +240,7 @@ namespace Core
 	Result<std::vector<uint8_t>> VirtualFileSystem::readBinaryFile(std::string_view virtualPath) const
 	{
 		std::shared_lock lock(m_mutex);
-		uint64_t hash = HashPath(virtualPath);
+		uint64_t hash = hashPath(virtualPath);
 
 		// 1. Check mounted Pak archives first
 		for (const auto& archive : m_pakArchives)
@@ -251,30 +251,30 @@ namespace Core
 				std::ifstream file(archive.pakFilePath, std::ios::binary);
 				if (!file.is_open())
 				{
-					return Result<std::vector<uint8_t>>::Err(
+					return Result<std::vector<uint8_t>>::error(
 						"Failed to open pak file: " + archive.pakFilePath.string());
 				}
 
 				file.seekg(it->second.offset, std::ios::beg);
 				if (!file.good())
 				{
-					return Result<std::vector<uint8_t>>::Err(
+					return Result<std::vector<uint8_t>>::error(
 						"Failed to seek to pak entry offset: " + it->second.virtualPath);
 				}
 
 				std::vector<uint8_t> buffer(static_cast<size_t>(it->second.size));
 				if (!file.read(reinterpret_cast<char*>(buffer.data()), it->second.size))
 				{
-					return Result<std::vector<uint8_t>>::Err(
+					return Result<std::vector<uint8_t>>::error(
 						"Failed to read pak entry data: " + it->second.virtualPath);
 				}
 
-				return Result<std::vector<uint8_t>>::Ok(std::move(buffer));
+				return Result<std::vector<uint8_t>>::ok(std::move(buffer));
 			}
 		}
 
 		// 2. Check disk mounts
-		std::string norm = NormalizeVirtualPath(virtualPath);
+		std::string norm = normalizeVirtualPath(virtualPath);
 		const std::string* bestPrefix = nullptr;
 		const std::filesystem::path* bestTarget = nullptr;
 
@@ -292,7 +292,7 @@ namespace Core
 
 		if (!bestPrefix)
 		{
-			return Result<std::vector<uint8_t>>::Err("No mount point or pak entry found for virtual path: " + norm);
+			return Result<std::vector<uint8_t>>::error("No mount point or pak entry found for virtual path: " + norm);
 		}
 
 		std::string relativePath = norm.substr(bestPrefix->length());
@@ -301,7 +301,7 @@ namespace Core
 		std::ifstream file(resolved, std::ios::binary | std::ios::ate);
 		if (!file.is_open())
 		{
-			return Result<std::vector<uint8_t>>::Err("Failed to open file: " + resolved.string());
+			return Result<std::vector<uint8_t>>::error("Failed to open file: " + resolved.string());
 		}
 
 		std::streamsize size = file.tellg();
@@ -310,10 +310,10 @@ namespace Core
 		std::vector<uint8_t> buffer(static_cast<size_t>(size));
 		if (!file.read(reinterpret_cast<char*>(buffer.data()), size))
 		{
-			return Result<std::vector<uint8_t>>::Err("Failed to read file: " + resolved.string());
+			return Result<std::vector<uint8_t>>::error("Failed to read file: " + resolved.string());
 		}
 
-		return Result<std::vector<uint8_t>>::Ok(std::move(buffer));
+		return Result<std::vector<uint8_t>>::ok(std::move(buffer));
 	}
 
 	Result<std::string> VirtualFileSystem::readTextFile(std::string_view virtualPath) const
@@ -321,14 +321,14 @@ namespace Core
 		auto binaryRes = readBinaryFile(virtualPath);
 		if (binaryRes.isErr())
 		{
-			return Result<std::string>::Err(binaryRes.error());
+			return Result<std::string>::error(binaryRes.error());
 		}
 
 		const auto& bytes = binaryRes.value();
-		return Result<std::string>::Ok(std::string(bytes.begin(), bytes.end()));
+		return Result<std::string>::ok(std::string(bytes.begin(), bytes.end()));
 	}
 
-	bool VirtualFileSystem::CreatePakArchive(const std::filesystem::path& pakPath,
+	bool VirtualFileSystem::createPakArchive(const std::filesystem::path& pakPath,
 		const std::vector<std::pair<std::string, std::vector<uint8_t>>>& files)
 	{
 		std::filesystem::create_directories(pakPath.parent_path());
@@ -364,8 +364,8 @@ namespace Core
 		// Write payload blobs
 		for (const auto& [vpath, data] : files)
 		{
-			std::string norm = NormalizeVirtualPath(vpath);
-			uint64_t hash = HashPath(norm);
+			std::string norm = normalizeVirtualPath(vpath);
+			uint64_t hash = hashPath(norm);
 			uint64_t offset = static_cast<uint64_t>(outFile.tellp());
 			uint64_t size = static_cast<uint64_t>(data.size());
 

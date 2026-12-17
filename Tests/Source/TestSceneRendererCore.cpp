@@ -63,7 +63,7 @@ TEST_SUITE("SceneRendererCore")
 
 		// Extract flat snapshot
 		RenderScene renderScene;
-		ExtractRenderScene(scene, renderScene);
+		extractRenderScene(scene, renderScene);
 
 		// Verify extracted snapshot data
 		CHECK(renderScene.camera.nearZ == doctest::Approx(0.5f));
@@ -90,7 +90,7 @@ TEST_SUITE("SceneRendererCore")
 		const Vector3 up(0.0f, 1.0f, 0.0f);
 
 		const Matrix view = Math::lookAtLH(eye, target, up);
-		const Matrix proj = Math::perspectiveFovLH_ReversedZ(Math::toRadians(60.0f), aspect, nearZ, farZ);
+		const Matrix proj = Math::perspectiveFovLHReversedZ(Math::toRadians(60.0f), aspect, nearZ, farZ);
 		const Matrix viewProj = view * proj;
 		const Matrix invViewProj = viewProj.Invert();
 
@@ -123,7 +123,7 @@ TEST_SUITE("SceneRendererCore")
 		scene.camera.position = Vector3(0.0f, 0.0f, -5.0f);
 		scene.camera.viewMatrix =
 			Math::lookAtLH(scene.camera.position, Vector3(0.0f, 0.0f, 0.0f), Vector3(0.0f, 1.0f, 0.0f));
-		scene.camera.projMatrix = Math::perspectiveFovLH_ReversedZ(Math::toRadians(60.0f), 16.0f / 9.0f, 0.1f, 100.0f);
+		scene.camera.projMatrix = Math::perspectiveFovLHReversedZ(Math::toRadians(60.0f), 16.0f / 9.0f, 0.1f, 100.0f);
 		scene.camera.viewProjMatrix = scene.camera.viewMatrix * scene.camera.projMatrix;
 
 		// Add 3 test meshes
@@ -195,7 +195,7 @@ TEST_SUITE("SceneRendererCore")
 
 		// Extract with ultrawide 21:9 aspect (~2.333)
 		RenderScene renderScene;
-		ExtractRenderScene(scene, renderScene, 21.0f / 9.0f);
+		extractRenderScene(scene, renderScene, 21.0f / 9.0f);
 		CHECK(renderScene.camera.aspect == doctest::Approx(21.0f / 9.0f));
 
 		// Test Material JSON parsing with render states
@@ -251,7 +251,7 @@ TEST_SUITE("SceneRendererCore")
 		scene.updateTransforms();
 
 		// Tick 0.1s -> should spawn 5 particles (50 * 0.1) at age 0
-		Core::Systems::ParticleSystem::Tick(scene, 0.1f);
+		Core::Systems::ParticleSystem::tick(scene, 0.1f);
 		auto& state = entity.getComponent<ParticleRuntimeState>();
 		CHECK(state.activeCount == 5);
 
@@ -263,7 +263,7 @@ TEST_SUITE("SceneRendererCore")
 		}
 
 		// Tick another 0.1s -> existing particles advance age by 0.1s, 5 more spawn (total 10)
-		Core::Systems::ParticleSystem::Tick(scene, 0.1f);
+		Core::Systems::ParticleSystem::tick(scene, 0.1f);
 		CHECK(state.activeCount == 10);
 
 		for (int i = 0; i < 5; ++i)
@@ -277,12 +277,12 @@ TEST_SUITE("SceneRendererCore")
 		}
 
 		// Tick 0.6s -> original particles should expire and new ones spawn
-		Core::Systems::ParticleSystem::Tick(scene, 0.6f);
+		Core::Systems::ParticleSystem::tick(scene, 0.6f);
 		CHECK(state.activeCount > 0);
 		CHECK(state.activeCount <= emitter.maxParticles);
 
 		// Reset -> should clear all active particles
-		Core::Systems::ParticleSystem::Reset(scene);
+		Core::Systems::ParticleSystem::reset(scene);
 		CHECK(state.activeCount == 0);
 	}
 
@@ -348,7 +348,7 @@ TEST_SUITE("SceneRendererCore")
 		std::sort(items.begin(), items.end());
 
 		std::vector<InstanceData> instances;
-		auto batches = BatchDrawItems(items, instances);
+		auto batches = batchDrawItems(items, instances);
 
 		CHECK(batches.size() <= 10);
 		CHECK(instances.size() == kInstanceTotal);

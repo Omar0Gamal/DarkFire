@@ -49,7 +49,7 @@ namespace GraphicsTest3D
 		// M4: Frame Pacing Telemetry & Audio System Initialization
 		m_pacingTelemetry.clear();
 
-		auto& audio = Audio::AudioSystem::Get();
+		auto& audio = Audio::AudioSystem::get();
 		if (!audio.isInitialized())
 		{
 			audio.init();
@@ -74,7 +74,7 @@ namespace GraphicsTest3D
 
 		// M3: Fixed-step PhysicsWorld Simulation & Queries
 		m_physicsWorld.step(scene, dt);
-		Core::EngineContext::Get().frameArena.reset();
+		Core::EngineContext::get().frameArena.reset();
 
 		Physics::RaycastHit rayHit{};
 		(void)m_physicsWorld.raycast(scene, cameraPos, Core::Vector3(0.0f, -1.0f, 0.0f), 50.0f, rayHit);
@@ -103,6 +103,6 @@ namespace GraphicsTest3D
 		m_pacingTelemetry.pushSample(sample);
 		(void)m_pacingTelemetry.getTotalSampleCount();
 
-		Audio::AudioSystem::Get().setBusVolume(Core::AudioBus::SFX, 0.85f + 0.05f * std::sin(dt));
+		Audio::AudioSystem::get().setBusVolume(Core::AudioBus::SFX, 0.85f + 0.05f * std::sin(dt));
 	}
 }

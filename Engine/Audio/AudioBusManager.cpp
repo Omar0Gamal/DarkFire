@@ -38,7 +38,7 @@ namespace Audio
 		}
 		else
 		{
-			Core::Log::Get().warn("Audio", "Failed to init ma_sound_group for bus '{}': code = {}", node.name,
+			Core::Log::get().warn("Audio", "Failed to init ma_sound_group for bus '{}': code = {}", node.name,
 				static_cast<int>(res));
 		}
 	}
@@ -373,7 +373,7 @@ namespace Audio
 
 			if (!busesArray)
 			{
-				Core::Log::Get().warn("Audio", "Bus configuration JSON does not contain valid buses array.");
+				Core::Log::get().warn("Audio", "Bus configuration JSON does not contain valid buses array.");
 				return false;
 			}
 
@@ -427,7 +427,7 @@ namespace Audio
 
 			for (const auto& pb : unparented)
 			{
-				Core::Log::Get().warn("Audio",
+				Core::Log::get().warn("Audio",
 					"Could not resolve parent bus '{}' for bus '{}'. Registering under Master.", pb.parent, pb.name);
 				registerBus(pb.name, "Master");
 				setBusVolume(pb.name, pb.volume);

@@ -75,7 +75,7 @@ TEST_SUITE("Phase 3 & Phase 4: G-Buffer, Deferred PBR, Environment IBL, Forward+
 		scene.camera.position = Math::Vector3(0.0f, 2.0f, -5.0f);
 		scene.camera.viewMatrix =
 			Math::lookAtLH(scene.camera.position, Math::Vector3(0.0f, 0.0f, 0.0f), Math::Vector3(0.0f, 1.0f, 0.0f));
-		scene.camera.projMatrix = Math::perspectiveFovLH_ReversedZ(Math::toRadians(60.0f), 16.0f / 9.0f, 0.1f, 100.0f);
+		scene.camera.projMatrix = Math::perspectiveFovLHReversedZ(Math::toRadians(60.0f), 16.0f / 9.0f, 0.1f, 100.0f);
 		scene.camera.viewProjMatrix = scene.camera.viewMatrix * scene.camera.projMatrix;
 
 		scene.environment.skyColor = Math::Vector4(0.2f, 0.4f, 0.8f, 1.0f);
@@ -155,7 +155,7 @@ TEST_SUITE("Phase 3 & Phase 4: G-Buffer, Deferred PBR, Environment IBL, Forward+
 		scene.camera.position = Math::Vector3(0.0f, 2.0f, -5.0f);
 		scene.camera.viewMatrix =
 			Math::lookAtLH(scene.camera.position, Math::Vector3(0.0f, 0.0f, 0.0f), Math::Vector3(0.0f, 1.0f, 0.0f));
-		scene.camera.projMatrix = Math::perspectiveFovLH_ReversedZ(Math::toRadians(60.0f), 16.0f / 9.0f, 0.1f, 100.0f);
+		scene.camera.projMatrix = Math::perspectiveFovLHReversedZ(Math::toRadians(60.0f), 16.0f / 9.0f, 0.1f, 100.0f);
 		scene.camera.viewProjMatrix = scene.camera.viewMatrix * scene.camera.projMatrix;
 
 		// Configure Fog (Phase 4)
@@ -270,7 +270,7 @@ TEST_SUITE("Phase 3 & Phase 4: G-Buffer, Deferred PBR, Environment IBL, Forward+
 		scene.camera.position = Math::Vector3(0.0f, 0.0f, -5.0f);
 		scene.camera.viewMatrix =
 			Math::lookAtLH(scene.camera.position, Math::Vector3(0.0f, 0.0f, 0.0f), Math::Vector3(0.0f, 1.0f, 0.0f));
-		scene.camera.projMatrix = Math::perspectiveFovLH_ReversedZ(Math::toRadians(60.0f), 16.0f / 9.0f, 0.1f, 100.0f);
+		scene.camera.projMatrix = Math::perspectiveFovLHReversedZ(Math::toRadians(60.0f), 16.0f / 9.0f, 0.1f, 100.0f);
 		scene.camera.viewProjMatrix = scene.camera.viewMatrix * scene.camera.projMatrix;
 
 		GpuTextureDesc offscreenDesc{};
@@ -347,7 +347,7 @@ TEST_SUITE("Phase 3 & Phase 4: G-Buffer, Deferred PBR, Environment IBL, Forward+
 		ppComp.debugView = 4; // Normals
 
 		RenderScene renderScene;
-		ExtractRenderScene(scene, renderScene);
+		extractRenderScene(scene, renderScene);
 
 		CHECK(renderScene.environment.enableFog == true);
 		CHECK(renderScene.environment.fogDensity == doctest::Approx(0.02f));

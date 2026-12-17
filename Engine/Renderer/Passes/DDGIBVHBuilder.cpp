@@ -295,7 +295,7 @@ namespace Core::Renderer::Detail
 		}
 	}
 
-	void ExtractDDGITriangles(const MeshData& meshData, const std::vector<DDGISubmeshMaterial>& submeshMats,
+	void extractDDGITriangles(const MeshData& meshData, const std::vector<DDGISubmeshMaterial>& submeshMats,
 		std::vector<DDGITriangle>& outTris)
 	{
 		outTris.clear();
@@ -326,7 +326,7 @@ namespace Core::Renderer::Detail
 		}
 	}
 
-	void BuildDDGIBVH(std::vector<DDGITriangle>& tris, std::vector<DDGIBVHNode>& outNodes)
+	void buildDDGIBVH(std::vector<DDGITriangle>& tris, std::vector<DDGIBVHNode>& outNodes)
 	{
 		outNodes.clear();
 		if (tris.empty()) return;
@@ -336,7 +336,7 @@ namespace Core::Renderer::Detail
 		subdivideBVHNode(0u, 0u, static_cast<uint32_t>(tris.size()), 0u, tris, outNodes);
 	}
 
-	uint64_t ComputeDDGIBVHSceneHash(const std::vector<DDGIBVHSourceMesh>& sources) noexcept
+	uint64_t computeDDGIBVHSceneHash(const std::vector<DDGIBVHSourceMesh>& sources) noexcept
 	{
 		uint64_t h = 14695981039346656037ULL;
 		for (const auto& src : sources)
@@ -351,7 +351,7 @@ namespace Core::Renderer::Detail
 		return h;
 	}
 
-	void AssembleWorldDDGIBVH(const std::vector<DDGIBVHSourceMesh>& sources, std::vector<DDGITriangle>& outTris,
+	void assembleWorldDDGIBVH(const std::vector<DDGIBVHSourceMesh>& sources, std::vector<DDGITriangle>& outTris,
 		std::vector<DDGIBVHNode>& outNodes)
 	{
 		outTris.clear();
@@ -391,10 +391,10 @@ namespace Core::Renderer::Detail
 			}
 		}
 
-		BuildDDGIBVH(outTris, outNodes);
+		buildDDGIBVH(outTris, outNodes);
 	}
 
-	bool TraceDDGIBVHRay(const std::vector<DDGIBVHNode>& nodes, const std::vector<DDGITriangle>& tris,
+	bool traceDDGIBVHRay(const std::vector<DDGIBVHNode>& nodes, const std::vector<DDGITriangle>& tris,
 		const Math::Vector3& origin, const Math::Vector3& dir, float maxDist, float& outT, Math::Vector3& outNormal,
 		bool& outIsBackface)
 	{

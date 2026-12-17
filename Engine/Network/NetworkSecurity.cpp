@@ -395,9 +395,9 @@ namespace Core::Network
 		std::vector<uint8_t> plaintext;
 		if (!decrypt(sessionKey, sequenceNonce, aad, aadLen, ciphertext, ciphertextLen, tag, plaintext))
 		{
-			return Core::Result<std::vector<uint8_t>, std::string>::Err(
+			return Core::Result<std::vector<uint8_t>, std::string>::error(
 				"AEAD MAC tag mismatch: packet corrupted or forged");
 		}
-		return Core::Result<std::vector<uint8_t>, std::string>::Ok(std::move(plaintext));
+		return Core::Result<std::vector<uint8_t>, std::string>::ok(std::move(plaintext));
 	}
 }

@@ -29,7 +29,7 @@ namespace GraphicsTest3D
 		explicit DemoCameraPath(std::vector<DemoCameraKey> keys);
 
 		// The Sponza Atrium tour used for the engine demo; starts and ends at the reference pose.
-		static DemoCameraPath SponzaTour();
+		static DemoCameraPath sponzaTour();
 
 		[[nodiscard]] float duration() const noexcept;
 		[[nodiscard]] DemoCameraPose evaluate(float timeSeconds) const;

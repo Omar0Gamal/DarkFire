@@ -5,7 +5,7 @@
 
 namespace Editor::UI
 {
-	DockLayout& DockLayout::Get()
+	DockLayout& DockLayout::get()
 	{
 		static DockLayout s_instance;
 		return s_instance;

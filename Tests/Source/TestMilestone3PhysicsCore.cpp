@@ -53,7 +53,7 @@ TEST_CASE("Milestone 3.1: Decoupled 60 Hz Physics & Sub-Frame Transform Interpol
 	scene.updateTransforms();
 
 	Renderer::RenderScene renderScene;
-	ExtractRenderScene(scene, renderScene, 16.0f / 9.0f, 0.5f);
+	extractRenderScene(scene, renderScene, 16.0f / 9.0f, 0.5f);
 
 	// By default, camera does NOT interpolate against fixed step (no rubber-banding)
 	CHECK(renderScene.camera.position.z == doctest::Approx(0.0f));
@@ -64,7 +64,7 @@ TEST_CASE("Milestone 3.1: Decoupled 60 Hz Physics & Sub-Frame Transform Interpol
 
 	// If explicit camera interpolation is enabled:
 	cam.interpolate = true;
-	ExtractRenderScene(scene, renderScene, 16.0f / 9.0f, 0.5f);
+	extractRenderScene(scene, renderScene, 16.0f / 9.0f, 0.5f);
 	CHECK(renderScene.camera.position.z == doctest::Approx(-5.0f)); // Lerp(-10, 0, 0.5) = -5
 }
 
@@ -94,7 +94,7 @@ TEST_CASE("Milestone 3.1: Per-Instance Motion Vectors (prevWorld) & Teleport Dis
 	scene.updateTransforms();
 
 	Renderer::RenderScene renderScene;
-	ExtractRenderScene(scene, renderScene, 16.0f / 9.0f, 0.5f);
+	extractRenderScene(scene, renderScene, 16.0f / 9.0f, 0.5f);
 
 	REQUIRE(renderScene.meshes.size() == 1);
 	CHECK(Math::getTranslation(renderScene.meshes[0].world).y == doctest::Approx(20.0f));
@@ -103,7 +103,7 @@ TEST_CASE("Milestone 3.1: Per-Instance Motion Vectors (prevWorld) & Teleport Dis
 	// Call meshTrans.teleport(Vector3(100.0f, 50.0f, -20.0f))
 	meshTrans.teleport(Vector3(100.0f, 50.0f, -20.0f));
 	scene.updateTransforms();
-	ExtractRenderScene(scene, renderScene, 16.0f / 9.0f, 0.5f);
+	extractRenderScene(scene, renderScene, 16.0f / 9.0f, 0.5f);
 
 	REQUIRE(renderScene.meshes.size() == 1);
 	Vector3 worldPos = Math::getTranslation(renderScene.meshes[0].world);
@@ -147,7 +147,7 @@ TEST_CASE("Milestone 3.2: Sphere vs TriangleMesh Narrowphase Contact Resolution"
 
 	Vector3 outNormal;
 	float outPenetration = 0.0f;
-	bool collided = TestColliderPair(sphereCol, sphereTrans, meshCol, meshTrans, outNormal, outPenetration);
+	bool collided = testColliderPair(sphereCol, sphereTrans, meshCol, meshTrans, outNormal, outPenetration);
 
 	CHECK(collided == true);
 	CHECK(outPenetration == doctest::Approx(0.4f).epsilon(0.01f));
@@ -156,7 +156,7 @@ TEST_CASE("Milestone 3.2: Sphere vs TriangleMesh Narrowphase Contact Resolution"
 	// Raycast against triangle mesh collider
 	float rayT = 0.0f;
 	Vector3 rayNorm;
-	bool rayHit = RaycastCollider(meshCol, meshTrans, Vector3(0.0f, 5.0f, 0.0f), Vector3(0.0f, -1.0f, 0.0f), 10.0f,
+	bool rayHit = raycastCollider(meshCol, meshTrans, Vector3(0.0f, 5.0f, 0.0f), Vector3(0.0f, -1.0f, 0.0f), 10.0f,
 		rayT, rayNorm);
 	CHECK(rayHit == true);
 	CHECK(rayT == doctest::Approx(5.0f));
@@ -196,7 +196,7 @@ TEST_CASE("Milestone 3.4: 3D Angular Impulse Solver, Stacking Stability & Island
 
 		// Step once to trigger off-center collision
 		physics.step(sceneOffCenter, 1.0f / 60.0f);
-		Core::EngineContext::Get().frameArena.reset();
+		Core::EngineContext::get().frameArena.reset();
 
 		auto& stateA = boxA.getComponent<RigidbodyRuntimeState>();
 		CHECK(stateA.angularVelocity.Length() > 0.0f);
@@ -205,7 +205,7 @@ TEST_CASE("Milestone 3.4: 3D Angular Impulse Solver, Stacking Stability & Island
 		for (int s = 0; s < 5; ++s)
 		{
 			physics.step(sceneOffCenter, 1.0f / 60.0f);
-			Core::EngineContext::Get().frameArena.reset();
+			Core::EngineContext::get().frameArena.reset();
 		}
 
 		CHECK((transA.rotation.x != 0.0f || transA.rotation.y != 0.0f || transA.rotation.z != 0.0f));
@@ -265,7 +265,7 @@ TEST_CASE("Milestone 3.4: 3D Angular Impulse Solver, Stacking Stability & Island
 		for (int i = 0; i < 120; ++i)
 		{
 			physics.step(sceneStack, 1.0f / 60.0f);
-			Core::EngineContext::Get().frameArena.reset();
+			Core::EngineContext::get().frameArena.reset();
 		}
 
 		// Verify stable heights and no NaN/explosions
@@ -305,7 +305,7 @@ TEST_CASE("Milestone 3.4: 3D Angular Impulse Solver, Stacking Stability & Island
 		for (int i = 0; i < 40; ++i)
 		{
 			physics.step(sceneStack, 1.0f / 60.0f);
-			Core::EngineContext::Get().frameArena.reset();
+			Core::EngineContext::get().frameArena.reset();
 		}
 
 		// Verify b3 is awake
@@ -375,7 +375,7 @@ TEST_CASE("Milestone 3.5: Initial-Overlap Sweeps (startPenetrating) & High-Speed
 
 	// Step one tick (1/60s)
 	physics.step(ccdScene, 1.0f / 60.0f);
-	Core::EngineContext::Get().frameArena.reset();
+	Core::EngineContext::get().frameArena.reset();
 
 	// Verify the sphere did NOT tunnel through z = 2.0f
 	CHECK(projTrans.position.z <= 2.0f);
@@ -435,7 +435,7 @@ TEST_CASE("Milestone 3.6: Fixed-Step Replay (captureState / applyState) & 1000-T
 	for (int i = 0; i < 100; ++i)
 	{
 		physics.step(scene, 1.0f / 60.0f);
-		Core::EngineContext::Get().frameArena.reset();
+		Core::EngineContext::get().frameArena.reset();
 	}
 
 	auto snapshot = physics.captureState(scene);
@@ -445,7 +445,7 @@ TEST_CASE("Milestone 3.6: Fixed-Step Replay (captureState / applyState) & 1000-T
 	for (int i = 0; i < 900; ++i)
 	{
 		physics.step(scene, 1.0f / 60.0f);
-		Core::EngineContext::Get().frameArena.reset();
+		Core::EngineContext::get().frameArena.reset();
 	}
 	uint64_t hashAt1000_RunA = physics.computeStateHash(scene);
 
@@ -459,7 +459,7 @@ TEST_CASE("Milestone 3.6: Fixed-Step Replay (captureState / applyState) & 1000-T
 	for (int i = 0; i < 900; ++i)
 	{
 		physics.step(scene, 1.0f / 60.0f);
-		Core::EngineContext::Get().frameArena.reset();
+		Core::EngineContext::get().frameArena.reset();
 	}
 	uint64_t hashAt1000_RunB = physics.computeStateHash(scene);
 	CHECK(hashAt1000_RunB == hashAt1000_RunA);

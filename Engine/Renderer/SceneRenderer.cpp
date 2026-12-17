@@ -233,7 +233,7 @@ namespace Core::Renderer
 		DF_PROFILE_PLOT("Renderer.Instances", static_cast<int64_t>(m_instanceCount));
 		DF_PROFILE_PLOT("RHI.UploadRingKB", static_cast<int64_t>(m_uploadRing.getAllocatedBytes() / 1024));
 		DF_PROFILE_PLOT("Memory.ActiveHeapKB",
-			static_cast<int64_t>(Core::MemorySystem::Get().GetTotalStats().activeBytes / 1024));
+			static_cast<int64_t>(Core::MemorySystem::get().getTotalStats().activeBytes / 1024));
 		if (m_context)
 		{
 			const auto rhiStats = m_context->getStats();

@@ -22,7 +22,7 @@ namespace Playground
 
 		void onStart() override
 		{
-			Core::Log::Get().info("Playground3D", "PlayerController script started on entity: '{}'",
+			Core::Log::get().info("Playground3D", "PlayerController script started on entity: '{}'",
 				getEntity().getName());
 		}
 
@@ -37,7 +37,7 @@ namespace Playground
 				if (isKeyJustPressed(Platform::KeyCode::Space))
 				{
 					addImpulse(Vector3(0.0f, m_jumpForce, 0.0f));
-					Core::Log::Get().info("Playground3D", "Player jumped with force: {}", m_jumpForce);
+					Core::Log::get().info("Playground3D", "Player jumped with force: {}", m_jumpForce);
 				}
 			}
 			else
@@ -48,7 +48,7 @@ namespace Playground
 
 		void onCollisionEnter(Core::Entity other) override
 		{
-			Core::Log::Get().info("Playground3D", "PlayerController: Collided with '{}'", other.getName());
+			Core::Log::get().info("Playground3D", "PlayerController: Collided with '{}'", other.getName());
 		}
 
 	private:
@@ -79,7 +79,7 @@ namespace Playground
 
 		void onStart() override
 		{
-			Core::Log::Get().info("Playground3D", "FloatingPickup initialized on entity '{}'", getEntity().getName());
+			Core::Log::get().info("Playground3D", "FloatingPickup initialized on entity '{}'", getEntity().getName());
 		}
 
 		void onUpdate(float deltaTime) override
@@ -91,7 +91,7 @@ namespace Playground
 
 		void onTriggerEnter(Core::Entity other) override
 		{
-			Core::Log::Get().info("Playground3D", "FloatingPickup: Collected by '{}'!", other.getName());
+			Core::Log::get().info("Playground3D", "FloatingPickup: Collected by '{}'!", other.getName());
 		}
 
 	private:
@@ -106,12 +106,12 @@ namespace Playground
 	public:
 		void onTriggerEnter(Core::Entity other) override
 		{
-			Core::Log::Get().info("Playground3D", "TriggerZone: Entity '{}' ENTERED trigger area!", other.getName());
+			Core::Log::get().info("Playground3D", "TriggerZone: Entity '{}' ENTERED trigger area!", other.getName());
 		}
 
 		void onTriggerExit(Core::Entity other) override
 		{
-			Core::Log::Get().info("Playground3D", "TriggerZone: Entity '{}' EXITED trigger area!", other.getName());
+			Core::Log::get().info("Playground3D", "TriggerZone: Entity '{}' EXITED trigger area!", other.getName());
 		}
 	};
 
@@ -123,7 +123,7 @@ namespace Playground
 		void onCollisionEnter(Core::Entity other) override
 		{
 			addImpulse(Vector3(0.0f, 7.5f * m_bounceMultiplier, 0.0f));
-			Core::Log::Get().info("Playground3D", "Bouncer: Propelled entity '{}' upwards!", other.getName());
+			Core::Log::get().info("Playground3D", "Bouncer: Propelled entity '{}' upwards!", other.getName());
 		}
 
 	private:
@@ -141,11 +141,11 @@ extern "C"
 	DF_MODULE_API void DF_RegisterTypes(Core::EngineContext& ctx)
 	{
 		ctx.log.info("Playground3D", "Registering Playground3D scripts into ScriptRegistry...");
-		Core::ScriptRegistry::Get().registerScript<Playground::PlayerController>("PlayerController");
-		Core::ScriptRegistry::Get().registerScript<Playground::Rotator>("Rotator");
-		Core::ScriptRegistry::Get().registerScript<Playground::FloatingPickup>("FloatingPickup");
-		Core::ScriptRegistry::Get().registerScript<Playground::TriggerZone>("TriggerZone");
-		Core::ScriptRegistry::Get().registerScript<Playground::Bouncer>("Bouncer");
+		Core::ScriptRegistry::get().registerScript<Playground::PlayerController>("PlayerController");
+		Core::ScriptRegistry::get().registerScript<Playground::Rotator>("Rotator");
+		Core::ScriptRegistry::get().registerScript<Playground::FloatingPickup>("FloatingPickup");
+		Core::ScriptRegistry::get().registerScript<Playground::TriggerZone>("TriggerZone");
+		Core::ScriptRegistry::get().registerScript<Playground::Bouncer>("Bouncer");
 	}
 
 	DF_MODULE_API void DF_OnLoad(Core::EngineContext& ctx)
@@ -155,7 +155,7 @@ extern "C"
 
 	DF_MODULE_API void DF_OnUnload()
 	{
-		Core::Log::Get().info("Playground3D", "Playground3D module unloaded.");
+		Core::Log::get().info("Playground3D", "Playground3D module unloaded.");
 	}
 
 	DF_MODULE_API void DF_RegisterEditorTools(Core::EditorContext& ctx)

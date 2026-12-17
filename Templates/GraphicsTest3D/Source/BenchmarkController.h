@@ -43,7 +43,7 @@ namespace GraphicsTest3D
 		float m_uiUpdateTimer = 0.0f;
 		std::string m_lastBannerText;
 
-		DemoCameraPath m_demoPath = DemoCameraPath::SponzaTour();
+		DemoCameraPath m_demoPath = DemoCameraPath::sponzaTour();
 		bool m_demoPlaying = false;
 		float m_demoTime = 0.0f;
 		std::optional<float> m_demoPinnedTime;

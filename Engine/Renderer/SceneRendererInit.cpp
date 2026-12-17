@@ -230,7 +230,7 @@ namespace Core::Renderer
 		auto instBufRes = m_device.createBuffer(instBufDesc);
 		if (instBufRes.isOk()) m_gpuInstanceBuffer = *instBufRes;
 
-		m_grassBladeMesh = createGpuMesh(CreateGrassBladeMesh(5));
+		m_grassBladeMesh = createGpuMesh(createGrassBladeMesh(5));
 
 		// 10. Default 1x1 Textures (Fix B4: defaultMRPix has R=1, G=1, B=1 so untextured factors scale cleanly)
 		RHI::GpuTextureDesc tex1x1{};
@@ -270,7 +270,7 @@ namespace Core::Renderer
 		m_shadowAtlasAllocator.initialize(kShadowMapResolution, kShadowMapResolution);
 
 		// 12. Seed Builtin Meshes
-		auto cubeData = CreateCubeMesh(1.0f);
+		auto cubeData = createCubeMesh(1.0f);
 		auto cubeGpu = createGpuMesh(cubeData);
 		m_meshCache[""] = cubeGpu;
 		m_meshCache["Cube"] = cubeGpu;
@@ -279,7 +279,7 @@ namespace Core::Renderer
 		m_meshCache["builtin:cube"] = cubeGpu;
 		m_meshCache["/engine/Content/cube.obj"] = cubeGpu;
 
-		auto sphereData = CreateSphereMesh(0.5f, 16, 32);
+		auto sphereData = createSphereMesh(0.5f, 16, 32);
 		auto sphereGpu = createGpuMesh(sphereData);
 		m_meshCache["Sphere"] = sphereGpu;
 		m_meshCache["sphere"] = sphereGpu;
@@ -287,7 +287,7 @@ namespace Core::Renderer
 		m_meshCache["builtin:sphere"] = sphereGpu;
 		m_meshCache["/engine/Content/sphere.obj"] = sphereGpu;
 
-		auto planeData = CreatePlaneMesh(1.0f, 1.0f);
+		auto planeData = createPlaneMesh(1.0f, 1.0f);
 		auto planeGpu = createGpuMesh(planeData);
 		m_meshCache["Plane"] = planeGpu;
 		m_meshCache["plane"] = planeGpu;

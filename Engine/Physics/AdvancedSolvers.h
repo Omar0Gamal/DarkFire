@@ -31,10 +31,10 @@ namespace Physics
 		float maxForce = 200000.0f;
 	};
 
-	DF_API float ComputeSpringDamperForce(const SpringDamperParams& params, float currentLength,
+	DF_API float computeSpringDamperForce(const SpringDamperParams& params, float currentLength,
 		float compressionVelocity) noexcept;
 
-	DF_API void ComputeAntiRollForces(float leftCompression, float rightCompression, float antiRollStiffness,
+	DF_API void computeAntiRollForces(float leftCompression, float rightCompression, float antiRollStiffness,
 		float& outLeftDeltaForce, float& outRightDeltaForce) noexcept;
 
 	// 2. Semi-Empirical Longitudinal/Lateral Slip & Combined-Friction Model
@@ -56,11 +56,11 @@ namespace Physics
 		float combinedUtilization = 0.0f; // in [0, 1]
 	};
 
-	DF_API float ComputeLongitudinalSlipRatio(float wheelLinearSpeed, float groundForwardSpeed) noexcept;
+	DF_API float computeLongitudinalSlipRatio(float wheelLinearSpeed, float groundForwardSpeed) noexcept;
 
-	DF_API float ComputeLateralSlipAngle(float groundForwardSpeed, float groundLateralSpeed) noexcept;
+	DF_API float computeLateralSlipAngle(float groundForwardSpeed, float groundLateralSpeed) noexcept;
 
-	DF_API TireForceResult ComputeCombinedTireForces(const TireSlipParams& params, float normalLoad, float slipRatio,
+	DF_API TireForceResult computeCombinedTireForces(const TireSlipParams& params, float normalLoad, float slipRatio,
 		float slipAngleRad, float surfaceFriction = 1.0f) noexcept;
 
 	// 3. Aerodynamic Drag, Lift/Downforce & Center-of-Pressure Moments
@@ -79,7 +79,7 @@ namespace Physics
 		Vector3 worldTorque = Vector3(0.0f, 0.0f, 0.0f);
 	};
 
-	DF_API AerodynamicWrench ComputeAerodynamicWrench(const AerodynamicsParams& params, const Vector3& worldVelocity,
+	DF_API AerodynamicWrench computeAerodynamicWrench(const AerodynamicsParams& params, const Vector3& worldVelocity,
 		const Quaternion& bodyRotation) noexcept;
 
 	// 4. Multi-Point Ground-Contact & Surface-Alignment Solver
@@ -103,6 +103,6 @@ namespace Physics
 		float normalLoad = 0.0f;
 	};
 
-	DF_API void SolveMultiPointGroundContacts(Core::Scene& scene, IPhysicsWorld& physics, Core::Entity bodyEntity,
+	DF_API void solveMultiPointGroundContacts(Core::Scene& scene, IPhysicsWorld& physics, Core::Entity bodyEntity,
 		std::vector<GroundContactMount>& mounts, float fixedDt, uint16_t groundLayerMask = 0xFFFF);
 }

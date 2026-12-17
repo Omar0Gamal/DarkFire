@@ -16,8 +16,8 @@ namespace Core::RHI
 
 		D3D11_BUFFER_DESC bDesc{};
 		bDesc.ByteWidth = static_cast<UINT>(desc.size);
-		bDesc.Usage = ToD3D11Usage(desc.usage);
-		bDesc.BindFlags = ToD3D11BindFlags(desc.bindFlags);
+		bDesc.Usage = toD3D11Usage(desc.usage);
+		bDesc.BindFlags = toD3D11BindFlags(desc.bindFlags);
 		bDesc.CPUAccessFlags = (desc.usage == BufferUsage::Dynamic) ? D3D11_CPU_ACCESS_WRITE : 0;
 		bDesc.StructureByteStride = static_cast<UINT>(desc.structureByteStride);
 		if (desc.structureByteStride > 0)
@@ -96,7 +96,7 @@ namespace Core::RHI
 		{
 			SubresourceData sub{};
 			sub.data = initialData;
-			sub.rowPitch = desc.width * GetFormatBytesPerPixel(desc.format);
+			sub.rowPitch = desc.width * getFormatBytesPerPixel(desc.format);
 			sub.slicePitch = sub.rowPitch * desc.height;
 			return createTextureSubresources(desc, std::span<const SubresourceData>(&sub, 1));
 		}
@@ -118,9 +118,9 @@ namespace Core::RHI
 			t3Desc.Height = desc.height;
 			t3Desc.Depth = desc.depth;
 			t3Desc.MipLevels = desc.mipLevels;
-			t3Desc.Format = ToDXGIFormat(desc.format);
-			t3Desc.Usage = ToD3D11Usage(desc.usage);
-			t3Desc.BindFlags = ToD3D11BindFlags(desc.bindFlags);
+			t3Desc.Format = toDXGIFormat(desc.format);
+			t3Desc.Usage = toD3D11Usage(desc.usage);
+			t3Desc.BindFlags = toD3D11BindFlags(desc.bindFlags);
 			t3Desc.CPUAccessFlags = (desc.usage == BufferUsage::Dynamic) ? D3D11_CPU_ACCESS_WRITE : 0;
 
 			std::vector<D3D11_SUBRESOURCE_DATA> d3dSub;
@@ -148,7 +148,7 @@ namespace Core::RHI
 			if (desc.bindFlags & BufferBindFlags::ShaderResource)
 			{
 				D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc{};
-				srvDesc.Format = ToDXGIFormat(desc.format);
+				srvDesc.Format = toDXGIFormat(desc.format);
 				srvDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE3D;
 				srvDesc.Texture3D.MostDetailedMip = 0;
 				srvDesc.Texture3D.MipLevels = (desc.mipLevels > 0) ? desc.mipLevels : static_cast<UINT>(-1);
@@ -159,7 +159,7 @@ namespace Core::RHI
 			if (hasFlag(desc.bindFlags, BufferBindFlags::UnorderedAccess))
 			{
 				D3D11_UNORDERED_ACCESS_VIEW_DESC uavDesc{};
-				uavDesc.Format = ToDXGIFormat(desc.format);
+				uavDesc.Format = toDXGIFormat(desc.format);
 				uavDesc.ViewDimension = D3D11_UAV_DIMENSION_TEXTURE3D;
 				uavDesc.Texture3D.MipSlice = 0;
 				uavDesc.Texture3D.FirstWSlice = 0;
@@ -178,8 +178,8 @@ namespace Core::RHI
 		tDesc.ArraySize = desc.arraySize;
 		tDesc.SampleDesc.Count = desc.sampleCount;
 		tDesc.SampleDesc.Quality = 0;
-		tDesc.Usage = ToD3D11Usage(desc.usage);
-		tDesc.BindFlags = ToD3D11BindFlags(desc.bindFlags);
+		tDesc.Usage = toD3D11Usage(desc.usage);
+		tDesc.BindFlags = toD3D11BindFlags(desc.bindFlags);
 		if (hasFlag(desc.bindFlags, BufferBindFlags::UnorderedAccess))
 		{
 			tDesc.BindFlags |= D3D11_BIND_UNORDERED_ACCESS;
@@ -201,11 +201,11 @@ namespace Core::RHI
 		if (isDepth)
 		{
 			// Depth buffers typeless (e.g. R32_TYPELESS with D32_FLOAT DSV and R32_FLOAT SRV)
-			tDesc.Format = ToTypicalTypeless(desc.format);
+			tDesc.Format = toTypicalTypeless(desc.format);
 		}
 		else
 		{
-			tDesc.Format = ToDXGIFormat(desc.format);
+			tDesc.Format = toDXGIFormat(desc.format);
 		}
 
 		std::vector<D3D11_SUBRESOURCE_DATA> d3dSub;
@@ -236,7 +236,7 @@ namespace Core::RHI
 			srvDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
 			srvDesc.Texture2D.MostDetailedMip = 0;
 			srvDesc.Texture2D.MipLevels = (desc.mipLevels > 0) ? desc.mipLevels : static_cast<UINT>(-1);
-			srvDesc.Format = isDepth ? ToDepthSRVFormat(desc.format) : ToDXGIFormat(desc.format);
+			srvDesc.Format = isDepth ? toDepthSRVFormat(desc.format) : toDXGIFormat(desc.format);
 
 			m_device->CreateShaderResourceView(texture.Get(), &srvDesc, srv.GetAddressOf());
 		}
@@ -245,7 +245,7 @@ namespace Core::RHI
 		if (desc.bindFlags & BufferBindFlags::RenderTarget)
 		{
 			D3D11_RENDER_TARGET_VIEW_DESC rtvDesc{};
-			rtvDesc.Format = ToDXGIFormat(desc.format);
+			rtvDesc.Format = toDXGIFormat(desc.format);
 			rtvDesc.ViewDimension = D3D11_RTV_DIMENSION_TEXTURE2D;
 			m_device->CreateRenderTargetView(texture.Get(), &rtvDesc, rtv.GetAddressOf());
 		}
@@ -254,7 +254,7 @@ namespace Core::RHI
 		if (isDepth)
 		{
 			D3D11_DEPTH_STENCIL_VIEW_DESC dsvDesc{};
-			dsvDesc.Format = ToDSVFormat(desc.format);
+			dsvDesc.Format = toDSVFormat(desc.format);
 			dsvDesc.ViewDimension = D3D11_DSV_DIMENSION_TEXTURE2D;
 			m_device->CreateDepthStencilView(texture.Get(), &dsvDesc, dsv.GetAddressOf());
 		}
@@ -268,7 +268,7 @@ namespace Core::RHI
 			for (uint32_t mip = 0; mip < numMips; ++mip)
 			{
 				D3D11_UNORDERED_ACCESS_VIEW_DESC uavDesc{};
-				uavDesc.Format = ToDXGIFormat(desc.format);
+				uavDesc.Format = toDXGIFormat(desc.format);
 				uavDesc.ViewDimension = D3D11_UAV_DIMENSION_TEXTURE2D;
 				uavDesc.Texture2D.MipSlice = mip;
 				const HRESULT uavHr =

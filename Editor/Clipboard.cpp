@@ -9,7 +9,7 @@ namespace Editor
 {
 	std::string Clipboard::s_clipboardJson = "";
 
-	void Clipboard::Copy(const std::vector<Core::Entity>& entities, Core::Scene* scene)
+	void Clipboard::copy(const std::vector<Core::Entity>& entities, Core::Scene* scene)
 	{
 		if (!scene || entities.empty()) return;
 
@@ -23,12 +23,12 @@ namespace Editor
 #endif
 	}
 
-	std::vector<Core::Entity> Clipboard::Cut(const std::vector<Core::Entity>& entities, Core::Scene* scene,
+	std::vector<Core::Entity> Clipboard::cut(const std::vector<Core::Entity>& entities, Core::Scene* scene,
 		CommandHistory& history)
 	{
 		if (!scene || entities.empty()) return {};
 
-		Copy(entities, scene);
+		copy(entities, scene);
 
 		auto transaction = std::make_unique<TransactionCommand>("Cut Entities");
 		for (auto entity : entities)
@@ -43,7 +43,7 @@ namespace Editor
 		return {};
 	}
 
-	std::vector<Core::Entity> Clipboard::Paste(Core::Scene* scene, CommandHistory& history)
+	std::vector<Core::Entity> Clipboard::paste(Core::Scene* scene, CommandHistory& history)
 	{
 		if (!scene) return {};
 
@@ -77,7 +77,7 @@ namespace Editor
 		return pasted;
 	}
 
-	std::vector<Core::Entity> Clipboard::Duplicate(const std::vector<Core::Entity>& entities, Core::Scene* scene,
+	std::vector<Core::Entity> Clipboard::duplicate(const std::vector<Core::Entity>& entities, Core::Scene* scene,
 		CommandHistory& history)
 	{
 		if (!scene || entities.empty()) return {};
@@ -99,7 +99,7 @@ namespace Editor
 		return duplicated;
 	}
 
-	bool Clipboard::HasClipboardData()
+	bool Clipboard::hasClipboardData()
 	{
 		if (!s_clipboardJson.empty()) return true;
 #ifdef DF_EDITOR

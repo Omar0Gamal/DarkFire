@@ -72,30 +72,13 @@ namespace Core::Profiling
 	class DF_API MemoryBenchmark
 	{
 	public:
-		static FrameChurnResult RunFrameChurn(size_t frames = 1000, size_t allocsPerFrame = 10000);
-		static DynamicLifetimeResult RunDynamicLifetime(size_t waves = 100, size_t entitiesPerWave = 5000);
-		static ValidationResult RunValidationChecks();
-		static BenchmarkSummary RunAll(size_t frames = 1000, size_t allocsPerFrame = 10000, size_t waves = 100,
+		static FrameChurnResult runFrameChurn(size_t frames = 1000, size_t allocsPerFrame = 10000);
+		static DynamicLifetimeResult runDynamicLifetime(size_t waves = 100, size_t entitiesPerWave = 5000);
+		static ValidationResult runValidationChecks();
+		static BenchmarkSummary runAll(size_t frames = 1000, size_t allocsPerFrame = 10000, size_t waves = 100,
 			size_t entitiesPerWave = 5000);
 
-		static void PrintReport(const BenchmarkSummary& summary);
-
-		// camelCase aliases
-		static FrameChurnResult runFrameChurn(size_t frames = 1000, size_t allocsPerFrame = 10000)
-		{
-			return RunFrameChurn(frames, allocsPerFrame);
-		}
-		static DynamicLifetimeResult runDynamicLifetime(size_t waves = 100, size_t entitiesPerWave = 5000)
-		{
-			return RunDynamicLifetime(waves, entitiesPerWave);
-		}
-		static ValidationResult runValidationChecks() { return RunValidationChecks(); }
-		static BenchmarkSummary runAll(size_t frames = 1000, size_t allocsPerFrame = 10000, size_t waves = 100,
-			size_t entitiesPerWave = 5000)
-		{
-			return RunAll(frames, allocsPerFrame, waves, entitiesPerWave);
-		}
-		static void printReport(const BenchmarkSummary& summary) { PrintReport(summary); }
+		static void printReport(const BenchmarkSummary& summary);
 	};
 }
 

@@ -180,7 +180,7 @@ namespace Core
 			entt::entity entity;
 		};
 
-		std::pmr::vector<TransformWorkItem> worklist(EngineContext::Get().frameArena.resource());
+		std::pmr::vector<TransformWorkItem> worklist(EngineContext::get().frameArena.resource());
 		worklist.reserve(m_entityMap.size());
 
 		Matrix identity = DirectX::XMMatrixIdentity();
@@ -255,7 +255,7 @@ namespace Core
 	std::unique_ptr<Scene> Scene::copy(const Scene& src)
 	{
 		auto dst = std::make_unique<Scene>();
-		auto& registry = ComponentRegistry::Get();
+		auto& registry = ComponentRegistry::get();
 		registry.registerBuiltinTypes();
 
 		// 1. Create all entities with identical UUIDs

@@ -46,7 +46,7 @@ TEST_CASE("DemoCameraPath: endpoints, holds and clamping")
 
 TEST_CASE("DemoCameraPath: Sponza tour is continuous and loops on the reference pose")
 {
-	const DemoCameraPath tour = DemoCameraPath::SponzaTour();
+	const DemoCameraPath tour = DemoCameraPath::sponzaTour();
 	REQUIRE(tour.keys().size() >= 4);
 	CHECK(tour.duration() > 30.0f);
 

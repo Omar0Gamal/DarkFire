@@ -7,7 +7,7 @@
 
 TEST_CASE("Milestone 4.3 & 4.4: Audio Mix Buses, Doppler & Parameter Smoothing")
 {
-	auto& audio = Audio::AudioSystem::Get();
+	auto& audio = Audio::AudioSystem::get();
 	bool initialized = audio.init();
 	CHECK(initialized == true);
 	CHECK(audio.isInitialized() == true);
@@ -72,7 +72,7 @@ TEST_CASE("Milestone 4.3 & 4.4: Audio Mix Buses, Doppler & Parameter Smoothing")
 
 TEST_CASE("Milestone 4.4: Audio Teleport Velocity Spike Prevention")
 {
-	auto& audio = Audio::AudioSystem::Get();
+	auto& audio = Audio::AudioSystem::get();
 	bool initialized = audio.init();
 	CHECK(initialized == true);
 
@@ -146,7 +146,7 @@ TEST_CASE("Milestone 4.4: Audio Teleport Velocity Spike Prevention")
 
 TEST_CASE("Milestone 4.4: Data-Driven Mix Buses & Cyclic Routing Rejection")
 {
-	auto& audio = Audio::AudioSystem::Get();
+	auto& audio = Audio::AudioSystem::get();
 	bool initialized = audio.init();
 	CHECK(initialized == true);
 
@@ -208,7 +208,7 @@ TEST_CASE("Milestone 4.4: Data-Driven Mix Buses & Cyclic Routing Rejection")
 
 TEST_CASE("Milestone 4.4: Audio Bus Solo, Mute & JSON Persistence")
 {
-	auto& audio = Audio::AudioSystem::Get();
+	auto& audio = Audio::AudioSystem::get();
 	bool initialized = audio.init();
 	CHECK(initialized == true);
 
@@ -311,7 +311,7 @@ TEST_CASE("Milestone 4.4: Audio Bus Solo, Mute & JSON Persistence")
 
 TEST_CASE("Milestone 4.4: High-Frequency Parameter-Update Stress Test")
 {
-	auto& audio = Audio::AudioSystem::Get();
+	auto& audio = Audio::AudioSystem::get();
 	bool initialized = audio.init();
 	CHECK(initialized == true);
 

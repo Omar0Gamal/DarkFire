@@ -16,7 +16,7 @@
 
 namespace Core::Renderer
 {
-	inline std::string ToLower(std::string_view s)
+	inline std::string toLower(std::string_view s)
 	{
 		std::string result;
 		result.reserve(s.size());
@@ -27,11 +27,11 @@ namespace Core::Renderer
 		return result;
 	}
 
-	inline std::string DeriveTextureStem(const std::string& filename)
+	inline std::string deriveTextureStem(const std::string& filename)
 	{
 		std::filesystem::path p(filename);
 		std::string stem = p.stem().string();
-		std::string lower = ToLower(stem);
+		std::string lower = toLower(stem);
 
 		if (lower.ends_with("_diffuse"))
 		{
@@ -48,7 +48,7 @@ namespace Core::Renderer
 		return stem;
 	}
 
-	inline void ComputeLengyelTangents(MeshData& data, uint32_t subFirstVert, uint32_t startIndexLocation,
+	inline void computeLengyelTangents(MeshData& data, uint32_t subFirstVert, uint32_t startIndexLocation,
 		uint32_t indexCount)
 	{
 		if (data.vertices.size() <= subFirstVert || indexCount == 0) return;
@@ -125,7 +125,7 @@ namespace Core::Renderer
 		}
 	}
 
-	inline void ResolveFbxSubmeshMaterial(const ufbx_material* mat, const std::string& matName,
+	inline void resolveFbxSubmeshMaterial(const ufbx_material* mat, const std::string& matName,
 		const std::function<std::string(const std::string&)>& findInLookup, Submesh& sub)
 	{
 		std::string diffuseFilename;
@@ -186,8 +186,8 @@ namespace Core::Renderer
 		std::string emissiveFilename = mat ? texFile(mat->fbx.emission_color.texture) : "";
 
 		std::string stem;
-		if (!diffuseFilename.empty()) stem = DeriveTextureStem(diffuseFilename);
-		else if (!matName.empty()) stem = DeriveTextureStem(matName);
+		if (!diffuseFilename.empty()) stem = deriveTextureStem(diffuseFilename);
+		else if (!matName.empty()) stem = deriveTextureStem(matName);
 
 		std::string albedoFull;
 		if (!diffuseFilename.empty()) albedoFull = findInLookup(diffuseFilename);
@@ -216,7 +216,7 @@ namespace Core::Renderer
 			if (roughnessFull.empty()) roughnessFull = findInLookup(stem + "_roughness.png");
 			if (roughnessFull.empty())
 			{
-				std::string lowerStem = ToLower(stem);
+				std::string lowerStem = toLower(stem);
 				if (lowerStem.starts_with("sponza_curtain_"))
 					roughnessFull = findInLookup("sponza_curtain_roughness.png");
 				else if (lowerStem.starts_with("sponza_fabric_"))
@@ -225,7 +225,7 @@ namespace Core::Renderer
 		}
 
 		std::string metallicFull;
-		if (!ambientFilename.empty() && ToLower(ambientFilename).find("metallic") != std::string::npos)
+		if (!ambientFilename.empty() && toLower(ambientFilename).find("metallic") != std::string::npos)
 		{
 			metallicFull = findInLookup(ambientFilename);
 		}
@@ -235,7 +235,7 @@ namespace Core::Renderer
 			if (metallicFull.empty()) metallicFull = findInLookup(stem + "_metallic.png");
 			if (metallicFull.empty())
 			{
-				std::string lowerStem = ToLower(stem);
+				std::string lowerStem = toLower(stem);
 				if (lowerStem.starts_with("sponza_curtain_"))
 					metallicFull = findInLookup("sponza_curtain_metallic.png");
 				else if (lowerStem.starts_with("sponza_fabric_"))
@@ -243,7 +243,7 @@ namespace Core::Renderer
 			}
 		}
 
-		std::string checkStr = ToLower(stem) + " " + ToLower(matName);
+		std::string checkStr = toLower(stem) + " " + toLower(matName);
 		bool isFoliage = (checkStr.find("plant") != std::string::npos || checkStr.find("thorn") != std::string::npos ||
 						  checkStr.find("leaf") != std::string::npos || checkStr.find("leaves") != std::string::npos ||
 						  checkStr.find("foliage") != std::string::npos || checkStr.find("ivy") != std::string::npos ||
@@ -282,7 +282,7 @@ namespace Core::Renderer
 		sub.defaultMaterialPath = std::move(matPath);
 	}
 
-	inline void MergeSubmeshesByMaterial(MeshData& data)
+	inline void mergeSubmeshesByMaterial(MeshData& data)
 	{
 		if (data.submeshes.size() <= 1) return;
 

@@ -8,7 +8,7 @@
 
 namespace Core::Renderer
 {
-	DF_API bool LoadFbxSkeleton(const std::string& filePath, Skeleton& outSkeleton);
-	DF_API bool LoadFbxAnimationClips(const std::string& filePath, const Skeleton& skeleton,
+	DF_API bool loadFbxSkeleton(const std::string& filePath, Skeleton& outSkeleton);
+	DF_API bool loadFbxAnimationClips(const std::string& filePath, const Skeleton& skeleton,
 		std::vector<AnimationClip>& outClips);
 }

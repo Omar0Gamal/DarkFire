@@ -53,11 +53,11 @@ namespace Physics
 
 			Vector3 norm;
 			float pen = 0.0f;
-			if (TestColliderPair(sphereCol, sphereTrans, col, trans, norm, pen))
+			if (testColliderPair(sphereCol, sphereTrans, col, trans, norm, pen))
 			{
 				OverlapItem item;
 				item.distanceSq = (trans.position - center).LengthSquared();
-				item.uuid = GetEntityCanonicalUUID(reg, entity);
+				item.uuid = getEntityCanonicalUUID(reg, entity);
 				item.handle = entity;
 				candidates.push_back(item);
 			}

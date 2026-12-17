@@ -20,33 +20,33 @@ namespace Core
 
 	ScopedMemoryTag::ScopedMemoryTag(MemoryTag tag)
 	{
-		MemorySystem::PushTag(tag);
+		MemorySystem::pushTag(tag);
 	}
 
 	ScopedMemoryTag::~ScopedMemoryTag()
 	{
-		MemorySystem::PopTag();
+		MemorySystem::popTag();
 	}
 
 	MemorySystem::MemorySystem() = default;
 
-	MemorySystem& MemorySystem::Get() noexcept
+	MemorySystem& MemorySystem::get() noexcept
 	{
 		static MemorySystem instance;
 		return instance;
 	}
 
-	IAllocator& MemorySystem::GetGeneralAllocator() noexcept
+	IAllocator& MemorySystem::getGeneralAllocator() noexcept
 	{
-		return Get().m_trackedAllocator;
+		return get().m_trackedAllocator;
 	}
 
-	TrackedAllocator& MemorySystem::GetTrackedAllocator() noexcept
+	TrackedAllocator& MemorySystem::getTrackedAllocator() noexcept
 	{
-		return Get().m_trackedAllocator;
+		return get().m_trackedAllocator;
 	}
 
-	void MemorySystem::PushTag(MemoryTag tag) noexcept
+	void MemorySystem::pushTag(MemoryTag tag) noexcept
 	{
 		if (t_tagDepth < 32)
 		{
@@ -54,7 +54,7 @@ namespace Core
 		}
 	}
 
-	void MemorySystem::PopTag() noexcept
+	void MemorySystem::popTag() noexcept
 	{
 		if (t_tagDepth > 0)
 		{
@@ -62,7 +62,7 @@ namespace Core
 		}
 	}
 
-	MemoryTag MemorySystem::GetActiveTag() noexcept
+	MemoryTag MemorySystem::getActiveTag() noexcept
 	{
 		return (t_tagDepth > 0) ? t_tagStack[t_tagDepth - 1] : MemoryTag::Default;
 	}
@@ -88,8 +88,8 @@ namespace Core
 
 		if (s.budgetBytes > 0 && s.activeBytes > s.budgetBytes)
 		{
-			Log::Get().warn("Memory", "Memory budget exceeded for tag {}: {} bytes active, budget {} bytes!",
-				GetMemoryTagName(tag), s.activeBytes, s.budgetBytes);
+			Log::get().warn("Memory", "Memory budget exceeded for tag {}: {} bytes active, budget {} bytes!",
+				getMemoryTagName(tag), s.activeBytes, s.budgetBytes);
 		}
 	}
 
@@ -163,7 +163,7 @@ namespace Core
 
 	void* MemorySystem::allocate(size_t size, size_t alignment, const char* file, uint32_t line)
 	{
-		MemoryTag tag = GetActiveTag();
+		MemoryTag tag = getActiveTag();
 		recordAllocation(tag, size);
 		void* ptr = m_trackedAllocator.allocateTracked(size, alignment, tag, file, line, true);
 		return ptr;
@@ -185,13 +185,13 @@ namespace Core
 		m_trackedAllocator.deallocate(ptr);
 	}
 
-	size_t MemorySystem::DumpLeaks()
+	size_t MemorySystem::dumpLeaks()
 	{
-		auto& sys = Get();
+		auto& sys = get();
 		const AllocationHeader* header = sys.m_trackedAllocator.getHead();
 		if (!header)
 		{
-			Log::Get().info("Memory", "No memory leaks detected. All tracked allocations cleaned up!");
+			Log::get().info("Memory", "No memory leaks detected. All tracked allocations cleaned up!");
 			return 0;
 		}
 
@@ -209,18 +209,18 @@ namespace Core
 			curr = curr->next;
 		}
 
-		Log::Get().warn("Memory", "=======================================================================");
-		Log::Get().warn("Memory", "      MEMORY LEAKS DETECTED: {} allocations, {} total bytes            ", leakCount,
+		Log::get().warn("Memory", "=======================================================================");
+		Log::get().warn("Memory", "      MEMORY LEAKS DETECTED: {} allocations, {} total bytes            ", leakCount,
 			totalLeakedBytes);
-		Log::Get().warn("Memory", "=======================================================================");
+		Log::get().warn("Memory", "=======================================================================");
 
 		curr = header;
 		size_t index = 0;
 		while (curr)
 		{
 			const void* userPtr = reinterpret_cast<const uint8_t*>(curr) + sizeof(AllocationHeader);
-			Log::Get().warn("Memory", "[Leak #{}] Address: {} | Size: {} bytes | Tag: {} | Origin: {}:{}", index++,
-				userPtr, curr->size, GetMemoryTagName(curr->tag), curr->file ? curr->file : "Unknown", curr->line);
+			Log::get().warn("Memory", "[Leak #{}] Address: {} | Size: {} bytes | Tag: {} | Origin: {}:{}", index++,
+				userPtr, curr->size, getMemoryTagName(curr->tag), curr->file ? curr->file : "Unknown", curr->line);
 
 			for (int f = 0; f < 6 && curr->callstack[f] != nullptr; ++f)
 			{
@@ -238,17 +238,17 @@ namespace Core
 					DWORD lineDisplacement = 0;
 					if (SymGetLineFromAddr64(process, address, &lineDisplacement, &lineInfo))
 					{
-						Log::Get().warn("Memory", "    [{}] {} ({}:{})", f, symbol->Name, lineInfo.FileName,
+						Log::get().warn("Memory", "    [{}] {} ({}:{})", f, symbol->Name, lineInfo.FileName,
 							lineInfo.LineNumber);
 					}
 					else
 					{
-						Log::Get().warn("Memory", "    [{}] {} + 0x{:X}", f, symbol->Name, displacement);
+						Log::get().warn("Memory", "    [{}] {} + 0x{:X}", f, symbol->Name, displacement);
 					}
 				}
 				else
 				{
-					Log::Get().warn("Memory", "    [{}] 0x{:016X}", f, address);
+					Log::get().warn("Memory", "    [{}] 0x{:016X}", f, address);
 				}
 			}
 

@@ -50,7 +50,7 @@ namespace dfcook
 		}
 	};
 
-	void OptimizeVertexCache(std::vector<uint32_t>& indices, size_t vertexCount)
+	void optimizeVertexCache(std::vector<uint32_t>& indices, size_t vertexCount)
 	{
 		size_t triCount = indices.size() / 3;
 		if (triCount <= 1 || vertexCount == 0) return;
@@ -166,7 +166,7 @@ namespace dfcook
 		indices = std::move(optimizedIndices);
 	}
 
-	bool SimplifyMeshQEM(const std::vector<float>& positions, const std::vector<uint32_t>& inputIndices,
+	bool simplifyMeshQEM(const std::vector<float>& positions, const std::vector<uint32_t>& inputIndices,
 		float targetRatio, std::vector<uint32_t>& outputIndices)
 	{
 		size_t vertexCount = positions.size() / 3;
@@ -174,7 +174,7 @@ namespace dfcook
 		if (vertexCount < 4 || triCount < 4)
 		{
 			outputIndices = inputIndices;
-			OptimizeVertexCache(outputIndices, vertexCount);
+			optimizeVertexCache(outputIndices, vertexCount);
 			return true;
 		}
 
@@ -182,7 +182,7 @@ namespace dfcook
 		if (targetTriCount >= triCount)
 		{
 			outputIndices = inputIndices;
-			OptimizeVertexCache(outputIndices, vertexCount);
+			optimizeVertexCache(outputIndices, vertexCount);
 			return true;
 		}
 
@@ -401,7 +401,7 @@ namespace dfcook
 			}
 		}
 
-		OptimizeVertexCache(outputIndices, vertexCount);
+		optimizeVertexCache(outputIndices, vertexCount);
 		return true;
 	}
 }

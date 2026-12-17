@@ -5,6 +5,6 @@
 
 namespace dfcook
 {
-	bool BakeBrdfLut(const std::filesystem::path& outBakedDir);
-	bool BakeColorLut(const std::filesystem::path& outBakedDir);
+	bool bakeBrdfLut(const std::filesystem::path& outBakedDir);
+	bool bakeColorLut(const std::filesystem::path& outBakedDir);
 }

@@ -52,7 +52,7 @@ namespace Core
 			std::ofstream out(path, std::ios::out | std::ios::trunc);
 			if (!out.is_open())
 			{
-				Core::Log::Get().error("CVar", "Failed to open file for writing: {}", path.string());
+				Core::Log::get().error("CVar", "Failed to open file for writing: {}", path.string());
 				return false;
 			}
 			out << j.dump(4);
@@ -63,7 +63,7 @@ namespace Core
 			std::ofstream out(path, std::ios::out | std::ios::trunc);
 			if (!out.is_open())
 			{
-				Core::Log::Get().error("CVar", "Failed to open file for writing: {}", path.string());
+				Core::Log::get().error("CVar", "Failed to open file for writing: {}", path.string());
 				return false;
 			}
 
@@ -81,7 +81,7 @@ namespace Core
 		std::ifstream in(path);
 		if (!in.is_open())
 		{
-			Core::Log::Get().warn("CVar", "Failed to open CVar file for reading: {}", path.string());
+			Core::Log::get().warn("CVar", "Failed to open CVar file for reading: {}", path.string());
 			return false;
 		}
 
@@ -120,7 +120,7 @@ namespace Core
 			}
 			catch (const std::exception& e)
 			{
-				Core::Log::Get().error("CVar", "Failed to parse CVar JSON file '{}': {}", path.string(), e.what());
+				Core::Log::get().error("CVar", "Failed to parse CVar JSON file '{}': {}", path.string(), e.what());
 				return false;
 			}
 		}

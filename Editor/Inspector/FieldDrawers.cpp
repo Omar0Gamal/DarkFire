@@ -6,7 +6,7 @@
 
 namespace Editor
 {
-	std::string FormatDisplayName(std::string_view name)
+	std::string formatDisplayName(std::string_view name)
 	{
 		std::string s(name);
 		const std::string compSuffix = "Component";
@@ -40,7 +40,7 @@ namespace Editor
 		return result;
 	}
 
-	bool DrawVec3Control(const char* label, Core::Vector3& values, float resetValue, float columnWidth,
+	bool drawVec3Control(const char* label, Core::Vector3& values, float resetValue, float columnWidth,
 		bool* outActivated, bool* outDeactivated, bool isScale, bool uniformScale)
 	{
 		bool modified = false;
@@ -154,7 +154,7 @@ namespace Editor
 		return modified;
 	}
 
-	bool DrawField(const Core::FieldDesc& field, void* componentData)
+	bool drawField(const Core::FieldDesc& field, void* componentData)
 	{
 		if (field.attribute.hideInInspector || !field.access)
 		{
@@ -167,7 +167,7 @@ namespace Editor
 			return false;
 		}
 
-		std::string label = FormatDisplayName(field.name);
+		std::string label = formatDisplayName(field.name);
 		bool modified = false;
 
 		if (field.attribute.readOnly)
@@ -261,7 +261,7 @@ namespace Editor
 			case Core::FieldType::Vec3:
 			{
 				auto* vec = static_cast<Core::Vector3*>(target);
-				modified = DrawVec3Control(label.c_str(), *vec);
+				modified = drawVec3Control(label.c_str(), *vec);
 				break;
 			}
 			case Core::FieldType::Vec4:

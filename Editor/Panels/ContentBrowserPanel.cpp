@@ -219,7 +219,7 @@ namespace Editor
 		}
 	}
 
-	static ImVec4 GetAssetColor(Core::AssetType type)
+	static ImVec4 getAssetColor(Core::AssetType type)
 	{
 		using namespace Core;
 		switch (type)
@@ -291,10 +291,10 @@ namespace Editor
 			ImGui::PushID(id++);
 
 			bool isDir = entry.is_directory();
-			Core::AssetType assetType = isDir ? Core::AssetType::Unknown : Core::DetectAssetTypeFromExtension(path);
+			Core::AssetType assetType = isDir ? Core::AssetType::Unknown : Core::detectAssetTypeFromExtension(path);
 
 			// Render icon button
-			ImVec4 color = isDir ? ImVec4(0.95f, 0.80f, 0.30f, 1.0f) : GetAssetColor(assetType);
+			ImVec4 color = isDir ? ImVec4(0.95f, 0.80f, 0.30f, 1.0f) : getAssetColor(assetType);
 			ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(color.x * 0.35f, color.y * 0.35f, color.z * 0.35f, 0.6f));
 			ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(color.x * 0.5f, color.y * 0.5f, color.z * 0.5f, 0.8f));
 			ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(color.x * 0.7f, color.y * 0.7f, color.z * 0.7f, 1.0f));
@@ -359,7 +359,7 @@ namespace Editor
 					}
 					else
 					{
-						Core::AssetManager::Get().deleteAsset(path);
+						Core::AssetManager::get().deleteAsset(path);
 					}
 				}
 				ImGui::Separator();
@@ -384,7 +384,7 @@ namespace Editor
 					}
 					else
 					{
-						Core::AssetManager::Get().renameAsset(path, newPath);
+						Core::AssetManager::get().renameAsset(path, newPath);
 					}
 					m_renamingPath.clear();
 				}
@@ -436,7 +436,7 @@ namespace Editor
 					   " \"albedoTexture\": \"\",\n  \"normalTexture\": \"\",\n  \"metallicRoughnessTexture\": \"\",\n "
 					   " \"emissiveTexture\": \"\",\n  \"blendMode\": 0,\n  \"depthMode\": 0,\n  \"cullMode\": 1\n}\n";
 			}
-			Core::AssetManager::Get().registerAsset(matPath);
+			Core::AssetManager::get().registerAsset(matPath);
 		}
 
 		if (ImGui::MenuItem("New Scene"))
@@ -453,7 +453,7 @@ namespace Editor
 			{
 				scFile << "{\n  \"scene_version\": 1,\n  \"entities\": []\n}\n";
 			}
-			Core::AssetManager::Get().registerAsset(scenePath);
+			Core::AssetManager::get().registerAsset(scenePath);
 		}
 
 		ImGui::Separator();

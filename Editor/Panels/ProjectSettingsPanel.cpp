@@ -95,7 +95,7 @@ namespace Editor
 		}
 		catch (const std::exception& e)
 		{
-			Core::Log::Get().error("ProjectSettings", "Failed to parse {}: {}", path.string(), e.what());
+			Core::Log::get().error("ProjectSettings", "Failed to parse {}: {}", path.string(), e.what());
 			return false;
 		}
 	}
@@ -122,26 +122,26 @@ namespace Editor
 		std::ofstream outFile(path);
 		if (!outFile.is_open())
 		{
-			Core::Log::Get().error("ProjectSettings", "Failed to write project settings: {}", path.string());
+			Core::Log::get().error("ProjectSettings", "Failed to write project settings: {}", path.string());
 			return false;
 		}
 
 		outFile << j.dump(2) << std::endl;
-		Core::Log::Get().info("ProjectSettings", "Saved project settings to {}", path.string());
+		Core::Log::get().info("ProjectSettings", "Saved project settings to {}", path.string());
 
 		// Apply immediately to active engine systems
-		Runtime::Application::Get().getPhysicsWorld().setGravity(
+		Runtime::Application::get().getPhysicsWorld().setGravity(
 			Core::Vector3(m_gravity[0], m_gravity[1], m_gravity[2]));
-		Runtime::Application::Get().getPhysicsWorld().setCollisionMatrix(m_collisionMatrix);
-		Audio::AudioSystem::Get().setBusVolume(Core::AudioBus::Master, m_masterVolume);
-		Audio::AudioSystem::Get().setBusVolume(Core::AudioBus::SFX, m_sfxVolume);
-		Audio::AudioSystem::Get().setBusVolume(Core::AudioBus::Music, m_musicVolume);
+		Runtime::Application::get().getPhysicsWorld().setCollisionMatrix(m_collisionMatrix);
+		Audio::AudioSystem::get().setBusVolume(Core::AudioBus::Master, m_masterVolume);
+		Audio::AudioSystem::get().setBusVolume(Core::AudioBus::SFX, m_sfxVolume);
+		Audio::AudioSystem::get().setBusVolume(Core::AudioBus::Music, m_musicVolume);
 
-		if (auto* cvarLatency = Core::CVarSystem::Get().findCVar("net.sim.latency"))
+		if (auto* cvarLatency = Core::CVarSystem::get().findCVar("net.sim.latency"))
 		{
 			cvarLatency->set(m_simulatedLatency);
 		}
-		if (auto* cvarLoss = Core::CVarSystem::Get().findCVar("net.sim.packetloss"))
+		if (auto* cvarLoss = Core::CVarSystem::get().findCVar("net.sim.packetloss"))
 		{
 			cvarLoss->set(m_simulatedLoss);
 		}

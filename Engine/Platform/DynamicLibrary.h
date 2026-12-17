@@ -24,7 +24,7 @@ namespace Platform
 		DynamicLibrary(DynamicLibrary&& other) noexcept;
 		DynamicLibrary& operator=(DynamicLibrary&& other) noexcept;
 
-		static Core::Result<DynamicLibrary> Load(const std::filesystem::path& path);
+		static Core::Result<DynamicLibrary> load(const std::filesystem::path& path);
 		void unload();
 
 		bool isLoaded() const { return m_handle != nullptr; }

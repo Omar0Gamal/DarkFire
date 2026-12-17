@@ -89,12 +89,12 @@ namespace Runtime
 	{
 		const std::string sceneFile = scenePath.filename().string();
 		const bool hasApp =
-			Application::HasInstance() && !Application::Get().getConfig().headless && Application::Get().hasWindow();
-		const float baseProg = (hasApp && Application::Get().getLoadingScreen().isActive()) ? 0.65f : 0.0f;
+			Application::hasInstance() && !Application::get().getConfig().headless && Application::get().hasWindow();
+		const float baseProg = (hasApp && Application::get().getLoadingScreen().isActive()) ? 0.65f : 0.0f;
 		if (hasApp)
 		{
-			Application::Get().beginLoadingScreen(Application::Get().getConfig().name);
-			Application::Get().updateLoadingProgress(baseProg, "Scene & Scripts", sceneFile.c_str(), true);
+			Application::get().beginLoadingScreen(Application::get().getConfig().name);
+			Application::get().updateLoadingProgress(baseProg, "Scene & Scripts", sceneFile.c_str(), true);
 		}
 
 		auto finishPreload = [&]()
@@ -103,11 +103,11 @@ namespace Runtime
 			{
 				return;
 			}
-			auto& app = Application::Get();
+			auto& app = Application::get();
 			app.updateLoadingProgress(std::max(baseProg, 0.68f), "Scene & Scripts", "Scripts initialized");
 			m_scene->updateTransforms();
 			const float aspect = app.getWindow().getAspectRatio();
-			Core::ExtractRenderScene(*m_scene, m_renderScene, aspect, 1.0f);
+			Core::extractRenderScene(*m_scene, m_renderScene, aspect, 1.0f);
 			const float assetStart = (baseProg > 0.0f) ? 0.70f : 0.10f;
 			const float assetSpan = 0.99f - assetStart;
 			app.getRenderer().preloadSceneAssets(m_renderScene, [&](float frac, const char* stage, const char* detail)
@@ -131,7 +131,7 @@ namespace Runtime
 		}
 
 		// 2. Try loading from VFS / Pak
-		auto& vfs = Core::EngineContext::Get().vfs;
+		auto& vfs = Core::EngineContext::get().vfs;
 		std::string vpath = scenePath.string();
 		std::replace(vpath.begin(), vpath.end(), '\\', '/');
 		if (!vpath.empty() && vpath.front() != '/')
@@ -157,9 +157,9 @@ namespace Runtime
 
 		if (hasApp)
 		{
-			Application::Get().finishLoadingScreen();
+			Application::get().finishLoadingScreen();
 		}
-		Core::Log::Get().error("Runtime", "Failed to deserialize scene from: {}", scenePath.string());
+		Core::Log::get().error("Runtime", "Failed to deserialize scene from: {}", scenePath.string());
 		return false;
 	}
 
@@ -179,7 +179,7 @@ namespace Runtime
 			{
 				if (!s.instance)
 				{
-					s.instance = Core::ScriptRegistry::Get().instantiate(s.scriptName);
+					s.instance = Core::ScriptRegistry::get().instantiate(s.scriptName);
 					if (s.instance)
 					{
 						s.instance->bind(entity, m_scene.get());
@@ -209,7 +209,7 @@ namespace Runtime
 		startPendingScripts();
 
 		// 1. Physics Step
-		Application::Get().getPhysicsWorld().step(*m_scene, fixedDeltaTime);
+		Application::get().getPhysicsWorld().step(*m_scene, fixedDeltaTime);
 
 		// 2. FixedUpdate scripts
 		m_isUpdatingScripts = true;
@@ -280,27 +280,27 @@ namespace Runtime
 		{
 			m_audioSystem->update(*m_scene, deltaTime);
 		}
-		Core::Systems::ParticleSystem::Tick(*m_scene, deltaTime);
+		Core::Systems::ParticleSystem::tick(*m_scene, deltaTime);
 
 		// 4. In headless server mode, skip rendering snapshot extraction and pass submission
-		if (Application::Get().getConfig().headless || !Application::Get().hasWindow())
+		if (Application::get().getConfig().headless || !Application::get().hasWindow())
 		{
 			return;
 		}
 
 		// Render Snapshot & Extraction with window aspect
-		float aspect = Application::Get().getWindow().getAspectRatio();
-		float alpha = Application::Get().getFrameAlpha();
-		uint32_t vpW = Application::Get().getWindow().getWidth();
-		uint32_t vpH = Application::Get().getWindow().getHeight();
+		float aspect = Application::get().getWindow().getAspectRatio();
+		float alpha = Application::get().getFrameAlpha();
+		uint32_t vpW = Application::get().getWindow().getWidth();
+		uint32_t vpH = Application::get().getWindow().getHeight();
 		if (m_activeValidationTestId >= 1 && m_activeValidationTestId <= 6)
 		{
 			if (m_validationSceneDirty || std::abs(m_validationBuiltAspect - aspect) > 0.01f)
 			{
-				Core::Renderer::Validation::GraphicsValidationSuite::BuildTestScene(
-					static_cast<uint32_t>(m_activeValidationTestId), Application::Get().getRenderer(), m_renderScene,
+				Core::Renderer::Validation::GraphicsValidationSuite::buildTestScene(
+					static_cast<uint32_t>(m_activeValidationTestId), Application::get().getRenderer(), m_renderScene,
 					vpW, vpH);
-				Application::Get().getRenderer().resetDDGIHistory();
+				Application::get().getRenderer().resetDDGIHistory();
 				m_validationSceneDirty = false;
 				m_validationBuiltAspect = aspect;
 			}
@@ -308,12 +308,12 @@ namespace Runtime
 		}
 		else
 		{
-			Core::ExtractRenderScene(*m_scene, m_renderScene, aspect, alpha);
+			Core::extractRenderScene(*m_scene, m_renderScene, aspect, alpha);
 			m_renderScene.camera.aspect = aspect;
 			m_renderScene.camera.projMatrix = (m_renderScene.camera.isOrthographic)
-												  ? Core::Math::orthographicLH_ReversedZ(10.0f, 10.0f / aspect,
+												  ? Core::Math::orthographicLHReversedZ(10.0f, 10.0f / aspect,
 														m_renderScene.camera.nearZ, m_renderScene.camera.farZ)
-												  : Core::Math::perspectiveFovLH_ReversedZ(m_renderScene.camera.fov,
+												  : Core::Math::perspectiveFovLHReversedZ(m_renderScene.camera.fov,
 														aspect, m_renderScene.camera.nearZ, m_renderScene.camera.farZ);
 			m_renderScene.camera.viewProjMatrix = m_renderScene.camera.viewMatrix * m_renderScene.camera.projMatrix;
 			m_renderScene.camera.invProjMatrix = m_renderScene.camera.projMatrix.Invert();
@@ -323,9 +323,9 @@ namespace Runtime
 		Core::Renderer::RenderView renderView;
 		renderView.width = vpW;
 		renderView.height = vpH;
-		renderView.swapChain = Application::Get().getSwapChainShared();
+		renderView.swapChain = Application::get().getSwapChainShared();
 		renderView.isEditorView = false;
 
-		Application::Get().getRenderer().render(m_renderScene, renderView);
+		Application::get().getRenderer().render(m_renderScene, renderView);
 	}
 }

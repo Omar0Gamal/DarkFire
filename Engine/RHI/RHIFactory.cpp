@@ -4,7 +4,7 @@
 
 namespace Core::RHI
 {
-	std::shared_ptr<IRHIDevice> CreateRHIDevice(BackendType backend, bool enableDebug)
+	std::shared_ptr<IRHIDevice> createRHIDevice(BackendType backend, bool enableDebug)
 	{
 		if (backend == BackendType::Null)
 		{

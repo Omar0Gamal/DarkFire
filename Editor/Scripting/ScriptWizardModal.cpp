@@ -122,7 +122,7 @@ namespace Editor
 
 						m_statusMessage =
 							"Created script: " + filePath.string() + "\nPress F7 to build and hot-reload!";
-						Core::Log::Get().info("Editor", "Created C++ script file at: {}", filePath.string());
+						Core::Log::get().info("Editor", "Created C++ script file at: {}", filePath.string());
 					}
 					else
 					{

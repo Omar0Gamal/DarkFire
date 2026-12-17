@@ -24,7 +24,7 @@ namespace Physics
 			outColliderEntities.push_back(entity);
 		}
 		std::sort(outColliderEntities.begin(), outColliderEntities.end(), [&](entt::entity a, entt::entity b)
-			{ return GetEntityCanonicalUUID(reg, a) < GetEntityCanonicalUUID(reg, b); });
+			{ return getEntityCanonicalUUID(reg, a) < getEntityCanonicalUUID(reg, b); });
 
 		size_t numColliders = outColliderEntities.size();
 		if (numColliders == 0)
@@ -33,7 +33,7 @@ namespace Physics
 			return;
 		}
 
-		auto* arenaResource = Core::EngineContext::Get().frameArena.resource();
+		auto* arenaResource = Core::EngineContext::get().frameArena.resource();
 		constexpr float cellSize = 4.0f;
 		constexpr float invCellSize = 1.0f / cellSize;
 		constexpr int kMaxSpan = 8;
@@ -47,7 +47,7 @@ namespace Physics
 			const auto& trans = reg.get<Core::TransformComponent>(ent);
 
 			Vector3 minPt, maxPt;
-			ComputeColliderWorldAABB(col, trans, minPt, maxPt);
+			computeColliderWorldAABB(col, trans, minPt, maxPt);
 
 			int minX = static_cast<int>(std::floor(minPt.x * invCellSize));
 			int minY = static_cast<int>(std::floor(minPt.y * invCellSize));

@@ -93,7 +93,7 @@ namespace Core
 		}
 
 		// Left-Handed Reversed-Z Perspective Projection (nearZ -> 1.0f, farZ -> 0.0f)
-		inline Matrix perspectiveFovLH_ReversedZ(float fovY, float aspect, float nearZ, float farZ) noexcept
+		inline Matrix perspectiveFovLHReversedZ(float fovY, float aspect, float nearZ, float farZ) noexcept
 		{
 			DF_ASSERT(nearZ > 0.0f && farZ > nearZ, "nearZ must be > 0 and farZ > nearZ");
 			float yscale = 1.0f / std::tan(fovY * 0.5f);
@@ -110,7 +110,7 @@ namespace Core
 		}
 
 		// Left-Handed Reversed-Z Orthographic Projection (nearZ -> 1.0f, farZ -> 0.0f)
-		inline Matrix orthographicLH_ReversedZ(float width, float height, float nearZ, float farZ) noexcept
+		inline Matrix orthographicLHReversedZ(float width, float height, float nearZ, float farZ) noexcept
 		{
 			DF_ASSERT(farZ > nearZ, "farZ must be greater than nearZ");
 			Matrix m = DirectX::XMMatrixIdentity();

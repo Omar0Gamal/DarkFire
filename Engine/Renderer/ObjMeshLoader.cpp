@@ -15,31 +15,31 @@
 
 namespace Core::Renderer
 {
-	MeshData LoadObjMesh(const std::string& filePath)
+	MeshData loadObjMesh(const std::string& filePath)
 	{
 		if (filePath == "builtin:cube" || filePath == "cube" || filePath == "cube.obj" ||
 			filePath == "/engine/Content/cube.obj" || filePath == "Engine/Content/cube.obj")
 		{
-			return CreateCubeMesh(1.0f);
+			return createCubeMesh(1.0f);
 		}
 		if (filePath == "builtin:sphere" || filePath == "sphere" || filePath == "sphere.obj" ||
 			filePath == "/engine/Content/sphere.obj" || filePath == "Engine/Content/sphere.obj")
 		{
-			return CreateSphereMesh(0.5f, 32, 16);
+			return createSphereMesh(0.5f, 32, 16);
 		}
 		if (filePath == "builtin:plane" || filePath == "plane" || filePath == "plane.obj" ||
 			filePath == "/engine/Content/plane.obj" || filePath == "Engine/Content/plane.obj")
 		{
-			return CreatePlaneMesh(10.0f, 10.0f);
+			return createPlaneMesh(10.0f, 10.0f);
 		}
 
 		auto resolved = Core::AssetPathResolver::resolve(filePath);
 		if (!resolved.has_value() || resolved->isVFS)
 		{
 			DF_LOG_WARN("Renderer", "Obj file not found: {}, falling back to procedural primitive", filePath);
-			if (filePath.find("sphere") != std::string::npos) return CreateSphereMesh(0.5f, 32, 16);
-			if (filePath.find("plane") != std::string::npos) return CreatePlaneMesh(10.0f, 10.0f);
-			return CreateCubeMesh(1.0f);
+			if (filePath.find("sphere") != std::string::npos) return createSphereMesh(0.5f, 32, 16);
+			if (filePath.find("plane") != std::string::npos) return createPlaneMesh(10.0f, 10.0f);
+			return createCubeMesh(1.0f);
 		}
 
 		std::string resolvedPath = resolved->physicalPath.string();
@@ -54,7 +54,7 @@ namespace Core::Renderer
 			{
 				DF_LOG_ERROR("Renderer", "TinyObjReader error: {}", reader.Error());
 			}
-			return CreateCubeMesh(1.0f);
+			return createCubeMesh(1.0f);
 		}
 
 		const auto& attrib = reader.GetAttrib();
@@ -135,7 +135,7 @@ namespace Core::Renderer
 
 		if (data.vertices.empty())
 		{
-			return CreateCubeMesh(1.0f);
+			return createCubeMesh(1.0f);
 		}
 
 		// 1. If normals were missing from OBJ file, generate area-weighted smooth normals
@@ -247,7 +247,7 @@ namespace Core::Renderer
 			}
 		}
 
-		ComputeLocalBounds(data);
+		computeLocalBounds(data);
 		return data;
 	}
 }

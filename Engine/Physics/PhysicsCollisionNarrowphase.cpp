@@ -12,7 +12,7 @@
 
 namespace Physics
 {
-	void ComputeColliderWorldAABB(const Core::ColliderComponent& col, const Core::TransformComponent& trans,
+	void computeColliderWorldAABB(const Core::ColliderComponent& col, const Core::TransformComponent& trans,
 		Vector3& outMin, Vector3& outMax)
 	{
 		if (col.shape == Core::ColliderShape::Sphere)
@@ -23,7 +23,7 @@ namespace Physics
 		}
 		else if (col.shape == Core::ColliderShape::Box)
 		{
-			OBB obb = MakeOBB(trans, col);
+			OBB obb = makeOBB(trans, col);
 			Vector3 hx(obb.extents.x * std::abs(obb.axes[0].x) + obb.extents.y * std::abs(obb.axes[1].x) +
 						   obb.extents.z * std::abs(obb.axes[2].x),
 				obb.extents.x * std::abs(obb.axes[0].y) + obb.extents.y * std::abs(obb.axes[1].y) +
@@ -81,34 +81,34 @@ namespace Physics
 		}
 	}
 
-	bool TestColliderPair(const Core::ColliderComponent& colA, const Core::TransformComponent& transA,
+	bool testColliderPair(const Core::ColliderComponent& colA, const Core::TransformComponent& transA,
 		const Core::ColliderComponent& colB, const Core::TransformComponent& transB, Vector3& outNormal,
 		float& outPenetration)
 	{
 		// 1. Sphere vs Sphere
 		if (colA.shape == Core::ColliderShape::Sphere && colB.shape == Core::ColliderShape::Sphere)
 		{
-			return TestSphereSphere(colA, transA, colB, transB, outNormal, outPenetration);
+			return testSphereSphere(colA, transA, colB, transB, outNormal, outPenetration);
 		}
 
 		// 2. Box vs Box
 		if (colA.shape == Core::ColliderShape::Box && colB.shape == Core::ColliderShape::Box)
 		{
-			OBB obbA = MakeOBB(transA, colA);
-			OBB obbB = MakeOBB(transB, colB);
-			return TestOBBOBB(obbA, obbB, outNormal, outPenetration);
+			OBB obbA = makeOBB(transA, colA);
+			OBB obbB = makeOBB(transB, colB);
+			return testOBBOBB(obbA, obbB, outNormal, outPenetration);
 		}
 
 		// 3. Box vs Sphere
 		if (colA.shape == Core::ColliderShape::Box && colB.shape == Core::ColliderShape::Sphere)
 		{
-			return TestBoxSphere(colA, transA, colB, transB, outNormal, outPenetration);
+			return testBoxSphere(colA, transA, colB, transB, outNormal, outPenetration);
 		}
 
 		// 4. Sphere vs Box
 		if (colA.shape == Core::ColliderShape::Sphere && colB.shape == Core::ColliderShape::Box)
 		{
-			if (TestBoxSphere(colB, transB, colA, transA, outNormal, outPenetration))
+			if (testBoxSphere(colB, transB, colA, transA, outNormal, outPenetration))
 			{
 				outNormal = -outNormal;
 				return true;
@@ -119,13 +119,13 @@ namespace Physics
 		// 5. Capsule vs Sphere
 		if (colA.shape == Core::ColliderShape::Capsule && colB.shape == Core::ColliderShape::Sphere)
 		{
-			return TestCapsuleSphere(colA, transA, colB, transB, outNormal, outPenetration);
+			return testCapsuleSphere(colA, transA, colB, transB, outNormal, outPenetration);
 		}
 
 		// 6. Sphere vs Capsule
 		if (colA.shape == Core::ColliderShape::Sphere && colB.shape == Core::ColliderShape::Capsule)
 		{
-			if (TestCapsuleSphere(colB, transB, colA, transA, outNormal, outPenetration))
+			if (testCapsuleSphere(colB, transB, colA, transA, outNormal, outPenetration))
 			{
 				outNormal = -outNormal;
 				return true;
@@ -136,19 +136,19 @@ namespace Physics
 		// 7. Capsule vs Capsule
 		if (colA.shape == Core::ColliderShape::Capsule && colB.shape == Core::ColliderShape::Capsule)
 		{
-			return TestCapsuleCapsule(colA, transA, colB, transB, outNormal, outPenetration);
+			return testCapsuleCapsule(colA, transA, colB, transB, outNormal, outPenetration);
 		}
 
 		// 8. Box vs Capsule
 		if (colA.shape == Core::ColliderShape::Box && colB.shape == Core::ColliderShape::Capsule)
 		{
-			return TestBoxCapsule(colA, transA, colB, transB, outNormal, outPenetration);
+			return testBoxCapsule(colA, transA, colB, transB, outNormal, outPenetration);
 		}
 
 		// 9. Capsule vs Box
 		if (colA.shape == Core::ColliderShape::Capsule && colB.shape == Core::ColliderShape::Box)
 		{
-			if (TestBoxCapsule(colB, transB, colA, transA, outNormal, outPenetration))
+			if (testBoxCapsule(colB, transB, colA, transA, outNormal, outPenetration))
 			{
 				outNormal = -outNormal;
 				return true;
@@ -160,12 +160,12 @@ namespace Physics
 		if (colA.shape == Core::ColliderShape::Sphere &&
 			(colB.shape == Core::ColliderShape::TriangleMesh || colB.shape == Core::ColliderShape::ConvexMesh))
 		{
-			return TestSphereTriangleMesh(colA, transA, colB, transB, outNormal, outPenetration);
+			return testSphereTriangleMesh(colA, transA, colB, transB, outNormal, outPenetration);
 		}
 		if ((colA.shape == Core::ColliderShape::TriangleMesh || colA.shape == Core::ColliderShape::ConvexMesh) &&
 			colB.shape == Core::ColliderShape::Sphere)
 		{
-			if (TestSphereTriangleMesh(colB, transB, colA, transA, outNormal, outPenetration))
+			if (testSphereTriangleMesh(colB, transB, colA, transA, outNormal, outPenetration))
 			{
 				outNormal = -outNormal;
 				return true;
@@ -177,12 +177,12 @@ namespace Physics
 		if (colA.shape == Core::ColliderShape::Box &&
 			(colB.shape == Core::ColliderShape::TriangleMesh || colB.shape == Core::ColliderShape::ConvexMesh))
 		{
-			return TestOBBTriangleMesh(colA, transA, colB, transB, outNormal, outPenetration);
+			return testOBBTriangleMesh(colA, transA, colB, transB, outNormal, outPenetration);
 		}
 		if ((colA.shape == Core::ColliderShape::TriangleMesh || colA.shape == Core::ColliderShape::ConvexMesh) &&
 			colB.shape == Core::ColliderShape::Box)
 		{
-			if (TestOBBTriangleMesh(colB, transB, colA, transA, outNormal, outPenetration))
+			if (testOBBTriangleMesh(colB, transB, colA, transA, outNormal, outPenetration))
 			{
 				outNormal = -outNormal;
 				return true;
@@ -194,12 +194,12 @@ namespace Physics
 		if (colA.shape == Core::ColliderShape::Capsule &&
 			(colB.shape == Core::ColliderShape::TriangleMesh || colB.shape == Core::ColliderShape::ConvexMesh))
 		{
-			return TestCapsuleTriangleMesh(colA, transA, colB, transB, outNormal, outPenetration);
+			return testCapsuleTriangleMesh(colA, transA, colB, transB, outNormal, outPenetration);
 		}
 		if ((colA.shape == Core::ColliderShape::TriangleMesh || colA.shape == Core::ColliderShape::ConvexMesh) &&
 			colB.shape == Core::ColliderShape::Capsule)
 		{
-			if (TestCapsuleTriangleMesh(colB, transB, colA, transA, outNormal, outPenetration))
+			if (testCapsuleTriangleMesh(colB, transB, colA, transA, outNormal, outPenetration))
 			{
 				outNormal = -outNormal;
 				return true;
@@ -210,7 +210,7 @@ namespace Physics
 		// 13. ConvexMesh vs ConvexMesh
 		if (colA.shape == Core::ColliderShape::ConvexMesh && colB.shape == Core::ColliderShape::ConvexMesh)
 		{
-			return TestConvexConvex(colA, transA, colB, transB, outNormal, outPenetration);
+			return testConvexConvex(colA, transA, colB, transB, outNormal, outPenetration);
 		}
 
 		// 14. TriangleMesh vs TriangleMesh (unsupported dynamic concave-concave collision)

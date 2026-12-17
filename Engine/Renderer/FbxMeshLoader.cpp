@@ -20,7 +20,7 @@
 
 namespace Core::Renderer
 {
-	MeshData LoadFbxMesh(const std::string& filePath)
+	MeshData loadFbxMesh(const std::string& filePath)
 	{
 		DF_PROFILE_SCOPE("LoadFbxMesh");
 		std::string resolvedPath = filePath;
@@ -71,7 +71,7 @@ namespace Core::Renderer
 		if (!scene)
 		{
 			DF_LOG_ERROR("Renderer", "ufbx load failed for '{}': {}", filePath, error.description.data);
-			return CreateCubeMesh(1.0f);
+			return createCubeMesh(1.0f);
 		}
 
 		std::filesystem::path resolvedP(resolvedPath);
@@ -103,7 +103,7 @@ namespace Core::Renderer
 				if (entry.is_regular_file())
 				{
 					std::string fname = entry.path().filename().string();
-					std::string lowerFname = ToLower(fname);
+					std::string lowerFname = toLower(fname);
 					std::string relInDir = std::filesystem::relative(entry.path(), fbxDir, iterEc).generic_string();
 					std::string relativePath = assetParent.empty() ? relInDir : (assetParent + "/" + relInDir);
 					dirLookup.emplace(lowerFname, relativePath); // files next to the FBX win over nested ones
@@ -114,7 +114,7 @@ namespace Core::Renderer
 		auto findInLookup = [&](const std::string& name) -> std::string
 		{
 			if (name.empty()) return "";
-			auto it = dirLookup.find(ToLower(name));
+			auto it = dirLookup.find(toLower(name));
 			if (it != dirLookup.end()) return it->second;
 
 			std::string candidate = parentVirtualDir.empty() ? name : (parentVirtualDir + "/" + name);
@@ -125,7 +125,7 @@ namespace Core::Renderer
 			}
 
 			std::filesystem::path candPath(candidate);
-			const std::string extLower = ToLower(candPath.extension().string());
+			const std::string extLower = toLower(candPath.extension().string());
 			if (extLower == ".png" || extLower == ".jpg" || extLower == ".jpeg" || extLower == ".tga" ||
 				extLower == ".bmp")
 			{
@@ -387,7 +387,7 @@ namespace Core::Renderer
 					}
 				}
 
-				ResolveFbxSubmeshMaterial(mat, matName, findInLookup, sub);
+				resolveFbxSubmeshMaterial(mat, matName, findInLookup, sub);
 				data.submeshes.push_back(sub);
 			}
 		}
@@ -395,7 +395,7 @@ namespace Core::Renderer
 		if (data.vertices.empty())
 		{
 			ufbx_free_scene(scene);
-			return CreateCubeMesh(1.0f);
+			return createCubeMesh(1.0f);
 		}
 
 		// Automatic Centimeter-to-Meter Normalization
@@ -429,9 +429,9 @@ namespace Core::Renderer
 		data.localBounds.Center = (overallMin + overallMax) * 0.5f;
 		data.localBounds.Extents = (overallMax - overallMin) * 0.5f;
 
-		MergeSubmeshesByMaterial(data);
+		mergeSubmeshesByMaterial(data);
 
-		GenerateMeshLODs(data);
+		generateMeshLODs(data);
 
 		ufbx_free_scene(scene);
 		return data;

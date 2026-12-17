@@ -12,8 +12,8 @@
 
 namespace df::physics
 {
-	bool raycastCollider(const df::ColliderComponent& col, const df::TransformComponent& trans,
-		const Vector3& origin, const Vector3& normalizedDir, float maxDist, float& outT, Vector3& outNormal)
+	bool raycastCollider(const df::ColliderComponent& col, const df::TransformComponent& trans, const Vector3& origin,
+		const Vector3& normalizedDir, float maxDist, float& outT, Vector3& outNormal)
 	{
 		if (col.shape == df::ColliderShape::Sphere)
 		{

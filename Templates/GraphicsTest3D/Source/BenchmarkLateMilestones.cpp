@@ -13,8 +13,8 @@ namespace GraphicsTest3D
 	BenchmarkAllMilestones::BenchmarkAllMilestones()
 	{
 		m_bonePalette.resize(4, df::Matrix4x4());
-		m_trailPoints = {df::Vector3(0.0f, 0.0f, 0.0f), df::Vector3(0.0f, 1.0f, 1.0f),
-			df::Vector3(0.0f, 2.0f, 2.0f), df::Vector3(0.0f, 3.0f, 3.0f)};
+		m_trailPoints = {df::Vector3(0.0f, 0.0f, 0.0f), df::Vector3(0.0f, 1.0f, 1.0f), df::Vector3(0.0f, 2.0f, 2.0f),
+			df::Vector3(0.0f, 3.0f, 3.0f)};
 		m_ribbonVertices.reserve(32);
 		m_ribbonIndices.reserve(64);
 		m_cachedCodepoints.reserve(64);

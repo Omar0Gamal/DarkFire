@@ -102,8 +102,7 @@ namespace df::editor
 	// ModifyTransformCommand
 	// -------------------------------------------------------------
 	ModifyTransformCommand::ModifyTransformCommand(df::Scene* scene, df::UUID uuid,
-		const df::TransformComponent& oldTransform, const df::TransformComponent& newTransform,
-		bool isContinuousDrag)
+		const df::TransformComponent& oldTransform, const df::TransformComponent& newTransform, bool isContinuousDrag)
 		: m_scene(scene)
 		, m_uuid(uuid)
 		, m_oldTransform(oldTransform)
@@ -198,8 +197,8 @@ namespace df::editor
 					df::math::decomposeTRS(worldMat, m_newTransform.position, m_newTransform.rotation,
 						m_newTransform.scale);
 					df::Vector3 rads = m_newTransform.rotation.ToEuler();
-					m_newTransform.eulerDegrees = df::Vector3(df::math::toDegrees(rads.x),
-						df::math::toDegrees(rads.y), df::math::toDegrees(rads.z));
+					m_newTransform.eulerDegrees = df::Vector3(df::math::toDegrees(rads.x), df::math::toDegrees(rads.y),
+						df::math::toDegrees(rads.z));
 				}
 			}
 		}

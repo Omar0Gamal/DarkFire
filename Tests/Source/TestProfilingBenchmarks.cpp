@@ -208,12 +208,10 @@ TEST_SUITE("Full Engine Profiling & Bottleneck Analysis" * doctest::skip())
 			uiCanvas.setReferenceResolution(kWidth, kHeight);
 			df::ui::RectTransform uiRect{};
 			uiRect.sizeDelta = Vector2(300.0f, 100.0f);
-			const df::ui::ComputedRect parentRect{0.0f, 0.0f, static_cast<float>(kWidth),
-				static_cast<float>(kHeight)};
+			const df::ui::ComputedRect parentRect{0.0f, 0.0f, static_cast<float>(kWidth), static_cast<float>(kHeight)};
 			df::ui::UIBatcher uiBatcher(*device, shaderLib);
 			df::ui::UIFocusNavigator uiNavigator;
-			uiNavigator.registerWidget(
-				df::ui::FocusWidget{1, df::ui::ComputedRect{10.0f, 10.0f, 100.0f, 50.0f}, true});
+			uiNavigator.registerWidget(df::ui::FocusWidget{1, df::ui::ComputedRect{10.0f, 10.0f, 100.0f, 50.0f}, true});
 			df::ui::NineSliceBorder uiBorder{8.0f, 8.0f, 8.0f, 8.0f};
 
 			// Warmup (5 frames + GPU flush so initial asset uploads don't stall timed frames)

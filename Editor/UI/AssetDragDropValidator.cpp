@@ -45,8 +45,7 @@ namespace df::editor
 		return true;
 	}
 
-	bool AssetDragDropValidator::acceptDrop(df::AssetType expectedType, df::AssetGuid& outGuid,
-		std::string& outPath)
+	bool AssetDragDropValidator::acceptDrop(df::AssetType expectedType, df::AssetGuid& outGuid, std::string& outPath)
 	{
 		if (s_isSimulating)
 		{

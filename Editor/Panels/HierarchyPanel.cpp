@@ -260,8 +260,7 @@ namespace df::editor
 					size_t idx1 = std::distance(m_traversalCache.begin(), it1);
 					size_t idx2 = std::distance(m_traversalCache.begin(), it2);
 					if (idx1 > idx2) std::swap(idx1, idx2);
-					std::vector<df::Entity> range(m_traversalCache.begin() + idx1,
-						m_traversalCache.begin() + idx2 + 1);
+					std::vector<df::Entity> range(m_traversalCache.begin() + idx1, m_traversalCache.begin() + idx2 + 1);
 					m_selection->selectRange(range);
 				}
 			}

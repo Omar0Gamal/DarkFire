@@ -134,8 +134,8 @@ namespace df::net
 		return fragments;
 	}
 
-	df::Result<std::optional<std::vector<uint8_t>>, std::string> PacketFragmenter::reassembleFragment(
-		uint64_t clientId, uint16_t fragmentId, uint8_t fragmentIndex, uint8_t fragmentCount, uint16_t totalPayloadSize,
+	df::Result<std::optional<std::vector<uint8_t>>, std::string> PacketFragmenter::reassembleFragment(uint64_t clientId,
+		uint16_t fragmentId, uint8_t fragmentIndex, uint8_t fragmentCount, uint16_t totalPayloadSize,
 		const uint8_t* fragmentData, size_t fragmentSize, double currentTimeSec)
 	{
 		if (fragmentCount == 0 || fragmentCount > kMaxFragmentsPerPacket || fragmentIndex >= fragmentCount)

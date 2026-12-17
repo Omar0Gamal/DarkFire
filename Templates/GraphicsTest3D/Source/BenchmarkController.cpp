@@ -53,8 +53,8 @@ namespace GraphicsTest3D
 		if (const auto pinned = app.getLaunchOption("demo.time"))
 		{
 			m_demoPinnedTime = std::strtof(pinned->c_str(), nullptr);
-			df::Log::get().info("BenchmarkController", "Demo camera pinned at t={:.2f}s of {:.1f}s.",
-				*m_demoPinnedTime, m_demoPath.duration());
+			df::Log::get().info("BenchmarkController", "Demo camera pinned at t={:.2f}s of {:.1f}s.", *m_demoPinnedTime,
+				m_demoPath.duration());
 		}
 		else if (const auto play = app.getLaunchOption("demo.play"); play && *play != "0")
 		{
@@ -184,7 +184,8 @@ namespace GraphicsTest3D
 			for (auto e : ppView)
 			{
 				auto& pp = ppView.get<df::PostProcessingComponent>(e);
-				if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F3)) pp.enableShadows = !pp.enableShadows;
+				if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F3))
+					pp.enableShadows = !pp.enableShadows;
 				if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F4)) pp.enableSSAO = !pp.enableSSAO;
 				if (m_milestones.getInputMap().isActionJustPressed("ToggleRenderPath") ||
 					df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F5))
@@ -205,7 +206,8 @@ namespace GraphicsTest3D
 				if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F11)) pp.enableFXAA = !pp.enableFXAA;
 				if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F12)) pp.enableTAA = !pp.enableTAA;
 
-				if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::C)) pp.enableGpuCulling = !pp.enableGpuCulling;
+				if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::C))
+					pp.enableGpuCulling = !pp.enableGpuCulling;
 
 				m_currentDebugView = pp.debugView;
 			}

@@ -59,8 +59,8 @@ namespace df::runtime
 		if (info.apiVersion != df::DARKFIRE_API_VERSION)
 		{
 			return df::Result<GameModuleLoader, std::string>::error("Game module API version mismatch! Expected " +
-																	  std::to_string(df::DARKFIRE_API_VERSION) +
-																	  ", got " + std::to_string(info.apiVersion));
+																	std::to_string(df::DARKFIRE_API_VERSION) +
+																	", got " + std::to_string(info.apiVersion));
 		}
 
 		if (pfnRegisterTypes)

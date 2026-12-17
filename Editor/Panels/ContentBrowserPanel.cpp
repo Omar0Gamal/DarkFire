@@ -310,7 +310,7 @@ namespace df::editor
 													: (assetType == df::AssetType::Scene
 															  ? "[SCENE]"
 															  : (assetType == df::AssetType::Prefab ? "[PREFAB]"
-																									  : "[FILE]")))));
+																									: "[FILE]")))));
 
 			ImGui::Button(iconBadge, ImVec2(m_thumbnailSize, m_thumbnailSize));
 			ImGui::PopStyleColor(3);

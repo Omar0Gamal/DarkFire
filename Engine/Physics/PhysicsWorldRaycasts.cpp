@@ -141,8 +141,8 @@ namespace df::physics
 					{
 						float tMid = (tLo + tHi) * 0.5f;
 						Vector3 midPos = origin + normalizedDir * tMid;
-						float midH = df::renderer::TerrainGenerator::sampleHeight(terrain,
-										 midPos.x - trans.position.x, midPos.z - trans.position.z) +
+						float midH = df::renderer::TerrainGenerator::sampleHeight(terrain, midPos.x - trans.position.x,
+										 midPos.z - trans.position.z) +
 									 trans.position.y;
 						if (midPos.y <= midH)
 						{
@@ -288,8 +288,8 @@ namespace df::physics
 					{
 						float tMid = (tLo + tHi) * 0.5f;
 						Vector3 midPos = origin + normalizedDir * tMid;
-						float midH = df::renderer::TerrainGenerator::sampleHeight(terrain,
-										 midPos.x - trans.position.x, midPos.z - trans.position.z) +
+						float midH = df::renderer::TerrainGenerator::sampleHeight(terrain, midPos.x - trans.position.x,
+										 midPos.z - trans.position.z) +
 									 trans.position.y;
 						if (midPos.y <= midH)
 						{

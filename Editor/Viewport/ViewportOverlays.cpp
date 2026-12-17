@@ -57,8 +57,8 @@ namespace df::editor
 			return true;
 		}
 
-		void drawGrid3D(const df::Matrix& viewProj, const df::Vector3& camPos, float startX, float startY,
-			float vpW, float vpH)
+		void drawGrid3D(const df::Matrix& viewProj, const df::Vector3& camPos, float startX, float startY, float vpW,
+			float vpH)
 		{
 			ImDrawList* drawList = ImGui::GetWindowDrawList();
 
@@ -77,8 +77,8 @@ namespace df::editor
 				float zStart = centerSnapZ - range;
 				float zEnd = centerSnapZ + range;
 
-				if (projectClippedSegment(df::Vector3(x, 0.0f, zStart), df::Vector3(x, 0.0f, zEnd), viewProj,
-						startX, startY, vpW, vpH, p0, p1))
+				if (projectClippedSegment(df::Vector3(x, 0.0f, zStart), df::Vector3(x, 0.0f, zEnd), viewProj, startX,
+						startY, vpW, vpH, p0, p1))
 				{
 					bool isOrigin = (std::abs(x) < 0.001f);
 					bool isMajor = (static_cast<int>(std::round(x)) % 10 == 0);
@@ -117,8 +117,8 @@ namespace df::editor
 				float xStart = centerSnapX - range;
 				float xEnd = centerSnapX + range;
 
-				if (projectClippedSegment(df::Vector3(xStart, 0.0f, z), df::Vector3(xEnd, 0.0f, z), viewProj,
-						startX, startY, vpW, vpH, p0, p1))
+				if (projectClippedSegment(df::Vector3(xStart, 0.0f, z), df::Vector3(xEnd, 0.0f, z), viewProj, startX,
+						startY, vpW, vpH, p0, p1))
 				{
 					bool isOrigin = (std::abs(z) < 0.001f);
 					bool isMajor = (static_cast<int>(std::round(z)) % 10 == 0);
@@ -151,8 +151,8 @@ namespace df::editor
 			}
 		}
 
-		void drawViewportIcons(df::Scene* scene, SelectionContext& selection, const df::Matrix& viewProj,
-			float startX, float startY, float vpW, float vpH, bool viewportHovered)
+		void drawViewportIcons(df::Scene* scene, SelectionContext& selection, const df::Matrix& viewProj, float startX,
+			float startY, float vpW, float vpH, bool viewportHovered)
 		{
 			if (!scene) return;
 
@@ -240,10 +240,10 @@ namespace df::editor
 						{
 							float a0 = s * (6.2831853f / segs);
 							float a1 = (s + 1) * (6.2831853f / segs);
-							df::Vector3 cp0 = tc.position + df::Vector3(std::cos(a0) * light.range, 0.0f,
-																  std::sin(a0) * light.range);
-							df::Vector3 cp1 = tc.position + df::Vector3(std::cos(a1) * light.range, 0.0f,
-																  std::sin(a1) * light.range);
+							df::Vector3 cp0 =
+								tc.position + df::Vector3(std::cos(a0) * light.range, 0.0f, std::sin(a0) * light.range);
+							df::Vector3 cp1 =
+								tc.position + df::Vector3(std::cos(a1) * light.range, 0.0f, std::sin(a1) * light.range);
 							ImVec2 sp0, sp1;
 							if (projectClippedSegment(cp0, cp1, viewProj, startX, startY, vpW, vpH, sp0, sp1))
 							{
@@ -362,9 +362,8 @@ namespace df::editor
 				df::Vector3 s = tc.scale * 0.5f;
 
 				df::Vector3 corners[8] = {p + df::Vector3(-s.x, -s.y, -s.z), p + df::Vector3(s.x, -s.y, -s.z),
-					p + df::Vector3(s.x, s.y, -s.z), p + df::Vector3(-s.x, s.y, -s.z),
-					p + df::Vector3(-s.x, -s.y, s.z), p + df::Vector3(s.x, -s.y, s.z),
-					p + df::Vector3(s.x, s.y, s.z), p + df::Vector3(-s.x, s.y, s.z)};
+					p + df::Vector3(s.x, s.y, -s.z), p + df::Vector3(-s.x, s.y, -s.z), p + df::Vector3(-s.x, -s.y, s.z),
+					p + df::Vector3(s.x, -s.y, s.z), p + df::Vector3(s.x, s.y, s.z), p + df::Vector3(-s.x, s.y, s.z)};
 
 				static const int edges[12][2] = {{0, 1}, {1, 2}, {2, 3}, {3, 0}, {4, 5}, {5, 6}, {6, 7}, {7, 4}, {0, 4},
 					{1, 5}, {2, 6}, {3, 7}};
@@ -416,8 +415,8 @@ namespace df::editor
 			drawList->AddCircleFilled(ptZ, 6.0f, IM_COL32(60, 120, 230, 255));
 		}
 
-		void drawCameraPiP(std::shared_ptr<df::rhi::IGpuTexture> gameViewportTexture,
-			const df::Vector2& viewportPos, const df::Vector2& viewportSize)
+		void drawCameraPiP(std::shared_ptr<df::rhi::IGpuTexture> gameViewportTexture, const df::Vector2& viewportPos,
+			const df::Vector2& viewportSize)
 		{
 			if (!gameViewportTexture || !gameViewportTexture->getShaderResourceView()) return;
 

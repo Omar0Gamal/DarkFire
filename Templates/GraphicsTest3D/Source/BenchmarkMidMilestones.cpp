@@ -26,8 +26,7 @@ namespace GraphicsTest3D
 		(void)df::net::PacketCipherAEAD::decrypt(m_sessionKeyObj, 1, nullptr, 0, m_cipherBuffer.data(), 16,
 			m_cipherTag);
 
-		df::net::InterestManager::ClientInterestContext clientCtx{1, df::Vector3(0.0f, 0.0f, 0.0f), 100.0f,
-			256};
+		df::net::InterestManager::ClientInterestContext clientCtx{1, df::Vector3(0.0f, 0.0f, 0.0f), 100.0f, 256};
 		std::vector<df::net::InterestManager::EntityInterestData> interestData = {
 			{1, df::Vector3(0.0f, 0.0f, 0.0f), 1.0f}};
 		(void)m_interestMgr.selectEntitiesForClient(clientCtx, interestData, 24);
@@ -76,8 +75,7 @@ namespace GraphicsTest3D
 			(void)reader.readFloat();
 
 			static const uint8_t plain[16] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16};
-			df::net::PacketCipherAEAD::encrypt(m_sessionKeyObj, 1, nullptr, 0, plain, 16, m_cipherBuffer,
-				m_cipherTag);
+			df::net::PacketCipherAEAD::encrypt(m_sessionKeyObj, 1, nullptr, 0, plain, 16, m_cipherBuffer, m_cipherTag);
 
 			static uint32_t s_seq = 1;
 			if (m_replayWindow.checkSequence(s_seq))
@@ -91,8 +89,7 @@ namespace GraphicsTest3D
 			m_replicatedEntities[0].entityUuid = 1;
 			m_replicatedEntities[0].position = cameraPos;
 			m_snapshotBitWriter.clear();
-			df::net::SnapshotDeltaCompressor::compressWorldSnapshot(m_snapshotBitWriter, m_replicatedEntities,
-				nullptr);
+			df::net::SnapshotDeltaCompressor::compressWorldSnapshot(m_snapshotBitWriter, m_replicatedEntities, nullptr);
 			m_snapshotBitWriter.flushBits();
 
 			(void)m_remoteInterpolator.getInterpolatedPosition(50.0 + static_cast<double>(dt) * 10.0, dt);

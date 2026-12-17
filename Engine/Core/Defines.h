@@ -38,7 +38,7 @@ namespace df
 	{                                                                                                                  \
 		if (!(expr))                                                                                                   \
 		{                                                                                                              \
-			::df::reportAssertionFailure(#expr, msg, __FILE__, __LINE__);                                            \
+			::df::reportAssertionFailure(#expr, msg, __FILE__, __LINE__);                                              \
 			DF_DEBUGBREAK();                                                                                           \
 		}                                                                                                              \
 	} while (0)
@@ -51,7 +51,7 @@ namespace df
 	{                                                                                                                  \
 		if (!(expr))                                                                                                   \
 		{                                                                                                              \
-			::df::reportVerifyFailure(#expr, msg, __FILE__, __LINE__);                                               \
+			::df::reportVerifyFailure(#expr, msg, __FILE__, __LINE__);                                                 \
 		}                                                                                                              \
 	} while (0)
 #else // DF_DIST

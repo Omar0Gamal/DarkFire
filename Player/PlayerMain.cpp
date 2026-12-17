@@ -94,16 +94,15 @@ int main(int argc, char** argv)
 			df::renderer::SceneRenderer renderer(*rhiDevice);
 			if (opts.validateGfxArg == "all" || opts.validateGfxArg == "ALL")
 			{
-				auto report =
-					df::renderer::validation::GraphicsValidationSuite::runAll(renderer, opts.validateOutDir);
+				auto report = df::renderer::validation::GraphicsValidationSuite::runAll(renderer, opts.validateOutDir);
 				ctx.log.info("Player", "Graphics Validation Suite complete: {} (report: {})",
 					report.allPassed ? "ALL TESTS PASSED" : "FAILURES DETECTED", report.reportMarkdownPath);
 				return report.allPassed ? 0 : 1;
 			}
 
 			int singleId = std::stoi(opts.validateGfxArg);
-			auto res = df::renderer::validation::GraphicsValidationSuite::runSingleTest(
-				static_cast<uint32_t>(singleId), renderer, opts.validateOutDir);
+			auto res = df::renderer::validation::GraphicsValidationSuite::runSingleTest(static_cast<uint32_t>(singleId),
+				renderer, opts.validateOutDir);
 			df::renderer::validation::ValidationSuiteReport singleReport{};
 			singleReport.allPassed = res.passed;
 			singleReport.results.push_back(res);

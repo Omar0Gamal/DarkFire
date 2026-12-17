@@ -321,8 +321,7 @@ namespace df::runtime
 			sample.presentCompleteTimeMs = timer.getElapsedMilliseconds();
 			if (m_device)
 			{
-				m_device->setLowLatencyMarker(df::rhi::LowLatencyMarker::PresentEnd,
-					static_cast<uint64_t>(frameCount));
+				m_device->setLowLatencyMarker(df::rhi::LowLatencyMarker::PresentEnd, static_cast<uint64_t>(frameCount));
 			}
 
 			m_latencyTelemetry.pushSample(sample);

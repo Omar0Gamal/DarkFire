@@ -225,9 +225,8 @@ namespace df::editor
 			ImGui::NextColumn();
 
 			// Per-tag breakdown
-			constexpr df::MemoryTag tags[] = {df::MemoryTag::Default, df::MemoryTag::Core,
-				df::MemoryTag::Renderer, df::MemoryTag::Physics, df::MemoryTag::Audio, df::MemoryTag::ECS,
-				df::MemoryTag::UI};
+			constexpr df::MemoryTag tags[] = {df::MemoryTag::Default, df::MemoryTag::Core, df::MemoryTag::Renderer,
+				df::MemoryTag::Physics, df::MemoryTag::Audio, df::MemoryTag::ECS, df::MemoryTag::UI};
 
 			for (auto tag : tags)
 			{

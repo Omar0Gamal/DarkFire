@@ -106,10 +106,10 @@ namespace df::runtime
 								(static_cast<float>(iy) - countsF.y * 0.5f + 0.5f) * spacing,
 								(static_cast<float>(iz) - countsF.z * 0.5f + 0.5f) * spacing);
 							df::Vector3 probePos = gridOrigin + offset;
-							df::Vector4 probeColor =
-								ddgi.enabled ? ((probePos.y > 4.5f) ? df::Vector4(0.20f, 0.92f, 1.0f, 1.0f)
-																	: df::Vector4(0.25f, 1.0f, 0.55f, 1.0f))
-											 : df::Vector4(0.5f, 0.5f, 0.5f, 1.0f);
+							df::Vector4 probeColor = ddgi.enabled
+														 ? ((probePos.y > 4.5f) ? df::Vector4(0.20f, 0.92f, 1.0f, 1.0f)
+																				: df::Vector4(0.25f, 1.0f, 0.55f, 1.0f))
+														 : df::Vector4(0.5f, 0.5f, 0.5f, 1.0f);
 							DebugRenderer::drawSphere(probePos, 0.14f, probeColor, 6);
 						}
 					}
@@ -128,18 +128,18 @@ namespace df::runtime
 				df::Quaternion rot = tc ? tc->rotation : df::Quaternion::Identity;
 
 				df::Vector4 boxColor = pr.bakedCubemapPath.empty() ? df::Vector4(0.6f, 0.5f, 0.35f, 1.0f)
-																	 : df::Vector4(1.0f, 0.78f, 0.15f, 1.0f);
+																   : df::Vector4(1.0f, 0.78f, 0.15f, 1.0f);
 				df::Vector3 fullSize = pr.boxExtents * 2.0f;
 				DebugRenderer::drawBox(center, fullSize, rot, boxColor);
 
 				df::Vector4 coreColor(1.0f, 0.90f, 0.25f, 1.0f);
 				DebugRenderer::drawSphere(center, 0.35f, coreColor, 12);
-				DebugRenderer::drawLine(center - df::Vector3(1.0f, 0.0f, 0.0f),
-					center + df::Vector3(1.0f, 0.0f, 0.0f), df::Vector4(1.0f, 0.35f, 0.25f, 1.0f));
-				DebugRenderer::drawLine(center - df::Vector3(0.0f, 1.0f, 0.0f),
-					center + df::Vector3(0.0f, 1.0f, 0.0f), df::Vector4(0.35f, 1.0f, 0.35f, 1.0f));
-				DebugRenderer::drawLine(center - df::Vector3(0.0f, 0.0f, 1.0f),
-					center + df::Vector3(0.0f, 0.0f, 1.0f), df::Vector4(0.35f, 0.65f, 1.0f, 1.0f));
+				DebugRenderer::drawLine(center - df::Vector3(1.0f, 0.0f, 0.0f), center + df::Vector3(1.0f, 0.0f, 0.0f),
+					df::Vector4(1.0f, 0.35f, 0.25f, 1.0f));
+				DebugRenderer::drawLine(center - df::Vector3(0.0f, 1.0f, 0.0f), center + df::Vector3(0.0f, 1.0f, 0.0f),
+					df::Vector4(0.35f, 1.0f, 0.35f, 1.0f));
+				DebugRenderer::drawLine(center - df::Vector3(0.0f, 0.0f, 1.0f), center + df::Vector3(0.0f, 0.0f, 1.0f),
+					df::Vector4(0.35f, 0.65f, 1.0f, 1.0f));
 			}
 		}
 	}

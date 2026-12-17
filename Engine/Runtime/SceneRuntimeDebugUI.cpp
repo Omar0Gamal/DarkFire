@@ -54,8 +54,9 @@ namespace df::runtime
 				m_showReflectionProbeGizmo = !m_showReflectionProbeGizmo;
 			}
 
-			const df::platform::KeyCode valKeys[6] = {df::platform::KeyCode::F1, df::platform::KeyCode::F2, df::platform::KeyCode::F3,
-				df::platform::KeyCode::F4, df::platform::KeyCode::F5, df::platform::KeyCode::F6};
+			const df::platform::KeyCode valKeys[6] = {df::platform::KeyCode::F1, df::platform::KeyCode::F2,
+				df::platform::KeyCode::F3, df::platform::KeyCode::F4, df::platform::KeyCode::F5,
+				df::platform::KeyCode::F6};
 			for (int k = 0; k < 6; ++k)
 			{
 				if (df::platform::Input::isKeyJustPressed(valKeys[k]))
@@ -207,8 +208,7 @@ namespace df::runtime
 								}
 								if (env) env->enableFog = false;
 								auto ddgiView = m_scene->view<df::DDGIProbeVolumeComponent>();
-								for (auto de : ddgiView)
-									ddgiView.get<df::DDGIProbeVolumeComponent>(de).enabled = false;
+								for (auto de : ddgiView) ddgiView.get<df::DDGIProbeVolumeComponent>(de).enabled = false;
 							}
 							ImGui::SameLine();
 							if (ImGui::Button("Medium", ImVec2(90.0f, 26.0f)))
@@ -229,8 +229,7 @@ namespace df::runtime
 								}
 								if (env) env->enableFog = false;
 								auto ddgiView = m_scene->view<df::DDGIProbeVolumeComponent>();
-								for (auto de : ddgiView)
-									ddgiView.get<df::DDGIProbeVolumeComponent>(de).enabled = false;
+								for (auto de : ddgiView) ddgiView.get<df::DDGIProbeVolumeComponent>(de).enabled = false;
 							}
 							ImGui::SameLine();
 							if (ImGui::Button("High", ImVec2(90.0f, 26.0f)))

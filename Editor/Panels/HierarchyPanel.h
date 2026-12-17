@@ -22,10 +22,7 @@ namespace df::editor
 
 		void onImGuiRender(bool* p_open = nullptr);
 
-		df::Entity getSelectedEntity() const noexcept
-		{
-			return m_selection ? m_selection->getPrimary() : df::Entity{};
-		}
+		df::Entity getSelectedEntity() const noexcept { return m_selection ? m_selection->getPrimary() : df::Entity{}; }
 
 		void setSelectedEntity(df::Entity entity) noexcept
 		{

@@ -113,8 +113,7 @@ TEST_SUITE("EditorPanels")
 		col.radius = 1.0f;
 
 		df::physics::RaycastHit hit;
-		bool hasHit =
-			physics.raycast(scene, df::Vector3(0.0f, 0.0f, 0.0f), df::Vector3(0.0f, 0.0f, 1.0f), 100.0f, hit);
+		bool hasHit = physics.raycast(scene, df::Vector3(0.0f, 0.0f, 0.0f), df::Vector3(0.0f, 0.0f, 1.0f), 100.0f, hit);
 
 		CHECK(hasHit == true);
 		CHECK(hit.entity == targetEntity);

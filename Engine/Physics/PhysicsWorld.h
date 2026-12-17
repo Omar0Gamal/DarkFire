@@ -48,9 +48,8 @@ namespace df::physics
 			SweepHit& outHit, uint16_t layerMask = 0xFFFF,
 			QueryTriggerInteraction triggerInteraction = QueryTriggerInteraction::Collide) override;
 
-		bool boxCast(df::Scene& scene, const Vector3& origin, const Vector3& halfExtents,
-			const Quaternion& orientation, const Vector3& dir, float maxDist, SweepHit& outHit,
-			uint16_t layerMask = 0xFFFF,
+		bool boxCast(df::Scene& scene, const Vector3& origin, const Vector3& halfExtents, const Quaternion& orientation,
+			const Vector3& dir, float maxDist, SweepHit& outHit, uint16_t layerMask = 0xFFFF,
 			QueryTriggerInteraction triggerInteraction = QueryTriggerInteraction::Collide) override;
 
 		void raycastAll(df::Scene& scene, const Vector3& origin, const Vector3& dir, float maxDist,
@@ -58,9 +57,8 @@ namespace df::physics
 			QueryTriggerInteraction triggerInteraction = QueryTriggerInteraction::Collide,
 			uint32_t maxHits = 64) override;
 
-		void overlapSphere(df::Scene& scene, const Vector3& center, float radius,
-			std::vector<df::Entity>& outEntities, uint16_t layerMask = 0xFFFF,
-			QueryTriggerInteraction triggerInteraction = QueryTriggerInteraction::Collide,
+		void overlapSphere(df::Scene& scene, const Vector3& center, float radius, std::vector<df::Entity>& outEntities,
+			uint16_t layerMask = 0xFFFF, QueryTriggerInteraction triggerInteraction = QueryTriggerInteraction::Collide,
 			uint32_t maxHits = 64) override;
 
 		void setCollisionMatrix(const std::array<uint16_t, 16>& matrix) override { m_collisionMatrix = matrix; }

@@ -95,8 +95,8 @@ namespace df::audio
 		}
 	}
 
-	void AudioSystemImpl::updateSpatialSource(entt::entity handle, ActiveSound& active,
-		df::AudioSourceComponent& comp, df::Scene& scene, float deltaTime)
+	void AudioSystemImpl::updateSpatialSource(entt::entity handle, ActiveSound& active, df::AudioSourceComponent& comp,
+		df::Scene& scene, float deltaTime)
 	{
 		active.accumulatedTime += deltaTime;
 

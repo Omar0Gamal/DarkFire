@@ -53,8 +53,7 @@ TEST_CASE("M9.1: Material Editor Controller & Live Instance Preview")
 
 		controller.setPermutationFlags(
 			df::renderer::ShaderPermutationFlags::HasAlbedoMap | df::renderer::ShaderPermutationFlags::Clearcoat);
-		CHECK(df::renderer::hasFlag(controller.getPermutationFlags(),
-			df::renderer::ShaderPermutationFlags::Clearcoat));
+		CHECK(df::renderer::hasFlag(controller.getPermutationFlags(), df::renderer::ShaderPermutationFlags::Clearcoat));
 
 		controller.saveMaterial();
 		CHECK_FALSE(controller.isDirty());
@@ -229,7 +228,8 @@ TEST_CASE("M9.3: Universal Typed Asset Drag-and-Drop & Viewport Ergonomics")
 		df::Vector3 forward(0.0f, 0.0f, 1.0f);
 		float fov = 60.0f;
 
-		df::Vector3 pos = df::editor::SceneViewportPanel::computeSelectionFramingPosition(center, extents, fov, forward);
+		df::Vector3 pos =
+			df::editor::SceneViewportPanel::computeSelectionFramingPosition(center, extents, fov, forward);
 		CHECK(pos.z < center.z);
 
 		df::editor::SceneViewportPanel panel;

@@ -51,11 +51,10 @@ TEST_SUITE("MemoryTracking")
 			REQUIRE(ptr != nullptr);
 
 			const uint8_t* bytePtr = static_cast<const uint8_t*>(ptr);
-			const auto* header =
-				reinterpret_cast<const df::AllocationHeader*>(bytePtr - sizeof(df::AllocationHeader));
+			const auto* header = reinterpret_cast<const df::AllocationHeader*>(bytePtr - sizeof(df::AllocationHeader));
 
 			CHECK(header->frontCanary == df::TrackedAllocator::FRONT_CANARY); // 0xCAFEBABE
-			CHECK(header->magic == 0x44464D4D);                                 // 'DFMM'
+			CHECK(header->magic == 0x44464D4D);                               // 'DFMM'
 			CHECK(header->size == allocBytes);
 			CHECK(header->tag == df::MemoryTag::Core);
 

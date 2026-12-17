@@ -291,8 +291,8 @@ namespace df::physics
 				float localX = trans.position.x - terrainTrans.position.x;
 				float localZ = trans.position.z - terrainTrans.position.z;
 
-				float terrainHeight = df::renderer::TerrainGenerator::sampleHeight(terrainComp, localX, localZ) +
-									  terrainTrans.position.y;
+				float terrainHeight =
+					df::renderer::TerrainGenerator::sampleHeight(terrainComp, localX, localZ) + terrainTrans.position.y;
 				Vector3 terrainNormal = df::renderer::TerrainGenerator::sampleNormal(terrainComp, localX, localZ);
 
 				if (bottomY < terrainHeight)

@@ -105,8 +105,8 @@ namespace df::renderer
 		void preloadSceneAssets(const RenderScene& scene, const InitProgressCallback& progressCb = {});
 		// Captures the last post-processed frame. Must be called after the scene renders and BEFORE Present:
 		// flip-model back buffers are undefined after Present (and may contain third-party overlay pixels).
-		// Prefer df::runtime::Application::requestScreenshot, which services captures at the correct point in the frame.
-		// swapChain is only used as a fallback when no frame has been rendered yet.
+		// Prefer df::runtime::Application::requestScreenshot, which services captures at the correct point in the
+		// frame. swapChain is only used as a fallback when no frame has been rendered yet.
 		bool saveScreenshot(const std::string& filePath, rhi::ISwapChain* swapChain = nullptr) const;
 
 		// Stats

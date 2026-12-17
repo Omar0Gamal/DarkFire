@@ -213,9 +213,8 @@ TEST_SUITE("Milestones 5, 6, 7 & 8: Profiler, Tracy, Zero-Allocation and Memory 
 			// Frame 1: Initial allocations
 			auto hTex1 = graph.declareTransientTexture("Color1", desc);
 			graph.addPass(
-				"Pass1", true,
-				[&](df::renderer::RGPassBuilder& b) { b.writeTexture(hTex1, df::renderer::RGResourceAccess::RTV); },
-				[](df::renderer::RGPassContext&) {});
+				"Pass1", true, [&](df::renderer::RGPassBuilder& b)
+				{ b.writeTexture(hTex1, df::renderer::RGResourceAccess::RTV); }, [](df::renderer::RGPassContext&) {});
 			graph.compile();
 			graph.execute(*context);
 			uint32_t baselineAllocCount = pool.getAllocatedTextureCount();
@@ -225,9 +224,8 @@ TEST_SUITE("Milestones 5, 6, 7 & 8: Profiler, Tracy, Zero-Allocation and Memory 
 			graph.reset();
 			auto hTex2 = graph.declareTransientTexture("Color2", desc);
 			graph.addPass(
-				"Pass2", true,
-				[&](df::renderer::RGPassBuilder& b) { b.writeTexture(hTex2, df::renderer::RGResourceAccess::RTV); },
-				[](df::renderer::RGPassContext&) {});
+				"Pass2", true, [&](df::renderer::RGPassBuilder& b)
+				{ b.writeTexture(hTex2, df::renderer::RGResourceAccess::RTV); }, [](df::renderer::RGPassContext&) {});
 			graph.compile();
 			graph.execute(*context);
 
@@ -314,8 +312,7 @@ TEST_SUITE("Milestones 5, 6, 7 & 8: Profiler, Tracy, Zero-Allocation and Memory 
 				auto t1 = rg.declareTransientTexture("T1", desc);
 				rg.addPass(
 					"P1", false, [&](df::renderer::RGPassBuilder& b)
-					{ b.writeTexture(t1, df::renderer::RGResourceAccess::RTV); },
-					[](df::renderer::RGPassContext&) {});
+					{ b.writeTexture(t1, df::renderer::RGResourceAccess::RTV); }, [](df::renderer::RGPassContext&) {});
 				rg.compile();
 				rg.execute(*ctx);
 				rg.reset();

@@ -225,15 +225,15 @@ TEST_CASE("Milestone 8.5: Multi-Instance PIE Launch Arguments & Directory Isolat
 
 	// 1. SinglePlayer -> 0 extra instances
 	std::vector<std::filesystem::path> userDirsSingle;
-	auto singleArgs =
-		df::editor::PlaySession::buildInstanceLaunchArgs(projectPath, df::editor::PIEMode::SinglePlayer, userDirsSingle);
+	auto singleArgs = df::editor::PlaySession::buildInstanceLaunchArgs(projectPath, df::editor::PIEMode::SinglePlayer,
+		userDirsSingle);
 	CHECK(singleArgs.empty());
 	CHECK(userDirsSingle.empty());
 
 	// 2. ServerAnd1Client -> 2 instances (Instance 0 = Server, Instance 1 = Client)
 	std::vector<std::filesystem::path> userDirs1Client;
-	auto args1Client =
-		df::editor::PlaySession::buildInstanceLaunchArgs(projectPath, df::editor::PIEMode::ServerAnd1Client, userDirs1Client);
+	auto args1Client = df::editor::PlaySession::buildInstanceLaunchArgs(projectPath,
+		df::editor::PIEMode::ServerAnd1Client, userDirs1Client);
 	REQUIRE(args1Client.size() == 2);
 	REQUIRE(userDirs1Client.size() == 2);
 
@@ -251,8 +251,8 @@ TEST_CASE("Milestone 8.5: Multi-Instance PIE Launch Arguments & Directory Isolat
 
 	// 3. ServerAnd2Clients -> 3 instances (1 server + 2 clients)
 	std::vector<std::filesystem::path> userDirs2Clients;
-	auto args2Clients =
-		df::editor::PlaySession::buildInstanceLaunchArgs(projectPath, df::editor::PIEMode::ServerAnd2Clients, userDirs2Clients);
+	auto args2Clients = df::editor::PlaySession::buildInstanceLaunchArgs(projectPath,
+		df::editor::PIEMode::ServerAnd2Clients, userDirs2Clients);
 	REQUIRE(args2Clients.size() == 3);
 	REQUIRE(userDirs2Clients.size() == 3);
 

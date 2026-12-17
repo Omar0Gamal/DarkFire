@@ -56,7 +56,7 @@ namespace df
 // Tracked Allocation Macros
 #ifndef DF_TRACKED_ALLOC
 #define DF_TRACKED_ALLOC(size, tag)                                                                                    \
-	::df::MemorySystem::getTrackedAllocator().allocateTracked((size), alignof(std::max_align_t), (tag), __FILE__,    \
+	::df::MemorySystem::getTrackedAllocator().allocateTracked((size), alignof(std::max_align_t), (tag), __FILE__,      \
 		__LINE__, true)
 #endif
 
@@ -69,8 +69,8 @@ namespace df
 	(                                                                                                                  \
 		[](auto&&... args) -> Type*                                                                                    \
 		{                                                                                                              \
-			void* mem = ::df::MemorySystem::getTrackedAllocator().allocateTracked(sizeof(Type), alignof(Type),       \
-				::df::MemorySystem::getActiveTag(), __FILE__, __LINE__, true);                                       \
+			void* mem = ::df::MemorySystem::getTrackedAllocator().allocateTracked(sizeof(Type), alignof(Type),         \
+				::df::MemorySystem::getActiveTag(), __FILE__, __LINE__, true);                                         \
 			if (!mem) return nullptr;                                                                                  \
 			return ::new (mem) Type(std::forward<decltype(args)>(args)...);                                            \
 		})(__VA_ARGS__)

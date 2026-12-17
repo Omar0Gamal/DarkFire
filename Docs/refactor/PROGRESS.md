@@ -22,20 +22,20 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
 
 | Metric | Before (2026-12-17, `fc27f1c`) | Now |
 | :--- | ---: | ---: |
-| Functions > 120 lines (heuristic) | 78 | 78 |
-| Functions > 60 lines (heuristic) | 218 | 218 |
-| `SceneRenderer` `m_` fields | 226 | 226 |
-| Header function names PascalCase / camelCase (heuristic, includes constructors) | 535 / 2061 | 535 / 2061 |
+| Functions > 120 lines (heuristic) | 78 | 97 (line wrapping in step 3) |
+| Functions > 60 lines (heuristic) | 218 | 251 (line wrapping in step 3) |
+| `SceneRenderer` `m_` fields | 226 | 228 |
+| Header function names PascalCase / camelCase (heuristic, includes constructors) | 535 / 2061 | 546 / 2085 |
 | Top-level namespaces | Core, Editor, Physics, Runtime, Platform, dfcook, Audio | same |
 | `try` / `throw` / `catch(...)` | 28 / 5 / 22 | 28 / 5 / 22 |
 | Upward includes from `Engine/Core` | 9 in 7 files | 9 in 7 files |
 | `Engine/Runtime` files including ImGui | 4 | 4 |
 | `EngineContext` users / `void*` in `EngineContext.h` | 29 / 6 | 29 / 6 |
 | `::Get()` singletons (Log, Application, EngineContext, MemorySystem) | 114, 41, 21, 20 | same |
-| `reinterpret_cast` / `const_cast` | 113 / 23 | 113 / 23 |
+| `reinterpret_cast` / `const_cast` | 113 / 23 | 115 / 22 |
 | `shared_ptr<Scene>` | 39 | 39 |
-| Lines > 120 columns | 1352 | 1352 |
-| Files clang-format would change | 361 / 364 | 361 / 364 |
+| Lines > 120 columns | 1352 | 0 |
+| Files clang-format would change | 361 / 364 | 0 / 370 |
 | Test cases / assertions | 177 / 287,466 | 177 / 287,466 |
 
 ## Steps
@@ -45,7 +45,7 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
 | 0 | Housekeeping: reset dirty submodules, delete stale local branches, move private notes out of the repo | done | (no commit) |
 | 1 | Safety net: baselines, `Gate.bat`, `image_diff.py`, `audit_metrics.py`, this file | done | see log |
 | 2 | Fast test loop: on-disk cache for runtime-compiled shaders | done | test run without cooked shaders: 15 min → 61 s cold, 9 s warm |
-| 3 | Formatting: fix `.clang-format`, format once, enforce in CI | | |
+| 3 | Formatting: fix `.clang-format`, format once, enforce in CI | done | 0 files need formatting; CI checks it |
 | 4 | Naming: `.clang-tidy` identifier naming, camelCase functions | | |
 | 5 | Namespaces: everything under `df::` | | |
 | 6 | Errors: no `catch(...)` / `throw` in first-party code | | |
@@ -93,3 +93,16 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
   shader cache and one with a warm cache were all bit-exact, and nothing else is cached on disk. Likely cause: those
   tests read a GPU resource that is never cleared, so they see whatever the previous process left in VRAM.
   To investigate in step 8 (each pass will own and clear its targets). If the gate fails only in tests 1–3, re-run it.
+
+### Step 3: formatting
+- Root cause of the noise: `.clang-format` said `NamespaceIndentation: None` and expanded one-line accessors,
+  while the code does neither. The config now follows the code (indented namespaces, one-line in-class functions,
+  one-line if/else and loops, aligned macros, no namespace end comments, CRLF); the sweep is in the commit message.
+- Formatting pushed 8 files over the repository audit's 500-line limit (the test was kept as is). Each was split
+  first in its own behaviour-neutral commit: shared reflection JSON helpers (removing a duplicated copy) and
+  environment serializers, `BoxCollision.cpp`, `TexturePtr`/`BufferPtr` aliases in `SceneRenderer.h`,
+  `CookTypes.h` + `MeshOptimization.cpp`, `D3D11Resources.h`, and two test files.
+- Then one formatting-only commit (`d598156`, listed in `.git-blame-ignore-revs`).
+- CI installs clang-format 21.1.8 from PyPI and runs `Scripts/check_format.py`; CI no longer triggers on the deleted
+  `v2-engine` branch.
+- Gate: 177/177 tests, 15/15 images exact.

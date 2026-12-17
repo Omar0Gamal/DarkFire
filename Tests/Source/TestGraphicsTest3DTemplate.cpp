@@ -12,6 +12,7 @@
 #include "Engine/Renderer/RenderScene.h"
 #include "Engine/Renderer/SceneRenderer.h"
 #include "Engine/Renderer/ShaderLibrary.h"
+#include <filesystem>
 #include <windows.h>
 
 #ifdef _MSC_VER
@@ -160,12 +161,14 @@ TEST_SUITE("Phase 9: GraphicsTest3D Dual Showcase Benchmark Scenes")
 
 	TEST_CASE("Phase 9.4: GraphicsTest3D Dynamic Module Loading & All Milestones M0-M12 Verification")
 	{
-#if defined(DF_DEBUG)
-		const char* modPath = "bin/Debug-windows-x86_64/Templates/GraphicsTest3D/GraphicsTest3D.dll";
-#else
-		const char* modPath = "bin/Release-windows-x86_64/Templates/GraphicsTest3D/GraphicsTest3D.dll";
-#endif
-		HMODULE hMod = LoadLibraryA(modPath);
+		// Load the module built with the same configuration as this test binary
+		// (bin/<config>/Tests/Tests.exe -> bin/<config>/Templates/...). A hard-coded Debug path made the
+		// Debug-ASan run load the non-ASan Debug module and trip AddressSanitizer container checks.
+		wchar_t exePath[MAX_PATH] = {};
+		REQUIRE(GetModuleFileNameW(nullptr, exePath, MAX_PATH) > 0);
+		const std::filesystem::path modPath =
+			std::filesystem::path(exePath).parent_path().parent_path() / "Templates" / "GraphicsTest3D" / "GraphicsTest3D.dll";
+		HMODULE hMod = LoadLibraryW(modPath.c_str());
 		REQUIRE(hMod != nullptr);
 
 		auto pfnGetInfo = reinterpret_cast<PFN_DF_GetModuleInfo>(GetProcAddress(hMod, "DF_GetModuleInfo"));

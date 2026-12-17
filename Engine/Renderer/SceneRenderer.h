@@ -66,29 +66,29 @@ namespace Core::Renderer
 		void endGpuPassZone();
 
 		// Targets access
-		[[nodiscard]] std::shared_ptr<RHI::IGpuTexture> getHDRTexture() const noexcept { return m_hdrTexture; }
-		[[nodiscard]] std::shared_ptr<RHI::IGpuTexture> getPrevHDRTexture() const noexcept { return m_prevHdrTexture; }
-		[[nodiscard]] std::shared_ptr<RHI::IGpuTexture> getDepthTexture() const noexcept { return m_depthTexture; }
-		[[nodiscard]] std::shared_ptr<RHI::IGpuTexture> getEntityIdTexture() const noexcept { return m_entityIdTexture; }
-		[[nodiscard]] std::shared_ptr<RHI::IGpuTexture> getFinalLDRTexture() const noexcept { return m_finalLdrTexture; }
-		[[nodiscard]] std::shared_ptr<RHI::IGpuTexture> getShadowMapTexture() const noexcept { return m_shadowMapTexture; }
-		[[nodiscard]] std::shared_ptr<RHI::IGpuTexture> getSSAORawTexture() const noexcept { return m_ssaoRawTexture; }
-		[[nodiscard]] std::shared_ptr<RHI::IGpuTexture> getSSAOBlurredTexture() const noexcept { return m_ssaoBlurredTexture; }
-		[[nodiscard]] std::shared_ptr<RHI::IGpuTexture> getNormalRoughnessTexture() const noexcept { return m_normalRoughnessTexture; }
-		[[nodiscard]] std::shared_ptr<RHI::IGpuTexture> getAlbedoMetallicTexture() const noexcept { return m_albedoMetallicTexture; }
-		[[nodiscard]] std::shared_ptr<RHI::IGpuTexture> getGBufferEmissiveAOTexture() const noexcept { return m_gbufferEmissiveAOTexture; }
-		[[nodiscard]] std::shared_ptr<RHI::IGpuTexture> getProceduralEnvIBLTexture() const noexcept { return m_proceduralEnvIBLTexture; }
-		[[nodiscard]] std::shared_ptr<RHI::IGpuTexture> getSpecularIBLTexture() const noexcept { return m_specularIBLTexture; }
-		[[nodiscard]] std::shared_ptr<RHI::IGpuTexture> getIrradianceIBLTexture() const noexcept { return m_irradianceIBLTexture; }
-		[[nodiscard]] std::shared_ptr<RHI::IGpuTexture> getColorLUTTexture() const noexcept { return m_colorLutTexture; }
-		[[nodiscard]] std::shared_ptr<RHI::IGpuTexture> getRefractionHDRCopyTexture() const noexcept { return m_refractionHdrCopyTexture; }
-		[[nodiscard]] std::shared_ptr<RHI::IGpuTexture> getSSRTexture() const noexcept { return m_ssrTexture; }
-		[[nodiscard]] std::shared_ptr<RHI::IGpuTexture> getHiZTexture() const noexcept { return m_hiZTexture; }
-		[[nodiscard]] std::shared_ptr<RHI::IGpuTexture> getDDGIRadianceAtlas() const noexcept { return m_ddgiRadianceAtlas; }
-		[[nodiscard]] std::shared_ptr<RHI::IGpuTexture> getDDGIDepthAtlas() const noexcept { return m_ddgiDepthAtlas; }
+		[[nodiscard]] TexturePtr getHDRTexture() const noexcept { return m_hdrTexture; }
+		[[nodiscard]] TexturePtr getPrevHDRTexture() const noexcept { return m_prevHdrTexture; }
+		[[nodiscard]] TexturePtr getDepthTexture() const noexcept { return m_depthTexture; }
+		[[nodiscard]] TexturePtr getEntityIdTexture() const noexcept { return m_entityIdTexture; }
+		[[nodiscard]] TexturePtr getFinalLDRTexture() const noexcept { return m_finalLdrTexture; }
+		[[nodiscard]] TexturePtr getShadowMapTexture() const noexcept { return m_shadowMapTexture; }
+		[[nodiscard]] TexturePtr getSSAORawTexture() const noexcept { return m_ssaoRawTexture; }
+		[[nodiscard]] TexturePtr getSSAOBlurredTexture() const noexcept { return m_ssaoBlurredTexture; }
+		[[nodiscard]] TexturePtr getNormalRoughnessTexture() const noexcept { return m_normalRoughnessTexture; }
+		[[nodiscard]] TexturePtr getAlbedoMetallicTexture() const noexcept { return m_albedoMetallicTexture; }
+		[[nodiscard]] TexturePtr getGBufferEmissiveAOTexture() const noexcept { return m_gbufferEmissiveAOTexture; }
+		[[nodiscard]] TexturePtr getProceduralEnvIBLTexture() const noexcept { return m_proceduralEnvIBLTexture; }
+		[[nodiscard]] TexturePtr getSpecularIBLTexture() const noexcept { return m_specularIBLTexture; }
+		[[nodiscard]] TexturePtr getIrradianceIBLTexture() const noexcept { return m_irradianceIBLTexture; }
+		[[nodiscard]] TexturePtr getColorLUTTexture() const noexcept { return m_colorLutTexture; }
+		[[nodiscard]] TexturePtr getRefractionHDRCopyTexture() const noexcept { return m_refractionHdrCopyTexture; }
+		[[nodiscard]] TexturePtr getSSRTexture() const noexcept { return m_ssrTexture; }
+		[[nodiscard]] TexturePtr getHiZTexture() const noexcept { return m_hiZTexture; }
+		[[nodiscard]] TexturePtr getDDGIRadianceAtlas() const noexcept { return m_ddgiRadianceAtlas; }
+		[[nodiscard]] TexturePtr getDDGIDepthAtlas() const noexcept { return m_ddgiDepthAtlas; }
 		[[nodiscard]] const GpuMesh& getGrassBladeMesh() const noexcept { return m_grassBladeMesh; }
-		[[nodiscard]] std::shared_ptr<RHI::IGpuTexture> getVolumetricFogTexture() const noexcept { return m_volumetricFogIntegrated; }
-		[[nodiscard]] std::shared_ptr<RHI::IGpuTexture> getMotionBlurTexture() const noexcept { return m_motionBlurTexture; }
+		[[nodiscard]] TexturePtr getVolumetricFogTexture() const noexcept { return m_volumetricFogIntegrated; }
+		[[nodiscard]] TexturePtr getMotionBlurTexture() const noexcept { return m_motionBlurTexture; }
 		[[nodiscard]] const ShadowAtlasAllocator& getShadowAtlasAllocator() const noexcept { return m_shadowAtlasAllocator; }
 		[[nodiscard]] RenderPipeline& getPipeline(RenderPipelineType type) noexcept;
 		[[nodiscard]] const RenderPipeline& getPipeline(RenderPipelineType type) const noexcept;
@@ -98,8 +98,8 @@ namespace Core::Renderer
 		const GpuMesh& getOrCreateTerrainMesh(const Core::TerrainComponent& tc);
 		const GpuMesh& getOrCreateWaterMesh(const Core::WaterComponent& wc);
 		std::shared_ptr<Material> getOrCreateMaterial(const std::string& materialPath);
-		std::shared_ptr<RHI::IGpuTexture> getOrCreateTexture(const std::string& texturePath, bool sRGB = false);
-		std::shared_ptr<RHI::IGpuTexture> getOrCreateORMTexture(const std::string& roughnessPath, const std::string& metallicPath);
+		TexturePtr getOrCreateTexture(const std::string& texturePath, bool sRGB = false);
+		TexturePtr getOrCreateORMTexture(const std::string& roughnessPath, const std::string& metallicPath);
 		void preloadSceneAssets(const RenderScene& scene, const InitProgressCallback& progressCb = {});
 		// Captures the last post-processed frame. Must be called after the scene renders and BEFORE Present:
 		// flip-model back buffers are undefined after Present (and may contain third-party overlay pixels).
@@ -134,21 +134,21 @@ namespace Core::Renderer
 		uint32_t m_height = 720;
 
 		// Frame Targets
-		std::shared_ptr<RHI::IGpuTexture> m_hdrTexture;       // R16G16B16A16_FLOAT
-		std::shared_ptr<RHI::IGpuTexture> m_prevHdrTexture;   // R16G16B16A16_FLOAT previous frame copy for SSR
-		std::shared_ptr<RHI::IGpuTexture> m_depthTexture;     // D32_FLOAT / R32_TYPELESS
-		std::shared_ptr<RHI::IGpuTexture> m_entityIdTexture;  // R32_UINT
-		std::shared_ptr<RHI::IGpuTexture> m_finalLdrTexture;  // R8G8B8A8_UNORM
+		TexturePtr m_hdrTexture;       // R16G16B16A16_FLOAT
+		TexturePtr m_prevHdrTexture;   // R16G16B16A16_FLOAT previous frame copy for SSR
+		TexturePtr m_depthTexture;     // D32_FLOAT / R32_TYPELESS
+		TexturePtr m_entityIdTexture;  // R32_UINT
+		TexturePtr m_finalLdrTexture;  // R8G8B8A8_UNORM
 		// Target the most recent passPostProcess wrote (offscreen LDR, editor viewport texture or swap-chain back buffer).
 		// Weak so a held back-buffer reference never blocks IDXGISwapChain::ResizeBuffers.
 		std::weak_ptr<RHI::IGpuTexture> m_lastFinalTarget;
-		std::shared_ptr<RHI::IGpuTexture> m_shadowMapTexture; // 2048x2048 D32_FLOAT shadow depth map
+		TexturePtr m_shadowMapTexture; // 2048x2048 D32_FLOAT shadow depth map
 
 		// Constant Buffers & Structured Buffers
-		std::shared_ptr<RHI::IGpuBuffer> m_cbFrame;
-		std::shared_ptr<RHI::IGpuBuffer> m_cbView;
-		std::shared_ptr<RHI::IGpuBuffer> m_cbPass;
-		std::shared_ptr<RHI::IGpuBuffer> m_bufLights;
+		BufferPtr m_cbFrame;
+		BufferPtr m_cbView;
+		BufferPtr m_cbPass;
+		BufferPtr m_bufLights;
 
 		// Persistent Draw Item and Instance caches (zero per-frame allocations)
 		std::vector<DrawItem> m_cachedDrawItems;
@@ -156,14 +156,14 @@ namespace Core::Renderer
 		std::vector<BatchedDrawCall> m_cachedBatches;
 		std::vector<DDGIScenePrimitive> m_cachedDDGIPrimitives;
 		std::vector<DDGIScenePrimitive> m_cachedDDGIUploadPrimitives;
-		std::shared_ptr<RHI::IGpuBuffer> m_gpuInstanceBuffer;
+		BufferPtr m_gpuInstanceBuffer;
 		uint32_t m_gpuInstanceBufferCapacity = 0;
 		std::vector<const RenderMeshInstance*> m_cachedTransparentMeshes;
 
 				// Mesh, Material & Texture Caches
 		std::unordered_map<std::string, GpuMesh> m_meshCache;
 		std::unordered_map<std::string, std::shared_ptr<Material>> m_materialCache;
-		std::unordered_map<std::string, std::shared_ptr<RHI::IGpuTexture>> m_textureCache;
+		std::unordered_map<std::string, TexturePtr> m_textureCache;
 		std::unordered_map<std::string, Math::Vector3> m_textureAverageColorCache;
 
 		// Pipeline States & Shaders
@@ -204,30 +204,30 @@ namespace Core::Renderer
 		std::shared_ptr<RHI::ISamplerState> m_samplerShadow;
 
 		// Default Textures
-		std::shared_ptr<RHI::IGpuTexture> m_whiteTexture;
-		std::shared_ptr<RHI::IGpuTexture> m_flatNormalTexture;
-		std::shared_ptr<RHI::IGpuTexture> m_defaultMRTexture;
-		std::shared_ptr<RHI::IGpuTexture> m_blackTexture;
-		std::shared_ptr<RHI::IGpuTexture> m_brdfLutTexture;
+		TexturePtr m_whiteTexture;
+		TexturePtr m_flatNormalTexture;
+		TexturePtr m_defaultMRTexture;
+		TexturePtr m_blackTexture;
+		TexturePtr m_brdfLutTexture;
 		GpuMesh m_billboardQuadMesh;
 
 		// Render Targets for Post-Processing & SSAO
-		std::shared_ptr<RHI::IGpuTexture> m_ssaoRawTexture;
-		std::shared_ptr<RHI::IGpuTexture> m_ssaoBlurredTexture;
-		std::shared_ptr<RHI::IGpuTexture> m_ldrIntermediateTexture;
-		std::array<std::shared_ptr<RHI::IGpuTexture>, 5> m_bloomDown;
-		std::array<std::shared_ptr<RHI::IGpuTexture>, 5> m_bloomUp;
-		std::array<std::shared_ptr<RHI::IGpuTexture>, 5> m_localExposureChain; // log2 luminance, 1/4 .. 1/64 resolution
+		TexturePtr m_ssaoRawTexture;
+		TexturePtr m_ssaoBlurredTexture;
+		TexturePtr m_ldrIntermediateTexture;
+		std::array<TexturePtr, 5> m_bloomDown;
+		std::array<TexturePtr, 5> m_bloomUp;
+		std::array<TexturePtr, 5> m_localExposureChain; // log2 luminance, 1/4 .. 1/64 resolution
 
 		// G-Buffer 4-MRT & Depth Copy / IBL Textures
-		std::shared_ptr<RHI::IGpuTexture> m_normalRoughnessTexture;   // R16G16B16A16_FLOAT full-res
-		std::shared_ptr<RHI::IGpuTexture> m_albedoMetallicTexture;    // R8G8B8A8_UNORM full-res
-		std::shared_ptr<RHI::IGpuTexture> m_gbufferEmissiveAOTexture; // R16G16B16A16_FLOAT full-res
-		std::shared_ptr<RHI::IGpuTexture> m_depthCopyTexture;         // D32_FLOAT copy for Forward+ Contact Shadows
-		std::shared_ptr<RHI::IGpuTexture> m_proceduralEnvIBLTexture;  // 6-mip R16G16B16A16_FLOAT pre-convolved sky/sun IBL
-		std::shared_ptr<RHI::IGpuTexture> m_specularIBLTexture;        // Slot 17: Local prefiltered reflection probe
-		std::shared_ptr<RHI::IGpuTexture> m_irradianceIBLTexture;      // Slot 18: Diffuse irradiance probe
-		std::shared_ptr<RHI::IGpuTexture> m_colorLutTexture;           // Slot 20: 3D Color grading LUT (32x32x32)
+		TexturePtr m_normalRoughnessTexture;   // R16G16B16A16_FLOAT full-res
+		TexturePtr m_albedoMetallicTexture;    // R8G8B8A8_UNORM full-res
+		TexturePtr m_gbufferEmissiveAOTexture; // R16G16B16A16_FLOAT full-res
+		TexturePtr m_depthCopyTexture;         // D32_FLOAT copy for Forward+ Contact Shadows
+		TexturePtr m_proceduralEnvIBLTexture;  // 6-mip R16G16B16A16_FLOAT pre-convolved sky/sun IBL
+		TexturePtr m_specularIBLTexture;        // Slot 17: Local prefiltered reflection probe
+		TexturePtr m_irradianceIBLTexture;      // Slot 18: Diffuse irradiance probe
+		TexturePtr m_colorLutTexture;           // Slot 20: 3D Color grading LUT (32x32x32)
 		Math::Vector4 m_cachedEnvSkyZenith{ -1.0f, -1.0f, -1.0f, -1.0f };
 		Math::Vector4 m_cachedEnvSkyHorizon{ -1.0f, -1.0f, -1.0f, -1.0f };
 		Math::Vector4 m_cachedEnvSkyGround{ -1.0f, -1.0f, -1.0f, -1.0f };
@@ -236,20 +236,20 @@ namespace Core::Renderer
 		std::string   m_cachedBakedProbePath;
 
 		// Dedicated CBs
-		std::shared_ptr<RHI::IGpuBuffer> m_cbMaterial;
-		std::shared_ptr<RHI::IGpuBuffer> m_cbShadow;
-		std::shared_ptr<RHI::IGpuBuffer> m_cbPostProcess;
-		std::shared_ptr<RHI::IGpuBuffer> m_cbEnvironment;
-		std::shared_ptr<RHI::IGpuBuffer> m_cbSSAO;
-		std::shared_ptr<RHI::IGpuBuffer> m_cbSSAOBlur;
-		std::shared_ptr<RHI::IGpuBuffer> m_cbBloom;
-		std::shared_ptr<RHI::IGpuBuffer> m_cbFXAA;
-		std::shared_ptr<RHI::IGpuBuffer> m_cbTerrain;
-		std::shared_ptr<RHI::IGpuBuffer> m_cbFoliage;
-		std::shared_ptr<RHI::IGpuBuffer> m_cbWater;
-		std::shared_ptr<RHI::IGpuBuffer> m_cbSSR;
-		std::shared_ptr<RHI::IGpuBuffer> m_cbDDGI;
-		std::shared_ptr<RHI::IGpuBuffer> m_cbSSS;
+		BufferPtr m_cbMaterial;
+		BufferPtr m_cbShadow;
+		BufferPtr m_cbPostProcess;
+		BufferPtr m_cbEnvironment;
+		BufferPtr m_cbSSAO;
+		BufferPtr m_cbSSAOBlur;
+		BufferPtr m_cbBloom;
+		BufferPtr m_cbFXAA;
+		BufferPtr m_cbTerrain;
+		BufferPtr m_cbFoliage;
+		BufferPtr m_cbWater;
+		BufferPtr m_cbSSR;
+		BufferPtr m_cbDDGI;
+		BufferPtr m_cbSSS;
 
 		// Deferred, Decal & Tessellation Shaders
 		std::shared_ptr<RHI::IPixelShader> m_psGBuffer;
@@ -276,14 +276,14 @@ namespace Core::Renderer
 		std::shared_ptr<RHI::IVertexShader> m_vsDebugLine;
 		std::shared_ptr<RHI::IPixelShader> m_psDebugLine;
 		std::shared_ptr<RHI::IInputLayout> m_inputLayoutDebugLine;
-		std::shared_ptr<RHI::IGpuBuffer> m_vbDebugLines;
+		BufferPtr m_vbDebugLines;
 		uint32_t m_vbDebugLinesCapacity = 0;
 
 		// Velocity, TAA & Halton Jitter (Tier 1)
-		std::shared_ptr<RHI::IGpuTexture> m_velocityTexture;
-		std::shared_ptr<RHI::IGpuTexture> m_taaHistory[2];
+		TexturePtr m_velocityTexture;
+		TexturePtr m_taaHistory[2];
 		uint32_t m_taaHistoryIndex = 0;
-		std::shared_ptr<RHI::IGpuBuffer> m_cbTAA;
+		BufferPtr m_cbTAA;
 		std::shared_ptr<RHI::IPixelShader> m_psTAA;
 		bool m_enableTAA = true;
 		Math::Vector2 m_jitterOffset{ 0.0f, 0.0f };
@@ -295,12 +295,12 @@ namespace Core::Renderer
 		// Clustered Dynamic Lighting (Tier 1: 16x16x24 Clusters)
 		ComputeKernel m_csClusterBuild;
 		ComputeKernel m_csClusterAssign;
-		std::shared_ptr<RHI::IGpuBuffer> m_bufClusterAABBs;
-		std::shared_ptr<RHI::IGpuBuffer> m_bufClusterGrid;
-		std::shared_ptr<RHI::IGpuBuffer> m_bufClusterLightIndices;
-		std::shared_ptr<RHI::IGpuBuffer> m_bufClusterCounter;
-		std::shared_ptr<RHI::IGpuBuffer> m_cbClusterBuild;
-		std::shared_ptr<RHI::IGpuBuffer> m_cbClusterAssign;
+		BufferPtr m_bufClusterAABBs;
+		BufferPtr m_bufClusterGrid;
+		BufferPtr m_bufClusterLightIndices;
+		BufferPtr m_bufClusterCounter;
+		BufferPtr m_cbClusterBuild;
+		BufferPtr m_cbClusterAssign;
 		bool m_clustersBuilt = false;
 		float m_prevClusterNearZ = 0.0f;
 		float m_prevClusterFarZ = 0.0f;
@@ -309,12 +309,12 @@ namespace Core::Renderer
 
 		// GPU-Driven Culling & Indirect Drawing (Tier 1)
 		ComputeKernel m_csCullInstances;
-		std::shared_ptr<RHI::IGpuBuffer> m_bufGpuInstances;
-		std::shared_ptr<RHI::IGpuBuffer> m_bufCameraIndirectArgs;
-		std::shared_ptr<RHI::IGpuBuffer> m_bufCameraVisibleInstances;
-		std::shared_ptr<RHI::IGpuBuffer> m_bufCascadeIndirectArgs;
-		std::shared_ptr<RHI::IGpuBuffer> m_bufCascadeVisibleInstances;
-		std::shared_ptr<RHI::IGpuBuffer> m_cbCull;
+		BufferPtr m_bufGpuInstances;
+		BufferPtr m_bufCameraIndirectArgs;
+		BufferPtr m_bufCameraVisibleInstances;
+		BufferPtr m_bufCascadeIndirectArgs;
+		BufferPtr m_bufCascadeVisibleInstances;
+		BufferPtr m_cbCull;
 		uint32_t m_gpuInstanceCapacity = 0;
 		uint32_t m_indirectBatchCapacity = 0;
 
@@ -322,21 +322,21 @@ namespace Core::Renderer
 		GpuMesh m_grassBladeMesh;
 		std::unordered_map<uint64_t, GpuMesh> m_terrainMeshCache;
 		std::unordered_map<uint64_t, GpuMesh> m_waterMeshCache;
-		std::unordered_map<uint32_t, std::shared_ptr<RHI::IGpuBuffer>> m_foliageBufferCache;
+		std::unordered_map<uint32_t, BufferPtr> m_foliageBufferCache;
 		std::unordered_map<uint32_t, uint32_t> m_foliageCountCache;
-		std::shared_ptr<RHI::IGpuTexture> m_refractionHdrCopyTexture;
+		TexturePtr m_refractionHdrCopyTexture;
 
 		// Milestone 1 (Tier 2/3): Hi-Z SSR, DDGI & Subsurface Scattering
-		std::shared_ptr<RHI::IGpuTexture> m_ssrTexture;
-		std::shared_ptr<RHI::IGpuTexture> m_hiZTexture;
-		std::shared_ptr<RHI::IGpuTexture> m_ddgiRadianceAtlas;
-		std::shared_ptr<RHI::IGpuTexture> m_ddgiRadianceHistory;
-		std::shared_ptr<RHI::IGpuTexture> m_ddgiDepthAtlas;
-		std::shared_ptr<RHI::IGpuTexture> m_ddgiDepthHistory;
-		std::shared_ptr<RHI::IGpuBuffer>  m_bufDDGIPrimitives;
-		std::shared_ptr<RHI::IGpuBuffer>  m_bufDDGIProbeOffsets;
-		std::shared_ptr<RHI::IGpuBuffer>  m_bufDDGIBVHNodes;
-		std::shared_ptr<RHI::IGpuBuffer>  m_bufDDGITriangles;
+		TexturePtr m_ssrTexture;
+		TexturePtr m_hiZTexture;
+		TexturePtr m_ddgiRadianceAtlas;
+		TexturePtr m_ddgiRadianceHistory;
+		TexturePtr m_ddgiDepthAtlas;
+		TexturePtr m_ddgiDepthHistory;
+		BufferPtr  m_bufDDGIPrimitives;
+		BufferPtr  m_bufDDGIProbeOffsets;
+		BufferPtr  m_bufDDGIBVHNodes;
+		BufferPtr  m_bufDDGITriangles;
 		uint32_t m_ddgiBvhNodeCapacity = 0;
 		uint32_t m_ddgiTriangleCapacity = 0;
 		std::vector<DDGIBVHNode> m_cachedDDGIBVHs;
@@ -348,7 +348,7 @@ namespace Core::Renderer
 		Math::Vector3 m_prevDDGIOrigin{ 0.0f, 0.0f, 0.0f };
 		Math::Vector3 m_prevDDGICounts{ 0.0f, 0.0f, 0.0f };
 		float m_prevDDGISpacing = 0.0f;
-		std::shared_ptr<RHI::IGpuTexture> m_sssIntermediateTexture;
+		TexturePtr m_sssIntermediateTexture;
 
 		ComputeKernel m_csHiZBuild;
 		ComputeKernel m_csDDGIRadianceGather;
@@ -357,24 +357,24 @@ namespace Core::Renderer
 		std::shared_ptr<RHI::IPixelShader> m_psSubsurface;
 
 		// Milestone 2 (Atmospheric Lighting, Volumetrics & Camera VFX)
-		std::shared_ptr<RHI::IGpuTexture> m_tileMaxTexture;
-		std::shared_ptr<RHI::IGpuTexture> m_neighborMaxTexture;
-		std::shared_ptr<RHI::IGpuTexture> m_motionBlurTexture;
+		TexturePtr m_tileMaxTexture;
+		TexturePtr m_neighborMaxTexture;
+		TexturePtr m_motionBlurTexture;
 
-		std::shared_ptr<RHI::IGpuTexture> m_volumetricFogRaw;
-		std::shared_ptr<RHI::IGpuTexture> m_volumetricFogHistory[2];
-		std::shared_ptr<RHI::IGpuTexture> m_volumetricFogIntegrated;
+		TexturePtr m_volumetricFogRaw;
+		TexturePtr m_volumetricFogHistory[2];
+		TexturePtr m_volumetricFogIntegrated;
 		uint32_t m_volumetricFogHistoryIndex = 0;
 
-		std::shared_ptr<RHI::IGpuBuffer> m_bufLuminanceHistogram;
-		std::shared_ptr<RHI::IGpuBuffer> m_bufAdaptedLuminance;
+		BufferPtr m_bufLuminanceHistogram;
+		BufferPtr m_bufAdaptedLuminance;
 
-		std::shared_ptr<RHI::IGpuBuffer> m_cbMotionBlur;
-		std::shared_ptr<RHI::IGpuBuffer> m_cbVolumetricFog;
-		std::shared_ptr<RHI::IGpuBuffer> m_cbVolumetricFogIntegrate;
-		std::shared_ptr<RHI::IGpuBuffer> m_cbHistogram;
-		std::shared_ptr<RHI::IGpuBuffer> m_cbAverage;
-		std::shared_ptr<RHI::IGpuBuffer> m_cbParaboloidShadow;
+		BufferPtr m_cbMotionBlur;
+		BufferPtr m_cbVolumetricFog;
+		BufferPtr m_cbVolumetricFogIntegrate;
+		BufferPtr m_cbHistogram;
+		BufferPtr m_cbAverage;
+		BufferPtr m_cbParaboloidShadow;
 
 		ComputeKernel m_csTileMax;
 		ComputeKernel m_csNeighborMax;
@@ -441,8 +441,8 @@ namespace Core::Renderer
 		void passAutoExposure(const RenderScene& scene, const RenderView& view);
 		void passBloom(const RenderScene& scene);
 		void passLocalExposure(const RenderScene& scene);
-		void passTonemap(const RenderScene& scene, const RenderView& view, const std::shared_ptr<RHI::IGpuTexture>& destination);
-		void passFXAA(const RenderScene& scene, const std::shared_ptr<RHI::IGpuTexture>& source, const std::shared_ptr<RHI::IGpuTexture>& destination);
+		void passTonemap(const RenderScene& scene, const RenderView& view, const TexturePtr& destination);
+		void passFXAA(const RenderScene& scene, const TexturePtr& source, const TexturePtr& destination);
 		void passTAA(const RenderScene& scene, const RenderView& view);
 		void passPostProcess(const RenderScene& scene, const RenderView& view);
 		void updateClusters(const RenderScene& scene, const RenderView& view);
@@ -451,9 +451,9 @@ namespace Core::Renderer
 		static float halton(uint32_t index, uint32_t base);
 		void setTAAEnabled(bool enabled) noexcept { m_enableTAA = enabled; }
 		[[nodiscard]] bool isTAAEnabled() const noexcept { return m_enableTAA; }
-		[[nodiscard]] std::shared_ptr<RHI::IGpuTexture> getVelocityTexture() const noexcept { return m_velocityTexture; }
-		[[nodiscard]] std::shared_ptr<RHI::IGpuBuffer> getClusterGridBuffer() const noexcept { return m_bufClusterGrid; }
-		[[nodiscard]] std::shared_ptr<RHI::IGpuBuffer> getClusterLightIndicesBuffer() const noexcept { return m_bufClusterLightIndices; }
+		[[nodiscard]] TexturePtr getVelocityTexture() const noexcept { return m_velocityTexture; }
+		[[nodiscard]] BufferPtr getClusterGridBuffer() const noexcept { return m_bufClusterGrid; }
+		[[nodiscard]] BufferPtr getClusterLightIndicesBuffer() const noexcept { return m_bufClusterLightIndices; }
 
 	private:
 		GpuMesh createGpuMesh(const MeshData& meshData);

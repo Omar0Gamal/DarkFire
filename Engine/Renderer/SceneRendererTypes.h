@@ -11,6 +11,10 @@
 
 namespace Core::Renderer
 {
+	// Shorthands for the shared GPU resource handles the renderer holds.
+	using TexturePtr = std::shared_ptr<RHI::IGpuTexture>;
+	using BufferPtr = std::shared_ptr<RHI::IGpuBuffer>;
+
 	struct GpuInstanceData
 	{
 		Math::Matrix world;

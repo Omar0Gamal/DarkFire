@@ -1,0 +1,285 @@
+{
+  "scene_version": 1,
+  "entities": [
+    {
+      "uuid": 1000,
+      "name": "World Environment",
+      "tag": "Environment",
+      "parent": 0,
+      "components": {
+        "TransformComponent": {
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "eulerDegrees": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "EnvironmentComponent": {
+          "skyType": 1,
+          "skyColor": [
+            0.62,
+            0.74,
+            0.92,
+            1.0
+          ],
+          "horizonColor": [
+            0.78,
+            0.84,
+            0.92,
+            1.0
+          ],
+          "groundColor": [
+            0.42,
+            0.36,
+            0.3,
+            1.0
+          ],
+          "ambientColor": [
+            0.55,
+            0.72,
+            0.98,
+            1.0
+          ],
+          "skyIntensity": 4.0,
+          "skyboxTexturePath": "Assets/Textures/05-18_Day_D.dds",
+          "enableFog": false,
+          "fogColor": [
+            0.78,
+            0.82,
+            0.86,
+            1.0
+          ],
+          "fogDensity": 0.0015,
+          "fogHeightFalloff": 0.04,
+          "fogSunScattering": 0.7,
+          "bloomThreshold": 1.5,
+          "exposure": 14.0,
+          "skyLightingScale": 1.0
+        },
+        "PostProcessingComponent": {
+          "enableShadows": true,
+          "enableTonemapping": true,
+          "tonemapper": 3,
+          "exposure": 14.0,
+          "gamma": 2.2,
+          "enableTAA": true,
+          "enableClusteredLighting": true,
+          "enableGpuCulling": true,
+          "enableAutoExposure": false,
+          "autoExposureMinEV": -5.0,
+          "autoExposureMaxEV": 2.0,
+          "minExposure": 0.85,
+          "maxExposure": 1.65,
+          "exposureSpeed": 1.5,
+          "contrast": 1.0,
+          "saturation": 1.0,
+          "colorTemperature": 0.06,
+          "vignetteIntensity": 0.12,
+          "enableFXAA": false,
+          "fxaaSubpix": 0.85,
+          "fxaaEdgeThreshold": 0.125,
+          "fxaaEdgeThresholdMin": 0.04,
+          "casSharpening": 0.12,
+          "enablePCSS": true,
+          "enableContactShadows": true,
+          "enableSSAO": true,
+          "ssaoRadius": 1.2,
+          "ssaoBias": 0.02,
+          "ssaoIntensity": 1.0,
+          "ssaoDirectLightInfluence": 0.25,
+          "enableBloom": true,
+          "bloomThreshold": 1.5,
+          "bloomIntensity": 0.04,
+          "enableBoxProjectedIBL": true,
+          "iblBoxExtents": [
+            18.8,
+            8.0,
+            11.6
+          ],
+          "iblBoxCenter": [
+            -0.6,
+            6.5,
+            0.4
+          ],
+          "enableSSR": true,
+          "ssrMaxDistance": 50.0,
+          "ssrThickness": 0.85,
+          "ssrRoughnessCutoff": 0.42,
+          "ssrIntensity": 1.0,
+          "localExposure": 0.8
+        },
+        "DDGIProbeVolumeComponent": {
+          "enabled": true,
+          "origin": [
+            0.0,
+            6.0,
+            0.0
+          ],
+          "probeCounts": [
+            24.0,
+            6.0,
+            24.0
+          ],
+          "probeSpacing": 4.0,
+          "normalBias": 0.25,
+          "hysteresis": 0.97,
+          "intensity": 1.0,
+          "energyPreservation": 1.0,
+          "albedoBoost": 1.0,
+          "unoccludedSkyFraction": 0.0
+        },
+        "HUDTelemetryComponent": {
+          "showOverlay": true,
+          "showHotkeys": true,
+          "customBannerText": "DarkFire 3D Engine - Amazon Lumberyard Bistro (CC-BY 4.0) - DDGI, no baked lighting"
+        }
+      }
+    },
+    {
+      "uuid": 1001,
+      "name": "Main Camera",
+      "tag": "MainCamera",
+      "parent": 0,
+      "components": {
+        "TransformComponent": {
+          "position": [
+            0.0,
+            2.0,
+            0.0
+          ],
+          "rotation": [
+            -0.043619387365336,
+            0.0,
+            0.0,
+            0.9990482215818578
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "eulerDegrees": [
+            -5.0,
+            0.0,
+            0.0
+          ]
+        },
+        "CameraComponent": {
+          "fov": 51.0,
+          "nearZ": 0.1,
+          "farZ": 1000.0,
+          "isPrimary": true,
+          "isOrthographic": false,
+          "orthoWidth": 10.0,
+          "orthoHeight": 10.0
+        },
+        "AudioListenerComponent": {
+          "active": true,
+          "masterVolume": 1.0
+        }
+      }
+    },
+    {
+      "uuid": 1002,
+      "name": "Afternoon Sun",
+      "tag": "Light",
+      "parent": 0,
+      "components": {
+        "TransformComponent": {
+          "position": [
+            0.0,
+            3.0,
+            0.0
+          ],
+          "rotation": [
+            0.1503306438340814,
+            0.8386852195278355,
+            -0.28878247994133854,
+            0.4365918910709491
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "eulerDegrees": [
+            38.0,
+            125.0,
+            0.0
+          ]
+        },
+        "LightComponent": {
+          "type": 0,
+          "color": [
+            1.0,
+            0.97,
+            0.92,
+            1.0
+          ],
+          "intensity": 9.0,
+          "range": 100.0,
+          "spotInnerAngle": 30.0,
+          "spotOuterAngle": 45.0,
+          "castShadows": true,
+          "shadowBias": 0.0005,
+          "shadowNormalBias": 0.015,
+          "shadowSoftness": 0.9,
+          "shadowDistance": 80.0
+        }
+      }
+    },
+    {
+      "uuid": 1003,
+      "name": "Bistro Exterior",
+      "tag": "Architecture",
+      "parent": 0,
+      "components": {
+        "TransformComponent": {
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "eulerDegrees": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "MeshRendererComponent": {
+          "meshPath": "Assets/Models/Bistro/BistroExterior.fbx",
+          "materialPath": "",
+          "castShadows": true,
+          "receiveShadows": true
+        }
+      }
+    }
+  ]
+}

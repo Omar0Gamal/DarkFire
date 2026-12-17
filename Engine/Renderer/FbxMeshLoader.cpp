@@ -94,14 +94,17 @@ namespace Core::Renderer
 		std::unordered_map<std::string, std::string> dirLookup;
 		if (!resolvedPath.empty() && std::filesystem::exists(fbxDir))
 		{
-			for (const auto& entry : std::filesystem::directory_iterator(fbxDir))
+			// Recursive: many scenes keep textures in a subfolder next to the FBX (e.g. Textures/).
+			std::error_code iterEc;
+			for (const auto& entry : std::filesystem::recursive_directory_iterator(fbxDir, iterEc))
 			{
 				if (entry.is_regular_file())
 				{
 					std::string fname = entry.path().filename().string();
 					std::string lowerFname = ToLower(fname);
-					std::string relativePath = assetParent.empty() ? fname : (assetParent + "/" + fname);
-					dirLookup[lowerFname] = relativePath;
+					std::string relInDir = std::filesystem::relative(entry.path(), fbxDir, iterEc).generic_string();
+					std::string relativePath = assetParent.empty() ? relInDir : (assetParent + "/" + relInDir);
+					dirLookup.emplace(lowerFname, relativePath); // files next to the FBX win over nested ones
 				}
 			}
 		}

@@ -160,6 +160,8 @@ namespace Core::Renderer
 			std::string transmissionStr;
 			std::string clothStr;
 			std::string roughnessFactorStr;
+			std::string metalRoughPath;
+			std::string emissivePath;
 
 			size_t firstPipe = rest.find('|');
 			if (firstPipe == std::string::npos)
@@ -188,6 +190,8 @@ namespace Core::Renderer
 						else if (key == "transmission") transmissionStr = val;
 						else if (key == "cloth") clothStr = val;
 						else if (key == "roughnessFactor") roughnessFactorStr = val;
+						else if (key == "metalrough") metalRoughPath = val;
+						else if (key == "emissive") emissivePath = val;
 					}
 					if (nextPipe == std::string::npos) break;
 					start = nextPipe + 1;
@@ -215,6 +219,25 @@ namespace Core::Renderer
 				mat->setORMPacked(true);
 				mat->setRoughness(1.0f);
 				mat->setMetallic((!metallicPath.empty() && metallicPath.find("Dielectric") == std::string::npos) ? 1.0f : 0.0f);
+			}
+
+			if (!metalRoughPath.empty())
+			{
+				// Lumberyard/UE packed map in the FBX specular slot: R = occlusion, G = roughness, B = metalness.
+				// Assets authored this way also use DirectX (+Y down) normal maps, so no Y flip.
+				mat->setMetallicRoughnessPath(metalRoughPath);
+				mat->setMetallicRoughnessTexture(getOrCreateTexture(metalRoughPath, false));
+				mat->setORMPacked(true);
+				mat->setRoughness(1.0f);
+				mat->setMetallic(1.0f);
+				mat->setFlipNormalY(false);
+			}
+			if (!emissivePath.empty())
+			{
+				mat->setEmissivePath(emissivePath);
+				mat->setEmissiveTexture(getOrCreateTexture(emissivePath, true));
+				mat->setEmissiveColor(Math::Vector3(1.0f, 1.0f, 1.0f));
+				mat->setEmissiveIntensity(1.0f);
 			}
 
 			if (cutoutStr == "1")

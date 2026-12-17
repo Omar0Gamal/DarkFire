@@ -160,6 +160,15 @@ namespace Core::Renderer
 			}
 		}
 
+		// Packed metal-rough maps exported in the specular slot (Lumberyard/UE convention: G = roughness, B = metalness)
+		// and emission maps.
+		auto texFile = [](const ufbx_texture* tex) -> std::string {
+			if (!tex || tex->filename.length == 0) return "";
+			return std::filesystem::path(std::string(tex->filename.data, tex->filename.length)).filename().string();
+		};
+		std::string specularFilename = mat ? texFile(mat->fbx.specular_color.texture) : "";
+		std::string emissiveFilename = mat ? texFile(mat->fbx.emission_color.texture) : "";
+
 		std::string stem;
 		if (!diffuseFilename.empty()) stem = DeriveTextureStem(diffuseFilename);
 		else if (!matName.empty()) stem = DeriveTextureStem(matName);
@@ -240,6 +249,13 @@ namespace Core::Renderer
 		                checkStr.find("tapestry") != std::string::npos ||
 		                checkStr.find("drape") != std::string::npos);
 
+		std::string metalRoughFull;
+		if (roughnessFull.empty() && metallicFull.empty() && !specularFilename.empty())
+		{
+			metalRoughFull = findInLookup(specularFilename);
+		}
+		std::string emissiveFull = emissiveFilename.empty() ? "" : findInLookup(emissiveFilename);
+
 		sub.isAlphaCutout = isCutout;
 		sub.isCloth = isCloth;
 		std::string matPath = "fbx_mat:" + matName +
@@ -249,6 +265,8 @@ namespace Core::Renderer
 			"|metallic=" + metallicFull +
 			"|cutout=" + (isCutout ? "1" : "0");
 
+		if (!metalRoughFull.empty()) matPath += "|metalrough=" + metalRoughFull;
+		if (!emissiveFull.empty()) matPath += "|emissive=" + emissiveFull;
 		if (isFoliage) matPath += "|transmission=1";
 		if (isCloth) matPath += "|cloth=1";
 		sub.defaultMaterialPath = std::move(matPath);

@@ -47,3 +47,6 @@ Cache/
 
 # Local capture / validation output
 artifacts/
+
+# Amazon Lumberyard Bistro (CC-BY 4.0, ~1.7 GB) - local junction to an external download, see Docs
+/Templates/GraphicsTest3D/Assets/Models/Bistro

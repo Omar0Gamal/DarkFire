@@ -2,7 +2,7 @@
 #include "Engine/Core/Memory/DoubleBufferedArena.h"
 #include "Engine/Core/Memory/MemorySystem.h"
 
-namespace Core
+namespace df
 {
 	EngineContext& EngineContext::get()
 	{

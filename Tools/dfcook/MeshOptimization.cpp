@@ -11,7 +11,7 @@
 #include <algorithm>
 #include <cstring>
 
-namespace dfcook
+namespace df::cook
 {
 	struct SymMatrix4
 	{

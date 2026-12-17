@@ -18,13 +18,13 @@
 
 #include "FbxMeshLoaderInternal.h"
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	MeshData loadFbxMesh(const std::string& filePath)
 	{
 		DF_PROFILE_SCOPE("LoadFbxMesh");
 		std::string resolvedPath = filePath;
-		auto resolved = Core::AssetPathResolver::resolve(filePath);
+		auto resolved = df::AssetPathResolver::resolve(filePath);
 
 		ufbx_load_opts opts{};
 		opts.target_axes = ufbx_axes_left_handed_y_up;
@@ -35,7 +35,7 @@ namespace Core::Renderer
 
 		if (resolved.has_value() && resolved->isVFS)
 		{
-			auto binRes = Core::AssetPathResolver::readBinary(filePath);
+			auto binRes = df::AssetPathResolver::readBinary(filePath);
 			if (binRes.isOk())
 			{
 				fbxBytes = std::move(binRes.value());
@@ -118,7 +118,7 @@ namespace Core::Renderer
 			if (it != dirLookup.end()) return it->second;
 
 			std::string candidate = parentVirtualDir.empty() ? name : (parentVirtualDir + "/" + name);
-			auto vfsRes = Core::AssetPathResolver::resolve(candidate);
+			auto vfsRes = df::AssetPathResolver::resolve(candidate);
 			if (vfsRes.has_value())
 			{
 				return candidate;
@@ -131,7 +131,7 @@ namespace Core::Renderer
 			{
 				candPath.replace_extension(".dds");
 				const std::string ddsCand = candPath.generic_string();
-				if (Core::AssetPathResolver::resolve(ddsCand).has_value())
+				if (df::AssetPathResolver::resolve(ddsCand).has_value())
 				{
 					return ddsCand;
 				}
@@ -185,8 +185,8 @@ namespace Core::Renderer
 
 				std::vector<uint32_t> triIndices(mesh->max_face_triangles * 3);
 				std::vector<uint32_t> partVertexMap(mesh->num_indices, UINT32_MAX);
-				Math::Vector3 subMin(1e30f, 1e30f, 1e30f);
-				Math::Vector3 subMax(-1e30f, -1e30f, -1e30f);
+				math::Vector3 subMin(1e30f, 1e30f, 1e30f);
+				math::Vector3 subMax(-1e30f, -1e30f, -1e30f);
 				uint32_t subFirstVert = static_cast<uint32_t>(data.vertices.size());
 
 				for (size_t fi = 0; fi < part.face_indices.count; ++fi)
@@ -214,51 +214,51 @@ namespace Core::Renderer
 
 								ufbx_vec3 pos = mesh->vertex_position[corner];
 								ufbx_vec3 worldPos = ufbx_transform_position(&node->geometry_to_world, pos);
-								v.position = Math::Vector3(static_cast<float>(worldPos.x),
+								v.position = math::Vector3(static_cast<float>(worldPos.x),
 									static_cast<float>(worldPos.y), static_cast<float>(worldPos.z));
 
-								subMin = Math::Vector3::Min(subMin, v.position);
-								subMax = Math::Vector3::Max(subMax, v.position);
+								subMin = math::Vector3::Min(subMin, v.position);
+								subMax = math::Vector3::Max(subMax, v.position);
 
 								if (mesh->vertex_normal.exists)
 								{
 									ufbx_vec3 norm = mesh->vertex_normal[corner];
 									ufbx_vec3 worldNorm = ufbx_transform_direction(&normMat, norm);
-									Math::Vector3 nVec(static_cast<float>(worldNorm.x), static_cast<float>(worldNorm.y),
+									math::Vector3 nVec(static_cast<float>(worldNorm.x), static_cast<float>(worldNorm.y),
 										static_cast<float>(worldNorm.z));
 									if (nVec.LengthSquared() > 1e-20f) nVec.Normalize();
-									else nVec = Math::Vector3(0.0f, 1.0f, 0.0f);
+									else nVec = math::Vector3(0.0f, 1.0f, 0.0f);
 									v.normal = nVec;
 								}
 								else
 								{
-									v.normal = Math::Vector3(0.0f, 1.0f, 0.0f);
+									v.normal = math::Vector3(0.0f, 1.0f, 0.0f);
 								}
 
 								if (mesh->vertex_uv.exists)
 								{
 									ufbx_vec2 uv = mesh->vertex_uv[corner];
 									v.texcoord =
-										Math::Vector2(static_cast<float>(uv.x), 1.0f - static_cast<float>(uv.y));
+										math::Vector2(static_cast<float>(uv.x), 1.0f - static_cast<float>(uv.y));
 								}
 								else
 								{
-									v.texcoord = Math::Vector2(0.0f, 0.0f);
+									v.texcoord = math::Vector2(0.0f, 0.0f);
 								}
 
 								if (mesh->vertex_tangent.exists)
 								{
 									ufbx_vec3 tan = mesh->vertex_tangent[corner];
 									ufbx_vec3 worldTan = ufbx_transform_direction(&node->geometry_to_world, tan);
-									Math::Vector3 tanVec(static_cast<float>(worldTan.x), static_cast<float>(worldTan.y),
+									math::Vector3 tanVec(static_cast<float>(worldTan.x), static_cast<float>(worldTan.y),
 										static_cast<float>(worldTan.z));
 									if (tanVec.LengthSquared() > 1e-20f) tanVec.Normalize();
 									else
 										tanVec = (std::abs(v.normal.y) < 0.99f)
-													 ? v.normal.Cross(Math::Vector3(0.0f, 1.0f, 0.0f))
-													 : v.normal.Cross(Math::Vector3(1.0f, 0.0f, 0.0f));
+													 ? v.normal.Cross(math::Vector3(0.0f, 1.0f, 0.0f))
+													 : v.normal.Cross(math::Vector3(1.0f, 0.0f, 0.0f));
 
-									Math::Vector3 orthoTan = tanVec - v.normal * v.normal.Dot(tanVec);
+									math::Vector3 orthoTan = tanVec - v.normal * v.normal.Dot(tanVec);
 									if (orthoTan.LengthSquared() > 1e-12f)
 									{
 										orthoTan.Normalize();
@@ -267,8 +267,8 @@ namespace Core::Renderer
 									else
 									{
 										tanVec = (std::abs(v.normal.y) < 0.99f)
-													 ? v.normal.Cross(Math::Vector3(0.0f, 1.0f, 0.0f))
-													 : v.normal.Cross(Math::Vector3(1.0f, 0.0f, 0.0f));
+													 ? v.normal.Cross(math::Vector3(0.0f, 1.0f, 0.0f))
+													 : v.normal.Cross(math::Vector3(1.0f, 0.0f, 0.0f));
 										tanVec.Normalize();
 									}
 
@@ -278,21 +278,21 @@ namespace Core::Renderer
 										ufbx_vec3 bitan = mesh->vertex_bitangent[corner];
 										ufbx_vec3 worldBitan =
 											ufbx_transform_direction(&node->geometry_to_world, bitan);
-										Math::Vector3 bitanVec(static_cast<float>(worldBitan.x),
+										math::Vector3 bitanVec(static_cast<float>(worldBitan.x),
 											static_cast<float>(worldBitan.y), static_cast<float>(worldBitan.z));
 										if (v.normal.Cross(tanVec).Dot(bitanVec) < 0.0f)
 										{
 											handedness = -1.0f;
 										}
 									}
-									v.tangent = Math::Vector4(tanVec.x, tanVec.y, tanVec.z, handedness);
+									v.tangent = math::Vector4(tanVec.x, tanVec.y, tanVec.z, handedness);
 								}
 								else
 								{
-									v.tangent = Math::Vector4(1.0f, 0.0f, 0.0f, 1.0f);
+									v.tangent = math::Vector4(1.0f, 0.0f, 0.0f, 1.0f);
 								}
 
-								v.color = Math::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
+								v.color = math::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
 
 								uint32_t newIndex = static_cast<uint32_t>(data.vertices.size());
 								data.vertices.push_back(v);
@@ -312,10 +312,10 @@ namespace Core::Renderer
 				// Generate missing tangents via Lengyel's accumulation if tangent not in file
 				if (!mesh->vertex_tangent.exists && data.vertices.size() > subFirstVert)
 				{
-					std::vector<Math::Vector3> tan1(data.vertices.size() - subFirstVert,
-						Math::Vector3(0.0f, 0.0f, 0.0f));
-					std::vector<Math::Vector3> tan2(data.vertices.size() - subFirstVert,
-						Math::Vector3(0.0f, 0.0f, 0.0f));
+					std::vector<math::Vector3> tan1(data.vertices.size() - subFirstVert,
+						math::Vector3(0.0f, 0.0f, 0.0f));
+					std::vector<math::Vector3> tan2(data.vertices.size() - subFirstVert,
+						math::Vector3(0.0f, 0.0f, 0.0f));
 
 					size_t triCount = sub.indexCount / 3;
 					for (size_t t = 0; t < triCount; ++t)
@@ -328,8 +328,8 @@ namespace Core::Renderer
 						const auto& v1 = data.vertices[i1];
 						const auto& v2 = data.vertices[i2];
 
-						Math::Vector3 e1 = v1.position - v0.position;
-						Math::Vector3 e2 = v2.position - v0.position;
+						math::Vector3 e1 = v1.position - v0.position;
+						math::Vector3 e2 = v2.position - v0.position;
 
 						float du1 = v1.texcoord.x - v0.texcoord.x;
 						float dv1 = v1.texcoord.y - v0.texcoord.y;
@@ -340,8 +340,8 @@ namespace Core::Renderer
 						if (std::abs(detU) > 1e-12f)
 						{
 							float r = 1.0f / detU;
-							Math::Vector3 sdir = (e1 * dv2 - e2 * dv1) * r;
-							Math::Vector3 tdir = (e2 * du1 - e1 * du2) * r;
+							math::Vector3 sdir = (e1 * dv2 - e2 * dv1) * r;
+							math::Vector3 tdir = (e2 * du1 - e1 * du2) * r;
 
 							tan1[i0 - subFirstVert] += sdir;
 							tan1[i1 - subFirstVert] += sdir;
@@ -356,33 +356,33 @@ namespace Core::Renderer
 					for (size_t i = subFirstVert; i < data.vertices.size(); ++i)
 					{
 						auto& vert = data.vertices[i];
-						const Math::Vector3& norm = vert.normal;
-						const Math::Vector3& t = tan1[i - subFirstVert];
-						const Math::Vector3& b = tan2[i - subFirstVert];
+						const math::Vector3& norm = vert.normal;
+						const math::Vector3& t = tan1[i - subFirstVert];
+						const math::Vector3& b = tan2[i - subFirstVert];
 
 						if (t.LengthSquared() < 1e-16f)
 						{
-							Math::Vector3 arbT = (std::abs(norm.y) < 0.99f)
-													 ? norm.Cross(Math::Vector3(0.0f, 1.0f, 0.0f))
-													 : norm.Cross(Math::Vector3(1.0f, 0.0f, 0.0f));
+							math::Vector3 arbT = (std::abs(norm.y) < 0.99f)
+													 ? norm.Cross(math::Vector3(0.0f, 1.0f, 0.0f))
+													 : norm.Cross(math::Vector3(1.0f, 0.0f, 0.0f));
 							arbT.Normalize();
-							vert.tangent = Math::Vector4(arbT.x, arbT.y, arbT.z, 1.0f);
+							vert.tangent = math::Vector4(arbT.x, arbT.y, arbT.z, 1.0f);
 						}
 						else
 						{
-							Math::Vector3 orthoT = t - norm * norm.Dot(t);
+							math::Vector3 orthoT = t - norm * norm.Dot(t);
 							if (orthoT.LengthSquared() > 1e-16f)
 							{
 								orthoT.Normalize();
 							}
 							else
 							{
-								orthoT = (std::abs(norm.y) < 0.99f) ? norm.Cross(Math::Vector3(0.0f, 1.0f, 0.0f))
-																	: norm.Cross(Math::Vector3(1.0f, 0.0f, 0.0f));
+								orthoT = (std::abs(norm.y) < 0.99f) ? norm.Cross(math::Vector3(0.0f, 1.0f, 0.0f))
+																	: norm.Cross(math::Vector3(1.0f, 0.0f, 0.0f));
 								orthoT.Normalize();
 							}
 							float handedness = (norm.Cross(orthoT).Dot(b) < 0.0f) ? -1.0f : 1.0f;
-							vert.tangent = Math::Vector4(orthoT.x, orthoT.y, orthoT.z, handedness);
+							vert.tangent = math::Vector4(orthoT.x, orthoT.y, orthoT.z, handedness);
 						}
 					}
 				}
@@ -399,12 +399,12 @@ namespace Core::Renderer
 		}
 
 		// Automatic Centimeter-to-Meter Normalization
-		Math::Vector3 overallMin(1e30f, 1e30f, 1e30f);
-		Math::Vector3 overallMax(-1e30f, -1e30f, -1e30f);
+		math::Vector3 overallMin(1e30f, 1e30f, 1e30f);
+		math::Vector3 overallMax(-1e30f, -1e30f, -1e30f);
 		for (const auto& v : data.vertices)
 		{
-			overallMin = Math::Vector3::Min(overallMin, v.position);
-			overallMax = Math::Vector3::Max(overallMax, v.position);
+			overallMin = math::Vector3::Min(overallMin, v.position);
+			overallMax = math::Vector3::Max(overallMax, v.position);
 		}
 
 		if ((overallMax - overallMin).Length() > 400.0f)

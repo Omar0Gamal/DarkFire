@@ -6,7 +6,7 @@
 #include <cmath>
 #include <cstdint>
 
-namespace Core::UI
+namespace df::ui
 {
 	enum class CanvasScaleMode : uint8_t
 	{

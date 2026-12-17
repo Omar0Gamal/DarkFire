@@ -17,10 +17,10 @@
 #endif
 #include "doctest/doctest.h"
 
-using namespace Core;
-using namespace Core::RHI;
-using namespace Core::Renderer;
-using namespace Physics;
+using namespace df;
+using namespace df::rhi;
+using namespace df::renderer;
+using namespace df::physics;
 
 TEST_SUITE("Phase 5, Phase 6 & Phase 7: Nature & Water System")
 {

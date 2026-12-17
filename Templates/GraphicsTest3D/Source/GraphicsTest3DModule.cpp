@@ -7,9 +7,9 @@
 
 namespace GraphicsTest3D
 {
-	using Core::Vector3;
+	using df::Vector3;
 
-	class AstrolabeRotator : public Core::ScriptableEntity
+	class AstrolabeRotator : public df::ScriptableEntity
 	{
 	public:
 		void onCreate() override { exposeVec3("Axis Speeds", m_axisSpeeds, 2.0f); }
@@ -52,30 +52,30 @@ namespace GraphicsTest3D
 
 extern "C"
 {
-	DF_MODULE_API Core::ModuleInfo DF_GetModuleInfo()
+	DF_MODULE_API df::ModuleInfo DF_GetModuleInfo()
 	{
-		return Core::ModuleInfo{"GraphicsTest3D", "1.0.0", Core::DARKFIRE_API_VERSION};
+		return df::ModuleInfo{"GraphicsTest3D", "1.0.0", df::DARKFIRE_API_VERSION};
 	}
 
-	DF_MODULE_API void DF_RegisterTypes(Core::EngineContext& ctx)
+	DF_MODULE_API void DF_RegisterTypes(df::EngineContext& ctx)
 	{
 		ctx.log.info("GraphicsTest3D", "Registering GraphicsTest3D benchmark scripts...");
-		Core::ScriptRegistry::get().registerScript<GraphicsTest3D::AstrolabeRotator>("AstrolabeRotator");
-		Core::ScriptRegistry::get().registerScript<GraphicsTest3D::BenchmarkController>("BenchmarkController");
+		df::ScriptRegistry::get().registerScript<GraphicsTest3D::AstrolabeRotator>("AstrolabeRotator");
+		df::ScriptRegistry::get().registerScript<GraphicsTest3D::BenchmarkController>("BenchmarkController");
 	}
 
-	DF_MODULE_API void DF_OnLoad(Core::EngineContext& ctx)
+	DF_MODULE_API void DF_OnLoad(df::EngineContext& ctx)
 	{
 		ctx.log.info("GraphicsTest3D", "GraphicsTest3D benchmark module loaded successfully!");
 	}
 
 	DF_MODULE_API void DF_OnUnload()
 	{
-		Core::ScriptRegistry::get().clear();
-		Core::Log::get().info("GraphicsTest3D", "GraphicsTest3D module unloaded.");
+		df::ScriptRegistry::get().clear();
+		df::Log::get().info("GraphicsTest3D", "GraphicsTest3D module unloaded.");
 	}
 
-	DF_MODULE_API void DF_RegisterEditorTools([[maybe_unused]] Core::EditorContext& ctx)
+	DF_MODULE_API void DF_RegisterEditorTools([[maybe_unused]] df::EditorContext& ctx)
 	{
 	}
 }

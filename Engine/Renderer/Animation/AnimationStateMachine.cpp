@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	void BlendSpace1D::addSample(float val, std::shared_ptr<AnimationClip> clip)
 	{
@@ -307,7 +307,7 @@ namespace Core::Renderer
 			Vector3 defaultPos = Vector3::Zero;
 			Quaternion defaultRot = Quaternion::Identity;
 			Vector3 defaultScale = Vector3(1.0f, 1.0f, 1.0f);
-			Math::decomposeTRS(bones[i].localBindPose, defaultPos, defaultRot, defaultScale);
+			math::decomposeTRS(bones[i].localBindPose, defaultPos, defaultRot, defaultScale);
 
 			Vector3 currPos = defaultPos;
 			Quaternion currRot = defaultRot;
@@ -348,7 +348,7 @@ namespace Core::Renderer
 			}
 
 			// Compute local matrix
-			const Matrix4x4 localM = Math::createTransformTRS(currPos, currRot, currScale);
+			const Matrix4x4 localM = math::createTransformTRS(currPos, currRot, currScale);
 
 			// Compute global matrix
 			const int32_t parentIdx = bones[i].parentIndex;

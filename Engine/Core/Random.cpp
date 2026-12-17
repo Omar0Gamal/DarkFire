@@ -1,7 +1,7 @@
 #include "Engine/Core/Random.h"
 #include <random>
 
-namespace Core
+namespace df
 {
 	namespace
 	{

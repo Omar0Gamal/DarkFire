@@ -1,7 +1,7 @@
 #pragma once
 #include "Vector3d.h"
 #include "Vector2d.h"
-namespace Core
+namespace df
 {
 	class VertexMesh
 	{

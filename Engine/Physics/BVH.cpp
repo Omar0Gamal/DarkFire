@@ -10,7 +10,7 @@
 #undef max
 #endif
 
-namespace Physics
+namespace df::physics
 {
 	namespace
 	{
@@ -75,7 +75,7 @@ namespace Physics
 
 	void BVH::build(const std::vector<Vector3>& vertices, const std::vector<uint32_t>& indices)
 	{
-		std::vector<Core::CollisionTriangle> tris;
+		std::vector<df::CollisionTriangle> tris;
 		tris.reserve(indices.size() / 3);
 
 		for (size_t i = 0; i + 2 < indices.size(); i += 3)
@@ -86,7 +86,7 @@ namespace Physics
 
 			if (i0 < vertices.size() && i1 < vertices.size() && i2 < vertices.size())
 			{
-				Core::CollisionTriangle t;
+				df::CollisionTriangle t;
 				t.v0 = vertices[i0];
 				t.v1 = vertices[i1];
 				t.v2 = vertices[i2];
@@ -104,7 +104,7 @@ namespace Physics
 		buildFromTriangles(tris);
 	}
 
-	void BVH::buildFromTriangles(const std::vector<Core::CollisionTriangle>& triangles)
+	void BVH::buildFromTriangles(const std::vector<df::CollisionTriangle>& triangles)
 	{
 		m_triangles = triangles;
 		m_nodes.clear();

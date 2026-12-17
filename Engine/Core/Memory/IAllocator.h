@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <memory_resource>
 
-namespace Core
+namespace df
 {
 #if defined(_MSC_VER)
 #pragma warning(push)

@@ -11,10 +11,10 @@
 #undef max
 #endif
 
-namespace Physics
+namespace df::physics
 {
-	bool testSphereTriangleMesh(const Core::ColliderComponent& sphereCol, const Core::TransformComponent& sphereTrans,
-		const Core::ColliderComponent& meshCol, const Core::TransformComponent& meshTrans, Vector3& outNormal,
+	bool testSphereTriangleMesh(const df::ColliderComponent& sphereCol, const df::TransformComponent& sphereTrans,
+		const df::ColliderComponent& meshCol, const df::TransformComponent& meshTrans, Vector3& outNormal,
 		float& outPenetration)
 	{
 		if (!meshCol.collisionMesh || !meshCol.collisionMesh->bvh) return false;
@@ -58,8 +58,8 @@ namespace Physics
 		return hit;
 	}
 
-	bool testOBBTriangleMesh(const Core::ColliderComponent& boxCol, const Core::TransformComponent& boxTrans,
-		const Core::ColliderComponent& meshCol, const Core::TransformComponent& meshTrans, Vector3& outNormal,
+	bool testOBBTriangleMesh(const df::ColliderComponent& boxCol, const df::TransformComponent& boxTrans,
+		const df::ColliderComponent& meshCol, const df::TransformComponent& meshTrans, Vector3& outNormal,
 		float& outPenetration)
 	{
 		if (!meshCol.collisionMesh || !meshCol.collisionMesh->bvh) return false;
@@ -131,8 +131,8 @@ namespace Physics
 		return hit;
 	}
 
-	bool testCapsuleTriangleMesh(const Core::ColliderComponent& capCol, const Core::TransformComponent& capTrans,
-		const Core::ColliderComponent& meshCol, const Core::TransformComponent& meshTrans, Vector3& outNormal,
+	bool testCapsuleTriangleMesh(const df::ColliderComponent& capCol, const df::TransformComponent& capTrans,
+		const df::ColliderComponent& meshCol, const df::TransformComponent& meshTrans, Vector3& outNormal,
 		float& outPenetration)
 	{
 		if (!meshCol.collisionMesh || !meshCol.collisionMesh->bvh) return false;

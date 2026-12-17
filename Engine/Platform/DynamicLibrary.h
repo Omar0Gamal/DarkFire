@@ -6,7 +6,7 @@
 #include <string>
 #include <filesystem>
 
-namespace Platform
+namespace df::platform
 {
 	class DF_API DynamicLibrary
 	{
@@ -24,7 +24,7 @@ namespace Platform
 		DynamicLibrary(DynamicLibrary&& other) noexcept;
 		DynamicLibrary& operator=(DynamicLibrary&& other) noexcept;
 
-		static Core::Result<DynamicLibrary> load(const std::filesystem::path& path);
+		static df::Result<DynamicLibrary> load(const std::filesystem::path& path);
 		void unload();
 
 		bool isLoaded() const { return m_handle != nullptr; }

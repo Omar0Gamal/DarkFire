@@ -3,9 +3,9 @@
 #include <algorithm>
 #include <cmath>
 
-namespace Core::Renderer
+namespace df::renderer
 {
-	GpuParticleSimulator::GpuParticleSimulator(RHI::IRHIDevice& device, ShaderLibrary& shaderLib, uint32_t maxParticles)
+	GpuParticleSimulator::GpuParticleSimulator(rhi::IRHIDevice& device, ShaderLibrary& shaderLib, uint32_t maxParticles)
 		: m_device(device)
 		, m_shaderLib(shaderLib)
 		, m_maxParticles(maxParticles)
@@ -224,8 +224,8 @@ namespace Core::Renderer
 		return std::span<const GpuParticleState>(m_cpuParticles.data(), m_activeParticleCount);
 	}
 
-	void GpuParticleSimulator::simulate(RHI::IDeviceContext& context, float dt, const GpuParticleParams& params,
-		std::shared_ptr<RHI::IGpuTexture> depthTexture, const Matrix4x4& viewProj, const Matrix4x4& invViewProj)
+	void GpuParticleSimulator::simulate(rhi::IDeviceContext& context, float dt, const GpuParticleParams& params,
+		std::shared_ptr<rhi::IGpuTexture> depthTexture, const Matrix4x4& viewProj, const Matrix4x4& invViewProj)
 	{
 		(void)context;
 		(void)depthTexture;
@@ -234,7 +234,7 @@ namespace Core::Renderer
 		simulateStepCPU(dt, params);
 	}
 
-	void GpuParticleSimulator::render(RHI::IDeviceContext& context, const Matrix4x4& viewProj)
+	void GpuParticleSimulator::render(rhi::IDeviceContext& context, const Matrix4x4& viewProj)
 	{
 		(void)context;
 		(void)viewProj;

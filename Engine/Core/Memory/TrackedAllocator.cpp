@@ -12,7 +12,7 @@
 #endif
 #include <windows.h>
 
-namespace Core
+namespace df
 {
 	TrackedAllocator::TrackedAllocator()
 	{

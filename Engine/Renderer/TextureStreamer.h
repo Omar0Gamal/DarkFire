@@ -9,7 +9,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	struct DF_API MipStreamRequest
 	{
@@ -50,7 +50,7 @@ namespace Core::Renderer
 		static constexpr uint32_t FALLBACK_RESIDENT_MIPS = 3;
 		static constexpr size_t DEFAULT_MAX_UPLOAD_BYTES_PER_FRAME = 8 * 1024 * 1024; // 8 MB
 
-		explicit TextureStreamer(RHI::IRHIDevice& device,
+		explicit TextureStreamer(rhi::IRHIDevice& device,
 			size_t maxUploadBytesPerFrame = DEFAULT_MAX_UPLOAD_BYTES_PER_FRAME);
 		~TextureStreamer();
 
@@ -79,7 +79,7 @@ namespace Core::Renderer
 		}
 
 	private:
-		RHI::IRHIDevice& m_device;
+		rhi::IRHIDevice& m_device;
 		size_t m_maxUploadBytesPerFrame;
 		size_t m_activeTransferBytes = 0;
 		std::vector<MipStreamRequest> m_requestQueue;

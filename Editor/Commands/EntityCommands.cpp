@@ -1,9 +1,9 @@
 #include "Editor/Commands/EntityCommands.h"
 #include "Engine/Core/Serialization/SceneSerializer.h"
 
-namespace Editor
+namespace df::editor
 {
-	static void collectSubtree(Core::Entity root, std::vector<Core::Entity>& outList)
+	static void collectSubtree(df::Entity root, std::vector<df::Entity>& outList)
 	{
 		if (!root.isValid()) return;
 		outList.push_back(root);
@@ -16,17 +16,17 @@ namespace Editor
 	// -------------------------------------------------------------
 	// CreateEntityCommand
 	// -------------------------------------------------------------
-	CreateEntityCommand::CreateEntityCommand(Core::Scene* scene, Core::Entity entity)
+	CreateEntityCommand::CreateEntityCommand(df::Scene* scene, df::Entity entity)
 		: m_scene(scene)
 		, m_uuid(entity.getUUID())
 	{
-		Core::SceneSerializer serializer(m_scene);
-		std::vector<Core::Entity> subtree;
+		df::SceneSerializer serializer(m_scene);
+		std::vector<df::Entity> subtree;
 		collectSubtree(entity, subtree);
 		m_snapshotJson = serializer.serializeEntities(subtree);
 	}
 
-	CreateEntityCommand::CreateEntityCommand(Core::Scene* scene, Core::UUID uuid, std::string snapshotJson)
+	CreateEntityCommand::CreateEntityCommand(df::Scene* scene, df::UUID uuid, std::string snapshotJson)
 		: m_scene(scene)
 		, m_uuid(uuid)
 		, m_snapshotJson(std::move(snapshotJson))
@@ -36,18 +36,18 @@ namespace Editor
 	void CreateEntityCommand::execute()
 	{
 		if (!m_scene) return;
-		Core::Entity existing = m_scene->findEntityByUUID(m_uuid);
+		df::Entity existing = m_scene->findEntityByUUID(m_uuid);
 		if (!existing.isValid())
 		{
-			Core::SceneSerializer serializer(m_scene);
-			serializer.deserializeEntities(m_snapshotJson, false, Core::Vector3(0.0f, 0.0f, 0.0f));
+			df::SceneSerializer serializer(m_scene);
+			serializer.deserializeEntities(m_snapshotJson, false, df::Vector3(0.0f, 0.0f, 0.0f));
 		}
 	}
 
 	void CreateEntityCommand::undo()
 	{
 		if (!m_scene) return;
-		Core::Entity entity = m_scene->findEntityByUUID(m_uuid);
+		df::Entity entity = m_scene->findEntityByUUID(m_uuid);
 		if (entity.isValid())
 		{
 			entity.destroy();
@@ -62,12 +62,12 @@ namespace Editor
 	// -------------------------------------------------------------
 	// DeleteEntityCommand
 	// -------------------------------------------------------------
-	DeleteEntityCommand::DeleteEntityCommand(Core::Scene* scene, Core::Entity entity)
+	DeleteEntityCommand::DeleteEntityCommand(df::Scene* scene, df::Entity entity)
 		: m_scene(scene)
 		, m_uuid(entity.getUUID())
 	{
-		Core::SceneSerializer serializer(m_scene);
-		std::vector<Core::Entity> subtree;
+		df::SceneSerializer serializer(m_scene);
+		std::vector<df::Entity> subtree;
 		collectSubtree(entity, subtree);
 		m_snapshotJson = serializer.serializeEntities(subtree);
 	}
@@ -75,7 +75,7 @@ namespace Editor
 	void DeleteEntityCommand::execute()
 	{
 		if (!m_scene) return;
-		Core::Entity entity = m_scene->findEntityByUUID(m_uuid);
+		df::Entity entity = m_scene->findEntityByUUID(m_uuid);
 		if (entity.isValid())
 		{
 			entity.destroy();
@@ -85,11 +85,11 @@ namespace Editor
 	void DeleteEntityCommand::undo()
 	{
 		if (!m_scene) return;
-		Core::Entity existing = m_scene->findEntityByUUID(m_uuid);
+		df::Entity existing = m_scene->findEntityByUUID(m_uuid);
 		if (!existing.isValid())
 		{
-			Core::SceneSerializer serializer(m_scene);
-			serializer.deserializeEntities(m_snapshotJson, false, Core::Vector3(0.0f, 0.0f, 0.0f));
+			df::SceneSerializer serializer(m_scene);
+			serializer.deserializeEntities(m_snapshotJson, false, df::Vector3(0.0f, 0.0f, 0.0f));
 		}
 	}
 
@@ -101,9 +101,8 @@ namespace Editor
 	// -------------------------------------------------------------
 	// ModifyTransformCommand
 	// -------------------------------------------------------------
-	ModifyTransformCommand::ModifyTransformCommand(Core::Scene* scene, Core::UUID uuid,
-		const Core::TransformComponent& oldTransform, const Core::TransformComponent& newTransform,
-		bool isContinuousDrag)
+	ModifyTransformCommand::ModifyTransformCommand(df::Scene* scene, df::UUID uuid,
+		const df::TransformComponent& oldTransform, const df::TransformComponent& newTransform, bool isContinuousDrag)
 		: m_scene(scene)
 		, m_uuid(uuid)
 		, m_oldTransform(oldTransform)
@@ -115,7 +114,7 @@ namespace Editor
 	void ModifyTransformCommand::execute()
 	{
 		if (!m_scene) return;
-		Core::Entity entity = m_scene->findEntityByUUID(m_uuid);
+		df::Entity entity = m_scene->findEntityByUUID(m_uuid);
 		if (entity.isValid())
 		{
 			auto& tc = entity.getTransform();
@@ -127,7 +126,7 @@ namespace Editor
 	void ModifyTransformCommand::undo()
 	{
 		if (!m_scene) return;
-		Core::Entity entity = m_scene->findEntityByUUID(m_uuid);
+		df::Entity entity = m_scene->findEntityByUUID(m_uuid);
 		if (entity.isValid())
 		{
 			auto& tc = entity.getTransform();
@@ -161,8 +160,8 @@ namespace Editor
 	// -------------------------------------------------------------
 	// ReparentCommand
 	// -------------------------------------------------------------
-	ReparentCommand::ReparentCommand(Core::Scene* scene, Core::UUID entityUuid, Core::UUID oldParentUuid,
-		Core::UUID newParentUuid)
+	ReparentCommand::ReparentCommand(df::Scene* scene, df::UUID entityUuid, df::UUID oldParentUuid,
+		df::UUID newParentUuid)
 		: m_scene(scene)
 		, m_entityUuid(entityUuid)
 		, m_oldParentUuid(oldParentUuid)
@@ -170,23 +169,23 @@ namespace Editor
 	{
 		if (m_scene)
 		{
-			Core::Entity entity = m_scene->findEntityByUUID(m_entityUuid);
+			df::Entity entity = m_scene->findEntityByUUID(m_entityUuid);
 			if (entity.isValid())
 			{
 				m_oldTransform = entity.getTransform();
-				Core::Matrix worldMat = entity.getWorldMatrix();
+				df::Matrix worldMat = entity.getWorldMatrix();
 				if (m_newParentUuid.value() != 0)
 				{
-					Core::Entity newParent = m_scene->findEntityByUUID(m_newParentUuid);
+					df::Entity newParent = m_scene->findEntityByUUID(m_newParentUuid);
 					if (newParent.isValid())
 					{
-						Core::Matrix parentWorldInv = newParent.getWorldMatrix().Invert();
-						Core::Matrix newLocal = worldMat * parentWorldInv;
-						Core::Math::decomposeTRS(newLocal, m_newTransform.position, m_newTransform.rotation,
+						df::Matrix parentWorldInv = newParent.getWorldMatrix().Invert();
+						df::Matrix newLocal = worldMat * parentWorldInv;
+						df::math::decomposeTRS(newLocal, m_newTransform.position, m_newTransform.rotation,
 							m_newTransform.scale);
-						Core::Vector3 rads = m_newTransform.rotation.ToEuler();
-						m_newTransform.eulerDegrees = Core::Vector3(Core::Math::toDegrees(rads.x),
-							Core::Math::toDegrees(rads.y), Core::Math::toDegrees(rads.z));
+						df::Vector3 rads = m_newTransform.rotation.ToEuler();
+						m_newTransform.eulerDegrees = df::Vector3(df::math::toDegrees(rads.x),
+							df::math::toDegrees(rads.y), df::math::toDegrees(rads.z));
 					}
 					else
 					{
@@ -195,11 +194,11 @@ namespace Editor
 				}
 				else
 				{
-					Core::Math::decomposeTRS(worldMat, m_newTransform.position, m_newTransform.rotation,
+					df::math::decomposeTRS(worldMat, m_newTransform.position, m_newTransform.rotation,
 						m_newTransform.scale);
-					Core::Vector3 rads = m_newTransform.rotation.ToEuler();
-					m_newTransform.eulerDegrees = Core::Vector3(Core::Math::toDegrees(rads.x),
-						Core::Math::toDegrees(rads.y), Core::Math::toDegrees(rads.z));
+					df::Vector3 rads = m_newTransform.rotation.ToEuler();
+					m_newTransform.eulerDegrees = df::Vector3(df::math::toDegrees(rads.x), df::math::toDegrees(rads.y),
+						df::math::toDegrees(rads.z));
 				}
 			}
 		}
@@ -208,11 +207,11 @@ namespace Editor
 	void ReparentCommand::execute()
 	{
 		if (!m_scene) return;
-		Core::Entity entity = m_scene->findEntityByUUID(m_entityUuid);
+		df::Entity entity = m_scene->findEntityByUUID(m_entityUuid);
 		if (!entity.isValid()) return;
 
-		Core::Entity newParent =
-			(m_newParentUuid.value() != 0) ? m_scene->findEntityByUUID(m_newParentUuid) : Core::Entity{};
+		df::Entity newParent =
+			(m_newParentUuid.value() != 0) ? m_scene->findEntityByUUID(m_newParentUuid) : df::Entity{};
 		entity.setParent(newParent, false);
 		entity.getTransform() = m_newTransform;
 		m_scene->updateTransforms();
@@ -221,11 +220,11 @@ namespace Editor
 	void ReparentCommand::undo()
 	{
 		if (!m_scene) return;
-		Core::Entity entity = m_scene->findEntityByUUID(m_entityUuid);
+		df::Entity entity = m_scene->findEntityByUUID(m_entityUuid);
 		if (!entity.isValid()) return;
 
-		Core::Entity oldParent =
-			(m_oldParentUuid.value() != 0) ? m_scene->findEntityByUUID(m_oldParentUuid) : Core::Entity{};
+		df::Entity oldParent =
+			(m_oldParentUuid.value() != 0) ? m_scene->findEntityByUUID(m_oldParentUuid) : df::Entity{};
 		entity.setParent(oldParent, false);
 		entity.getTransform() = m_oldTransform;
 		m_scene->updateTransforms();
@@ -290,7 +289,7 @@ namespace Editor
 	// -------------------------------------------------------------
 	// GroupEntitiesCommand
 	// -------------------------------------------------------------
-	GroupEntitiesCommand::GroupEntitiesCommand(Core::Scene* scene, const std::vector<Core::Entity>& entitiesToGroup,
+	GroupEntitiesCommand::GroupEntitiesCommand(df::Scene* scene, const std::vector<df::Entity>& entitiesToGroup,
 		std::string groupName)
 		: m_scene(scene)
 		, m_entities(entitiesToGroup)
@@ -302,7 +301,7 @@ namespace Editor
 	{
 		if (!m_scene || m_entities.empty()) return;
 
-		Core::Vector3 centroid(0.0f, 0.0f, 0.0f);
+		df::Vector3 centroid(0.0f, 0.0f, 0.0f);
 		float validCount = 0.0f;
 		for (const auto& e : m_entities)
 		{
@@ -351,15 +350,15 @@ namespace Editor
 		}
 
 		m_groupEntity.destroy();
-		m_groupEntity = Core::Entity{};
+		m_groupEntity = df::Entity{};
 		m_previousParents.clear();
 		m_previousTransforms.clear();
 	}
 
 	size_t GroupEntitiesCommand::getMemorySize() const
 	{
-		return sizeof(*this) + m_entities.capacity() * sizeof(Core::Entity) +
-			   m_previousParents.capacity() * sizeof(Core::Entity) +
-			   m_previousTransforms.capacity() * sizeof(Core::TransformComponent) + m_groupName.capacity();
+		return sizeof(*this) + m_entities.capacity() * sizeof(df::Entity) +
+			   m_previousParents.capacity() * sizeof(df::Entity) +
+			   m_previousTransforms.capacity() * sizeof(df::TransformComponent) + m_groupName.capacity();
 	}
 }

@@ -8,7 +8,7 @@
 #include <optional>
 #include <filesystem>
 
-namespace Core
+namespace df
 {
 	struct DF_API ResolvedAsset
 	{

@@ -12,7 +12,7 @@
 #include <optional>
 #include <utility>
 
-namespace Core::Network
+namespace df::net
 {
 	static constexpr uint16_t kNetworkProtocolVersion = 1;
 	static constexpr size_t kMaxPacketMTU = 1200;
@@ -94,23 +94,23 @@ namespace Core::Network
 		size_t getBitPosition() const noexcept { return m_bitPosition; }
 		size_t getTotalBits() const noexcept { return m_totalBits; }
 
-		Core::Result<uint64_t, std::string> readBits(uint32_t numBits);
-		Core::Result<bool, std::string> readBool();
-		Core::Result<uint8_t, std::string> readUInt8();
-		Core::Result<uint16_t, std::string> readUInt16();
-		Core::Result<uint32_t, std::string> readUInt32();
-		Core::Result<uint64_t, std::string> readUInt64();
-		Core::Result<int8_t, std::string> readInt8();
-		Core::Result<int16_t, std::string> readInt16();
-		Core::Result<int32_t, std::string> readInt32();
-		Core::Result<int64_t, std::string> readInt64();
-		Core::Result<float, std::string> readFloat();
-		Core::Result<float, std::string> readQuantizedFloat(float minVal, float maxVal, uint32_t numBits);
-		Core::Result<Vector3, std::string> readVector3();
-		Core::Result<Vector3, std::string> readQuantizedVector3(float minVal, float maxVal, uint32_t numBits);
-		Core::Result<Quaternion, std::string> readQuaternion();
-		Core::Result<std::string, std::string> readString(uint32_t maxAllowedLen = 256);
-		Core::Result<std::vector<uint8_t>, std::string> readBytes(size_t numBytes);
+		df::Result<uint64_t, std::string> readBits(uint32_t numBits);
+		df::Result<bool, std::string> readBool();
+		df::Result<uint8_t, std::string> readUInt8();
+		df::Result<uint16_t, std::string> readUInt16();
+		df::Result<uint32_t, std::string> readUInt32();
+		df::Result<uint64_t, std::string> readUInt64();
+		df::Result<int8_t, std::string> readInt8();
+		df::Result<int16_t, std::string> readInt16();
+		df::Result<int32_t, std::string> readInt32();
+		df::Result<int64_t, std::string> readInt64();
+		df::Result<float, std::string> readFloat();
+		df::Result<float, std::string> readQuantizedFloat(float minVal, float maxVal, uint32_t numBits);
+		df::Result<Vector3, std::string> readVector3();
+		df::Result<Vector3, std::string> readQuantizedVector3(float minVal, float maxVal, uint32_t numBits);
+		df::Result<Quaternion, std::string> readQuaternion();
+		df::Result<std::string, std::string> readString(uint32_t maxAllowedLen = 256);
+		df::Result<std::vector<uint8_t>, std::string> readBytes(size_t numBytes);
 		bool readBytes(void* outDest, size_t numBytes);
 
 		void alignToByte();
@@ -133,7 +133,7 @@ namespace Core::Network
 		uint32_t ackBitfield = 0;
 
 		void serialize(NetBitWriter& writer) const;
-		static Core::Result<NetPacketHeader, std::string> deserialize(NetBitReader& reader);
+		static df::Result<NetPacketHeader, std::string> deserialize(NetBitReader& reader);
 	};
 
 	class DF_API PacketFragmenter
@@ -151,7 +151,7 @@ namespace Core::Network
 		static std::vector<std::vector<uint8_t>> fragmentPayload(uint16_t fragmentId, const uint8_t* payload,
 			size_t payloadSize, size_t maxPacketSize = kMaxPacketMTU);
 
-		Core::Result<std::optional<std::vector<uint8_t>>, std::string> reassembleFragment(uint64_t clientId,
+		df::Result<std::optional<std::vector<uint8_t>>, std::string> reassembleFragment(uint64_t clientId,
 			uint16_t fragmentId, uint8_t fragmentIndex, uint8_t fragmentCount, uint16_t totalPayloadSize,
 			const uint8_t* fragmentData, size_t fragmentSize, double currentTimeSec);
 
@@ -204,7 +204,7 @@ namespace Core::Network
 			const uint8_t* ciphertext, size_t ciphertextLen, const std::array<uint8_t, kTagBytes>& tag,
 			std::vector<uint8_t>& outPlaintext);
 
-		static Core::Result<std::vector<uint8_t>, std::string> decrypt(const SessionKey256& sessionKey,
+		static df::Result<std::vector<uint8_t>, std::string> decrypt(const SessionKey256& sessionKey,
 			uint64_t sequenceNonce, const uint8_t* aad, size_t aadLen, const uint8_t* ciphertext, size_t ciphertextLen,
 			const std::array<uint8_t, kTagBytes>& tag);
 
@@ -258,7 +258,7 @@ namespace Core::Network
 
 		ClientAuthRequestMsg createAuthRequest(const ServerChallengeMsg& challenge, const std::string& publicIdentity);
 
-		Core::Result<std::pair<ServerAuthResponseMsg, SessionKey256>, std::string> handleAuthRequest(
+		df::Result<std::pair<ServerAuthResponseMsg, SessionKey256>, std::string> handleAuthRequest(
 			const ClientAuthRequestMsg& req, uint64_t clientEndpointId, uint32_t currentTimestampSec,
 			uint32_t cookieMaxAgeSec = 10);
 
@@ -324,7 +324,7 @@ namespace Core::Network
 
 		bool checkAndConsumeRate(size_t packetBytes, double currentTimeSec);
 
-		Core::Result<void, std::string> validateClientInput(PlayerInputCommand& cmd, double currentServerTimeSec = 0.0,
+		df::Result<void, std::string> validateClientInput(PlayerInputCommand& cmd, double currentServerTimeSec = 0.0,
 			bool checkTimestamp = false);
 
 		void reset();

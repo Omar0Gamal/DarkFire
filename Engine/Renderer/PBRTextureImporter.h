@@ -7,7 +7,7 @@
 #include <string>
 #include <memory>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	enum class PBRMapType : uint8_t
 	{

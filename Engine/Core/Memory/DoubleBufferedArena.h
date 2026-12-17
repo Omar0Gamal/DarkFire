@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <utility>
 
-namespace Core
+namespace df
 {
 	class DF_API DoubleBufferedArena : public IAllocator
 	{

@@ -5,7 +5,7 @@
 #include <unordered_map>
 #include <unordered_set>
 
-namespace Core::Renderer::Detail
+namespace df::renderer::detail
 {
 	static_assert(sizeof(DDGIBVHNode) == 32, "DDGIBVHNode must remain 32 bytes for StructuredBuffer alignment");
 	static_assert(sizeof(DDGITriangle) == 80, "DDGITriangle must remain 80 bytes for StructuredBuffer alignment");
@@ -18,32 +18,32 @@ namespace Core::Renderer::Detail
 
 		struct AABB
 		{
-			Math::Vector3 minPt{1e30f, 1e30f, 1e30f};
-			Math::Vector3 maxPt{-1e30f, -1e30f, -1e30f};
+			math::Vector3 minPt{1e30f, 1e30f, 1e30f};
+			math::Vector3 maxPt{-1e30f, -1e30f, -1e30f};
 
-			void expand(const Math::Vector3& p) noexcept
+			void expand(const math::Vector3& p) noexcept
 			{
-				minPt = Math::Vector3::Min(minPt, p);
-				maxPt = Math::Vector3::Max(maxPt, p);
+				minPt = math::Vector3::Min(minPt, p);
+				maxPt = math::Vector3::Max(maxPt, p);
 			}
 			void expand(const AABB& o) noexcept
 			{
-				minPt = Math::Vector3::Min(minPt, o.minPt);
-				maxPt = Math::Vector3::Max(maxPt, o.maxPt);
+				minPt = math::Vector3::Min(minPt, o.minPt);
+				maxPt = math::Vector3::Max(maxPt, o.maxPt);
 			}
 
 			[[nodiscard]] float surfaceArea() const noexcept
 			{
-				const Math::Vector3 e = Math::Vector3::Max(maxPt - minPt, Math::Vector3(0.0f, 0.0f, 0.0f));
+				const math::Vector3 e = math::Vector3::Max(maxPt - minPt, math::Vector3(0.0f, 0.0f, 0.0f));
 				return 2.0f * (e.x * e.y + e.y * e.z + e.z * e.x);
 			}
 		};
 
-		inline float component(const Math::Vector3& v, int axis) noexcept
+		inline float component(const math::Vector3& v, int axis) noexcept
 		{
 			return (axis == 0) ? v.x : ((axis == 1) ? v.y : v.z);
 		}
-		inline Math::Vector3 triCentroid(const DDGITriangle& t) noexcept
+		inline math::Vector3 triCentroid(const DDGITriangle& t) noexcept
 		{
 			return (t.v0 + t.v1 + t.v2) * (1.0f / 3.0f);
 		}
@@ -61,7 +61,7 @@ namespace Core::Renderer::Detail
 
 			std::unordered_map<uint64_t, uint32_t> cellToVert;
 			std::unordered_set<uint64_t> seenTris;
-			const Math::Vector3 bMin(sub.localBounds.Center.x - sub.localBounds.Extents.x,
+			const math::Vector3 bMin(sub.localBounds.Center.x - sub.localBounds.Extents.x,
 				sub.localBounds.Center.y - sub.localBounds.Extents.y,
 				sub.localBounds.Center.z - sub.localBounds.Extents.z);
 
@@ -111,19 +111,19 @@ namespace Core::Renderer::Detail
 											(static_cast<uint64_t>(s[2]) * 83492791ULL);
 					if (!seenTris.insert(triKey).second) continue;
 
-					const Math::Vector3 origN =
+					const math::Vector3 origN =
 						(meshData.vertices[raw1].position - meshData.vertices[raw0].position)
 							.Cross(meshData.vertices[raw2].position - meshData.vertices[raw0].position);
-					const Math::Vector3 newN =
+					const math::Vector3 newN =
 						(meshData.vertices[vIdx1].position - meshData.vertices[vIdx0].position)
 							.Cross(meshData.vertices[vIdx2].position - meshData.vertices[vIdx0].position);
 					if (newN.Dot(origN) < 0.0f) std::swap(vIdx1, vIdx2);
 				}
 
-				const Math::Vector3& p0 = meshData.vertices[vIdx0].position;
-				const Math::Vector3& p1 = meshData.vertices[vIdx1].position;
-				const Math::Vector3& p2 = meshData.vertices[vIdx2].position;
-				const Math::Vector3 crossN = (p1 - p0).Cross(p2 - p0);
+				const math::Vector3& p0 = meshData.vertices[vIdx0].position;
+				const math::Vector3& p1 = meshData.vertices[vIdx1].position;
+				const math::Vector3& p2 = meshData.vertices[vIdx2].position;
+				const math::Vector3 crossN = (p1 - p0).Cross(p2 - p0);
 				if (crossN.LengthSquared() <= 1e-10f) continue;
 
 				DDGITriangle tri{};
@@ -162,7 +162,7 @@ namespace Core::Renderer::Detail
 				return;
 			}
 
-			const Math::Vector3 cExtent = centroidBounds.maxPt - centroidBounds.minPt;
+			const math::Vector3 cExtent = centroidBounds.maxPt - centroidBounds.minPt;
 			int bestAxis = -1;
 			float bestSplit = 0.0f;
 			float bestCost = static_cast<float>(count) * geomBounds.surfaceArea();
@@ -258,16 +258,16 @@ namespace Core::Renderer::Detail
 			subdivideBVHNode(leftChildIdx + 1u, firstTri + leftCount, count - leftCount, depth + 1u, tris, nodes);
 		}
 
-		bool isApproxIdentityMatrix(const Math::Matrix& m) noexcept
+		bool isApproxIdentityMatrix(const math::Matrix& m) noexcept
 		{
 			const float* a = reinterpret_cast<const float*>(&m);
-			const float* b = reinterpret_cast<const float*>(&Math::Matrix::Identity);
+			const float* b = reinterpret_cast<const float*>(&math::Matrix::Identity);
 			float diff = 0.0f;
 			for (int i = 0; i < 16; ++i) diff += std::abs(a[i] - b[i]);
 			return diff < 1e-5f;
 		}
 
-		float determinant3x3(const Math::Matrix& m) noexcept
+		float determinant3x3(const math::Matrix& m) noexcept
 		{
 			return m._11 * (m._22 * m._33 - m._23 * m._32) - m._12 * (m._21 * m._33 - m._23 * m._31) +
 				   m._13 * (m._21 * m._32 - m._22 * m._31);
@@ -283,8 +283,8 @@ namespace Core::Renderer::Detail
 			}
 		}
 
-		bool intersectAABB(const Math::Vector3& orig, const Math::Vector3& invDir, const Math::Vector3& bMin,
-			const Math::Vector3& bMax, float tMax) noexcept
+		bool intersectAABB(const math::Vector3& orig, const math::Vector3& invDir, const math::Vector3& bMin,
+			const math::Vector3& bMax, float tMax) noexcept
 		{
 			const float tx0 = (bMin.x - orig.x) * invDir.x, tx1 = (bMax.x - orig.x) * invDir.x;
 			const float ty0 = (bMin.y - orig.y) * invDir.y, ty1 = (bMax.y - orig.y) * invDir.y;
@@ -342,7 +342,7 @@ namespace Core::Renderer::Detail
 		for (const auto& src : sources)
 		{
 			hashBytes(h, src.meshPath.data(), src.meshPath.size());
-			hashBytes(h, &src.world, sizeof(Math::Matrix));
+			hashBytes(h, &src.world, sizeof(math::Matrix));
 			const uint32_t triCount = src.gpu ? static_cast<uint32_t>(src.gpu->ddgiTriangles.size()) : 0u;
 			hashBytes(h, &triCount, sizeof(triCount));
 			hashBytes(h, &src.hasMaterialOverride, sizeof(src.hasMaterialOverride));
@@ -369,7 +369,7 @@ namespace Core::Renderer::Detail
 		for (const auto& src : sources)
 		{
 			if (!src.gpu) continue;
-			const Math::Matrix& w = src.world;
+			const math::Matrix& w = src.world;
 			const bool flipWinding = determinant3x3(w) < 0.0f;
 			const uint32_t ovFlags =
 				(src.overrideMaterial.twoSided ? 1u : 0u) | (src.overrideMaterial.isCloth ? 2u : 0u);
@@ -377,9 +377,9 @@ namespace Core::Renderer::Detail
 			for (const DDGITriangle& localTri : src.gpu->ddgiTriangles)
 			{
 				DDGITriangle worldTri = localTri;
-				worldTri.v0 = Math::Vector3::Transform(localTri.v0, w);
-				worldTri.v1 = Math::Vector3::Transform(flipWinding ? localTri.v2 : localTri.v1, w);
-				worldTri.v2 = Math::Vector3::Transform(flipWinding ? localTri.v1 : localTri.v2, w);
+				worldTri.v0 = math::Vector3::Transform(localTri.v0, w);
+				worldTri.v1 = math::Vector3::Transform(flipWinding ? localTri.v2 : localTri.v1, w);
+				worldTri.v2 = math::Vector3::Transform(flipWinding ? localTri.v1 : localTri.v2, w);
 				if (src.hasMaterialOverride)
 				{
 					worldTri.albedo = src.overrideMaterial.albedo;
@@ -395,18 +395,18 @@ namespace Core::Renderer::Detail
 	}
 
 	bool traceDDGIBVHRay(const std::vector<DDGIBVHNode>& nodes, const std::vector<DDGITriangle>& tris,
-		const Math::Vector3& origin, const Math::Vector3& dir, float maxDist, float& outT, Math::Vector3& outNormal,
+		const math::Vector3& origin, const math::Vector3& dir, float maxDist, float& outT, math::Vector3& outNormal,
 		bool& outIsBackface)
 	{
 		outT = maxDist;
-		outNormal = Math::Vector3(0.0f, 1.0f, 0.0f);
+		outNormal = math::Vector3(0.0f, 1.0f, 0.0f);
 		outIsBackface = false;
 		if (nodes.empty() || tris.empty())
 		{
 			return false;
 		}
 
-		const Math::Vector3 invDir(std::abs(dir.x) > 1e-7f ? (1.0f / dir.x) : 1e8f,
+		const math::Vector3 invDir(std::abs(dir.x) > 1e-7f ? (1.0f / dir.x) : 1e8f,
 			std::abs(dir.y) > 1e-7f ? (1.0f / dir.y) : 1e8f, std::abs(dir.z) > 1e-7f ? (1.0f / dir.z) : 1e8f);
 
 		uint32_t stack[64]{};
@@ -427,27 +427,27 @@ namespace Core::Renderer::Detail
 				for (uint32_t k = 0u; k < node.triCount; ++k)
 				{
 					const DDGITriangle& tri = tris[node.leftFirst + k];
-					const Math::Vector3 e1 = tri.v1 - tri.v0;
-					const Math::Vector3 e2 = tri.v2 - tri.v0;
-					const Math::Vector3 pvec = dir.Cross(e2);
+					const math::Vector3 e1 = tri.v1 - tri.v0;
+					const math::Vector3 e2 = tri.v2 - tri.v0;
+					const math::Vector3 pvec = dir.Cross(e2);
 					const float det = e1.Dot(pvec);
 					if (std::abs(det) < 1e-7f) continue;
 
 					const float invDet = 1.0f / det;
-					const Math::Vector3 tvec = origin - tri.v0;
+					const math::Vector3 tvec = origin - tri.v0;
 					const float u = tvec.Dot(pvec) * invDet;
 					if (u < -1e-4f || u > 1.0001f) continue;
 
-					const Math::Vector3 qvec = tvec.Cross(e1);
+					const math::Vector3 qvec = tvec.Cross(e1);
 					const float v = dir.Dot(qvec) * invDet;
 					if (v < -1e-4f || (u + v) > 1.0002f) continue;
 
 					const float t = e2.Dot(qvec) * invDet;
 					if (t > 0.002f && t < outT)
 					{
-						Math::Vector3 n = e1.Cross(e2);
+						math::Vector3 n = e1.Cross(e2);
 						if (n.LengthSquared() > 1e-10f) n.Normalize();
-						else n = Math::Vector3(0.0f, 1.0f, 0.0f);
+						else n = math::Vector3(0.0f, 1.0f, 0.0f);
 
 						const bool twoSided = (tri.flags & 1u) != 0u;
 						const bool backFacing = dir.Dot(n) > 0.0f;

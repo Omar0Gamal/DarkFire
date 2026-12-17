@@ -3,7 +3,7 @@
 #include <cmath>
 #include <limits>
 
-namespace Core::UI
+namespace df::ui
 {
 	UIFocusNavigator::UIFocusNavigator()
 	{

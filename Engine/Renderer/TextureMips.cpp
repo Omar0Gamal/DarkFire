@@ -9,7 +9,7 @@
 #include <objbase.h>
 #endif
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	static void ensureWICCOMInitialized()
 	{
@@ -17,7 +17,7 @@ namespace Core::Renderer
 		CoInitializeEx(nullptr, COINIT_MULTITHREADED);
 #endif
 	}
-	std::shared_ptr<RHI::IGpuTexture> SceneRenderer::getOrCreateORMTexture(const std::string& roughnessPath,
+	std::shared_ptr<rhi::IGpuTexture> SceneRenderer::getOrCreateORMTexture(const std::string& roughnessPath,
 		const std::string& metallicPath)
 	{
 		std::string cacheKey = "orm:" + roughnessPath + "|" + metallicPath;
@@ -56,15 +56,15 @@ namespace Core::Renderer
 			}
 
 			std::string foundOrmDdsPath;
-			if (Core::AssetPathResolver::resolve("Build/Cooked/" + ormDdsPath).has_value())
+			if (df::AssetPathResolver::resolve("Build/Cooked/" + ormDdsPath).has_value())
 			{
 				foundOrmDdsPath = "Build/Cooked/" + ormDdsPath;
 			}
-			else if (Core::AssetPathResolver::resolve("Cooked/" + ormDdsPath).has_value())
+			else if (df::AssetPathResolver::resolve("Cooked/" + ormDdsPath).has_value())
 			{
 				foundOrmDdsPath = "Cooked/" + ormDdsPath;
 			}
-			else if (Core::AssetPathResolver::resolve(ormDdsPath).has_value())
+			else if (df::AssetPathResolver::resolve(ormDdsPath).has_value())
 			{
 				foundOrmDdsPath = ormDdsPath;
 			}
@@ -86,7 +86,7 @@ namespace Core::Renderer
 								   DirectX::ScratchImage& scratch) -> bool
 		{
 			if (path.empty()) return false;
-			auto binRes = Core::AssetPathResolver::readBinary(path);
+			auto binRes = df::AssetPathResolver::readBinary(path);
 			if (!binRes.isOk() || binRes.value().empty()) return false;
 			const auto& bytes = binRes.value();
 
@@ -286,7 +286,7 @@ namespace Core::Renderer
 				DirectX::DDS_FLAGS_NONE, physicalOrmDdsPath.c_str());
 		}
 
-		std::vector<RHI::SubresourceData> subresources(finalMeta.mipLevels);
+		std::vector<rhi::SubresourceData> subresources(finalMeta.mipLevels);
 		for (size_t i = 0; i < finalMeta.mipLevels; ++i)
 		{
 			const DirectX::Image* img = finalScratch.GetImage(i, 0, 0);
@@ -298,14 +298,14 @@ namespace Core::Renderer
 			}
 		}
 
-		RHI::GpuTextureDesc texDesc{};
+		rhi::GpuTextureDesc texDesc{};
 		texDesc.width = static_cast<uint32_t>(finalMeta.width);
 		texDesc.height = static_cast<uint32_t>(finalMeta.height);
 		texDesc.mipLevels = static_cast<uint32_t>(finalMeta.mipLevels);
 		texDesc.arraySize = 1;
-		texDesc.format = RHI::PixelFormat::R8G8B8A8_UNORM;
-		texDesc.usage = RHI::BufferUsage::Default;
-		texDesc.bindFlags = RHI::BufferBindFlags::ShaderResource;
+		texDesc.format = rhi::PixelFormat::R8G8B8A8_UNORM;
+		texDesc.usage = rhi::BufferUsage::Default;
+		texDesc.bindFlags = rhi::BufferBindFlags::ShaderResource;
 
 		auto texRes = m_device.createTextureSubresources(texDesc, subresources);
 		if (texRes.isOk())
@@ -320,18 +320,18 @@ namespace Core::Renderer
 		return nullptr;
 	}
 
-	static Math::Vector3 computeTextureAverageLinearAlbedo(const DirectX::ScratchImage& image, bool sRGB)
+	static math::Vector3 computeTextureAverageLinearAlbedo(const DirectX::ScratchImage& image, bool sRGB)
 	{
 		const auto& meta = image.GetMetadata();
 		if (meta.mipLevels == 0)
 		{
-			return Math::Vector3(1.0f, 1.0f, 1.0f);
+			return math::Vector3(1.0f, 1.0f, 1.0f);
 		}
 
 		const DirectX::Image* mipImg = image.GetImage(meta.mipLevels - 1, 0, 0);
 		if (!mipImg)
 		{
-			return Math::Vector3(1.0f, 1.0f, 1.0f);
+			return math::Vector3(1.0f, 1.0f, 1.0f);
 		}
 
 		DirectX::ScratchImage decompressed;
@@ -343,7 +343,7 @@ namespace Core::Renderer
 				DirectX::IsSRGB(mipImg->format) ? DXGI_FORMAT_R8G8B8A8_UNORM_SRGB : DXGI_FORMAT_R8G8B8A8_UNORM;
 			if (FAILED(DirectX::Decompress(*mipImg, target, decompressed)))
 			{
-				return Math::Vector3(1.0f, 1.0f, 1.0f);
+				return math::Vector3(1.0f, 1.0f, 1.0f);
 			}
 			mipImg = decompressed.GetImage(0, 0, 0);
 		}
@@ -368,7 +368,7 @@ namespace Core::Renderer
 
 		if (!mipImg || mipImg->format != DXGI_FORMAT_R8G8B8A8_UNORM || !mipImg->pixels)
 		{
-			return Math::Vector3(1.0f, 1.0f, 1.0f);
+			return math::Vector3(1.0f, 1.0f, 1.0f);
 		}
 
 		auto toLinear = [sRGB](uint8_t byteVal) -> float
@@ -378,8 +378,8 @@ namespace Core::Renderer
 			return (c <= 0.04045f) ? (c / 12.92f) : std::pow((c + 0.055f) / 1.055f, 2.4f);
 		};
 
-		Math::Vector3 opaqueSum(0.0f, 0.0f, 0.0f);
-		Math::Vector3 allSum(0.0f, 0.0f, 0.0f);
+		math::Vector3 opaqueSum(0.0f, 0.0f, 0.0f);
+		math::Vector3 allSum(0.0f, 0.0f, 0.0f);
 		uint32_t opaqueCount = 0u;
 		uint32_t totalCount = 0u;
 
@@ -388,7 +388,7 @@ namespace Core::Renderer
 			const uint8_t* row = mipImg->pixels + y * mipImg->rowPitch;
 			for (size_t x = 0; x < mipImg->width; ++x)
 			{
-				const Math::Vector3 lin(toLinear(row[x * 4u + 0u]), toLinear(row[x * 4u + 1u]),
+				const math::Vector3 lin(toLinear(row[x * 4u + 0u]), toLinear(row[x * 4u + 1u]),
 					toLinear(row[x * 4u + 2u]));
 				allSum += lin;
 				totalCount++;
@@ -402,7 +402,7 @@ namespace Core::Renderer
 
 		if (opaqueCount > 0u) return opaqueSum / static_cast<float>(opaqueCount);
 		if (totalCount > 0u) return allSum / static_cast<float>(totalCount);
-		return Math::Vector3(1.0f, 1.0f, 1.0f);
+		return math::Vector3(1.0f, 1.0f, 1.0f);
 	}
 
 	void SceneRenderer::cacheTextureAverageAlbedo(const std::string& texturePath, const void* scratchImage, bool sRGB)
@@ -414,13 +414,13 @@ namespace Core::Renderer
 		}
 	}
 
-	Math::Vector3 SceneRenderer::getTextureAverageAlbedo(const std::string& texturePath) const
+	math::Vector3 SceneRenderer::getTextureAverageAlbedo(const std::string& texturePath) const
 	{
 		if (texturePath.empty())
 		{
-			return Math::Vector3(1.0f, 1.0f, 1.0f);
+			return math::Vector3(1.0f, 1.0f, 1.0f);
 		}
 		const auto it = m_textureAverageColorCache.find(texturePath);
-		return (it != m_textureAverageColorCache.end()) ? it->second : Math::Vector3(1.0f, 1.0f, 1.0f);
+		return (it != m_textureAverageColorCache.end()) ? it->second : math::Vector3(1.0f, 1.0f, 1.0f);
 	}
 }

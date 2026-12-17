@@ -3,7 +3,7 @@
 #include "Engine/Core/Defines.h"
 #include "Engine/Core/Scene/Scene.h"
 
-namespace Core::Systems
+namespace df::systems
 {
 	class DF_API ParticleSystem
 	{

@@ -4,7 +4,7 @@
 #include <sstream>
 #include <iomanip>
 
-namespace Core
+namespace df
 {
 	const UUID UUID::Null{0};
 

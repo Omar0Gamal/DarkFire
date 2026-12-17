@@ -9,7 +9,7 @@
 #include "tracy/TracyC.h"
 #endif
 
-namespace Core
+namespace df
 {
 	void Profiler::markFrame(const char* name) noexcept
 	{

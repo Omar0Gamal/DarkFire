@@ -4,7 +4,7 @@
 #include <cmath>
 #include <d3d11.h>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	void SceneRenderer::passGBuffer(const RenderScene& scene)
 	{
@@ -27,16 +27,16 @@ namespace Core::Renderer
 		m_context->clearRenderTarget(m_gbufferEmissiveAOTexture, Color(0.0f, 0.0f, 0.0f, 1.0f));
 		if (m_velocityTexture) m_context->clearRenderTarget(m_velocityTexture, Color(0.0f, 0.0f, 0.0f, 0.0f));
 
-		std::shared_ptr<RHI::IGpuTexture> rtvs[] = {m_albedoMetallicTexture, m_normalRoughnessTexture,
+		std::shared_ptr<rhi::IGpuTexture> rtvs[] = {m_albedoMetallicTexture, m_normalRoughnessTexture,
 			m_gbufferEmissiveAOTexture, m_entityIdTexture, m_velocityTexture};
 		m_context->setRenderTargets(std::span(rtvs), m_depthTexture);
 
-		RHI::Viewport fullVp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
+		rhi::Viewport fullVp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
 		m_context->setViewport(fullVp);
 
 		bool useTessellation = scene.environment.enableTessellation && m_hsStandard && m_dsStandard;
 		m_context->setPrimitiveTopology(
-			useTessellation ? RHI::PrimitiveTopology::PatchList3ControlPoints : RHI::PrimitiveTopology::TriangleList);
+			useTessellation ? rhi::PrimitiveTopology::PatchList3ControlPoints : rhi::PrimitiveTopology::TriangleList);
 		if (m_inputLayout) m_context->setInputLayout(m_inputLayout);
 		if (m_vsStandard) m_context->setVertexShader(m_vsStandard);
 		m_context->setPixelShader(m_psGBuffer);
@@ -88,7 +88,7 @@ namespace Core::Renderer
 
 				if (!submeshes.empty())
 				{
-					Math::Matrix worldViewProj = mesh.world * scene.camera.viewProjMatrix;
+					math::Matrix worldViewProj = mesh.world * scene.camera.viewProjMatrix;
 
 					for (const auto& sub : submeshes)
 					{
@@ -102,8 +102,8 @@ namespace Core::Renderer
 
 						for (int i = 0; i < 8; ++i)
 						{
-							Math::Vector4 p(corners[i].x, corners[i].y, corners[i].z, 1.0f);
-							Math::Vector4 clip = Math::Vector4::Transform(p, worldViewProj);
+							math::Vector4 p(corners[i].x, corners[i].y, corners[i].z, 1.0f);
+							math::Vector4 clip = math::Vector4::Transform(p, worldViewProj);
 							if (clip.x >= -clip.w) allNegX = false;
 							if (clip.x <= clip.w) allPosX = false;
 							if (clip.y >= -clip.w) allNegY = false;
@@ -188,10 +188,10 @@ namespace Core::Renderer
 				if (m_cachedInstances.size() > m_gpuInstanceBufferCapacity)
 				{
 					m_gpuInstanceBufferCapacity = static_cast<uint32_t>(m_cachedInstances.size() * 2);
-					RHI::GpuBufferDesc instBufDesc{};
+					rhi::GpuBufferDesc instBufDesc{};
 					instBufDesc.size = m_gpuInstanceBufferCapacity * sizeof(InstanceData);
-					instBufDesc.usage = RHI::BufferUsage::Default;
-					instBufDesc.bindFlags = RHI::BufferBindFlags::ShaderResource;
+					instBufDesc.usage = rhi::BufferUsage::Default;
+					instBufDesc.bindFlags = rhi::BufferBindFlags::ShaderResource;
 					instBufDesc.structureByteStride = sizeof(InstanceData);
 					auto instBufRes = m_device.createBuffer(instBufDesc);
 					if (instBufRes.isOk()) m_gpuInstanceBuffer = *instBufRes;
@@ -200,8 +200,8 @@ namespace Core::Renderer
 					m_cachedInstances.size() * sizeof(InstanceData));
 			}
 
-			const RHI::IGpuBuffer* lastVB = nullptr;
-			const RHI::IGpuBuffer* lastIB = nullptr;
+			const rhi::IGpuBuffer* lastVB = nullptr;
+			const rhi::IGpuBuffer* lastIB = nullptr;
 
 			for (const auto& batch : m_cachedBatches)
 			{
@@ -211,7 +211,7 @@ namespace Core::Renderer
 				Material* mat = batch.resolvedMaterial;
 				if (mat)
 				{
-					if (mat->isTwoSided() || mat->getCullMode() == RHI::CullMode::None)
+					if (mat->isTwoSided() || mat->getCullMode() == rhi::CullMode::None)
 					{
 						m_context->setRasterizerState(m_rsCullNone);
 					}
@@ -259,7 +259,7 @@ namespace Core::Renderer
 				}
 				if (gpuMesh->indexBuffer.get() != lastIB)
 				{
-					m_context->setIndexBuffer(gpuMesh->indexBuffer, RHI::PixelFormat::R32_UINT, 0);
+					m_context->setIndexBuffer(gpuMesh->indexBuffer, rhi::PixelFormat::R32_UINT, 0);
 					lastIB = gpuMesh->indexBuffer.get();
 				}
 
@@ -324,7 +324,7 @@ namespace Core::Renderer
 
 		m_context->setHullShader(nullptr);
 		m_context->setDomainShader(nullptr);
-		m_context->setPrimitiveTopology(RHI::PrimitiveTopology::TriangleList);
+		m_context->setPrimitiveTopology(rhi::PrimitiveTopology::TriangleList);
 		m_context->setRenderTargets({}, nullptr);
 
 		if (scene.environment.enableContactShadows && m_depthCopyTexture && m_depthTexture)
@@ -352,10 +352,10 @@ namespace Core::Renderer
 
 		m_context->setRenderTargets({m_hdrTexture}, nullptr);
 
-		RHI::Viewport fullVp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
+		rhi::Viewport fullVp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
 		m_context->setViewport(fullVp);
 
-		m_context->setPrimitiveTopology(RHI::PrimitiveTopology::TriangleList);
+		m_context->setPrimitiveTopology(rhi::PrimitiveTopology::TriangleList);
 		m_context->setInputLayout(nullptr);
 		m_context->setVertexShader(m_vsFullscreen);
 		m_context->setPixelShader(m_psDeferredLighting);
@@ -387,7 +387,7 @@ namespace Core::Renderer
 		if (m_bufClusterLightIndices)
 			m_context->setShaderResourceBufferPS(DF_SLOT_BUF_CLUSTER_INDICES, m_bufClusterLightIndices);
 
-		std::shared_ptr<RHI::IGpuTexture> skyTex = scene.environment.skyboxTexture;
+		std::shared_ptr<rhi::IGpuTexture> skyTex = scene.environment.skyboxTexture;
 		if (!skyTex && !scene.environment.skyboxTexturePath.empty())
 		{
 			skyTex = getOrCreateTexture(scene.environment.skyboxTexturePath);

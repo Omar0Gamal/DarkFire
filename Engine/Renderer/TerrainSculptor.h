@@ -6,7 +6,7 @@
 #include <vector>
 #include <cstdint>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	enum class TerrainBrushMode : uint8_t
 	{

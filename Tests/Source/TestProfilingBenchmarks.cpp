@@ -37,9 +37,9 @@
 #endif
 #include "doctest/doctest.h"
 
-using namespace Core;
-using namespace Core::RHI;
-using namespace Core::Renderer;
+using namespace df;
+using namespace df::rhi;
+using namespace df::renderer;
 
 struct BenchmarkResults
 {
@@ -101,8 +101,8 @@ TEST_SUITE("Full Engine Profiling & Bottleneck Analysis" * doctest::skip())
 {
 	TEST_CASE("Profile: Playground3D and GraphicsTest3D Sponza Atrium under Real Workloads")
 	{
-		Core::Profiler::waitForConnection(1500);
-		Core::Profiler::setThreadName("MainRenderThread");
+		df::Profiler::waitForConnection(1500);
+		df::Profiler::setThreadName("MainRenderThread");
 
 		auto device = createRHIDevice(BackendType::D3D11, false);
 		if (!device)
@@ -164,34 +164,34 @@ TEST_SUITE("Full Engine Profiling & Bottleneck Analysis" * doctest::skip())
 			auto ctx = device->getImmediate();
 
 			// Phase E benchmark subsystem setup
-			Platform::InputActionMap inputMap;
-			Platform::ActionBindingDesc jumpDesc{};
-			jumpDesc.key = Platform::KeyCode::Space;
+			df::platform::InputActionMap inputMap;
+			df::platform::ActionBindingDesc jumpDesc{};
+			jumpDesc.key = df::platform::KeyCode::Space;
 			inputMap.addAction("Jump", jumpDesc);
-			Platform::AxisBindingDesc fwdDesc{};
-			fwdDesc.positiveKey = Platform::KeyCode::W;
-			fwdDesc.negativeKey = Platform::KeyCode::S;
+			df::platform::AxisBindingDesc fwdDesc{};
+			fwdDesc.positiveKey = df::platform::KeyCode::W;
+			fwdDesc.negativeKey = df::platform::KeyCode::S;
 			inputMap.addAxis("MoveForward", fwdDesc);
 
-			Core::Renderer::TextureStreamer textureStreamer(*device, 1024 * 1024);
+			df::renderer::TextureStreamer textureStreamer(*device, 1024 * 1024);
 			textureStreamer.requestMipResidency("Assets/Models/Sponza/Lion_Albedo.dds", 0, 10.0f,
 				Vector3(0.0f, 0.0f, 0.0f), 256 * 1024);
 
-			Core::Renderer::Skeleton skeleton;
+			df::renderer::Skeleton skeleton;
 			uint32_t rBone = skeleton.addBone("Root", -1, Matrix4x4::CreateTranslation(0.0f, 0.0f, 0.0f));
 			(void)skeleton.addBone("Spine", static_cast<int32_t>(rBone),
 				Matrix4x4::CreateTranslation(0.0f, 1.0f, 0.0f));
-			auto idleClip = std::make_shared<Core::Renderer::AnimationClip>("Idle", 2.0f);
+			auto idleClip = std::make_shared<df::renderer::AnimationClip>("Idle", 2.0f);
 			idleClip->addPositionKey(0, 0.0f, Vector3(0.0f, 0.0f, 0.0f));
 			idleClip->addPositionKey(0, 2.0f, Vector3(0.0f, 0.0f, 0.0f));
-			Core::Renderer::AnimationStateMachine asmController;
+			df::renderer::AnimationStateMachine asmController;
 			asmController.addState({"Idle", idleClip, true, 1.0f});
 			asmController.setState("Idle", 0.0f);
 			std::vector<Matrix4x4> bonePalette(skeleton.getBoneCount(), Matrix4x4());
 
-			Physics::PhysicsWorld physics;
+			df::physics::PhysicsWorld physics;
 			physics.init(Vector3(0.0f, -9.81f, 0.0f), 1.0f / 60.0f);
-			Physics::KinematicCharacterController kcc;
+			df::physics::KinematicCharacterController kcc;
 			auto charEnt = scene.createEntity("BenchChar");
 			charEnt.getTransform().position = Vector3(0.0f, 1.0f, 0.0f);
 
@@ -204,17 +204,15 @@ TEST_SUITE("Full Engine Profiling & Bottleneck Analysis" * doctest::skip())
 			std::vector<RibbonVertex> ribbonVerts;
 			std::vector<uint32_t> ribbonIdx;
 
-			Core::UI::UICanvas uiCanvas;
+			df::ui::UICanvas uiCanvas;
 			uiCanvas.setReferenceResolution(kWidth, kHeight);
-			Core::UI::RectTransform uiRect{};
+			df::ui::RectTransform uiRect{};
 			uiRect.sizeDelta = Vector2(300.0f, 100.0f);
-			const Core::UI::ComputedRect parentRect{0.0f, 0.0f, static_cast<float>(kWidth),
-				static_cast<float>(kHeight)};
-			Core::UI::UIBatcher uiBatcher(*device, shaderLib);
-			Core::UI::UIFocusNavigator uiNavigator;
-			uiNavigator.registerWidget(
-				Core::UI::FocusWidget{1, Core::UI::ComputedRect{10.0f, 10.0f, 100.0f, 50.0f}, true});
-			Core::UI::NineSliceBorder uiBorder{8.0f, 8.0f, 8.0f, 8.0f};
+			const df::ui::ComputedRect parentRect{0.0f, 0.0f, static_cast<float>(kWidth), static_cast<float>(kHeight)};
+			df::ui::UIBatcher uiBatcher(*device, shaderLib);
+			df::ui::UIFocusNavigator uiNavigator;
+			uiNavigator.registerWidget(df::ui::FocusWidget{1, df::ui::ComputedRect{10.0f, 10.0f, 100.0f, 50.0f}, true});
+			df::ui::NineSliceBorder uiBorder{8.0f, 8.0f, 8.0f, 8.0f};
 
 			// Warmup (5 frames + GPU flush so initial asset uploads don't stall timed frames)
 			for (int w = 0; w < 5; ++w)
@@ -247,11 +245,11 @@ TEST_SUITE("Full Engine Profiling & Bottleneck Analysis" * doctest::skip())
 				GpuParticleSimulator::generateRibbonStrip(trailPts, Vector3(0.0f, 1.0f, 0.0f), 0.2f, ribbonVerts,
 					ribbonIdx);
 				(void)uiCanvas.solveRect(uiRect, parentRect);
-				(void)uiNavigator.navigate(Core::UI::NavDirection::Down);
+				(void)uiNavigator.navigate(df::ui::NavDirection::Down);
 				uiBatcher.begin(kWidth, kHeight);
-				uiBatcher.drawNineSlice(Core::UI::ComputedRect{10.0f, 10.0f, 200.0f, 60.0f}, *targetRes, uiBorder,
+				uiBatcher.drawNineSlice(df::ui::ComputedRect{10.0f, 10.0f, 200.0f, 60.0f}, *targetRes, uiBorder,
 					Color(1, 1, 1, 1), 64, 64);
-				uiBatcher.drawSprite(Core::UI::ComputedRect{20.0f, 20.0f, 40.0f, 40.0f}, *targetRes, Color(1, 1, 1, 1));
+				uiBatcher.drawSprite(df::ui::ComputedRect{20.0f, 20.0f, 40.0f, 40.0f}, *targetRes, Color(1, 1, 1, 1));
 				if (ctx) uiBatcher.end(*ctx);
 
 				auto tStart = std::chrono::high_resolution_clock::now();

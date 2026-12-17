@@ -11,7 +11,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace Editor
+namespace df::editor
 {
 	enum class EditorMode
 	{
@@ -192,11 +192,11 @@ namespace Editor
 		void setMode(EditorMode mode) noexcept { m_editorMode = mode; }
 
 		// State transitions
-		void onPlay(std::shared_ptr<Core::Scene>& activeScene, std::function<void()> onSceneChanged);
+		void onPlay(std::shared_ptr<df::Scene>& activeScene, std::function<void()> onSceneChanged);
 		void onPause(std::function<void()> onStateChanged = nullptr);
-		void onStep(std::shared_ptr<Core::Scene>& activeScene);
-		void onSimulate(std::shared_ptr<Core::Scene>& activeScene, std::function<void()> onSceneChanged);
-		void onStop(std::shared_ptr<Core::Scene>& activeScene, std::function<void()> onSceneChanged);
+		void onStep(std::shared_ptr<df::Scene>& activeScene);
+		void onSimulate(std::shared_ptr<df::Scene>& activeScene, std::function<void()> onSceneChanged);
+		void onStop(std::shared_ptr<df::Scene>& activeScene, std::function<void()> onSceneChanged);
 
 		// Multi-Instance PIE Launcher (Milestone 8.3 & 8.5)
 		void launchMultiInstance(const std::filesystem::path& projectPath, PIEMode mode);
@@ -212,13 +212,13 @@ namespace Editor
 		const NetworkImpairmentSimulator& getNetworkSimulator() const noexcept { return m_networkSimulator; }
 
 		// Simulation ticks
-		void onFixedUpdate(std::shared_ptr<Core::Scene>& activeScene, float fixedDeltaTime);
-		void onUpdate(std::shared_ptr<Core::Scene>& activeScene, float deltaTime);
+		void onFixedUpdate(std::shared_ptr<df::Scene>& activeScene, float fixedDeltaTime);
+		void onUpdate(std::shared_ptr<df::Scene>& activeScene, float deltaTime);
 
 	private:
 		EditorMode m_editorMode = EditorMode::Edit;
 		PlayState m_playState = PlayState::Stopped;
-		std::shared_ptr<Core::Scene> m_editScene;
+		std::shared_ptr<df::Scene> m_editScene;
 
 		std::vector<void*> m_spawnedProcessHandles;
 		void* m_jobObjectHandle = nullptr;
@@ -273,8 +273,8 @@ namespace Editor
 	}
 }
 
-namespace Core
+namespace df
 {
-	using Editor::NetworkImpairmentConfig;
-	using Editor::NetworkImpairmentSimulator;
+	using df::editor::NetworkImpairmentConfig;
+	using df::editor::NetworkImpairmentSimulator;
 }

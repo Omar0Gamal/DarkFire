@@ -7,7 +7,7 @@
 
 #pragma comment(lib, "dbghelp.lib")
 
-namespace Platform
+namespace df::platform
 {
 	void CrashHandler::install()
 	{
@@ -83,7 +83,7 @@ namespace Platform
 
 			crashLog << "--- Last 100 Log Lines ---\n";
 
-			auto messages = Core::Log::get().getRecentMessages(100);
+			auto messages = df::Log::get().getRecentMessages(100);
 			for (const auto& msg : messages)
 			{
 				crashLog << "[" << msg.timestamp << "] [" << msg.category << "] " << msg.text << "\n";

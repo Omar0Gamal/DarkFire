@@ -12,7 +12,7 @@
 #include "Engine/Core/Log/Log.h"
 #include "Engine/Audio/AudioSystem.h"
 
-namespace Editor
+namespace df::editor
 {
 	PlaySession::PlaySession() = default;
 
@@ -21,7 +21,7 @@ namespace Editor
 		stopMultiInstances();
 	}
 
-	void PlaySession::onPlay(std::shared_ptr<Core::Scene>& activeScene, std::function<void()> onSceneChanged)
+	void PlaySession::onPlay(std::shared_ptr<df::Scene>& activeScene, std::function<void()> onSceneChanged)
 	{
 		if (m_playState == PlayState::Playing) return;
 
@@ -35,7 +35,7 @@ namespace Editor
 		if (!activeScene) return;
 
 		m_editScene = activeScene;
-		activeScene = Core::Scene::copy(*m_editScene);
+		activeScene = df::Scene::copy(*m_editScene);
 
 		m_editorMode = EditorMode::Play;
 		m_playState = PlayState::Playing;
@@ -43,18 +43,18 @@ namespace Editor
 		if (onSceneChanged) onSceneChanged();
 
 		// Start all attached scripts
-		auto view = activeScene->view<Core::ScriptsComponent>();
+		auto view = activeScene->view<df::ScriptsComponent>();
 		for (auto handle : view)
 		{
-			auto& sc = view.get<Core::ScriptsComponent>(handle);
+			auto& sc = view.get<df::ScriptsComponent>(handle);
 			for (auto& s : sc.scripts)
 			{
 				if (!s.instance && !s.scriptName.empty())
 				{
-					s.instance = Core::ScriptRegistry::get().instantiate(s.scriptName);
+					s.instance = df::ScriptRegistry::get().instantiate(s.scriptName);
 					if (s.instance)
 					{
-						s.instance->bind(Core::Entity(handle, activeScene.get()), activeScene.get());
+						s.instance->bind(df::Entity(handle, activeScene.get()), activeScene.get());
 						s.instance->onCreate();
 						if (!s.serializedFieldsJson.empty())
 						{
@@ -71,8 +71,8 @@ namespace Editor
 			}
 		}
 
-		Audio::AudioSystem::get().init();
-		Core::Log::get().info("Editor", "Play mode started.");
+		df::audio::AudioSystem::get().init();
+		df::Log::get().info("Editor", "Play mode started.");
 	}
 
 	void PlaySession::onPause(std::function<void()> onStateChanged)
@@ -81,27 +81,27 @@ namespace Editor
 		{
 			m_playState = PlayState::Paused;
 			if (onStateChanged) onStateChanged();
-			Core::Log::get().info("Editor", "Play mode paused.");
+			df::Log::get().info("Editor", "Play mode paused.");
 		}
 		else if (m_playState == PlayState::Paused)
 		{
 			m_playState = PlayState::Playing;
 			if (onStateChanged) onStateChanged();
-			Core::Log::get().info("Editor", "Play mode resumed.");
+			df::Log::get().info("Editor", "Play mode resumed.");
 		}
 	}
 
-	void PlaySession::onStep(std::shared_ptr<Core::Scene>& activeScene)
+	void PlaySession::onStep(std::shared_ptr<df::Scene>& activeScene)
 	{
 		if (m_playState == PlayState::Paused && activeScene)
 		{
 			float dt = 1.0f / 60.0f;
-			Runtime::Application::get().getPhysicsWorld().step(*activeScene, dt);
+			df::runtime::Application::get().getPhysicsWorld().step(*activeScene, dt);
 
-			auto view = activeScene->view<Core::ScriptsComponent>();
+			auto view = activeScene->view<df::ScriptsComponent>();
 			for (auto handle : view)
 			{
-				auto& sc = view.get<Core::ScriptsComponent>(handle);
+				auto& sc = view.get<df::ScriptsComponent>(handle);
 				for (auto& s : sc.scripts)
 				{
 					if (s.isEnabled && s.isStarted && s.instance)
@@ -111,36 +111,36 @@ namespace Editor
 					}
 				}
 			}
-			Core::Log::get().info("Editor", "Stepped 1 frame (1/60s).");
+			df::Log::get().info("Editor", "Stepped 1 frame (1/60s).");
 		}
 	}
 
-	void PlaySession::onSimulate(std::shared_ptr<Core::Scene>& activeScene, std::function<void()> onSceneChanged)
+	void PlaySession::onSimulate(std::shared_ptr<df::Scene>& activeScene, std::function<void()> onSceneChanged)
 	{
 		if (m_editorMode == EditorMode::Simulate) return;
 		if (!activeScene) return;
 
 		m_editScene = activeScene;
-		activeScene = Core::Scene::copy(*m_editScene);
+		activeScene = df::Scene::copy(*m_editScene);
 
 		m_editorMode = EditorMode::Simulate;
 		m_playState = PlayState::Playing;
 
 		if (onSceneChanged) onSceneChanged();
-		Core::Log::get().info("Editor", "Simulate mode started (physics only).");
+		df::Log::get().info("Editor", "Simulate mode started (physics only).");
 	}
 
-	void PlaySession::onStop(std::shared_ptr<Core::Scene>& activeScene, std::function<void()> onSceneChanged)
+	void PlaySession::onStop(std::shared_ptr<df::Scene>& activeScene, std::function<void()> onSceneChanged)
 	{
 		if (m_editorMode == EditorMode::Edit) return;
 
 		// Destroy active scripts before restoring edit scene
 		if (activeScene)
 		{
-			auto view = activeScene->view<Core::ScriptsComponent>();
+			auto view = activeScene->view<df::ScriptsComponent>();
 			for (auto handle : view)
 			{
-				auto& sc = view.get<Core::ScriptsComponent>(handle);
+				auto& sc = view.get<df::ScriptsComponent>(handle);
 				for (auto& s : sc.scripts)
 				{
 					if (s.instance && s.isStarted)
@@ -162,25 +162,25 @@ namespace Editor
 		m_playState = PlayState::Stopped;
 
 		if (onSceneChanged) onSceneChanged();
-		Audio::AudioSystem::get().shutdown();
-		Core::Log::get().info("Editor", "Simulation stopped. Restored edit scene.");
+		df::audio::AudioSystem::get().shutdown();
+		df::Log::get().info("Editor", "Simulation stopped. Restored edit scene.");
 	}
 
-	void PlaySession::onFixedUpdate(std::shared_ptr<Core::Scene>& activeScene, float fixedDeltaTime)
+	void PlaySession::onFixedUpdate(std::shared_ptr<df::Scene>& activeScene, float fixedDeltaTime)
 	{
 		if ((m_editorMode == EditorMode::Play || m_editorMode == EditorMode::Simulate) &&
 			m_playState == PlayState::Playing)
 		{
 			if (activeScene)
 			{
-				Runtime::Application::get().getPhysicsWorld().step(*activeScene, fixedDeltaTime);
+				df::runtime::Application::get().getPhysicsWorld().step(*activeScene, fixedDeltaTime);
 
 				if (m_editorMode == EditorMode::Play)
 				{
-					auto view = activeScene->view<Core::ScriptsComponent>();
+					auto view = activeScene->view<df::ScriptsComponent>();
 					for (auto handle : view)
 					{
-						auto& sc = view.get<Core::ScriptsComponent>(handle);
+						auto& sc = view.get<df::ScriptsComponent>(handle);
 						for (auto& s : sc.scripts)
 						{
 							if (s.isEnabled && s.isStarted && s.instance)
@@ -194,14 +194,14 @@ namespace Editor
 		}
 	}
 
-	void PlaySession::onUpdate(std::shared_ptr<Core::Scene>& activeScene, float deltaTime)
+	void PlaySession::onUpdate(std::shared_ptr<df::Scene>& activeScene, float deltaTime)
 	{
 		if (m_editorMode == EditorMode::Play && m_playState == PlayState::Playing && activeScene)
 		{
-			auto view = activeScene->view<Core::ScriptsComponent>();
+			auto view = activeScene->view<df::ScriptsComponent>();
 			for (auto handle : view)
 			{
-				auto& sc = view.get<Core::ScriptsComponent>(handle);
+				auto& sc = view.get<df::ScriptsComponent>(handle);
 				for (auto& s : sc.scripts)
 				{
 					if (s.isEnabled && s.isStarted && s.instance)
@@ -212,7 +212,7 @@ namespace Editor
 				}
 			}
 
-			Audio::AudioSystem::get().update(*activeScene, deltaTime);
+			df::audio::AudioSystem::get().update(*activeScene, deltaTime);
 		}
 	}
 
@@ -250,7 +250,7 @@ namespace Editor
 			m_jobObjectHandle = nullptr;
 		}
 #endif
-		Core::Log::get().info("Editor", "Stopped all multi-instance PIE sessions.");
+		df::Log::get().info("Editor", "Stopped all multi-instance PIE sessions.");
 	}
 
 	void PlaySession::launchMultiInstance(const std::filesystem::path& projectPath, PIEMode mode)
@@ -274,7 +274,7 @@ namespace Editor
 		}
 		if (!std::filesystem::exists(playerExe))
 		{
-			Core::Log::get().error("Editor", "Cannot launch PIE: Player.exe not found.");
+			df::Log::get().error("Editor", "Cannot launch PIE: Player.exe not found.");
 			return;
 		}
 
@@ -311,7 +311,7 @@ namespace Editor
 #endif
 		}
 
-		Core::Log::get().info("Editor", "Launched {} multi-instance PIE sessions in isolated job object.",
+		df::Log::get().info("Editor", "Launched {} multi-instance PIE sessions in isolated job object.",
 			m_spawnedProcessHandles.size());
 	}
 }

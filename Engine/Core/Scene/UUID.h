@@ -5,7 +5,7 @@
 #include <functional>
 #include <string>
 
-namespace Core
+namespace df
 {
 	class DF_API UUID
 	{
@@ -34,8 +34,8 @@ namespace Core
 namespace std
 {
 	template<>
-	struct hash<Core::UUID>
+	struct hash<df::UUID>
 	{
-		size_t operator()(const Core::UUID& uuid) const noexcept { return std::hash<uint64_t>{}(uuid.value()); }
+		size_t operator()(const df::UUID& uuid) const noexcept { return std::hash<uint64_t>{}(uuid.value()); }
 	};
 }

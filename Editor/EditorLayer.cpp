@@ -11,7 +11,7 @@
 #include <imgui.h>
 #include <filesystem>
 
-namespace Editor
+namespace df::editor
 {
 	EditorLayer::EditorLayer()
 		: Layer("EditorLayer")
@@ -42,7 +42,7 @@ namespace Editor
 	void EditorLayer::onAttach()
 	{
 		setupImGuiStyle();
-		UI::DockLayout::get().init(m_currentProjectPath.empty() ? "" : m_currentProjectPath.parent_path());
+		ui::DockLayout::get().init(m_currentProjectPath.empty() ? "" : m_currentProjectPath.parent_path());
 
 		m_hierarchyPanel.setContext(m_activeScene, &m_selectionContext, &m_commandHistory);
 		m_inspectorPanel.setHistory(&m_commandHistory);
@@ -65,7 +65,7 @@ namespace Editor
 		resizeGameViewport(m_gameViewportPanel.getWidth(), m_gameViewportPanel.getHeight());
 		updateWindowTitle();
 
-		Core::Log::get().info("Editor", "DarkFire Editor attached with Godot 4 layout and theme.");
+		df::Log::get().info("Editor", "DarkFire Editor attached with Godot 4 layout and theme.");
 	}
 
 	void EditorLayer::onDetach()
@@ -82,7 +82,7 @@ namespace Editor
 
 	void EditorLayer::setupImGuiStyle()
 	{
-		Theme::applyDarkFireEmberTheme(Runtime::Application::get().getWindow().getDpiScale());
+		theme::applyDarkFireEmberTheme(df::runtime::Application::get().getWindow().getDpiScale());
 	}
 
 	void EditorLayer::onResize(uint32_t width, uint32_t height)
@@ -96,12 +96,12 @@ namespace Editor
 		if (width == 0 || height == 0) return;
 		m_sceneViewportPanel.setSize(width, height);
 
-		auto& rhi = Runtime::Application::get().getDevice();
-		Core::RHI::GpuTextureDesc desc{};
+		auto& rhi = df::runtime::Application::get().getDevice();
+		df::rhi::GpuTextureDesc desc{};
 		desc.width = width;
 		desc.height = height;
-		desc.format = Core::RHI::PixelFormat::R8G8B8A8_UNORM;
-		desc.bindFlags = Core::RHI::BufferBindFlags::RenderTarget | Core::RHI::BufferBindFlags::ShaderResource;
+		desc.format = df::rhi::PixelFormat::R8G8B8A8_UNORM;
+		desc.bindFlags = df::rhi::BufferBindFlags::RenderTarget | df::rhi::BufferBindFlags::ShaderResource;
 
 		auto res = rhi.createTexture(desc);
 		if (res.isOk())
@@ -117,12 +117,12 @@ namespace Editor
 		if (width == 0 || height == 0) return;
 		m_gameViewportPanel.setSize(width, height);
 
-		auto& rhi = Runtime::Application::get().getDevice();
-		Core::RHI::GpuTextureDesc desc{};
+		auto& rhi = df::runtime::Application::get().getDevice();
+		df::rhi::GpuTextureDesc desc{};
 		desc.width = width;
 		desc.height = height;
-		desc.format = Core::RHI::PixelFormat::R8G8B8A8_UNORM;
-		desc.bindFlags = Core::RHI::BufferBindFlags::RenderTarget | Core::RHI::BufferBindFlags::ShaderResource;
+		desc.format = df::rhi::PixelFormat::R8G8B8A8_UNORM;
+		desc.bindFlags = df::rhi::BufferBindFlags::RenderTarget | df::rhi::BufferBindFlags::ShaderResource;
 
 		auto res = rhi.createTexture(desc);
 		if (res.isOk())
@@ -145,43 +145,43 @@ namespace Editor
 		m_playSession.onUpdate(m_activeScene, deltaTime);
 
 		// Keyboard Shortcuts
-		bool ctrlHeld = Platform::Input::isKeyPressed(Platform::KeyCode::LeftControl) ||
-						Platform::Input::isKeyPressed(Platform::KeyCode::RightControl);
-		bool shiftHeld = Platform::Input::isKeyPressed(Platform::KeyCode::LeftShift) ||
-						 Platform::Input::isKeyPressed(Platform::KeyCode::RightShift);
+		bool ctrlHeld = df::platform::Input::isKeyPressed(df::platform::KeyCode::LeftControl) ||
+						df::platform::Input::isKeyPressed(df::platform::KeyCode::RightControl);
+		bool shiftHeld = df::platform::Input::isKeyPressed(df::platform::KeyCode::LeftShift) ||
+						 df::platform::Input::isKeyPressed(df::platform::KeyCode::RightShift);
 		bool textInputActive = ImGui::GetIO().WantTextInput;
 
 		if (!textInputActive)
 		{
-			if (ctrlHeld && Platform::Input::isKeyJustPressed(Platform::KeyCode::S))
+			if (ctrlHeld && df::platform::Input::isKeyJustPressed(df::platform::KeyCode::S))
 			{
 				if (shiftHeld) saveSceneAs();
 				else saveScene();
 			}
-			if (ctrlHeld && Platform::Input::isKeyJustPressed(Platform::KeyCode::O)) openScene();
-			if (ctrlHeld && Platform::Input::isKeyJustPressed(Platform::KeyCode::N)) newScene();
-			if (ctrlHeld && Platform::Input::isKeyJustPressed(Platform::KeyCode::Z))
+			if (ctrlHeld && df::platform::Input::isKeyJustPressed(df::platform::KeyCode::O)) openScene();
+			if (ctrlHeld && df::platform::Input::isKeyJustPressed(df::platform::KeyCode::N)) newScene();
+			if (ctrlHeld && df::platform::Input::isKeyJustPressed(df::platform::KeyCode::Z))
 			{
 				if (shiftHeld) m_commandHistory.redo();
 				else m_commandHistory.undo();
 			}
 
 			// Gizmo toggles: Q: None, W: Translate, E: Rotate, R: Scale
-			if (Platform::Input::isKeyJustPressed(Platform::KeyCode::Q)) m_sceneViewportPanel.setGizmoType(-1);
-			if (Platform::Input::isKeyJustPressed(Platform::KeyCode::W)) m_sceneViewportPanel.setGizmoType(0);
-			if (Platform::Input::isKeyJustPressed(Platform::KeyCode::E)) m_sceneViewportPanel.setGizmoType(1);
-			if (Platform::Input::isKeyJustPressed(Platform::KeyCode::R)) m_sceneViewportPanel.setGizmoType(2);
+			if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::Q)) m_sceneViewportPanel.setGizmoType(-1);
+			if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::W)) m_sceneViewportPanel.setGizmoType(0);
+			if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::E)) m_sceneViewportPanel.setGizmoType(1);
+			if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::R)) m_sceneViewportPanel.setGizmoType(2);
 
 			// Playtest F-keys
-			if (Platform::Input::isKeyJustPressed(Platform::KeyCode::F5))
+			if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F5))
 			{
 				if (shiftHeld) onStop();
 				else onPlay();
 			}
-			if (Platform::Input::isKeyJustPressed(Platform::KeyCode::F6)) onPause();
-			if (Platform::Input::isKeyJustPressed(Platform::KeyCode::F7)) buildAndReloadGameModule();
-			if (Platform::Input::isKeyJustPressed(Platform::KeyCode::F8)) onSimulate();
-			if (Platform::Input::isKeyJustPressed(Platform::KeyCode::F10)) onStep();
+			if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F6)) onPause();
+			if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F7)) buildAndReloadGameModule();
+			if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F8)) onSimulate();
+			if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F10)) onStep();
 		}
 
 		// Autosave
@@ -212,15 +212,15 @@ namespace Editor
 		if (m_activeScene && m_viewportTexture)
 		{
 			m_activeScene->updateTransforms();
-			Core::Systems::ParticleSystem::tick(*m_activeScene, deltaTime);
-			Core::extractRenderScene(*m_activeScene, m_renderScene);
+			df::systems::ParticleSystem::tick(*m_activeScene, deltaTime);
+			df::extractRenderScene(*m_activeScene, m_renderScene);
 
 			// Override with Editor Camera
 			m_renderScene.camera.position = m_editorCamera.getPosition();
 			m_renderScene.camera.forward = m_editorCamera.getForward();
 			m_renderScene.camera.nearZ = m_editorCamera.getNearZ();
 			m_renderScene.camera.farZ = m_editorCamera.getFarZ();
-			m_renderScene.camera.fov = Core::Math::toRadians(m_editorCamera.getFov());
+			m_renderScene.camera.fov = df::math::toRadians(m_editorCamera.getFov());
 			m_renderScene.camera.aspect = m_editorCamera.getAspectRatio();
 			m_renderScene.camera.viewMatrix = m_editorCamera.getViewMatrix();
 			m_renderScene.camera.projMatrix = m_editorCamera.getProjectionMatrix();
@@ -229,7 +229,7 @@ namespace Editor
 			m_renderScene.camera.invProjMatrix = m_editorCamera.getProjectionMatrix().Invert();
 			m_renderScene.camera.invViewProjMatrix = m_editorCamera.getInverseViewProjectionMatrix();
 
-			Core::Renderer::RenderView view{};
+			df::renderer::RenderView view{};
 			view.width = m_sceneViewportPanel.getWidth();
 			view.height = m_sceneViewportPanel.getHeight();
 			view.targetTexture = m_viewportTexture;
@@ -237,7 +237,7 @@ namespace Editor
 			view.overrides.overrideFXAA = true;
 			view.overrides.enableFXAA = m_sceneViewportPanel.isFXAAEnabled();
 
-			Runtime::Application::get().getRenderer().render(m_renderScene, view);
+			df::runtime::Application::get().getRenderer().render(m_renderScene, view);
 		}
 
 		// Render Game Viewport / Camera View
@@ -251,8 +251,8 @@ namespace Editor
 			uint32_t gw = m_gameViewportPanel.getWidth();
 			uint32_t gh = m_gameViewportPanel.getHeight();
 			float gameAspect = (gh > 0) ? (static_cast<float>(gw) / static_cast<float>(gh)) : (16.0f / 9.0f);
-			Core::Renderer::RenderScene gameRenderScene;
-			Core::extractRenderScene(*m_activeScene, gameRenderScene, gameAspect);
+			df::renderer::RenderScene gameRenderScene;
+			df::extractRenderScene(*m_activeScene, gameRenderScene, gameAspect);
 
 			if (!m_playSession.isPlaying())
 			{
@@ -260,13 +260,13 @@ namespace Editor
 				gameRenderScene.environment.enableShadows = false;
 			}
 
-			Core::Renderer::RenderView gameView{};
+			df::renderer::RenderView gameView{};
 			gameView.width = gw;
 			gameView.height = gh;
 			gameView.targetTexture = m_gameViewportTexture;
 			gameView.isEditorView = false;
 
-			Runtime::Application::get().getRenderer().render(gameRenderScene, gameView);
+			df::runtime::Application::get().getRenderer().render(gameRenderScene, gameView);
 		}
 	}
 }

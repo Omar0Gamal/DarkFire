@@ -15,15 +15,15 @@
 #endif
 #include "doctest/doctest.h"
 
-using namespace Core;
-using namespace Core::RHI;
-using namespace Core::Renderer;
+using namespace df;
+using namespace df::rhi;
+using namespace df::renderer;
 
 TEST_SUITE("Phase 8: Audio, Debug Renderer & HUD Telemetry")
 {
 	TEST_CASE("Phase 8.1: AudioSystem Lifecycle & 3D Spatial Audio Update")
 	{
-		Audio::AudioSystem audioSystem;
+		df::audio::AudioSystem audioSystem;
 		bool initialized = audioSystem.init();
 		CHECK(initialized == true);
 		CHECK(audioSystem.isInitialized() == true);
@@ -104,7 +104,7 @@ TEST_SUITE("Phase 8: Audio, Debug Renderer & HUD Telemetry")
 		RenderScene renderScene;
 		renderScene.camera.aspect = 16.0f / 9.0f;
 		renderScene.camera.projMatrix =
-			Math::perspectiveFovLHReversedZ(Math::toRadians(60.0f), renderScene.camera.aspect, 0.1f, 1000.0f);
+			math::perspectiveFovLHReversedZ(math::toRadians(60.0f), renderScene.camera.aspect, 0.1f, 1000.0f);
 		renderScene.camera.viewMatrix = DirectX::XMMatrixIdentity();
 		renderScene.camera.viewProjMatrix = renderScene.camera.viewMatrix * renderScene.camera.projMatrix;
 

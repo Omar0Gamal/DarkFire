@@ -4,7 +4,7 @@
 #include <imgui.h>
 #include <algorithm>
 
-namespace Editor
+namespace df::editor
 {
 	void HierarchyPanel::drawAddNodeModal()
 	{
@@ -79,7 +79,7 @@ namespace Editor
 			if (ImGui::Button("Create", ImVec2(120, 0)) || createTriggered)
 			{
 				auto parentEnt = getSelectedEntity();
-				Core::Entity newEnt;
+				df::Entity newEnt;
 
 				switch (m_selectedNodeType)
 				{
@@ -89,96 +89,96 @@ namespace Editor
 					case 1: // Cube
 						newEnt = m_scene->createEntity("Cube");
 						{
-							auto& m = newEnt.addComponent<Core::MeshRendererComponent>();
+							auto& m = newEnt.addComponent<df::MeshRendererComponent>();
 							m.meshPath = "builtin:cube";
 							m.materialPath = "/engine/Content/Default.mat";
-							auto& c = newEnt.addComponent<Core::ColliderComponent>();
-							c.shape = Core::ColliderShape::Box;
-							c.size = Core::Vector3(1.0f, 1.0f, 1.0f);
+							auto& c = newEnt.addComponent<df::ColliderComponent>();
+							c.shape = df::ColliderShape::Box;
+							c.size = df::Vector3(1.0f, 1.0f, 1.0f);
 						}
 						break;
 					case 2: // Sphere
 						newEnt = m_scene->createEntity("Sphere");
 						{
-							auto& m = newEnt.addComponent<Core::MeshRendererComponent>();
+							auto& m = newEnt.addComponent<df::MeshRendererComponent>();
 							m.meshPath = "builtin:sphere";
 							m.materialPath = "/engine/Content/Default.mat";
-							auto& c = newEnt.addComponent<Core::ColliderComponent>();
-							c.shape = Core::ColliderShape::Sphere;
+							auto& c = newEnt.addComponent<df::ColliderComponent>();
+							c.shape = df::ColliderShape::Sphere;
 							c.radius = 0.5f;
 						}
 						break;
 					case 3: // Plane
 						newEnt = m_scene->createEntity("Plane");
 						{
-							auto& m = newEnt.addComponent<Core::MeshRendererComponent>();
+							auto& m = newEnt.addComponent<df::MeshRendererComponent>();
 							m.meshPath = "builtin:plane";
 							m.materialPath = "/engine/Content/Default.mat";
-							newEnt.getComponent<Core::TransformComponent>().scale = Core::Vector3(10.0f, 1.0f, 10.0f);
+							newEnt.getComponent<df::TransformComponent>().scale = df::Vector3(10.0f, 1.0f, 10.0f);
 						}
 						break;
 					case 4: // Camera3D
 						newEnt = m_scene->createEntity("Camera3D");
-						newEnt.addComponent<Core::CameraComponent>();
+						newEnt.addComponent<df::CameraComponent>();
 						break;
 					case 5: // DirectionalLight3D
 						newEnt = m_scene->createEntity("DirectionalLight3D");
 						{
-							auto& l = newEnt.addComponent<Core::LightComponent>();
-							l.type = Core::LightType::Directional;
+							auto& l = newEnt.addComponent<df::LightComponent>();
+							l.type = df::LightType::Directional;
 						}
 						break;
 					case 6: // PointLight3D
 						newEnt = m_scene->createEntity("PointLight3D");
 						{
-							auto& l = newEnt.addComponent<Core::LightComponent>();
-							l.type = Core::LightType::Point;
+							auto& l = newEnt.addComponent<df::LightComponent>();
+							l.type = df::LightType::Point;
 						}
 						break;
 					case 7: // SpotLight3D
 						newEnt = m_scene->createEntity("SpotLight3D");
 						{
-							auto& l = newEnt.addComponent<Core::LightComponent>();
-							l.type = Core::LightType::Spot;
+							auto& l = newEnt.addComponent<df::LightComponent>();
+							l.type = df::LightType::Spot;
 						}
 						break;
 					case 8: // RigidBody3D
 						newEnt = m_scene->createEntity("RigidBody3D");
-						newEnt.addComponent<Core::RigidbodyComponent>();
+						newEnt.addComponent<df::RigidbodyComponent>();
 						break;
 					case 9: // BoxCollider3D
 						newEnt = m_scene->createEntity("BoxCollider3D");
 						{
-							auto& c = newEnt.addComponent<Core::ColliderComponent>();
-							c.shape = Core::ColliderShape::Box;
+							auto& c = newEnt.addComponent<df::ColliderComponent>();
+							c.shape = df::ColliderShape::Box;
 						}
 						break;
 					case 10: // SphereCollider3D
 						newEnt = m_scene->createEntity("SphereCollider3D");
 						{
-							auto& c = newEnt.addComponent<Core::ColliderComponent>();
-							c.shape = Core::ColliderShape::Sphere;
+							auto& c = newEnt.addComponent<df::ColliderComponent>();
+							c.shape = df::ColliderShape::Sphere;
 						}
 						break;
 					case 11: // ScriptableNode3D
 						newEnt = m_scene->createEntity("ScriptNode");
-						newEnt.addComponent<Core::ScriptsComponent>();
+						newEnt.addComponent<df::ScriptsComponent>();
 						break;
 					case 12: // Procedural Island Terrain
 						newEnt = m_scene->createEntity("IslandTerrain");
-						newEnt.addComponent<Core::TerrainComponent>();
+						newEnt.addComponent<df::TerrainComponent>();
 						break;
 					case 13: // Ocean / Water Body
 						newEnt = m_scene->createEntity("OceanWater");
-						newEnt.addComponent<Core::WaterComponent>();
+						newEnt.addComponent<df::WaterComponent>();
 						break;
 					case 14: // Instanced Grass Field
 						newEnt = m_scene->createEntity("GrassField");
-						newEnt.addComponent<Core::FoliageComponent>();
+						newEnt.addComponent<df::FoliageComponent>();
 						break;
 					case 15: // 3D Audio Source
 						newEnt = m_scene->createEntity("AudioSource3D");
-						newEnt.addComponent<Core::AudioSourceComponent>();
+						newEnt.addComponent<df::AudioSourceComponent>();
 						break;
 					default:
 						newEnt = m_scene->createEntity("Node3D");

@@ -7,7 +7,7 @@
 #include <d3d11shader.h>
 #include <algorithm>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	uint32_t ShaderLibrary::canonicalizePermutationKey(uint32_t rawFlags, ShaderPassStage passStage) noexcept
 	{

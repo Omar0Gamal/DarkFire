@@ -2,7 +2,7 @@
 #include <fstream>
 #include <nlohmann/json.hpp>
 
-namespace Core::UI
+namespace df::ui
 {
 	std::shared_ptr<MsdfFont> MsdfFont::load(const std::filesystem::path& atlasPath,
 		const std::filesystem::path& metricsPath)

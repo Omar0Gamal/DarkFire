@@ -18,7 +18,7 @@
 #include <atomic>
 
 // Shared PAK structures, hashing and path helpers for dfcook.
-namespace dfcook
+namespace df::cook
 {
 #pragma pack(push, 1)
 	struct PakHeader

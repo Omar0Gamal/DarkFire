@@ -8,12 +8,12 @@
 #include <cstdint>
 #include <vector>
 
-namespace Core::Renderer::Detail
+namespace df::renderer::detail
 {
 	struct DDGISubmeshMaterial
 	{
-		Math::Vector3 albedo{0.8f, 0.8f, 0.8f};
-		Math::Vector3 emissive{0.0f, 0.0f, 0.0f};
+		math::Vector3 albedo{0.8f, 0.8f, 0.8f};
+		math::Vector3 emissive{0.0f, 0.0f, 0.0f};
 		float metallic = 0.0f;
 		bool twoSided = false;
 		bool isCloth = false;
@@ -22,7 +22,7 @@ namespace Core::Renderer::Detail
 	struct DDGIBVHSourceMesh
 	{
 		std::string meshPath;
-		Math::Matrix world = Math::Matrix::Identity;
+		math::Matrix world = math::Matrix::Identity;
 		const GpuMesh* gpu = nullptr;
 		bool hasMaterialOverride = false;
 		DDGISubmeshMaterial overrideMaterial{};
@@ -45,6 +45,6 @@ namespace Core::Renderer::Detail
 
 	/// Traces a single world/local-space ray against a built DDGI triangle BVH (used by probe relocation).
 	DF_API bool traceDDGIBVHRay(const std::vector<DDGIBVHNode>& nodes, const std::vector<DDGITriangle>& tris,
-		const Math::Vector3& origin, const Math::Vector3& dir, float maxDist, float& outT, Math::Vector3& outNormal,
+		const math::Vector3& origin, const math::Vector3& dir, float maxDist, float& outT, math::Vector3& outNormal,
 		bool& outIsBackface);
 }

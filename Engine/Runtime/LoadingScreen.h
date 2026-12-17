@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace Runtime
+namespace df::runtime
 {
 	struct DF_API LoadingStageTiming
 	{
@@ -22,8 +22,8 @@ namespace Runtime
 	class DF_API LoadingScreen
 	{
 	public:
-		void begin(const std::string& projectName, Platform::Window* window, Core::RHI::IRHIDevice* device,
-			Core::RHI::ISwapChain* swapChain, bool imguiReady, bool visualEnabled);
+		void begin(const std::string& projectName, df::platform::Window* window, df::rhi::IRHIDevice* device,
+			df::rhi::ISwapChain* swapChain, bool imguiReady, bool visualEnabled);
 
 		void update(float progress, const char* stageName, const char* detail, bool forcePresent = false);
 		void finish();
@@ -40,9 +40,9 @@ namespace Runtime
 		bool m_visualEnabled = false;
 		bool m_imguiReady = false;
 
-		Platform::Window* m_window = nullptr;
-		Core::RHI::IRHIDevice* m_device = nullptr;
-		Core::RHI::ISwapChain* m_swapChain = nullptr;
+		df::platform::Window* m_window = nullptr;
+		df::rhi::IRHIDevice* m_device = nullptr;
+		df::rhi::ISwapChain* m_swapChain = nullptr;
 
 		std::string m_projectName;
 		std::string m_currentStage;

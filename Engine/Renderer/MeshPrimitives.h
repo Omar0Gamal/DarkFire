@@ -6,17 +6,17 @@
 #include <string>
 #include <filesystem>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	class Material;
 
 	struct VertexMesh
 	{
-		Math::Vector3 position;
-		Math::Vector3 normal;
-		Math::Vector2 texcoord;
-		Math::Vector4 tangent;
-		Math::Vector4 color = Math::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
+		math::Vector3 position;
+		math::Vector3 normal;
+		math::Vector2 texcoord;
+		math::Vector4 tangent;
+		math::Vector4 color = math::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
 	};
 
 	struct Submesh
@@ -24,7 +24,7 @@ namespace Core::Renderer
 		uint32_t startIndexLocation = 0;
 		uint32_t indexCount = 0;
 		int32_t baseVertexLocation = 0;
-		Math::BoundingBox localBounds{};
+		math::BoundingBox localBounds{};
 		std::string name;
 		std::string defaultMaterialPath;
 		bool isAlphaCutout = false;
@@ -47,7 +47,7 @@ namespace Core::Renderer
 		std::vector<uint32_t> indices;
 		std::vector<Submesh> submeshes;
 		std::vector<MeshLodLevel> lodLevels;
-		Math::BoundingBox localBounds{};
+		math::BoundingBox localBounds{};
 		uint32_t shadowOpaqueStartIndex = 0;
 		uint32_t shadowOpaqueIndexCount = 0;
 	};

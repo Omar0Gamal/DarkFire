@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <limits>
 
-namespace Core::Math
+namespace df::math
 {
 	inline Vector3 evaluateCatmullRom(const Vector3& p0, const Vector3& p1, const Vector3& p2, const Vector3& p3,
 		float t) noexcept

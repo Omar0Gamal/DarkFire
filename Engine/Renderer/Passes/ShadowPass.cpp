@@ -4,7 +4,7 @@
 #include <cmath>
 #include <d3d11.h>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	void SceneRenderer::passShadows(const RenderScene& scene, const RenderView& view)
 	{
@@ -52,9 +52,9 @@ namespace Core::Renderer
 			}
 		}
 
-		Math::Matrix lightView = Math::Matrix::Identity;
-		Math::Matrix lightProj = Math::Matrix::Identity;
-		Math::Matrix lightViewProj = Math::Matrix::Identity;
+		math::Matrix lightView = math::Matrix::Identity;
+		math::Matrix lightProj = math::Matrix::Identity;
+		math::Matrix lightViewProj = math::Matrix::Identity;
 
 		float shadowDist =
 			shadowLight ? (shadowLight->type == 2 ? shadowLight->range : shadowLight->shadowDistance) : 60.0f;
@@ -63,7 +63,7 @@ namespace Core::Renderer
 		float shadowNormalBias = shadowLight ? shadowLight->shadowNormalBias : 0.02f;
 		float shadowSoftness = shadowLight ? shadowLight->shadowSoftness : 1.0f;
 
-		Math::Matrix cascadeMatrices[4] = {};
+		math::Matrix cascadeMatrices[4] = {};
 		float splits[5] = {std::max(scene.camera.nearZ, 0.1f), 0.0f, 0.0f, 0.0f, std::max(shadowDist, 10.0f)};
 		bool isMultiCascade = (shadowLight && shadowLight->type == 0);
 
@@ -79,11 +79,11 @@ namespace Core::Renderer
 				splits[i] = 0.75f * zLog + 0.25f * zUni;
 			}
 
-			Math::Vector3 lightDir = shadowLight->direction;
-			if (lightDir.LengthSquared() < 1e-4f) lightDir = Math::Vector3(0.577f, -0.577f, 0.577f);
+			math::Vector3 lightDir = shadowLight->direction;
+			if (lightDir.LengthSquared() < 1e-4f) lightDir = math::Vector3(0.577f, -0.577f, 0.577f);
 			lightDir.Normalize();
-			Math::Vector3 up = Math::Vector3(0.0f, 1.0f, 0.0f);
-			if (std::abs(lightDir.Dot(up)) > 0.99f) up = Math::Vector3(0.0f, 0.0f, 1.0f);
+			math::Vector3 up = math::Vector3(0.0f, 1.0f, 0.0f);
+			if (std::abs(lightDir.Dot(up)) > 0.99f) up = math::Vector3(0.0f, 0.0f, 1.0f);
 
 			float tanHalfFov = std::tan(scene.camera.fov * 0.5f);
 			float aspect = static_cast<float>(m_width) / static_cast<float>(std::max(m_height, 1u));
@@ -100,60 +100,60 @@ namespace Core::Renderer
 				float xFar = zFar_c * tanHalfFov * aspect;
 				float yFar = zFar_c * tanHalfFov;
 
-				Math::Vector3 cornersCS[8] = {Math::Vector3(-xNear, -yNear, zNear_c),
-					Math::Vector3(xNear, -yNear, zNear_c), Math::Vector3(xNear, yNear, zNear_c),
-					Math::Vector3(-xNear, yNear, zNear_c), Math::Vector3(-xFar, -yFar, zFar_c),
-					Math::Vector3(xFar, -yFar, zFar_c), Math::Vector3(xFar, yFar, zFar_c),
-					Math::Vector3(-xFar, yFar, zFar_c)};
+				math::Vector3 cornersCS[8] = {math::Vector3(-xNear, -yNear, zNear_c),
+					math::Vector3(xNear, -yNear, zNear_c), math::Vector3(xNear, yNear, zNear_c),
+					math::Vector3(-xNear, yNear, zNear_c), math::Vector3(-xFar, -yFar, zFar_c),
+					math::Vector3(xFar, -yFar, zFar_c), math::Vector3(xFar, yFar, zFar_c),
+					math::Vector3(-xFar, yFar, zFar_c)};
 
-				Math::Vector3 center(0.0f, 0.0f, 0.0f);
+				math::Vector3 center(0.0f, 0.0f, 0.0f);
 				for (int k = 0; k < 8; ++k)
 				{
-					center += Math::Vector3::Transform(cornersCS[k], scene.camera.invViewMatrix);
+					center += math::Vector3::Transform(cornersCS[k], scene.camera.invViewMatrix);
 				}
 				center /= 8.0f;
 
 				float radius = 0.0f;
 				for (int k = 0; k < 8; ++k)
 				{
-					Math::Vector3 pWS = Math::Vector3::Transform(cornersCS[k], scene.camera.invViewMatrix);
+					math::Vector3 pWS = math::Vector3::Transform(cornersCS[k], scene.camera.invViewMatrix);
 					radius = std::max(radius, (pWS - center).Length());
 				}
 				radius = std::ceil(radius * 16.0f) / 16.0f;
 
 				// Texel snapping in light projection space
 				float texelSize = (radius * 2.0f) / cascadeSize;
-				Math::Matrix lightViewZero = Math::lookAtLH(Math::Vector3(0, 0, 0), lightDir, up);
-				Math::Vector3 centerLS = Math::Vector3::Transform(center, lightViewZero);
+				math::Matrix lightViewZero = math::lookAtLH(math::Vector3(0, 0, 0), lightDir, up);
+				math::Vector3 centerLS = math::Vector3::Transform(center, lightViewZero);
 				centerLS.x = std::floor(centerLS.x / texelSize) * texelSize;
 				centerLS.y = std::floor(centerLS.y / texelSize) * texelSize;
 
-				Math::Matrix invLightViewZero = lightViewZero.Invert();
-				center = Math::Vector3::Transform(centerLS, invLightViewZero);
+				math::Matrix invLightViewZero = lightViewZero.Invert();
+				center = math::Vector3::Transform(centerLS, invLightViewZero);
 
 				float casterMargin = 80.0f;
-				Math::Vector3 eye = center - lightDir * (radius + casterMargin);
-				Math::Vector3 target = center;
-				Math::Matrix cView = Math::lookAtLH(eye, target, up);
-				Math::Matrix cProj =
-					Math::orthographicLH(radius * 2.0f, radius * 2.0f, 0.1f, (radius + casterMargin) * 2.0f);
+				math::Vector3 eye = center - lightDir * (radius + casterMargin);
+				math::Vector3 target = center;
+				math::Matrix cView = math::lookAtLH(eye, target, up);
+				math::Matrix cProj =
+					math::orthographicLH(radius * 2.0f, radius * 2.0f, 0.1f, (radius + casterMargin) * 2.0f);
 				cascadeMatrices[c] = cView * cProj;
 			}
 		}
 		else if (shadowLight && shadowLight->type == 2) // Spot Light Shadow Mapping (Perspective)
 		{
-			Math::Vector3 lightDir = shadowLight->direction;
-			if (lightDir.LengthSquared() < 1e-4f) lightDir = Math::Vector3(0.0f, -1.0f, 0.0f);
+			math::Vector3 lightDir = shadowLight->direction;
+			if (lightDir.LengthSquared() < 1e-4f) lightDir = math::Vector3(0.0f, -1.0f, 0.0f);
 			lightDir.Normalize();
 
-			Math::Vector3 eye = shadowLight->position;
-			Math::Vector3 center = shadowLight->position + lightDir * shadowDist;
-			Math::Vector3 up = Math::Vector3(0.0f, 1.0f, 0.0f);
-			if (std::abs(lightDir.Dot(up)) > 0.99f) up = Math::Vector3(0.0f, 0.0f, 1.0f);
+			math::Vector3 eye = shadowLight->position;
+			math::Vector3 center = shadowLight->position + lightDir * shadowDist;
+			math::Vector3 up = math::Vector3(0.0f, 1.0f, 0.0f);
+			if (std::abs(lightDir.Dot(up)) > 0.99f) up = math::Vector3(0.0f, 0.0f, 1.0f);
 
-			lightView = Math::lookAtLH(eye, center, up);
+			lightView = math::lookAtLH(eye, center, up);
 			float fov = std::clamp(shadowLight->outerConeAngle * 2.0f, 0.1f, 3.1f);
-			lightProj = Math::perspectiveFovLH(fov, 1.0f, 0.2f, shadowDist);
+			lightProj = math::perspectiveFovLH(fov, 1.0f, 0.2f, shadowDist);
 			lightViewProj = lightView * lightProj;
 		}
 
@@ -165,10 +165,10 @@ namespace Core::Renderer
 			cbShadow.cascadeViewProj1 = cascadeMatrices[1];
 			cbShadow.cascadeViewProj2 = cascadeMatrices[2];
 			cbShadow.cascadeViewProj3 = cascadeMatrices[3];
-			cbShadow.cascadeSplits = Math::Vector4(splits[1], splits[2], splits[3], splits[4]);
-			cbShadow.shadowParams = Math::Vector4(shadowBias, shadowNormalBias,
+			cbShadow.cascadeSplits = math::Vector4(splits[1], splits[2], splits[3], splits[4]);
+			cbShadow.shadowParams = math::Vector4(shadowBias, shadowNormalBias,
 				1.0f / static_cast<float>(kShadowMapResolution), shadowSoftness);
-			cbShadow.shadowExtra = Math::Vector4(1.0f, ssaoDirectInfluence, 1.0f, 4.0f);
+			cbShadow.shadowExtra = math::Vector4(1.0f, ssaoDirectInfluence, 1.0f, 4.0f);
 		}
 		else
 		{
@@ -177,10 +177,10 @@ namespace Core::Renderer
 			cbShadow.cascadeViewProj2 = lightViewProj;
 			cbShadow.cascadeViewProj3 = lightViewProj;
 			cbShadow.cascadeSplits =
-				Math::Vector4(shadowDist * 0.15f, shadowDist * 0.35f, shadowDist * 0.65f, shadowDist);
-			cbShadow.shadowParams = Math::Vector4(shadowBias, shadowNormalBias,
+				math::Vector4(shadowDist * 0.15f, shadowDist * 0.35f, shadowDist * 0.65f, shadowDist);
+			cbShadow.shadowParams = math::Vector4(shadowBias, shadowNormalBias,
 				1.0f / static_cast<float>(kShadowMapResolution), shadowSoftness);
-			cbShadow.shadowExtra = Math::Vector4(1.0f, ssaoDirectInfluence, shadowLight ? 1.0f : 0.0f, 1.0f);
+			cbShadow.shadowExtra = math::Vector4(1.0f, ssaoDirectInfluence, shadowLight ? 1.0f : 0.0f, 1.0f);
 		}
 
 		if (m_cbShadow)
@@ -198,7 +198,7 @@ namespace Core::Renderer
 		m_context->clearDepthStencil(m_shadowMapTexture, 1.0f, 0);
 		m_context->setRenderTargets({}, m_shadowMapTexture);
 
-		m_context->setPrimitiveTopology(RHI::PrimitiveTopology::TriangleList);
+		m_context->setPrimitiveTopology(rhi::PrimitiveTopology::TriangleList);
 		if (m_inputLayoutShadow) m_context->setInputLayout(m_inputLayoutShadow);
 		else if (m_inputLayout) m_context->setInputLayout(m_inputLayout);
 
@@ -220,7 +220,7 @@ namespace Core::Renderer
 			{
 				float vpX = static_cast<float>(c % 2) * cascadeSize;
 				float vpY = static_cast<float>(c / 2) * cascadeSize;
-				RHI::Viewport cascadeVp{vpX, vpY, cascadeSize, cascadeSize, 0.0f, 1.0f};
+				rhi::Viewport cascadeVp{vpX, vpY, cascadeSize, cascadeSize, 0.0f, 1.0f};
 				m_context->setViewport(cascadeVp);
 
 				CBShadow cbPass = cbShadow;
@@ -234,7 +234,7 @@ namespace Core::Renderer
 		}
 		else if (shadowLight && shadowLight->type == 0)
 		{
-			RHI::Viewport shadowVp{0.0f, 0.0f, static_cast<float>(kShadowMapResolution),
+			rhi::Viewport shadowVp{0.0f, 0.0f, static_cast<float>(kShadowMapResolution),
 				static_cast<float>(kShadowMapResolution), 0.0f, 1.0f};
 			m_context->setViewport(shadowVp);
 			renderShadowCasters(scene, lightViewProj, 0);
@@ -251,18 +251,18 @@ namespace Core::Renderer
 		{
 			const auto& l = sourceLights[i];
 			LightData ld{};
-			ld.positionType = Math::Vector4(l.position.x, l.position.y, l.position.z, static_cast<float>(l.type));
-			ld.directionRange = Math::Vector4(l.direction.x, l.direction.y, l.direction.z, l.range);
-			ld.colorIntensity = Math::Vector4(l.color.x, l.color.y, l.color.z, l.intensity);
-			ld.spotAnglesPad = Math::Vector4(std::cos(l.innerConeAngle), std::cos(l.outerConeAngle), 0.0f, 0.0f);
-			ld.shadowViewProj = Math::Matrix::Identity;
-			ld.shadowAtlasRect = Math::Vector4(0.0f, 0.0f, 0.0f, 0.0f);
+			ld.positionType = math::Vector4(l.position.x, l.position.y, l.position.z, static_cast<float>(l.type));
+			ld.directionRange = math::Vector4(l.direction.x, l.direction.y, l.direction.z, l.range);
+			ld.colorIntensity = math::Vector4(l.color.x, l.color.y, l.color.z, l.intensity);
+			ld.spotAnglesPad = math::Vector4(std::cos(l.innerConeAngle), std::cos(l.outerConeAngle), 0.0f, 0.0f);
+			ld.shadowViewProj = math::Matrix::Identity;
+			ld.shadowAtlasRect = math::Vector4(0.0f, 0.0f, 0.0f, 0.0f);
 
 			bool isPrimaryDirectional = (isMultiCascade && i == 0 && l.type == 0);
 			if (l.castShadows && !isPrimaryDirectional)
 			{
 				uint32_t outX = 0, outY = 0, outSize = 0;
-				Math::Vector4 outUV{0.0f, 0.0f, 0.0f, 0.0f};
+				math::Vector4 outUV{0.0f, 0.0f, 0.0f, 0.0f};
 
 				if (l.type == 2) // Spot Light
 				{
@@ -270,21 +270,21 @@ namespace Core::Renderer
 						m_shadowAtlasAllocator.allocate(i, 512, outX, outY, outSize, outUV) ||
 						m_shadowAtlasAllocator.allocate(i, 256, outX, outY, outSize, outUV))
 					{
-						Math::Vector3 lightDir = l.direction;
-						if (lightDir.LengthSquared() < 1e-4f) lightDir = Math::Vector3(0.0f, -1.0f, 0.0f);
+						math::Vector3 lightDir = l.direction;
+						if (lightDir.LengthSquared() < 1e-4f) lightDir = math::Vector3(0.0f, -1.0f, 0.0f);
 						lightDir.Normalize();
 
-						Math::Vector3 eye = l.position;
-						Math::Vector3 center = l.position + lightDir * (l.range > 0.0f ? l.range : 25.0f);
-						Math::Vector3 up = Math::Vector3(0.0f, 1.0f, 0.0f);
-						if (std::abs(lightDir.Dot(up)) > 0.99f) up = Math::Vector3(0.0f, 0.0f, 1.0f);
+						math::Vector3 eye = l.position;
+						math::Vector3 center = l.position + lightDir * (l.range > 0.0f ? l.range : 25.0f);
+						math::Vector3 up = math::Vector3(0.0f, 1.0f, 0.0f);
+						if (std::abs(lightDir.Dot(up)) > 0.99f) up = math::Vector3(0.0f, 0.0f, 1.0f);
 
-						Math::Matrix sView = Math::lookAtLH(eye, center, up);
+						math::Matrix sView = math::lookAtLH(eye, center, up);
 						float fov = std::clamp(l.outerConeAngle * 2.0f, 0.1f, 3.1f);
-						Math::Matrix sProj = Math::perspectiveFovLH(fov, 1.0f, 0.1f, l.range > 0.0f ? l.range : 25.0f);
-						Math::Matrix sViewProj = sView * sProj;
+						math::Matrix sProj = math::perspectiveFovLH(fov, 1.0f, 0.1f, l.range > 0.0f ? l.range : 25.0f);
+						math::Matrix sViewProj = sView * sProj;
 
-						RHI::Viewport spotVp{static_cast<float>(outX), static_cast<float>(outY),
+						rhi::Viewport spotVp{static_cast<float>(outX), static_cast<float>(outY),
 							static_cast<float>(outSize), static_cast<float>(outSize), 0.0f, 1.0f};
 						m_context->setViewport(spotVp);
 
@@ -308,24 +308,24 @@ namespace Core::Renderer
 						(m_shadowAtlasAllocator.allocate(i, 512, outX, outY, outSize, outUV) ||
 							m_shadowAtlasAllocator.allocate(i, 256, outX, outY, outSize, outUV)))
 					{
-						Math::Vector3 eye = l.position;
-						Math::Vector3 center = eye + Math::Vector3(0.0f, 0.0f, 1.0f);
-						Math::Vector3 up = Math::Vector3(0.0f, 1.0f, 0.0f);
-						Math::Matrix pView = Math::lookAtLH(eye, center, up);
+						math::Vector3 eye = l.position;
+						math::Vector3 center = eye + math::Vector3(0.0f, 0.0f, 1.0f);
+						math::Vector3 up = math::Vector3(0.0f, 1.0f, 0.0f);
+						math::Matrix pView = math::lookAtLH(eye, center, up);
 
 						float pNear = 0.1f;
 						float pFar = l.range > 0.0f ? l.range : 20.0f;
 						float halfSlot = static_cast<float>(outSize) * 0.5f;
 
 						// Render Front Hemisphere (zSign = +1.0)
-						RHI::Viewport frontVp{static_cast<float>(outX), static_cast<float>(outY), halfSlot,
+						rhi::Viewport frontVp{static_cast<float>(outX), static_cast<float>(outY), halfSlot,
 							static_cast<float>(outSize), 0.0f, 1.0f};
 						m_context->setViewport(frontVp);
 
 						CBParaboloidShadow cbPara{};
 						cbPara.lightViewMatrix = pView;
-						cbPara.paraboloidParams = Math::Vector4(pNear, pFar, 1.0f, 0.0f);
-						cbPara.atlasViewport = Math::Vector4(0.0f, 0.0f, 1.0f, 1.0f);
+						cbPara.paraboloidParams = math::Vector4(pNear, pFar, 1.0f, 0.0f);
+						cbPara.atlasViewport = math::Vector4(0.0f, 0.0f, 1.0f, 1.0f);
 						if (m_cbParaboloidShadow)
 						{
 							m_context->updateSubresource(m_cbParaboloidShadow, &cbPara, sizeof(cbPara));
@@ -337,7 +337,7 @@ namespace Core::Renderer
 						renderShadowCasters(scene, pView, 0);
 
 						// Render Back Hemisphere (zSign = -1.0)
-						RHI::Viewport backVp{static_cast<float>(outX) + halfSlot, static_cast<float>(outY), halfSlot,
+						rhi::Viewport backVp{static_cast<float>(outX) + halfSlot, static_cast<float>(outY), halfSlot,
 							static_cast<float>(outSize), 0.0f, 1.0f};
 						m_context->setViewport(backVp);
 
@@ -380,7 +380,7 @@ namespace Core::Renderer
 		m_context->setRenderTargets({}, nullptr);
 
 		// Restore full viewport
-		RHI::Viewport fullVp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
+		rhi::Viewport fullVp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
 		m_context->setViewport(fullVp);
 	}
 }

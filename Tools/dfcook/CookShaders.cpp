@@ -19,7 +19,7 @@
 #include <windows.h>
 #include <d3dcompiler.h>
 
-namespace dfcook
+namespace df::cook
 {
 	static bool compileShader(const std::filesystem::path& hlslPath, const std::string& entryPoint,
 		const std::string& profile, const std::filesystem::path& outCsoPath, size_t& outSize, std::string& outError)

@@ -2,7 +2,7 @@
 #include "Engine/Core/Scene/Scene.h"
 #include "Engine/Core/Scene/Components.h"
 
-namespace Core
+namespace df
 {
 	using TypeRegistry = ComponentRegistry;
 

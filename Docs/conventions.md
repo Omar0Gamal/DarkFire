@@ -20,11 +20,12 @@
 * **Classes & Structs:** PascalCase (e.g. `FrameArena`, `VirtualFileSystem`).
 * **Functions & Methods:** camelCase (e.g. `getElapsedSeconds()`, `isOk()`).
 * **Constants & Enums:** UPPER_SNAKE_CASE or PascalCase for strongly-typed enum values.
+* **Namespaces:** Everything lives under `df`. Core types (`df::Scene`, `df::Result`, `df::Log`) sit directly in `df`; each module has a lowercase namespace inside it: `df::rhi`, `df::renderer`, `df::physics`, `df::audio`, `df::net`, `df::platform`, `df::runtime`, `df::ui`, `df::editor`, `df::cook` (the asset cooker). Game templates use their own namespace.
 * **Enforcement:** `.clang-tidy` (`readability-identifier-naming`), run by `python Scripts/check_naming.py` and in CI on changed files. Exceptions: the exported C entry points `DF_*` and their `PFN_DF_*` typedefs (looked up by name), ImGui backend functions, and the HLSL mirror types in `Engine/Shaders/Shared/Bindings.h`. Acronyms keep their capitals (`getHDRTexture`, `aabbOverlap`).
 * **Types:** Row vectors, row-major matrices, left-handed coordinate system (+Y up, +Z forward, +X right).
 
 ## 4. Architecture & Error Handling
-* **No C++ Exceptions:** Use `Core::Result<T, E>` for fallible operations.
+* **No C++ Exceptions:** Use `df::Result<T, E>` for fallible operations.
 * **Assertions:**
   * `DF_ASSERT(expr, msg)` for invariant checking in Debug builds.
   * `DF_VERIFY(expr, msg)` for recoverable checks (logs error in Release, breaks in Debug).
@@ -32,7 +33,7 @@
   * Default ownership is `std::unique_ptr` or value types.
   * No owning raw pointers.
   * No `std::shared_ptr` for entities or gameplay assets.
-  * Per-frame scratch memory uses `Core::FrameArena` (16 MB monotonic buffer).
+  * Per-frame scratch memory uses `df::FrameArena` (16 MB monotonic buffer).
 * **Strings & Paths:**
   * UTF-8 `std::string` and `std::string_view` everywhere internally.
   * `std::filesystem::path` for filesystem operations. Convert to `std::wstring` only at the immediate Win32 / DirectX API boundary.

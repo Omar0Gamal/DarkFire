@@ -6,7 +6,7 @@
 #include "Editor/Commands/CommandHistory.h"
 #include <memory>
 
-namespace Editor
+namespace df::editor
 {
 	class InspectorPanel
 	{
@@ -14,18 +14,18 @@ namespace Editor
 		InspectorPanel() = default;
 
 		void setHistory(CommandHistory* history) noexcept { m_history = history; }
-		void setContext(std::shared_ptr<Core::Scene> scene) noexcept { m_scene = std::move(scene); }
-		void onImGuiRender(Core::Entity selectedEntity, bool* p_open = nullptr);
+		void setContext(std::shared_ptr<df::Scene> scene) noexcept { m_scene = std::move(scene); }
+		void onImGuiRender(df::Entity selectedEntity, bool* p_open = nullptr);
 
 	private:
-		void drawComponents(Core::Entity entity);
+		void drawComponents(df::Entity entity);
 		void drawEnvironmentTab();
 		void drawHistoryTab();
-		void drawPrefabHeader(Core::Entity entity);
+		void drawPrefabHeader(df::Entity entity);
 
 		CommandHistory* m_history = nullptr;
-		std::shared_ptr<Core::Scene> m_scene;
-		Core::TransformComponent m_dragInitialTransform{};
+		std::shared_ptr<df::Scene> m_scene;
+		df::TransformComponent m_dragInitialTransform{};
 		bool m_isDraggingTransform = false;
 		bool m_uniformScale = false;
 		int m_selectedTab = 0; // 0 = Inspector, 1 = Environment, 2 = History

@@ -13,7 +13,7 @@
 #include <windows.h>
 #include <dbghelp.h>
 
-namespace Core
+namespace df
 {
 	static thread_local MemoryTag t_tagStack[32];
 	static thread_local uint32_t t_tagDepth = 0;

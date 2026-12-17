@@ -4,7 +4,7 @@
 #include <cmath>
 #include <d3d11.h>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	void SceneRenderer::passDepthPrepass(const RenderScene& scene)
 	{
@@ -17,7 +17,7 @@ namespace Core::Renderer
 		// Bind depth-only render target
 		m_context->setRenderTargets({}, m_depthTexture);
 
-		m_context->setPrimitiveTopology(RHI::PrimitiveTopology::TriangleList);
+		m_context->setPrimitiveTopology(rhi::PrimitiveTopology::TriangleList);
 		if (m_inputLayout) m_context->setInputLayout(m_inputLayout);
 		if (m_vsStandard) m_context->setVertexShader(m_vsStandard);
 		m_context->setPixelShader(nullptr); // Hardware fast depth-only
@@ -35,7 +35,7 @@ namespace Core::Renderer
 			if (!gpuMesh.vertexBuffer || !gpuMesh.indexBuffer || gpuMesh.indexCount == 0) continue;
 
 			m_context->setVertexBuffer(0, gpuMesh.vertexBuffer, sizeof(VertexMesh), 0);
-			m_context->setIndexBuffer(gpuMesh.indexBuffer, RHI::PixelFormat::R32_UINT, 0);
+			m_context->setIndexBuffer(gpuMesh.indexBuffer, rhi::PixelFormat::R32_UINT, 0);
 
 			CBPerObject obj{};
 			obj.worldMatrix = mesh.world;
@@ -55,7 +55,7 @@ namespace Core::Renderer
 
 			if (!submeshes.empty())
 			{
-				Math::Matrix worldViewProj = mesh.world * scene.camera.viewProjMatrix;
+				math::Matrix worldViewProj = mesh.world * scene.camera.viewProjMatrix;
 
 				const bool hasMeshOverride = !mesh.materialPath.empty() &&
 											 mesh.materialPath != "/engine/Content/Default.mat" &&
@@ -89,8 +89,8 @@ namespace Core::Renderer
 
 					for (int i = 0; i < 8; ++i)
 					{
-						Math::Vector4 p(corners[i].x, corners[i].y, corners[i].z, 1.0f);
-						Math::Vector4 clip = Math::Vector4::Transform(p, worldViewProj);
+						math::Vector4 p(corners[i].x, corners[i].y, corners[i].z, 1.0f);
+						math::Vector4 clip = math::Vector4::Transform(p, worldViewProj);
 						if (clip.x >= -clip.w) allNegX = false;
 						if (clip.x <= clip.w) allPosX = false;
 						if (clip.y >= -clip.w) allNegY = false;
@@ -166,7 +166,7 @@ namespace Core::Renderer
 			if (!gpuMesh.vertexBuffer || !gpuMesh.indexBuffer || gpuMesh.indexCount == 0) continue;
 
 			m_context->setVertexBuffer(0, gpuMesh.vertexBuffer, sizeof(VertexMesh), 0);
-			m_context->setIndexBuffer(gpuMesh.indexBuffer, RHI::PixelFormat::R32_UINT, 0);
+			m_context->setIndexBuffer(gpuMesh.indexBuffer, rhi::PixelFormat::R32_UINT, 0);
 
 			CBPerObject obj{};
 			obj.worldMatrix = ti.world;

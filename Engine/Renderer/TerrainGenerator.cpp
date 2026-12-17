@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	float TerrainGenerator::hash21(float x, float z, uint32_t seed) noexcept
 	{
@@ -148,7 +148,7 @@ namespace Core::Renderer
 		return combinedNoise * tc.maxHeight;
 	}
 
-	Math::Vector3 TerrainGenerator::sampleNormal(const TerrainComponent& tc, float localX, float localZ) noexcept
+	math::Vector3 TerrainGenerator::sampleNormal(const TerrainComponent& tc, float localX, float localZ) noexcept
 	{
 		float eps = std::max(tc.worldSize / static_cast<float>(std::max(tc.resolution, 1u)), 0.2f);
 		float hL = sampleHeight(tc, localX - eps, localZ);
@@ -156,7 +156,7 @@ namespace Core::Renderer
 		float hD = sampleHeight(tc, localX, localZ - eps);
 		float hU = sampleHeight(tc, localX, localZ + eps);
 
-		Math::Vector3 normal(hL - hR, 2.0f * eps, hD - hU);
+		math::Vector3 normal(hL - hR, 2.0f * eps, hD - hU);
 		normal.Normalize();
 		return normal;
 	}
@@ -183,14 +183,14 @@ namespace Core::Renderer
 				float u = static_cast<float>(ix) / static_cast<float>(res);
 
 				float y = sampleHeight(tc, localX, localZ);
-				Math::Vector3 normal = sampleNormal(tc, localX, localZ);
+				math::Vector3 normal = sampleNormal(tc, localX, localZ);
 
 				VertexMesh vert{};
-				vert.position = Math::Vector3(localX, y, localZ);
+				vert.position = math::Vector3(localX, y, localZ);
 				vert.normal = normal;
-				vert.texcoord = Math::Vector2(u, v);
-				vert.tangent = Math::Vector4(1.0f, 0.0f, 0.0f, 1.0f);
-				vert.color = Math::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
+				vert.texcoord = math::Vector2(u, v);
+				vert.tangent = math::Vector4(1.0f, 0.0f, 0.0f, 1.0f);
+				vert.color = math::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
 
 				mesh.vertices.push_back(vert);
 			}

@@ -8,7 +8,7 @@
 #include <span>
 #include <d3d11.h>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	void SceneRenderer::resize(uint32_t width, uint32_t height)
 	{
@@ -17,57 +17,57 @@ namespace Core::Renderer
 		m_height = height;
 
 		// 1. HDR Render Target (R16G16B16A16_FLOAT)
-		RHI::GpuTextureDesc hdrDesc{};
+		rhi::GpuTextureDesc hdrDesc{};
 		hdrDesc.width = width;
 		hdrDesc.height = height;
-		hdrDesc.format = RHI::PixelFormat::R16G16B16A16_FLOAT;
-		hdrDesc.bindFlags = RHI::BufferBindFlags::RenderTarget | RHI::BufferBindFlags::ShaderResource;
+		hdrDesc.format = rhi::PixelFormat::R16G16B16A16_FLOAT;
+		hdrDesc.bindFlags = rhi::BufferBindFlags::RenderTarget | rhi::BufferBindFlags::ShaderResource;
 		auto hdrRes = m_device.createTexture(hdrDesc);
 		if (hdrRes.isOk()) m_hdrTexture = *hdrRes;
 
-		RHI::GpuTextureDesc prevHdrDesc = hdrDesc;
-		prevHdrDesc.bindFlags = RHI::BufferBindFlags::ShaderResource;
+		rhi::GpuTextureDesc prevHdrDesc = hdrDesc;
+		prevHdrDesc.bindFlags = rhi::BufferBindFlags::ShaderResource;
 		auto prevHdrRes = m_device.createTexture(prevHdrDesc);
 		if (prevHdrRes.isOk()) m_prevHdrTexture = *prevHdrRes;
 
 		// 2. Depth Stencil Target (D32_FLOAT Reversed-Z / R32_TYPELESS)
-		RHI::GpuTextureDesc depthDesc{};
+		rhi::GpuTextureDesc depthDesc{};
 		depthDesc.width = width;
 		depthDesc.height = height;
-		depthDesc.format = RHI::PixelFormat::D32_FLOAT;
-		depthDesc.bindFlags = RHI::BufferBindFlags::DepthStencil | RHI::BufferBindFlags::ShaderResource;
+		depthDesc.format = rhi::PixelFormat::D32_FLOAT;
+		depthDesc.bindFlags = rhi::BufferBindFlags::DepthStencil | rhi::BufferBindFlags::ShaderResource;
 		auto depthRes = m_device.createTexture(depthDesc);
 		if (depthRes.isOk()) m_depthTexture = *depthRes;
 
 		// 3. Entity-ID Target (R32_UINT)
-		RHI::GpuTextureDesc idDesc{};
+		rhi::GpuTextureDesc idDesc{};
 		idDesc.width = width;
 		idDesc.height = height;
-		idDesc.format = RHI::PixelFormat::R32_UINT;
-		idDesc.bindFlags = RHI::BufferBindFlags::RenderTarget | RHI::BufferBindFlags::ShaderResource;
+		idDesc.format = rhi::PixelFormat::R32_UINT;
+		idDesc.bindFlags = rhi::BufferBindFlags::RenderTarget | rhi::BufferBindFlags::ShaderResource;
 		auto idRes = m_device.createTexture(idDesc);
 		if (idRes.isOk()) m_entityIdTexture = *idRes;
 
 		// 4. Final LDR Target (R8G8B8A8_UNORM)
-		RHI::GpuTextureDesc ldrDesc{};
+		rhi::GpuTextureDesc ldrDesc{};
 		ldrDesc.width = width;
 		ldrDesc.height = height;
-		ldrDesc.format = RHI::PixelFormat::R8G8B8A8_UNORM;
-		ldrDesc.bindFlags = RHI::BufferBindFlags::RenderTarget | RHI::BufferBindFlags::ShaderResource;
+		ldrDesc.format = rhi::PixelFormat::R8G8B8A8_UNORM;
+		ldrDesc.bindFlags = rhi::BufferBindFlags::RenderTarget | rhi::BufferBindFlags::ShaderResource;
 		auto ldrRes = m_device.createTexture(ldrDesc);
 		if (ldrRes.isOk()) m_finalLdrTexture = *ldrRes;
 
 		// 5. Intermediate LDR Target for Post-Processing & FXAA
-		RHI::GpuTextureDesc ldrIntermDesc = ldrDesc;
+		rhi::GpuTextureDesc ldrIntermDesc = ldrDesc;
 		auto ldrIntermRes = m_device.createTexture(ldrIntermDesc);
 		if (ldrIntermRes.isOk()) m_ldrIntermediateTexture = *ldrIntermRes;
 
 		// 6. SSAO Full-Resolution Targets (R8_UNORM)
-		RHI::GpuTextureDesc ssaoDesc{};
+		rhi::GpuTextureDesc ssaoDesc{};
 		ssaoDesc.width = width;
 		ssaoDesc.height = height;
-		ssaoDesc.format = RHI::PixelFormat::R8_UNORM;
-		ssaoDesc.bindFlags = RHI::BufferBindFlags::RenderTarget | RHI::BufferBindFlags::ShaderResource;
+		ssaoDesc.format = rhi::PixelFormat::R8_UNORM;
+		ssaoDesc.bindFlags = rhi::BufferBindFlags::RenderTarget | rhi::BufferBindFlags::ShaderResource;
 
 		auto ssaoRawRes = m_device.createTexture(ssaoDesc);
 		if (ssaoRawRes.isOk()) m_ssaoRawTexture = *ssaoRawRes;
@@ -82,11 +82,11 @@ namespace Core::Renderer
 		uint32_t bh = halfH;
 		for (uint32_t i = 0; i < 5; ++i)
 		{
-			RHI::GpuTextureDesc bloomDesc{};
+			rhi::GpuTextureDesc bloomDesc{};
 			bloomDesc.width = std::max(bw, 1u);
 			bloomDesc.height = std::max(bh, 1u);
-			bloomDesc.format = RHI::PixelFormat::R16G16B16A16_FLOAT;
-			bloomDesc.bindFlags = RHI::BufferBindFlags::RenderTarget | RHI::BufferBindFlags::ShaderResource;
+			bloomDesc.format = rhi::PixelFormat::R16G16B16A16_FLOAT;
+			bloomDesc.bindFlags = rhi::BufferBindFlags::RenderTarget | rhi::BufferBindFlags::ShaderResource;
 
 			auto downRes = m_device.createTexture(bloomDesc);
 			if (downRes.isOk()) m_bloomDown[i] = *downRes;
@@ -103,11 +103,11 @@ namespace Core::Renderer
 		uint32_t lh = std::max((height + 3) / 4, 1u);
 		for (auto& level : m_localExposureChain)
 		{
-			RHI::GpuTextureDesc leDesc{};
+			rhi::GpuTextureDesc leDesc{};
 			leDesc.width = lw;
 			leDesc.height = lh;
-			leDesc.format = RHI::PixelFormat::R32_FLOAT;
-			leDesc.bindFlags = RHI::BufferBindFlags::RenderTarget | RHI::BufferBindFlags::ShaderResource;
+			leDesc.format = rhi::PixelFormat::R32_FLOAT;
+			leDesc.bindFlags = rhi::BufferBindFlags::RenderTarget | rhi::BufferBindFlags::ShaderResource;
 			auto leRes = m_device.createTexture(leDesc);
 			level = leRes.isOk() ? *leRes : nullptr;
 			lw = std::max(lw / 2, 1u);
@@ -115,64 +115,64 @@ namespace Core::Renderer
 		}
 
 		// 8. 4-MRT G-Buffer Targets (NormalRoughness: R16G16B16A16_FLOAT, AlbedoMetallic: R8G8B8A8_UNORM)
-		RHI::GpuTextureDesc nrDesc{};
+		rhi::GpuTextureDesc nrDesc{};
 		nrDesc.width = width;
 		nrDesc.height = height;
-		nrDesc.format = RHI::PixelFormat::R16G16B16A16_FLOAT;
-		nrDesc.bindFlags = RHI::BufferBindFlags::RenderTarget | RHI::BufferBindFlags::ShaderResource;
+		nrDesc.format = rhi::PixelFormat::R16G16B16A16_FLOAT;
+		nrDesc.bindFlags = rhi::BufferBindFlags::RenderTarget | rhi::BufferBindFlags::ShaderResource;
 		auto nrRes = m_device.createTexture(nrDesc);
 		if (nrRes.isOk()) m_normalRoughnessTexture = *nrRes;
 
-		RHI::GpuTextureDesc amDesc{};
+		rhi::GpuTextureDesc amDesc{};
 		amDesc.width = width;
 		amDesc.height = height;
-		amDesc.format = RHI::PixelFormat::R8G8B8A8_UNORM;
-		amDesc.bindFlags = RHI::BufferBindFlags::RenderTarget | RHI::BufferBindFlags::ShaderResource;
+		amDesc.format = rhi::PixelFormat::R8G8B8A8_UNORM;
+		amDesc.bindFlags = rhi::BufferBindFlags::RenderTarget | rhi::BufferBindFlags::ShaderResource;
 		auto amRes = m_device.createTexture(amDesc);
 		if (amRes.isOk()) m_albedoMetallicTexture = *amRes;
 
 		// 9. G-Buffer Emissive + MaterialAO Target (R16G16B16A16_FLOAT, full-res)
-		RHI::GpuTextureDesc emAoDesc{};
+		rhi::GpuTextureDesc emAoDesc{};
 		emAoDesc.width = width;
 		emAoDesc.height = height;
-		emAoDesc.format = RHI::PixelFormat::R16G16B16A16_FLOAT;
-		emAoDesc.bindFlags = RHI::BufferBindFlags::RenderTarget | RHI::BufferBindFlags::ShaderResource;
+		emAoDesc.format = rhi::PixelFormat::R16G16B16A16_FLOAT;
+		emAoDesc.bindFlags = rhi::BufferBindFlags::RenderTarget | rhi::BufferBindFlags::ShaderResource;
 		auto emAoRes = m_device.createTexture(emAoDesc);
 		if (emAoRes.isOk()) m_gbufferEmissiveAOTexture = *emAoRes;
 
 		// 10. Depth SRV Copy Target for Forward+ Contact Shadows (D32_FLOAT full-res)
-		RHI::GpuTextureDesc depthCopyDesc{};
+		rhi::GpuTextureDesc depthCopyDesc{};
 		depthCopyDesc.width = width;
 		depthCopyDesc.height = height;
-		depthCopyDesc.format = RHI::PixelFormat::D32_FLOAT;
-		depthCopyDesc.bindFlags = RHI::BufferBindFlags::ShaderResource;
+		depthCopyDesc.format = rhi::PixelFormat::D32_FLOAT;
+		depthCopyDesc.bindFlags = rhi::BufferBindFlags::ShaderResource;
 		auto depthCopyRes = m_device.createTexture(depthCopyDesc);
 		if (depthCopyRes.isOk()) m_depthCopyTexture = *depthCopyRes;
 
 		// 11. Refraction HDR Copy Target (R16G16B16A16_FLOAT full-res)
-		RHI::GpuTextureDesc refrDesc{};
+		rhi::GpuTextureDesc refrDesc{};
 		refrDesc.width = width;
 		refrDesc.height = height;
-		refrDesc.format = RHI::PixelFormat::R16G16B16A16_FLOAT;
-		refrDesc.bindFlags = RHI::BufferBindFlags::ShaderResource;
+		refrDesc.format = rhi::PixelFormat::R16G16B16A16_FLOAT;
+		refrDesc.bindFlags = rhi::BufferBindFlags::ShaderResource;
 		auto refrRes = m_device.createTexture(refrDesc);
 		if (refrRes.isOk()) m_refractionHdrCopyTexture = *refrRes;
 
 		// 12. Velocity Target (R16G16_FLOAT full-res)
-		RHI::GpuTextureDesc velDesc{};
+		rhi::GpuTextureDesc velDesc{};
 		velDesc.width = width;
 		velDesc.height = height;
-		velDesc.format = RHI::PixelFormat::R16G16_FLOAT;
-		velDesc.bindFlags = RHI::BufferBindFlags::RenderTarget | RHI::BufferBindFlags::ShaderResource;
+		velDesc.format = rhi::PixelFormat::R16G16_FLOAT;
+		velDesc.bindFlags = rhi::BufferBindFlags::RenderTarget | rhi::BufferBindFlags::ShaderResource;
 		auto velRes = m_device.createTexture(velDesc);
 		if (velRes.isOk()) m_velocityTexture = *velRes;
 
 		// 13. TAA History Ping-Pong Targets (R16G16B16A16_FLOAT full-res)
-		RHI::GpuTextureDesc taaDesc{};
+		rhi::GpuTextureDesc taaDesc{};
 		taaDesc.width = width;
 		taaDesc.height = height;
-		taaDesc.format = RHI::PixelFormat::R16G16B16A16_FLOAT;
-		taaDesc.bindFlags = RHI::BufferBindFlags::RenderTarget | RHI::BufferBindFlags::ShaderResource;
+		taaDesc.format = rhi::PixelFormat::R16G16B16A16_FLOAT;
+		taaDesc.bindFlags = rhi::BufferBindFlags::RenderTarget | rhi::BufferBindFlags::ShaderResource;
 		auto taaHist0Res = m_device.createTexture(taaDesc);
 		if (taaHist0Res.isOk()) m_taaHistory[0] = *taaHist0Res;
 		auto taaHist1Res = m_device.createTexture(taaDesc);
@@ -180,36 +180,36 @@ namespace Core::Renderer
 		m_taaHistoryIndex = 0;
 
 		// 14. SSR Target (R16G16B16A16_FLOAT full-res)
-		RHI::GpuTextureDesc ssrDesc{};
+		rhi::GpuTextureDesc ssrDesc{};
 		ssrDesc.width = width;
 		ssrDesc.height = height;
-		ssrDesc.format = RHI::PixelFormat::R16G16B16A16_FLOAT;
-		ssrDesc.bindFlags = RHI::BufferBindFlags::RenderTarget | RHI::BufferBindFlags::ShaderResource;
+		ssrDesc.format = rhi::PixelFormat::R16G16B16A16_FLOAT;
+		ssrDesc.bindFlags = rhi::BufferBindFlags::RenderTarget | rhi::BufferBindFlags::ShaderResource;
 		auto ssrRes = m_device.createTexture(ssrDesc);
 		if (ssrRes.isOk()) m_ssrTexture = *ssrRes;
 
 		// 15. SSS Intermediate Target (R16G16B16A16_FLOAT full-res)
-		RHI::GpuTextureDesc sssDesc = ssrDesc;
+		rhi::GpuTextureDesc sssDesc = ssrDesc;
 		auto sssRes = m_device.createTexture(sssDesc);
 		if (sssRes.isOk()) m_sssIntermediateTexture = *sssRes;
 
 		// 16. Hi-Z Reversed-Z Depth Pyramid (R32_FLOAT half-res)
-		RHI::GpuTextureDesc hiZDesc{};
+		rhi::GpuTextureDesc hiZDesc{};
 		hiZDesc.width = std::max((width + 1) / 2, 1u);
 		hiZDesc.height = std::max((height + 1) / 2, 1u);
-		hiZDesc.format = RHI::PixelFormat::R32_FLOAT;
-		hiZDesc.bindFlags = RHI::BufferBindFlags::ShaderResource | RHI::BufferBindFlags::UnorderedAccess;
+		hiZDesc.format = rhi::PixelFormat::R32_FLOAT;
+		hiZDesc.bindFlags = rhi::BufferBindFlags::ShaderResource | rhi::BufferBindFlags::UnorderedAccess;
 		auto hiZRes = m_device.createTexture(hiZDesc);
 		if (hiZRes.isOk()) m_hiZTexture = *hiZRes;
 
 		// 17. Motion Blur Velocity TileMax & NeighborMax (1/20th resolution)
 		uint32_t tileW = std::max((width + 19) / 20, 1u);
 		uint32_t tileH = std::max((height + 19) / 20, 1u);
-		RHI::GpuTextureDesc tileDesc{};
+		rhi::GpuTextureDesc tileDesc{};
 		tileDesc.width = tileW;
 		tileDesc.height = tileH;
-		tileDesc.format = RHI::PixelFormat::R16G16_FLOAT;
-		tileDesc.bindFlags = RHI::BufferBindFlags::ShaderResource | RHI::BufferBindFlags::UnorderedAccess;
+		tileDesc.format = rhi::PixelFormat::R16G16_FLOAT;
+		tileDesc.bindFlags = rhi::BufferBindFlags::ShaderResource | rhi::BufferBindFlags::UnorderedAccess;
 		auto tileMaxRes = m_device.createTexture(tileDesc);
 		if (tileMaxRes.isOk()) m_tileMaxTexture = *tileMaxRes;
 
@@ -217,11 +217,11 @@ namespace Core::Renderer
 		if (neighMaxRes.isOk()) m_neighborMaxTexture = *neighMaxRes;
 
 		// 18. Motion Blur Fullscreen Target (R16G16B16A16_FLOAT)
-		RHI::GpuTextureDesc mbDesc{};
+		rhi::GpuTextureDesc mbDesc{};
 		mbDesc.width = width;
 		mbDesc.height = height;
-		mbDesc.format = RHI::PixelFormat::R16G16B16A16_FLOAT;
-		mbDesc.bindFlags = RHI::BufferBindFlags::RenderTarget | RHI::BufferBindFlags::ShaderResource;
+		mbDesc.format = rhi::PixelFormat::R16G16B16A16_FLOAT;
+		mbDesc.bindFlags = rhi::BufferBindFlags::RenderTarget | rhi::BufferBindFlags::ShaderResource;
 		auto mbRes = m_device.createTexture(mbDesc);
 		if (mbRes.isOk()) m_motionBlurTexture = *mbRes;
 
@@ -240,32 +240,32 @@ namespace Core::Renderer
 			return static_cast<float>(bits) * 2.3283064365386963e-10f;
 		}
 
-		static Math::Vector2 hammersley(uint32_t i, uint32_t N)
+		static math::Vector2 hammersley(uint32_t i, uint32_t N)
 		{
-			return Math::Vector2(static_cast<float>(i) / static_cast<float>(N), radicalInverseVdC(i));
+			return math::Vector2(static_cast<float>(i) / static_cast<float>(N), radicalInverseVdC(i));
 		}
 
-		static Math::Vector3 importanceSampleGGX(Math::Vector2 Xi, Math::Vector3 N, float roughness)
+		static math::Vector3 importanceSampleGGX(math::Vector2 Xi, math::Vector3 N, float roughness)
 		{
 			float a = roughness * roughness;
 			float phi = 2.0f * 3.14159265359f * Xi.x;
 			float cosTheta = std::sqrt((1.0f - Xi.y) / (1.0f + (a * a - 1.0f) * Xi.y));
 			float sinTheta = std::sqrt(std::max(0.0f, 1.0f - cosTheta * cosTheta));
 
-			Math::Vector3 H(std::cos(phi) * sinTheta, std::sin(phi) * sinTheta, cosTheta);
-			Math::Vector3 up =
-				std::abs(N.z) < 0.999f ? Math::Vector3(0.0f, 0.0f, 1.0f) : Math::Vector3(1.0f, 0.0f, 0.0f);
-			Math::Vector3 tangent = up.Cross(N);
+			math::Vector3 H(std::cos(phi) * sinTheta, std::sin(phi) * sinTheta, cosTheta);
+			math::Vector3 up =
+				std::abs(N.z) < 0.999f ? math::Vector3(0.0f, 0.0f, 1.0f) : math::Vector3(1.0f, 0.0f, 0.0f);
+			math::Vector3 tangent = up.Cross(N);
 			tangent.Normalize();
-			Math::Vector3 bitangent = N.Cross(tangent);
+			math::Vector3 bitangent = N.Cross(tangent);
 
 			return tangent * H.x + bitangent * H.y + N * H.z;
 		}
 
-		static Math::Vector2 integrateBRDF(float NoV, float roughness)
+		static math::Vector2 integrateBRDF(float NoV, float roughness)
 		{
-			Math::Vector3 V(std::sqrt(std::max(0.0f, 1.0f - NoV * NoV)), 0.0f, NoV);
-			Math::Vector3 N(0.0f, 0.0f, 1.0f);
+			math::Vector3 V(std::sqrt(std::max(0.0f, 1.0f - NoV * NoV)), 0.0f, NoV);
+			math::Vector3 N(0.0f, 0.0f, 1.0f);
 
 			float A = 0.0f;
 			float B = 0.0f;
@@ -273,9 +273,9 @@ namespace Core::Renderer
 
 			for (uint32_t i = 0; i < kNumSamples; ++i)
 			{
-				Math::Vector2 Xi = hammersley(i, kNumSamples);
-				Math::Vector3 H = importanceSampleGGX(Xi, N, roughness);
-				Math::Vector3 L = H * (2.0f * V.Dot(H)) - V;
+				math::Vector2 Xi = hammersley(i, kNumSamples);
+				math::Vector3 H = importanceSampleGGX(Xi, N, roughness);
+				math::Vector3 L = H * (2.0f * V.Dot(H)) - V;
 
 				float NoL = std::max(L.z, 0.0f);
 				float NoH = std::max(H.z, 0.0f);
@@ -296,7 +296,7 @@ namespace Core::Renderer
 				}
 			}
 
-			return Math::Vector2(A / static_cast<float>(kNumSamples), B / static_cast<float>(kNumSamples));
+			return math::Vector2(A / static_cast<float>(kNumSamples), B / static_cast<float>(kNumSamples));
 		}
 
 		static uint16_t floatToHalf(float f)
@@ -321,7 +321,7 @@ namespace Core::Renderer
 	void SceneRenderer::generateBRDFLUT()
 	{
 		// 1. Fast-path: try loading pre-baked BRDF LUT in < 1 ms if present in VFS/disk
-		if (Core::AssetPathResolver::readBinary("Content/Baked/BrdfLut.dds").isOk())
+		if (df::AssetPathResolver::readBinary("Content/Baked/BrdfLut.dds").isOk())
 		{
 			auto bakedLut = getOrCreateTexture("Content/Baked/BrdfLut.dds", false);
 			if (bakedLut)
@@ -357,7 +357,7 @@ namespace Core::Renderer
 						{
 							float NoV =
 								std::clamp((static_cast<float>(x) + 0.5f) / static_cast<float>(size), 0.001f, 1.0f);
-							Math::Vector2 res = integrateBRDF(NoV, roughness);
+							math::Vector2 res = integrateBRDF(NoV, roughness);
 
 							size_t idx = (y * size + x) * 4;
 							lutData[idx + 0] = floatToHalf(res.x);
@@ -374,19 +374,19 @@ namespace Core::Renderer
 			if (w.joinable()) w.join();
 		}
 
-		RHI::SubresourceData subresource{};
+		rhi::SubresourceData subresource{};
 		subresource.data = lutData.data();
 		subresource.rowPitch = size * 4 * sizeof(uint16_t);
 		subresource.slicePitch = static_cast<uint32_t>(lutData.size() * sizeof(uint16_t));
 
-		RHI::GpuTextureDesc desc{};
+		rhi::GpuTextureDesc desc{};
 		desc.width = size;
 		desc.height = size;
 		desc.mipLevels = 1;
 		desc.arraySize = 1;
-		desc.format = RHI::PixelFormat::R16G16B16A16_FLOAT;
-		desc.usage = RHI::BufferUsage::Default;
-		desc.bindFlags = RHI::BufferBindFlags::ShaderResource;
+		desc.format = rhi::PixelFormat::R16G16B16A16_FLOAT;
+		desc.usage = rhi::BufferUsage::Default;
+		desc.bindFlags = rhi::BufferBindFlags::ShaderResource;
 
 		auto res = m_device.createTexture(desc, lutData.data());
 		if (res.isOk())
@@ -401,7 +401,7 @@ namespace Core::Renderer
 		if (m_colorLutTexture) return;
 
 		// 1. Try loading prebaked 3D LUT
-		if (Core::AssetPathResolver::readBinary("Content/Baked/ColorLut.dds").isOk())
+		if (df::AssetPathResolver::readBinary("Content/Baked/ColorLut.dds").isOk())
 		{
 			auto bakedLut = getOrCreateTexture("Content/Baked/ColorLut.dds", false);
 			if (bakedLut)
@@ -432,21 +432,21 @@ namespace Core::Renderer
 			}
 		}
 
-		RHI::SubresourceData sub{};
+		rhi::SubresourceData sub{};
 		sub.data = lutData.data();
 		sub.rowPitch = kLutSize * sizeof(uint32_t);
 		sub.slicePitch = kLutSize * kLutSize * sizeof(uint32_t);
 
-		RHI::GpuTextureDesc desc{};
+		rhi::GpuTextureDesc desc{};
 		desc.width = kLutSize;
 		desc.height = kLutSize;
 		desc.depth = kLutSize;
 		desc.mipLevels = 1;
 		desc.arraySize = 1;
-		desc.format = RHI::PixelFormat::R8G8B8A8_UNORM;
-		desc.bindFlags = RHI::BufferBindFlags::ShaderResource;
+		desc.format = rhi::PixelFormat::R8G8B8A8_UNORM;
+		desc.bindFlags = rhi::BufferBindFlags::ShaderResource;
 
-		auto res = m_device.createTextureSubresources(desc, std::span<const RHI::SubresourceData>(&sub, 1));
+		auto res = m_device.createTextureSubresources(desc, std::span<const rhi::SubresourceData>(&sub, 1));
 		if (res.isOk())
 		{
 			m_colorLutTexture = *res;

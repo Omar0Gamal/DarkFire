@@ -1,7 +1,7 @@
 #include "D3D11FormatUtils.h"
 #include "D3D11RHI.h"
 
-namespace Core::RHI
+namespace df::rhi
 {
 	DXGI_FORMAT toDXGIFormat(PixelFormat format) noexcept
 	{

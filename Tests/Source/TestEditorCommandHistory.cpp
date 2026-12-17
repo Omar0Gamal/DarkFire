@@ -23,7 +23,7 @@
 
 TEST_SUITE("EditorCommandHistory")
 {
-	class DummySizedCommand : public Editor::ICommand
+	class DummySizedCommand : public df::editor::ICommand
 	{
 	public:
 		DummySizedCommand(size_t size)
@@ -43,7 +43,7 @@ TEST_SUITE("EditorCommandHistory")
 
 	TEST_CASE("Editor - CommandHistory Bounded Capacity Eviction")
 	{
-		Editor::CommandHistory history(250); // 250 bytes max
+		df::editor::CommandHistory history(250); // 250 bytes max
 
 		CHECK(history.getMemoryUsage() == 0);
 		CHECK(history.getMaxMemory() == 250);
@@ -80,10 +80,10 @@ TEST_SUITE("EditorCommandHistory")
 		CHECK(history.getMemoryUsage() == 0);
 	}
 
-	static bool isEntityDescendantOf(Core::Entity parent, Core::Entity candidate)
+	static bool isEntityDescendantOf(df::Entity parent, df::Entity candidate)
 	{
 		if (!parent.isValid() || !candidate.isValid()) return false;
-		Core::Entity curr = candidate.getParent();
+		df::Entity curr = candidate.getParent();
 		while (curr.isValid())
 		{
 			if (curr == parent) return true;
@@ -92,7 +92,7 @@ TEST_SUITE("EditorCommandHistory")
 		return false;
 	}
 
-	static void collectSubtreeUuids(Core::Entity root, std::vector<Core::UUID> & outUuids)
+	static void collectSubtreeUuids(df::Entity root, std::vector<df::UUID> & outUuids)
 	{
 		if (!root.isValid()) return;
 		outUuids.push_back(root.getUUID());
@@ -104,26 +104,26 @@ TEST_SUITE("EditorCommandHistory")
 
 	TEST_CASE("Editor - 500 Commands Undo/Redo Fuzz Test")
 	{
-		Core::Scene scene;
-		Core::SceneSerializer serializer(&scene);
+		df::Scene scene;
+		df::SceneSerializer serializer(&scene);
 
 		// Seed initial entities
-		std::vector<Core::UUID> activeUuids;
+		std::vector<df::UUID> activeUuids;
 		for (int i = 0; i < 10; ++i)
 		{
 			auto ent = scene.createEntity("SeedEntity_" + std::to_string(i));
-			ent.getTransform().position = Core::Vector3(static_cast<float>(i * 2), static_cast<float>(i), 0.0f);
-			ent.getTransform().setEulerDegrees(Core::Vector3(0.0f, static_cast<float>(i * 10), 0.0f));
-			ent.getTransform().scale = Core::Vector3(1.0f, 1.0f, 1.0f);
+			ent.getTransform().position = df::Vector3(static_cast<float>(i * 2), static_cast<float>(i), 0.0f);
+			ent.getTransform().setEulerDegrees(df::Vector3(0.0f, static_cast<float>(i * 10), 0.0f));
+			ent.getTransform().scale = df::Vector3(1.0f, 1.0f, 1.0f);
 			if (i % 3 == 0)
 			{
-				auto& cam = ent.addComponent<Core::CameraComponent>();
+				auto& cam = ent.addComponent<df::CameraComponent>();
 				cam.isPrimary = (i == 0);
 				cam.fov = 60.0f;
 			}
 			if (i % 2 == 0)
 			{
-				auto& mesh = ent.addComponent<Core::MeshRendererComponent>();
+				auto& mesh = ent.addComponent<df::MeshRendererComponent>();
 				mesh.meshPath = "/engine/Content/cube.obj";
 				mesh.materialPath = "/engine/Content/Default.mat";
 			}
@@ -138,7 +138,7 @@ TEST_SUITE("EditorCommandHistory")
 		scene.updateTransforms();
 		std::string initialSceneJson = serializer.serializeToString();
 
-		Editor::CommandHistory history(128 * 1024 * 1024); // 128 MB capacity
+		df::editor::CommandHistory history(128 * 1024 * 1024); // 128 MB capacity
 
 		std::mt19937 rng(1337);
 		std::uniform_int_distribution<int> opDist(0, 3);
@@ -153,64 +153,64 @@ TEST_SUITE("EditorCommandHistory")
 			if (op == 0)
 			{
 				auto ent = scene.createEntity("FuzzEntity_" + std::to_string(step));
-				ent.getTransform().position = Core::Vector3(floatDist(rng), floatDist(rng), floatDist(rng));
-				ent.getTransform().setEulerDegrees(Core::Vector3(floatDist(rng), floatDist(rng), floatDist(rng)));
-				ent.getTransform().scale = Core::Vector3(scaleDist(rng), scaleDist(rng), scaleDist(rng));
+				ent.getTransform().position = df::Vector3(floatDist(rng), floatDist(rng), floatDist(rng));
+				ent.getTransform().setEulerDegrees(df::Vector3(floatDist(rng), floatDist(rng), floatDist(rng)));
+				ent.getTransform().scale = df::Vector3(scaleDist(rng), scaleDist(rng), scaleDist(rng));
 				activeUuids.push_back(ent.getUUID());
-				history.execute<Editor::CreateEntityCommand>(&scene, ent);
+				history.execute<df::editor::CreateEntityCommand>(&scene, ent);
 			}
 			// op 1: Modify Transform
 			else if (op == 1 && !activeUuids.empty())
 			{
 				std::uniform_int_distribution<size_t> idxDist(0, activeUuids.size() - 1);
-				Core::UUID targetUuid = activeUuids[idxDist(rng)];
+				df::UUID targetUuid = activeUuids[idxDist(rng)];
 				auto ent = scene.findEntityByUUID(targetUuid);
 				if (ent.isValid())
 				{
-					Core::TransformComponent oldTc = ent.getTransform();
-					Core::TransformComponent newTc = oldTc;
-					newTc.position = Core::Vector3(floatDist(rng), floatDist(rng), floatDist(rng));
-					newTc.setEulerDegrees(Core::Vector3(floatDist(rng), floatDist(rng), floatDist(rng)));
-					newTc.scale = Core::Vector3(scaleDist(rng), scaleDist(rng), scaleDist(rng));
-					history.execute<Editor::ModifyTransformCommand>(&scene, targetUuid, oldTc, newTc, false);
+					df::TransformComponent oldTc = ent.getTransform();
+					df::TransformComponent newTc = oldTc;
+					newTc.position = df::Vector3(floatDist(rng), floatDist(rng), floatDist(rng));
+					newTc.setEulerDegrees(df::Vector3(floatDist(rng), floatDist(rng), floatDist(rng)));
+					newTc.scale = df::Vector3(scaleDist(rng), scaleDist(rng), scaleDist(rng));
+					history.execute<df::editor::ModifyTransformCommand>(&scene, targetUuid, oldTc, newTc, false);
 				}
 				else
 				{
 					auto newEnt = scene.createEntity("FuzzEntityFallback_" + std::to_string(step));
 					activeUuids.push_back(newEnt.getUUID());
-					history.execute<Editor::CreateEntityCommand>(&scene, newEnt);
+					history.execute<df::editor::CreateEntityCommand>(&scene, newEnt);
 				}
 			}
 			// op 2: Reparent
 			else if (op == 2 && activeUuids.size() >= 2)
 			{
 				std::uniform_int_distribution<size_t> idxDist(0, activeUuids.size() - 1);
-				Core::UUID childUuid = activeUuids[idxDist(rng)];
-				Core::UUID parentUuid = activeUuids[idxDist(rng)];
+				df::UUID childUuid = activeUuids[idxDist(rng)];
+				df::UUID parentUuid = activeUuids[idxDist(rng)];
 				auto childEnt = scene.findEntityByUUID(childUuid);
 				auto parentEnt = scene.findEntityByUUID(parentUuid);
 
 				if (childEnt.isValid() && parentEnt.isValid() && childUuid != parentUuid &&
 					!isEntityDescendantOf(childEnt, parentEnt))
 				{
-					Core::UUID oldParentUuid =
-						childEnt.getParent().isValid() ? childEnt.getParent().getUUID() : Core::UUID(0);
+					df::UUID oldParentUuid =
+						childEnt.getParent().isValid() ? childEnt.getParent().getUUID() : df::UUID(0);
 					if (oldParentUuid != parentUuid)
 					{
-						history.execute<Editor::ReparentCommand>(&scene, childUuid, oldParentUuid, parentUuid);
+						history.execute<df::editor::ReparentCommand>(&scene, childUuid, oldParentUuid, parentUuid);
 					}
 					else
 					{
 						auto newEnt = scene.createEntity("FuzzEntityFallback_" + std::to_string(step));
 						activeUuids.push_back(newEnt.getUUID());
-						history.execute<Editor::CreateEntityCommand>(&scene, newEnt);
+						history.execute<df::editor::CreateEntityCommand>(&scene, newEnt);
 					}
 				}
 				else
 				{
 					auto newEnt = scene.createEntity("FuzzEntityFallback_" + std::to_string(step));
 					activeUuids.push_back(newEnt.getUUID());
-					history.execute<Editor::CreateEntityCommand>(&scene, newEnt);
+					history.execute<df::editor::CreateEntityCommand>(&scene, newEnt);
 				}
 			}
 			// op 3: Delete Entity
@@ -218,12 +218,12 @@ TEST_SUITE("EditorCommandHistory")
 			{
 				std::uniform_int_distribution<size_t> idxDist(0, activeUuids.size() - 1);
 				size_t idx = idxDist(rng);
-				Core::UUID targetUuid = activeUuids[idx];
+				df::UUID targetUuid = activeUuids[idx];
 				auto ent = scene.findEntityByUUID(targetUuid);
 				if (ent.isValid())
 				{
 					// Collect all descendant UUIDs that will also be destroyed
-					std::vector<Core::UUID> destroyedUuids;
+					std::vector<df::UUID> destroyedUuids;
 					collectSubtreeUuids(ent, destroyedUuids);
 					for (auto du : destroyedUuids)
 					{
@@ -233,20 +233,20 @@ TEST_SUITE("EditorCommandHistory")
 							activeUuids.erase(it);
 						}
 					}
-					history.execute<Editor::DeleteEntityCommand>(&scene, ent);
+					history.execute<df::editor::DeleteEntityCommand>(&scene, ent);
 				}
 				else
 				{
 					auto newEnt = scene.createEntity("FuzzEntityFallback_" + std::to_string(step));
 					activeUuids.push_back(newEnt.getUUID());
-					history.execute<Editor::CreateEntityCommand>(&scene, newEnt);
+					history.execute<df::editor::CreateEntityCommand>(&scene, newEnt);
 				}
 			}
 			else
 			{
 				auto newEnt = scene.createEntity("FuzzEntityFallback_" + std::to_string(step));
 				activeUuids.push_back(newEnt.getUUID());
-				history.execute<Editor::CreateEntityCommand>(&scene, newEnt);
+				history.execute<df::editor::CreateEntityCommand>(&scene, newEnt);
 			}
 		}
 
@@ -283,62 +283,62 @@ TEST_SUITE("EditorCommandHistory")
 		CHECK(restoredFinalJson == finalSceneJson);
 	}
 
-	class TestMoverScript : public Core::ScriptableEntity
+	class TestMoverScript : public df::ScriptableEntity
 	{
 	public:
 		void onUpdate(float dt) override
 		{
-			auto& tc = getComponent<Core::TransformComponent>();
+			auto& tc = getComponent<df::TransformComponent>();
 			tc.position.x += 10.0f * dt;
 		}
 	};
 
 	TEST_CASE("Editor - Play Mode Snapshot & Byte-Identical Restoration")
 	{
-		Core::ScriptRegistry::get().registerScript<TestMoverScript>("TestMoverScript");
+		df::ScriptRegistry::get().registerScript<TestMoverScript>("TestMoverScript");
 
-		Core::Scene editScene;
-		Core::SceneSerializer serializer(&editScene);
+		df::Scene editScene;
+		df::SceneSerializer serializer(&editScene);
 
 		// Author scene with camera, light, physics box, and scripted entity
 		auto cam = editScene.createEntity("Main Camera");
-		cam.getTransform().position = Core::Vector3(0.0f, 2.0f, -5.0f);
-		auto& camComp = cam.addComponent<Core::CameraComponent>();
+		cam.getTransform().position = df::Vector3(0.0f, 2.0f, -5.0f);
+		auto& camComp = cam.addComponent<df::CameraComponent>();
 		camComp.isPrimary = true;
 		camComp.fov = 60.0f;
 
 		auto box = editScene.createEntity("DynamicBox");
-		box.getTransform().position = Core::Vector3(0.0f, 10.0f, 0.0f);
-		auto& rb = box.addComponent<Core::RigidbodyComponent>();
+		box.getTransform().position = df::Vector3(0.0f, 10.0f, 0.0f);
+		auto& rb = box.addComponent<df::RigidbodyComponent>();
 		rb.mass = 1.0f;
 		rb.isKinematic = false;
-		auto& col = box.addComponent<Core::ColliderComponent>();
-		col.shape = Core::ColliderShape::Box;
-		col.size = Core::Vector3(1.0f, 1.0f, 1.0f);
+		auto& col = box.addComponent<df::ColliderComponent>();
+		col.shape = df::ColliderShape::Box;
+		col.size = df::Vector3(1.0f, 1.0f, 1.0f);
 
 		auto mover = editScene.createEntity("ScriptedEntity");
-		mover.getTransform().position = Core::Vector3(0.0f, 0.0f, 0.0f);
-		auto& sc = mover.addComponent<Core::ScriptsComponent>();
+		mover.getTransform().position = df::Vector3(0.0f, 0.0f, 0.0f);
+		auto& sc = mover.addComponent<df::ScriptsComponent>();
 		sc.addScript("TestMoverScript");
 
 		editScene.updateTransforms();
 		std::string initialSceneJson = serializer.serializeToString();
 
 		// 1. Enter Play Mode: snapshot scene
-		auto activePlayScene = Core::Scene::copy(editScene);
+		auto activePlayScene = df::Scene::copy(editScene);
 
 		// Initialize physics and start scripts in play scene
-		Physics::PhysicsWorld physics;
-		physics.init(Core::Vector3(0.0f, -9.81f, 0.0f), 1.0f / 60.0f);
+		df::physics::PhysicsWorld physics;
+		physics.init(df::Vector3(0.0f, -9.81f, 0.0f), 1.0f / 60.0f);
 
-		auto view = activePlayScene->view<Core::ScriptsComponent>();
+		auto view = activePlayScene->view<df::ScriptsComponent>();
 		for (auto handle : view)
 		{
-			Core::Entity ent(handle, activePlayScene.get());
-			auto& comp = view.get<Core::ScriptsComponent>(handle);
+			df::Entity ent(handle, activePlayScene.get());
+			auto& comp = view.get<df::ScriptsComponent>(handle);
 			for (auto& s : comp.scripts)
 			{
-				s.instance = Core::ScriptRegistry::get().instantiate(s.scriptName);
+				s.instance = df::ScriptRegistry::get().instantiate(s.scriptName);
 				if (s.instance)
 				{
 					s.instance->bind(ent, activePlayScene.get());
@@ -357,7 +357,7 @@ TEST_SUITE("EditorCommandHistory")
 
 			for (auto handle : view)
 			{
-				auto& comp = view.get<Core::ScriptsComponent>(handle);
+				auto& comp = view.get<df::ScriptsComponent>(handle);
 				for (auto& s : comp.scripts)
 				{
 					if (s.isEnabled && s.isStarted && s.instance)
@@ -373,7 +373,7 @@ TEST_SUITE("EditorCommandHistory")
 		activePlayScene->updateTransforms();
 
 		// Verify that play scene mutated significantly
-		Core::SceneSerializer playSerializer(activePlayScene.get());
+		df::SceneSerializer playSerializer(activePlayScene.get());
 		std::string playSceneJson = playSerializer.serializeToString();
 		CHECK(playSceneJson != initialSceneJson);
 
@@ -386,7 +386,7 @@ TEST_SUITE("EditorCommandHistory")
 		// 3. Stop Play Mode: teardown scripts and restore pristine edit scene
 		for (auto handle : view)
 		{
-			auto& comp = view.get<Core::ScriptsComponent>(handle);
+			auto& comp = view.get<df::ScriptsComponent>(handle);
 			for (auto& s : comp.scripts)
 			{
 				if (s.isStarted && s.instance)

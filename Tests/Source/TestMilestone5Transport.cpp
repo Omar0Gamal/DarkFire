@@ -7,8 +7,8 @@
 #include <cstring>
 #include <limits>
 
-using namespace Core;
-using namespace Core::Network;
+using namespace df;
+using namespace df::net;
 
 TEST_CASE("Milestone 5.1: Versioned BitStream Serialization, Sequence/Ack & MTU Fragmentation")
 {

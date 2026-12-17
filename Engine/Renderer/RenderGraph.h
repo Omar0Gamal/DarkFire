@@ -11,7 +11,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	struct DF_API RGTextureHandle
 	{
@@ -33,29 +33,29 @@ namespace Core::Renderer
 	class DF_API TransientResourcePool
 	{
 	public:
-		explicit TransientResourcePool(RHI::IRHIDevice& device);
+		explicit TransientResourcePool(rhi::IRHIDevice& device);
 		~TransientResourcePool() = default;
 
 		TransientResourcePool(const TransientResourcePool&) = delete;
 		TransientResourcePool& operator=(const TransientResourcePool&) = delete;
 
-		std::shared_ptr<RHI::IGpuTexture> acquire(const RHI::GpuTextureDesc& desc, uint32_t firstPass,
+		std::shared_ptr<rhi::IGpuTexture> acquire(const rhi::GpuTextureDesc& desc, uint32_t firstPass,
 			uint32_t lastPass);
 
 		void resetFrame();
 		[[nodiscard]] uint32_t getAllocatedTextureCount() const noexcept;
 
-		static bool isMatchingDesc(const RHI::GpuTextureDesc& a, const RHI::GpuTextureDesc& b) noexcept;
+		static bool isMatchingDesc(const rhi::GpuTextureDesc& a, const rhi::GpuTextureDesc& b) noexcept;
 
 	private:
 		struct PooledTexture
 		{
-			std::shared_ptr<RHI::IGpuTexture> texture;
-			RHI::GpuTextureDesc desc{};
+			std::shared_ptr<rhi::IGpuTexture> texture;
+			rhi::GpuTextureDesc desc{};
 			std::vector<std::pair<uint32_t, uint32_t>> lifetimeIntervals;
 		};
 
-		RHI::IRHIDevice& m_device;
+		rhi::IRHIDevice& m_device;
 		std::vector<PooledTexture> m_pool;
 	};
 
@@ -78,15 +78,15 @@ namespace Core::Renderer
 	class DF_API RGPassContext
 	{
 	public:
-		RGPassContext(const RenderGraph& graph, RHI::IDeviceContext& context);
+		RGPassContext(const RenderGraph& graph, rhi::IDeviceContext& context);
 		~RGPassContext() = default;
 
-		[[nodiscard]] std::shared_ptr<RHI::IGpuTexture> getTexture(RGTextureHandle handle) const;
-		[[nodiscard]] RHI::IDeviceContext& getDeviceContext() const noexcept { return m_context; }
+		[[nodiscard]] std::shared_ptr<rhi::IGpuTexture> getTexture(RGTextureHandle handle) const;
+		[[nodiscard]] rhi::IDeviceContext& getDeviceContext() const noexcept { return m_context; }
 
 	private:
 		const RenderGraph& m_graph;
-		RHI::IDeviceContext& m_context;
+		rhi::IDeviceContext& m_context;
 	};
 
 	class DF_API RenderGraph
@@ -95,15 +95,15 @@ namespace Core::Renderer
 		using SetupFn = std::function<void(RGPassBuilder&)>;
 		using ExecuteFn = std::function<void(RGPassContext&)>;
 
-		explicit RenderGraph(RHI::IRHIDevice& device);
+		explicit RenderGraph(rhi::IRHIDevice& device);
 		explicit RenderGraph(TransientResourcePool& pool);
 		~RenderGraph() = default;
 
 		RenderGraph(const RenderGraph&) = delete;
 		RenderGraph& operator=(const RenderGraph&) = delete;
 
-		RGTextureHandle declareTransientTexture(std::string name, const RHI::GpuTextureDesc& desc);
-		RGTextureHandle importExternalTexture(std::string name, std::shared_ptr<RHI::IGpuTexture> texture,
+		RGTextureHandle declareTransientTexture(std::string name, const rhi::GpuTextureDesc& desc);
+		RGTextureHandle importExternalTexture(std::string name, std::shared_ptr<rhi::IGpuTexture> texture,
 			bool isTemporalHistory = false);
 
 		void addPass(std::string name, bool hasSideEffects, SetupFn setup, ExecuteFn execute);
@@ -113,7 +113,7 @@ namespace Core::Renderer
 		}
 
 		bool compile();
-		void execute(RHI::IDeviceContext& context);
+		void execute(rhi::IDeviceContext& context);
 		void reset();
 
 		[[nodiscard]] const std::vector<std::string>& getCompiledPassOrder() const noexcept
@@ -126,7 +126,7 @@ namespace Core::Renderer
 		[[nodiscard]] uint32_t getPhysicalAllocatedTextureCount() const noexcept;
 		[[nodiscard]] uint32_t getResolvedHazardCount() const noexcept { return m_resolvedHazardCount; }
 
-		[[nodiscard]] std::shared_ptr<RHI::IGpuTexture> getPhysicalTexture(RGTextureHandle handle) const;
+		[[nodiscard]] std::shared_ptr<rhi::IGpuTexture> getPhysicalTexture(RGTextureHandle handle) const;
 
 		// Called by RGPassBuilder
 		void addPassRead(uint32_t passIndex, RGTextureHandle handle);
@@ -136,11 +136,11 @@ namespace Core::Renderer
 		struct TextureNode
 		{
 			std::string name;
-			RHI::GpuTextureDesc desc{};
+			rhi::GpuTextureDesc desc{};
 			bool isExternal = false;
 			bool isTemporalHistory = false;
-			std::shared_ptr<RHI::IGpuTexture> externalTexture;
-			std::shared_ptr<RHI::IGpuTexture> physicalTexture;
+			std::shared_ptr<rhi::IGpuTexture> externalTexture;
+			std::shared_ptr<rhi::IGpuTexture> physicalTexture;
 			uint32_t firstPass = UINT32_MAX;
 			uint32_t lastPass = 0;
 		};
@@ -169,6 +169,6 @@ namespace Core::Renderer
 		uint32_t m_transientTextureCount = 0;
 		uint32_t m_resolvedHazardCount = 0;
 
-		std::unordered_map<const RHI::IGpuTexture*, RGResourceAccess> m_resourceStates;
+		std::unordered_map<const rhi::IGpuTexture*, RGResourceAccess> m_resourceStates;
 	};
 }

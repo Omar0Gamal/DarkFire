@@ -4,7 +4,7 @@
 #include "Engine/RHI/IRHI.h"
 #include <memory>
 
-namespace Core::RHI
+namespace df::rhi
 {
 	enum class BackendType
 	{

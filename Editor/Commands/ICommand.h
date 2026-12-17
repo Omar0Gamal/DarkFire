@@ -4,7 +4,7 @@
 #include <string_view>
 #include <cstddef>
 
-namespace Editor
+namespace df::editor
 {
 	class ICommand
 	{

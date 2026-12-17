@@ -3,7 +3,7 @@
 #include "CookCommon.h"
 #include <filesystem>
 
-namespace dfcook
+namespace df::cook
 {
 	bool bakeBrdfLut(const std::filesystem::path& outBakedDir);
 	bool bakeColorLut(const std::filesystem::path& outBakedDir);

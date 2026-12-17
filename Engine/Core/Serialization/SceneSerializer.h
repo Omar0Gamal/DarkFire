@@ -7,7 +7,7 @@
 #include <span>
 #include <filesystem>
 
-namespace Core
+namespace df
 {
 	class Scene;
 

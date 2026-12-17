@@ -5,7 +5,7 @@
 #include <string>
 #include <cstdint>
 
-namespace Core
+namespace df
 {
 	// ==========================================
 	// Authored Gameplay & Engine Components
@@ -27,9 +27,9 @@ namespace Core
 		{
 			if (isOrthographic)
 			{
-				return Math::orthographicLHReversedZ(orthoWidth, orthoHeight, nearZ, farZ);
+				return math::orthographicLHReversedZ(orthoWidth, orthoHeight, nearZ, farZ);
 			}
-			return Math::perspectiveFovLHReversedZ(Math::toRadians(fov), aspectRatio, nearZ, farZ);
+			return math::perspectiveFovLHReversedZ(math::toRadians(fov), aspectRatio, nearZ, farZ);
 		}
 	};
 

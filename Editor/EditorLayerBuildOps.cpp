@@ -8,21 +8,21 @@
 #include <cstdlib>
 #include <string>
 
-namespace Editor
+namespace df::editor
 {
 	void EditorLayer::buildAndReloadGameModule()
 	{
-		Core::Log::get().info("Editor", "Starting C++ Project Build & Hot-Reload (F7)...");
+		df::Log::get().info("Editor", "Starting C++ Project Build & Hot-Reload (F7)...");
 
 		// 1. Unload existing Game Module safely
 		if (m_gameModule && m_gameModule->isLoaded())
 		{
 			if (m_activeScene)
 			{
-				auto view = m_activeScene->view<Core::ScriptsComponent>();
+				auto view = m_activeScene->view<df::ScriptsComponent>();
 				for (auto e : view)
 				{
-					auto& sc = view.get<Core::ScriptsComponent>(e);
+					auto& sc = view.get<df::ScriptsComponent>(e);
 					for (auto& s : sc.scripts)
 					{
 						if (s.instance)
@@ -50,11 +50,11 @@ namespace Editor
 #endif
 
 		std::string buildCmd = "cmd.exe /c Scripts\\Build.bat " + configName;
-		Core::Log::get().info("Editor", "Executing: {}", buildCmd);
+		df::Log::get().info("Editor", "Executing: {}", buildCmd);
 		int exitCode = std::system(buildCmd.c_str());
 		if (exitCode != 0)
 		{
-			Core::Log::get().error("Editor", "Build failed with exit code: {}", exitCode);
+			df::Log::get().error("Editor", "Build failed with exit code: {}", exitCode);
 			return;
 		}
 
@@ -86,27 +86,27 @@ namespace Editor
 
 		if (std::filesystem::exists(modPath) && !std::filesystem::is_directory(modPath))
 		{
-			auto& ctx = Core::EngineContext::get();
-			auto modRes = Runtime::GameModuleLoader::load(modPath, ctx);
+			auto& ctx = df::EngineContext::get();
+			auto modRes = df::runtime::GameModuleLoader::load(modPath, ctx);
 			if (modRes.isOk())
 			{
-				m_gameModule = std::make_unique<Runtime::GameModuleLoader>(std::move(modRes.value()));
-				Core::Log::get().info("Editor", "Hot-reloaded Module '{}' successfully! ({} scripts registered)",
-					m_gameModule->getInfo().name, Core::ScriptRegistry::get().getRegisteredNames().size());
+				m_gameModule = std::make_unique<df::runtime::GameModuleLoader>(std::move(modRes.value()));
+				df::Log::get().info("Editor", "Hot-reloaded Module '{}' successfully! ({} scripts registered)",
+					m_gameModule->getInfo().name, df::ScriptRegistry::get().getRegisteredNames().size());
 
 				// 4. Re-bind instances on scene
 				if (m_activeScene)
 				{
-					auto view = m_activeScene->view<Core::ScriptsComponent>();
+					auto view = m_activeScene->view<df::ScriptsComponent>();
 					for (auto e : view)
 					{
-						auto& sc = view.get<Core::ScriptsComponent>(e);
+						auto& sc = view.get<df::ScriptsComponent>(e);
 						for (auto& s : sc.scripts)
 						{
-							s.instance = Core::ScriptRegistry::get().instantiate(s.scriptName);
+							s.instance = df::ScriptRegistry::get().instantiate(s.scriptName);
 							if (s.instance)
 							{
-								s.instance->bind(Core::Entity(e, m_activeScene.get()), m_activeScene.get());
+								s.instance->bind(df::Entity(e, m_activeScene.get()), m_activeScene.get());
 								s.instance->onCreate();
 								if (!s.serializedFieldsJson.empty())
 								{
@@ -119,7 +119,7 @@ namespace Editor
 			}
 			else
 			{
-				Core::Log::get().error("Editor", "Failed to hot-reload Game Module: {}", modRes.error());
+				df::Log::get().error("Editor", "Failed to hot-reload Game Module: {}", modRes.error());
 			}
 		}
 	}

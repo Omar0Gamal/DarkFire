@@ -22,8 +22,8 @@ TEST_CASE("Milestone 8.2: Incremental Content-Hash Cook Cache (.cookcache)")
 		f << "DarkFire Shader Bytecode Dummy V1" << std::endl;
 	}
 
-	dfcook::CookCache cache;
-	uint64_t hash1 = dfcook::CookCache::computeFileHash(dummyAsset);
+	df::cook::CookCache cache;
+	uint64_t hash1 = df::cook::CookCache::computeFileHash(dummyAsset);
 	CHECK(hash1 != 0);
 
 	cache.update(dummyAsset, "/Shaders/dummy.cso");
@@ -32,7 +32,7 @@ TEST_CASE("Milestone 8.2: Incremental Content-Hash Cook Cache (.cookcache)")
 	// Save and reload cache
 	CHECK(cache.save(testCachePath) == true);
 
-	dfcook::CookCache loadedCache;
+	df::cook::CookCache loadedCache;
 	CHECK(loadedCache.load(testCachePath) == true);
 	CHECK(loadedCache.isUpToDate(dummyAsset, "/Shaders/dummy.cso") == true);
 
@@ -49,7 +49,7 @@ TEST_CASE("Milestone 8.2: Incremental Content-Hash Cook Cache (.cookcache)")
 		std::ofstream f(sameSizeAsset, std::ios::binary);
 		f << "AlphaVersion1234";
 	}
-	uint64_t hashSame1 = dfcook::CookCache::computeFileHash(sameSizeAsset);
+	uint64_t hashSame1 = df::cook::CookCache::computeFileHash(sameSizeAsset);
 	loadedCache.update(sameSizeAsset, "/Assets/samesize.txt");
 	CHECK(loadedCache.isUpToDate(sameSizeAsset, "/Assets/samesize.txt") == true);
 
@@ -58,7 +58,7 @@ TEST_CASE("Milestone 8.2: Incremental Content-Hash Cook Cache (.cookcache)")
 		std::ofstream f(sameSizeAsset, std::ios::binary | std::ios::trunc);
 		f << "Beta_Version1234";
 	}
-	uint64_t hashSame2 = dfcook::CookCache::computeFileHash(sameSizeAsset);
+	uint64_t hashSame2 = df::cook::CookCache::computeFileHash(sameSizeAsset);
 	CHECK(hashSame1 != hashSame2);
 	CHECK(loadedCache.isUpToDate(sameSizeAsset, "/Assets/samesize.txt") == false);
 
@@ -92,12 +92,12 @@ TEST_CASE("Milestone 8.2: Incremental Content-Hash Cook Cache (.cookcache)")
 
 TEST_CASE("Milestone 8.4: Headless Dedicated Server Runtime Architecture")
 {
-	Runtime::ProjectConfig config;
+	df::runtime::ProjectConfig config;
 	config.name = "TestDedicatedServer";
 	config.headless = true; // Zero-GPU mode
 
-	Platform::CrashHandler::install();
-	Runtime::Application app(config);
+	df::platform::CrashHandler::install();
+	df::runtime::Application app(config);
 	bool initOk = app.init();
 	CHECK(initOk == true);
 
@@ -144,21 +144,21 @@ TEST_CASE("Milestone 8.5: Quadric Error Metric (QEM) Mesh LOD Generation")
 
 	// Simplify to 50% (LOD1)
 	std::vector<uint32_t> indicesLOD1;
-	bool ok50 = dfcook::simplifyMeshQEM(positions, indicesLOD0, 0.5f, indicesLOD1);
+	bool ok50 = df::cook::simplifyMeshQEM(positions, indicesLOD0, 0.5f, indicesLOD1);
 	CHECK(ok50 == true);
 	CHECK(indicesLOD1.size() < indicesLOD0.size());
 	CHECK(indicesLOD1.size() % 3 == 0);
 
 	// Simplify to 25% (LOD2)
 	std::vector<uint32_t> indicesLOD2;
-	bool ok25 = dfcook::simplifyMeshQEM(positions, indicesLOD0, 0.25f, indicesLOD2);
+	bool ok25 = df::cook::simplifyMeshQEM(positions, indicesLOD0, 0.25f, indicesLOD2);
 	CHECK(ok25 == true);
 	CHECK(indicesLOD2.size() <= indicesLOD1.size());
 	CHECK(indicesLOD2.size() % 3 == 0);
 
 	// Test Tipsy / Linear vertex cache optimizer
 	std::vector<uint32_t> reorderedIndices = indicesLOD0;
-	dfcook::optimizeVertexCache(reorderedIndices, 8);
+	df::cook::optimizeVertexCache(reorderedIndices, 8);
 	CHECK(reorderedIndices.size() == indicesLOD0.size());
 	for (uint32_t idx : reorderedIndices)
 	{
@@ -202,7 +202,7 @@ TEST_CASE("Milestone 8.5: Quadric Error Metric (QEM) Mesh LOD Generation")
 	REQUIRE(gridIndices.size() == 54);
 
 	std::vector<uint32_t> simplifiedGrid;
-	bool okGrid = dfcook::simplifyMeshQEM(gridPositions, gridIndices, 0.5f, simplifiedGrid);
+	bool okGrid = df::cook::simplifyMeshQEM(gridPositions, gridIndices, 0.5f, simplifiedGrid);
 	CHECK(okGrid == true);
 	CHECK(simplifiedGrid.size() < gridIndices.size());
 	CHECK(simplifiedGrid.size() % 3 == 0);
@@ -225,15 +225,15 @@ TEST_CASE("Milestone 8.5: Multi-Instance PIE Launch Arguments & Directory Isolat
 
 	// 1. SinglePlayer -> 0 extra instances
 	std::vector<std::filesystem::path> userDirsSingle;
-	auto singleArgs =
-		Editor::PlaySession::buildInstanceLaunchArgs(projectPath, Editor::PIEMode::SinglePlayer, userDirsSingle);
+	auto singleArgs = df::editor::PlaySession::buildInstanceLaunchArgs(projectPath, df::editor::PIEMode::SinglePlayer,
+		userDirsSingle);
 	CHECK(singleArgs.empty());
 	CHECK(userDirsSingle.empty());
 
 	// 2. ServerAnd1Client -> 2 instances (Instance 0 = Server, Instance 1 = Client)
 	std::vector<std::filesystem::path> userDirs1Client;
-	auto args1Client =
-		Editor::PlaySession::buildInstanceLaunchArgs(projectPath, Editor::PIEMode::ServerAnd1Client, userDirs1Client);
+	auto args1Client = df::editor::PlaySession::buildInstanceLaunchArgs(projectPath,
+		df::editor::PIEMode::ServerAnd1Client, userDirs1Client);
 	REQUIRE(args1Client.size() == 2);
 	REQUIRE(userDirs1Client.size() == 2);
 
@@ -251,8 +251,8 @@ TEST_CASE("Milestone 8.5: Multi-Instance PIE Launch Arguments & Directory Isolat
 
 	// 3. ServerAnd2Clients -> 3 instances (1 server + 2 clients)
 	std::vector<std::filesystem::path> userDirs2Clients;
-	auto args2Clients =
-		Editor::PlaySession::buildInstanceLaunchArgs(projectPath, Editor::PIEMode::ServerAnd2Clients, userDirs2Clients);
+	auto args2Clients = df::editor::PlaySession::buildInstanceLaunchArgs(projectPath,
+		df::editor::PIEMode::ServerAnd2Clients, userDirs2Clients);
 	REQUIRE(args2Clients.size() == 3);
 	REQUIRE(userDirs2Clients.size() == 3);
 
@@ -270,7 +270,7 @@ TEST_CASE("Milestone 8.5: Multi-Instance PIE Launch Arguments & Directory Isolat
 
 TEST_CASE("Milestone 8.5: Deterministic Seeded Network Impairment Simulator")
 {
-	Editor::NetworkImpairmentConfig cfg;
+	df::editor::NetworkImpairmentConfig cfg;
 	cfg.seed = 4242;
 	cfg.latencyMs = 50.0f;
 	cfg.jitterMs = 10.0f;
@@ -278,8 +278,8 @@ TEST_CASE("Milestone 8.5: Deterministic Seeded Network Impairment Simulator")
 	cfg.duplicationPercent = 15.0f;
 	cfg.reorderPercent = 10.0f;
 
-	Editor::NetworkImpairmentSimulator simA(cfg);
-	Editor::NetworkImpairmentSimulator simB(cfg);
+	df::editor::NetworkImpairmentSimulator simA(cfg);
+	df::editor::NetworkImpairmentSimulator simB(cfg);
 
 	std::vector<std::vector<uint8_t>> testPackets = {{0x01, 0x02, 0x03, 0x04}, {0xAA, 0xBB, 0xCC, 0xDD},
 		{0x11, 0x22, 0x33, 0x44}, {0x55, 0x66, 0x77, 0x88}, {0xDE, 0xAD, 0xBE, 0xEF}, {0xCA, 0xFE, 0xBA, 0xBE},
@@ -305,10 +305,10 @@ TEST_CASE("Milestone 8.5: Deterministic Seeded Network Impairment Simulator")
 	}
 
 	// Test 100% packet loss -> all packets dropped
-	Editor::NetworkImpairmentConfig lossCfg;
+	df::editor::NetworkImpairmentConfig lossCfg;
 	lossCfg.packetLossPercent = 100.0f;
 	lossCfg.latencyMs = 0.0f;
-	Editor::NetworkImpairmentSimulator lossSim(lossCfg);
+	df::editor::NetworkImpairmentSimulator lossSim(lossCfg);
 
 	for (const auto& pkt : testPackets)
 	{
@@ -318,11 +318,11 @@ TEST_CASE("Milestone 8.5: Deterministic Seeded Network Impairment Simulator")
 	CHECK(receivedAfter100Loss.empty());
 
 	// Test 0% loss with fixed latency -> delayed until currentTime >= sendTime + latencyMs
-	Editor::NetworkImpairmentConfig latCfg;
+	df::editor::NetworkImpairmentConfig latCfg;
 	latCfg.packetLossPercent = 0.0f;
 	latCfg.latencyMs = 50.0f;
 	latCfg.jitterMs = 0.0f;
-	Editor::NetworkImpairmentSimulator latSim(latCfg);
+	df::editor::NetworkImpairmentSimulator latSim(latCfg);
 
 	std::vector<uint8_t> ping = {0x42};
 	latSim.sendPacket(ping, 100.0);

@@ -11,7 +11,7 @@
 #include <vector>
 
 // D3D11 implementations of the RHI resource, shader and pipeline-state interfaces.
-namespace Core::RHI
+namespace df::rhi
 {
 	using Microsoft::WRL::ComPtr;
 

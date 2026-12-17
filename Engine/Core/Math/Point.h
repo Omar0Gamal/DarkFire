@@ -1,5 +1,5 @@
 #pragma once
-namespace Core
+namespace df
 {
 	class Point
 	{

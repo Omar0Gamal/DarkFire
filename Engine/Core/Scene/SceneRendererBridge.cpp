@@ -2,9 +2,9 @@
 #include "Engine/Core/Scene/Components.h"
 #include "Engine/Core/Math/Math.h"
 
-namespace Core
+namespace df
 {
-	void extractRenderScene(const Scene& scene, Renderer::RenderScene& outRenderScene, float targetAspect, float alpha)
+	void extractRenderScene(const Scene& scene, renderer::RenderScene& outRenderScene, float targetAspect, float alpha)
 	{
 		DF_PROFILE_SCOPE("ExtractRenderScene");
 		outRenderScene.clear();
@@ -28,7 +28,7 @@ namespace Core
 					{
 						Vector3 p = Vector3::Lerp(tc->prevPosition, tc->position, alpha);
 						Quaternion q = Quaternion::Slerp(tc->prevRotation, tc->rotation, alpha);
-						Matrix localInterp = Math::createTransformTRS(p, q, tc->scale);
+						Matrix localInterp = math::createTransformTRS(p, q, tc->scale);
 
 						const auto* h = registry.try_get<HierarchyComponent>(entity);
 						if (h && h->parent != entt::null && registry.valid(h->parent))
@@ -48,16 +48,16 @@ namespace Core
 						}
 					}
 				}
-				outRenderScene.camera.position = Math::getTranslation(camWorld);
-				outRenderScene.camera.forward = Math::getForward(camWorld);
+				outRenderScene.camera.position = math::getTranslation(camWorld);
+				outRenderScene.camera.forward = math::getForward(camWorld);
 				outRenderScene.camera.nearZ = cam.nearZ;
 				outRenderScene.camera.farZ = cam.farZ;
-				outRenderScene.camera.fov = Math::toRadians(cam.fov);
+				outRenderScene.camera.fov = math::toRadians(cam.fov);
 				outRenderScene.camera.aspect = targetAspect > 0.001f ? targetAspect : (16.0f / 9.0f);
 				outRenderScene.camera.isOrthographic = cam.isOrthographic;
 
 				// View Matrix is inverse of camera world transform
-				outRenderScene.camera.viewMatrix = Math::affineInverse(camWorld);
+				outRenderScene.camera.viewMatrix = math::affineInverse(camWorld);
 				outRenderScene.camera.projMatrix = cam.getProjection(outRenderScene.camera.aspect);
 				outRenderScene.camera.viewProjMatrix =
 					outRenderScene.camera.viewMatrix * outRenderScene.camera.projMatrix;
@@ -93,7 +93,7 @@ namespace Core
 			if (tc)
 			{
 				teleportGen = tc->teleportGeneration;
-				Matrix localPrev = Math::createTransformTRS(tc->prevPosition, tc->prevRotation, tc->scale);
+				Matrix localPrev = math::createTransformTRS(tc->prevPosition, tc->prevRotation, tc->scale);
 				const auto* h = registry.try_get<HierarchyComponent>(entity);
 				if (h && h->parent != entt::null && registry.valid(h->parent))
 				{
@@ -137,19 +137,19 @@ namespace Core
 				}
 			}
 
-			Renderer::RenderMeshInstance meshInst{};
+			renderer::RenderMeshInstance meshInst{};
 			meshInst.world = meshWorld;
 			meshInst.prevWorld = prevMeshWorld;
 			meshInst.teleportGeneration = teleportGen;
 			meshInst.entityId = static_cast<uint32_t>(entity);
 			meshInst.meshPath = meshComp.meshPath;
 			meshInst.materialPath = meshComp.materialPath;
-			meshInst.layer = Renderer::RenderLayer::Opaque;
+			meshInst.layer = renderer::RenderLayer::Opaque;
 			meshInst.indexCount = 36; // Default unit primitive count if unassigned
 			meshInst.startIndex = 0;
 			meshInst.baseVertex = 0;
 
-			const Vector3 pos = Math::getTranslation(worldTransform.worldMatrix);
+			const Vector3 pos = math::getTranslation(worldTransform.worldMatrix);
 			meshInst.distanceToCamera = Vector3::Distance(pos, outRenderScene.camera.position);
 			meshInst.castShadows = meshComp.castShadows;
 			meshInst.receiveShadows = meshComp.receiveShadows;
@@ -169,14 +169,14 @@ namespace Core
 			const auto& lightComp = lightView.get<LightComponent>(entity);
 			const auto& worldTransform = lightView.get<WorldTransform>(entity);
 
-			Renderer::RenderLight light{};
-			light.position = Math::getTranslation(worldTransform.worldMatrix);
-			light.direction = Math::getForward(worldTransform.worldMatrix);
+			renderer::RenderLight light{};
+			light.position = math::getTranslation(worldTransform.worldMatrix);
+			light.direction = math::getForward(worldTransform.worldMatrix);
 			light.color = Vector3(lightComp.color.x, lightComp.color.y, lightComp.color.z);
 			light.intensity = lightComp.intensity;
 			light.range = lightComp.range;
-			light.innerConeAngle = Math::toRadians(lightComp.spotInnerAngle);
-			light.outerConeAngle = Math::toRadians(lightComp.spotOuterAngle);
+			light.innerConeAngle = math::toRadians(lightComp.spotInnerAngle);
+			light.outerConeAngle = math::toRadians(lightComp.spotOuterAngle);
 			light.type = static_cast<uint32_t>(lightComp.type);
 			light.castShadows = lightComp.castShadows;
 			light.shadowBias = lightComp.shadowBias;
@@ -190,7 +190,7 @@ namespace Core
 		// Editor fallback light if scene has no light sources
 		if (outRenderScene.lights.empty())
 		{
-			Renderer::RenderLight defSun{};
+			renderer::RenderLight defSun{};
 			defSun.position = Vector3(0.0f, 20.0f, 0.0f);
 			defSun.direction = Vector3(0.577f, -0.577f, 0.577f);
 			defSun.color = Vector3(1.0f, 0.98f, 0.92f);
@@ -205,21 +205,21 @@ namespace Core
 		if (auto it = envView.begin(); it != envView.end())
 		{
 			const auto& env = envView.get<EnvironmentComponent>(*it);
-			outRenderScene.environment.skyType = static_cast<Renderer::SkyType>(env.skyType);
+			outRenderScene.environment.skyType = static_cast<renderer::SkyType>(env.skyType);
 			outRenderScene.environment.skyColor =
-				Math::Vector4(env.skyColor.R(), env.skyColor.G(), env.skyColor.B(), env.skyColor.A());
+				math::Vector4(env.skyColor.R(), env.skyColor.G(), env.skyColor.B(), env.skyColor.A());
 			outRenderScene.environment.horizonColor =
-				Math::Vector4(env.horizonColor.R(), env.horizonColor.G(), env.horizonColor.B(), env.horizonColor.A());
+				math::Vector4(env.horizonColor.R(), env.horizonColor.G(), env.horizonColor.B(), env.horizonColor.A());
 			outRenderScene.environment.groundColor =
-				Math::Vector4(env.groundColor.R(), env.groundColor.G(), env.groundColor.B(), env.groundColor.A());
+				math::Vector4(env.groundColor.R(), env.groundColor.G(), env.groundColor.B(), env.groundColor.A());
 			outRenderScene.environment.ambientColor =
-				Math::Vector4(env.ambientColor.R(), env.ambientColor.G(), env.ambientColor.B(), env.ambientColor.A());
+				math::Vector4(env.ambientColor.R(), env.ambientColor.G(), env.ambientColor.B(), env.ambientColor.A());
 			outRenderScene.environment.skyIntensity = env.skyIntensity;
 			outRenderScene.environment.skyLightingScale = env.skyLightingScale;
 			outRenderScene.environment.skyboxTexturePath = env.skyboxTexturePath;
 			outRenderScene.environment.enableFog = env.enableFog;
 			outRenderScene.environment.fogColor =
-				Math::Vector4(env.fogColor.R(), env.fogColor.G(), env.fogColor.B(), env.fogColor.A());
+				math::Vector4(env.fogColor.R(), env.fogColor.G(), env.fogColor.B(), env.fogColor.A());
 			outRenderScene.environment.fogDensity = env.fogDensity;
 			outRenderScene.environment.fogHeightFalloff = env.fogHeightFalloff;
 			outRenderScene.environment.fogSunScattering = env.fogSunScattering;
@@ -238,7 +238,7 @@ namespace Core
 			outRenderScene.environment.tessellationFactor = pp.tessellationFactor;
 			outRenderScene.environment.meshLodBias = pp.meshLodBias;
 			outRenderScene.environment.enableTonemapping = pp.enableTonemapping;
-			outRenderScene.environment.tonemapper = static_cast<Renderer::TonemapperType>(pp.tonemapper);
+			outRenderScene.environment.tonemapper = static_cast<renderer::TonemapperType>(pp.tonemapper);
 			outRenderScene.environment.exposure = pp.exposure;
 			outRenderScene.environment.gamma = pp.gamma;
 			outRenderScene.environment.enableAutoExposure = pp.enableAutoExposure;
@@ -301,7 +301,7 @@ namespace Core
 			outRenderScene.environment.enableDDGI = ddgi.enabled;
 			if (const auto* wt = registry.try_get<WorldTransform>(entity))
 			{
-				outRenderScene.environment.ddgiOrigin = Math::getTranslation(wt->worldMatrix) + ddgi.origin;
+				outRenderScene.environment.ddgiOrigin = math::getTranslation(wt->worldMatrix) + ddgi.origin;
 			}
 			else
 			{
@@ -331,11 +331,11 @@ namespace Core
 			outRenderScene.environment.enableBoxProjectedIBL = probe.boxProjection;
 			if (const auto* wt = registry.try_get<WorldTransform>(entity))
 			{
-				outRenderScene.environment.iblBoxCenter = Math::getTranslation(wt->worldMatrix);
+				outRenderScene.environment.iblBoxCenter = math::getTranslation(wt->worldMatrix);
 			}
 			else if (const auto* tc = registry.try_get<TransformComponent>(entity))
 			{
-				outRenderScene.environment.iblBoxCenter = Math::getTranslation(tc->getLocalMatrix());
+				outRenderScene.environment.iblBoxCenter = math::getTranslation(tc->getLocalMatrix());
 			}
 			outRenderScene.environment.iblBoxExtents = probe.boxExtents;
 			outRenderScene.environment.iblBoxIntensity = probe.intensity;
@@ -359,14 +359,14 @@ namespace Core
 			for (int i = 0; i < state.activeCount; ++i)
 			{
 				const auto& p = state.particles[i];
-				Renderer::RenderParticleInstance pi{};
+				renderer::RenderParticleInstance pi{};
 				pi.position = p.position;
 				pi.size = p.size;
-				pi.color = Math::Vector4(p.color.R(), p.color.G(), p.color.B(), p.color.A());
+				pi.color = math::Vector4(p.color.R(), p.color.G(), p.color.B(), p.color.A());
 				pi.distanceToCamera = Vector3::Distance(p.position, outRenderScene.camera.position);
 				pi.texturePath = emitter.texturePath;
-				pi.blendMode = (emitter.blendMode == ParticleBlendMode::Additive) ? Renderer::BlendMode::Additive
-																				  : Renderer::BlendMode::Translucent;
+				pi.blendMode = (emitter.blendMode == ParticleBlendMode::Additive) ? renderer::BlendMode::Additive
+																				  : renderer::BlendMode::Translucent;
 				outRenderScene.particles.push_back(pi);
 			}
 		}
@@ -382,7 +382,7 @@ namespace Core
 
 			const auto& comp = terrainView.get<TerrainComponent>(entity);
 			const auto& wt = terrainView.get<WorldTransform>(entity);
-			Renderer::RenderTerrainInstance ti{};
+			renderer::RenderTerrainInstance ti{};
 			ti.world = wt.worldMatrix;
 			ti.entityId = static_cast<uint32_t>(entity);
 			ti.component = comp;
@@ -400,7 +400,7 @@ namespace Core
 
 			const auto& comp = foliageView.get<FoliageComponent>(entity);
 			const auto& wt = foliageView.get<WorldTransform>(entity);
-			Renderer::RenderFoliageInstance fi{};
+			renderer::RenderFoliageInstance fi{};
 			fi.world = wt.worldMatrix;
 			fi.entityId = static_cast<uint32_t>(entity);
 			fi.component = comp;
@@ -418,7 +418,7 @@ namespace Core
 
 			const auto& comp = waterView.get<WaterComponent>(entity);
 			const auto& wt = waterView.get<WorldTransform>(entity);
-			Renderer::RenderWaterInstance wi{};
+			renderer::RenderWaterInstance wi{};
 			wi.world = wt.worldMatrix;
 			wi.entityId = static_cast<uint32_t>(entity);
 			wi.component = comp;
@@ -448,11 +448,11 @@ namespace Core
 
 			Matrix world = Matrix::CreateScale(decal.extents) * baseWorld;
 
-			Renderer::RenderDecalInstance di{};
+			renderer::RenderDecalInstance di{};
 			di.world = world;
 			di.invWorld = world.Invert();
 			di.entityId = static_cast<uint32_t>(entity);
-			di.color = Math::Vector4(decal.color.R(), decal.color.G(), decal.color.B(), decal.color.A());
+			di.color = math::Vector4(decal.color.R(), decal.color.G(), decal.color.B(), decal.color.A());
 			di.albedoTexturePath = decal.albedoTexturePath;
 			di.normalTexturePath = decal.normalTexturePath;
 			di.normalStrength = decal.normalStrength;

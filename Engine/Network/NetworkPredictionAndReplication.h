@@ -17,7 +17,7 @@
 #include <cmath>
 #include <algorithm>
 
-namespace Core::Network
+namespace df::net
 {
 	class DF_API NetworkClockSync
 	{
@@ -66,13 +66,13 @@ namespace Core::Network
 	{
 	public:
 		static constexpr size_t kRingBufferSize = 128;
-		using InputApplyCallback = std::function<void(Core::Scene&, const PlayerInputFrame&)>;
+		using InputApplyCallback = std::function<void(df::Scene&, const PlayerInputFrame&)>;
 
 		struct PredictedFrameRecord
 		{
 			uint64_t tickIndex = 0;
 			PlayerInputFrame input;
-			Physics::PhysicsStateSnapshot snapshot;
+			df::physics::PhysicsStateSnapshot snapshot;
 			uint64_t stateHash = 0;
 			bool valid = false;
 		};
@@ -87,12 +87,12 @@ namespace Core::Network
 		ClientPredictionEngine() = default;
 
 		void recordPredictedTick(uint64_t tickIndex, const PlayerInputFrame& input,
-			const Physics::PhysicsStateSnapshot& snapshot, uint64_t stateHash);
+			const df::physics::PhysicsStateSnapshot& snapshot, uint64_t stateHash);
 
 		std::vector<PlayerInputFrame> buildRedundantInputPayload(uint64_t upToTick, uint32_t count = 4) const;
 
-		ReconciliationResult reconcileWithAuthoritativeSnapshot(Core::Scene& scene, Physics::PhysicsWorld& physics,
-			const Physics::PhysicsStateSnapshot& serverSnapshot, InputApplyCallback applyInputFn,
+		ReconciliationResult reconcileWithAuthoritativeSnapshot(df::Scene& scene, df::physics::PhysicsWorld& physics,
+			const df::physics::PhysicsStateSnapshot& serverSnapshot, InputApplyCallback applyInputFn,
 			float fixedDt = 1.0f / 60.0f, float positionErrorTolerance = 0.01f);
 
 		Vector3 getVisualErrorOffset() const noexcept { return m_visualErrorOffset; }
@@ -148,14 +148,14 @@ namespace Core::Network
 		static void compressEntity(NetBitWriter& writer, const EntityReplicationState& current,
 			const EntityReplicationState* baseline);
 
-		static Core::Result<EntityReplicationState, std::string> decompressEntity(NetBitReader& reader,
+		static df::Result<EntityReplicationState, std::string> decompressEntity(NetBitReader& reader,
 			const EntityReplicationState* baseline);
 
 		static void compressWorldSnapshot(NetBitWriter& writer,
 			const std::vector<EntityReplicationState>& currentEntities,
 			const std::vector<EntityReplicationState>* baselineEntities);
 
-		static Core::Result<std::vector<EntityReplicationState>, std::string> decompressWorldSnapshot(
+		static df::Result<std::vector<EntityReplicationState>, std::string> decompressWorldSnapshot(
 			NetBitReader& reader, const std::vector<EntityReplicationState>* baselineEntities);
 	};
 

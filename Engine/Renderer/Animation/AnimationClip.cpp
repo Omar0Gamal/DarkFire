@@ -2,7 +2,7 @@
 #include <cmath>
 #include <algorithm>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	void normalizeSkinWeights(Vector4& weights) noexcept
 	{

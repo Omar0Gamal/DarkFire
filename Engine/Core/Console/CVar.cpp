@@ -8,7 +8,7 @@
 #include <sstream>
 #include <algorithm>
 
-namespace Core
+namespace df
 {
 	int32_t CVar::asInt() const noexcept
 	{
@@ -154,43 +154,43 @@ namespace Core
 			[this](const std::vector<std::string>& args)
 			{
 				(void)args;
-				Core::Log::get().info("CVar", "=== DarkFire Console Variables ===");
+				df::Log::get().info("CVar", "=== DarkFire Console Variables ===");
 				for (const auto& [name, cvar] : m_cvars)
 				{
-					Core::Log::get().info("CVar", "  {} = {}  ({})", name, cvar.asString(), cvar.description);
+					df::Log::get().info("CVar", "  {} = {}  ({})", name, cvar.asString(), cvar.description);
 				}
-				Core::Log::get().info("CVar", "=== DarkFire Commands ===");
+				df::Log::get().info("CVar", "=== DarkFire Commands ===");
 				for (const auto& [name, cmd] : m_commands)
 				{
-					Core::Log::get().info("CVar", "  {}  ({})", name, cmd.description);
+					df::Log::get().info("CVar", "  {}  ({})", name, cmd.description);
 				}
 			});
 
 		registerCommand("clear", "Clears the output log",
-			[](const std::vector<std::string>&) { Core::Log::get().clear(); });
+			[](const std::vector<std::string>&) { df::Log::get().clear(); });
 
 		registerCommand("mem.stats", "Logs memory allocation statistics per tag and arena high-water marks",
 			[](const std::vector<std::string>&)
 			{
-				auto& memSys = Core::MemorySystem::get();
+				auto& memSys = df::MemorySystem::get();
 				auto totalStats = memSys.getTotalStats();
-				Core::Log::get().info("Memory", "=== Memory Tag Telemetry ===");
-				for (uint8_t i = 0; i < static_cast<uint8_t>(Core::MemoryTag::Count); ++i)
+				df::Log::get().info("Memory", "=== Memory Tag Telemetry ===");
+				for (uint8_t i = 0; i < static_cast<uint8_t>(df::MemoryTag::Count); ++i)
 				{
-					auto tag = static_cast<Core::MemoryTag>(i);
+					auto tag = static_cast<df::MemoryTag>(i);
 					auto stats = memSys.getTagStats(tag);
-					Core::Log::get().info("Memory", "  Tag [{:8s}]: Active: {:8d} B | Peak: {:8d} B | Allocs: {:6d}",
-						Core::getMemoryTagName(tag), stats.activeBytes, stats.peakBytes, stats.activeAllocationCount);
+					df::Log::get().info("Memory", "  Tag [{:8s}]: Active: {:8d} B | Peak: {:8d} B | Allocs: {:6d}",
+						df::getMemoryTagName(tag), stats.activeBytes, stats.peakBytes, stats.activeAllocationCount);
 				}
-				Core::Log::get().info("Memory", "  Total Tracked: Active: {:8d} B | Peak: {:8d} B | Allocs: {:6d}",
+				df::Log::get().info("Memory", "  Total Tracked: Active: {:8d} B | Peak: {:8d} B | Allocs: {:6d}",
 					totalStats.activeBytes, totalStats.peakBytes, totalStats.activeAllocationCount);
 
-				auto& engCtx = Core::EngineContext::get();
-				Core::Log::get().info("Memory", "=== Arena Statistics ===");
-				Core::Log::get().info("Memory", "  FrameArena: High-Water Mark = {} B, Used = {} B, Capacity = {} B",
+				auto& engCtx = df::EngineContext::get();
+				df::Log::get().info("Memory", "=== Arena Statistics ===");
+				df::Log::get().info("Memory", "  FrameArena: High-Water Mark = {} B, Used = {} B, Capacity = {} B",
 					engCtx.frameArena.getHighWaterMark(), engCtx.frameArena.getUsedBytes(),
 					engCtx.frameArena.getCapacity());
-				Core::Log::get().info("Memory",
+				df::Log::get().info("Memory",
 					"  DoubleBufferedArena: Buffer [{}] Current High-Water = {} B, Prev High-Water = {} B",
 					engCtx.doubleBufferedArena.getCurrentBufferIndex(),
 					engCtx.doubleBufferedArena.getCurrentArena().getHighWaterMark(),
@@ -198,10 +198,10 @@ namespace Core
 			});
 
 		registerCommand("mem.dumpleaks", "Dumps all active allocations detected as memory leaks",
-			[](const std::vector<std::string>&) { Core::MemorySystem::dumpLeaks(); });
+			[](const std::vector<std::string>&) { df::MemorySystem::dumpLeaks(); });
 
 		registerCommand("mem.benchmark", "Runs memory subsystem benchmarks",
-			[](const std::vector<std::string>&) { Core::Profiling::MemoryBenchmark::runAll(); });
+			[](const std::vector<std::string>&) { df::profiling::MemoryBenchmark::runAll(); });
 	}
 
 	CVar* CVarSystem::registerCVar(std::string_view name, std::string_view description, int32_t defaultValue,
@@ -336,18 +336,18 @@ namespace Core
 					newVal += tokens[i];
 				}
 				cvarIt->second.set(newVal);
-				Core::Log::get().info("CVar", "{} = {}", cmdName, cvarIt->second.asString());
+				df::Log::get().info("CVar", "{} = {}", cmdName, cvarIt->second.asString());
 			}
 			else
 			{
 				// Print current value
-				Core::Log::get().info("CVar", "{} = {} ({})", cmdName, cvarIt->second.asString(),
+				df::Log::get().info("CVar", "{} = {} ({})", cmdName, cvarIt->second.asString(),
 					cvarIt->second.description);
 			}
 			return true;
 		}
 
-		Core::Log::get().warn("CVar", "Unknown command or variable '{}'. Type 'help' for available options.", cmdName);
+		df::Log::get().warn("CVar", "Unknown command or variable '{}'. Type 'help' for available options.", cmdName);
 		return false;
 	}
 

@@ -8,7 +8,7 @@
 #include <string_view>
 #include <vector>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	class SceneRenderer;
 

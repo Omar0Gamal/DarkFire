@@ -9,7 +9,7 @@
 #undef max
 #endif
 
-namespace Physics
+namespace df::physics
 {
 	bool BVH::serialize(std::vector<uint8_t>& outBytes) const
 	{
@@ -21,7 +21,7 @@ namespace Physics
 
 		const size_t totalSize = 4 + sizeof(uint32_t) + sizeof(Vector3) + sizeof(Vector3) + sizeof(uint32_t) +
 								 nodeCount * sizeof(BVHNode) + sizeof(uint32_t) +
-								 triangleCount * sizeof(Core::CollisionTriangle) + sizeof(uint32_t) +
+								 triangleCount * sizeof(df::CollisionTriangle) + sizeof(uint32_t) +
 								 indexCount * sizeof(uint32_t);
 
 		outBytes.resize(totalSize);
@@ -51,8 +51,8 @@ namespace Physics
 		ptr += sizeof(uint32_t);
 		if (triangleCount > 0)
 		{
-			std::memcpy(ptr, m_triangles.data(), triangleCount * sizeof(Core::CollisionTriangle));
-			ptr += triangleCount * sizeof(Core::CollisionTriangle);
+			std::memcpy(ptr, m_triangles.data(), triangleCount * sizeof(df::CollisionTriangle));
+			ptr += triangleCount * sizeof(df::CollisionTriangle);
 		}
 
 		std::memcpy(ptr, &indexCount, sizeof(uint32_t));
@@ -140,13 +140,13 @@ namespace Physics
 		ptr += sizeof(uint32_t);
 		remaining -= sizeof(uint32_t);
 
-		const size_t trianglesByteSize = static_cast<size_t>(triangleCount) * sizeof(Core::CollisionTriangle);
+		const size_t trianglesByteSize = static_cast<size_t>(triangleCount) * sizeof(df::CollisionTriangle);
 		if (remaining < trianglesByteSize + sizeof(uint32_t))
 		{
 			return false;
 		}
 
-		std::vector<Core::CollisionTriangle> triangles(triangleCount);
+		std::vector<df::CollisionTriangle> triangles(triangleCount);
 		if (triangleCount > 0)
 		{
 			std::memcpy(triangles.data(), ptr, trianglesByteSize);

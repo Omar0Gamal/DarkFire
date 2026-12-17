@@ -1,7 +1,7 @@
 #include "Engine/Runtime/Application.h"
 #include "Engine/Core/Log/Log.h"
 
-namespace Runtime
+namespace df::runtime
 {
 	void Application::requestScreenshot(const std::string& path, ScreenshotCallback onComplete, int atFrame)
 	{
@@ -35,7 +35,7 @@ namespace Runtime
 			const bool ok = m_sceneRenderer->saveScreenshot(shot.path, m_swapChain.get());
 			if (!ok)
 			{
-				Core::Log::get().warn("Runtime", "Screenshot capture failed: {}", shot.path);
+				df::Log::get().warn("Runtime", "Screenshot capture failed: {}", shot.path);
 			}
 			if (shot.onComplete)
 			{

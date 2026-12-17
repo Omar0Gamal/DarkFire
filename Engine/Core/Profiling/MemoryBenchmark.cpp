@@ -13,7 +13,7 @@
 #include <iomanip>
 #include <cstdlib>
 
-namespace Core::Profiling
+namespace df::profiling
 {
 	FrameChurnResult MemoryBenchmark::runFrameChurn(size_t frames, size_t allocsPerFrame)
 	{
@@ -382,7 +382,7 @@ namespace Core::Profiling
 		std::cout << "================================================================================================="
 					 "===\n\n";
 
-		// Also log summary via Core::Log
+		// Also log summary via df::Log
 		Log::get().info("MemoryBenchmark",
 			"Benchmark complete: FrameArena is {:.2f}x faster, PoolAllocator is {:.2f}x faster. Validation {}",
 			summary.frameChurn.speedup, summary.dynamicLifetime.speedup,

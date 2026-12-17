@@ -5,15 +5,15 @@
 #include <imgui.h>
 #endif
 
-namespace Editor
+namespace df::editor
 {
 	std::string Clipboard::s_clipboardJson = "";
 
-	void Clipboard::copy(const std::vector<Core::Entity>& entities, Core::Scene* scene)
+	void Clipboard::copy(const std::vector<df::Entity>& entities, df::Scene* scene)
 	{
 		if (!scene || entities.empty()) return;
 
-		Core::SceneSerializer serializer(scene);
+		df::SceneSerializer serializer(scene);
 		s_clipboardJson = serializer.serializeEntities(entities);
 #ifdef DF_EDITOR
 		if (ImGui::GetCurrentContext())
@@ -23,7 +23,7 @@ namespace Editor
 #endif
 	}
 
-	std::vector<Core::Entity> Clipboard::cut(const std::vector<Core::Entity>& entities, Core::Scene* scene,
+	std::vector<df::Entity> Clipboard::cut(const std::vector<df::Entity>& entities, df::Scene* scene,
 		CommandHistory& history)
 	{
 		if (!scene || entities.empty()) return {};
@@ -43,7 +43,7 @@ namespace Editor
 		return {};
 	}
 
-	std::vector<Core::Entity> Clipboard::paste(Core::Scene* scene, CommandHistory& history)
+	std::vector<df::Entity> Clipboard::paste(df::Scene* scene, CommandHistory& history)
 	{
 		if (!scene) return {};
 
@@ -61,8 +61,8 @@ namespace Editor
 
 		if (jsonStr.empty()) return {};
 
-		Core::SceneSerializer serializer(scene);
-		auto pasted = serializer.deserializeEntities(jsonStr, true, Core::Vector3(1.0f, 0.0f, 1.0f));
+		df::SceneSerializer serializer(scene);
+		auto pasted = serializer.deserializeEntities(jsonStr, true, df::Vector3(1.0f, 0.0f, 1.0f));
 
 		if (!pasted.empty())
 		{
@@ -77,14 +77,14 @@ namespace Editor
 		return pasted;
 	}
 
-	std::vector<Core::Entity> Clipboard::duplicate(const std::vector<Core::Entity>& entities, Core::Scene* scene,
+	std::vector<df::Entity> Clipboard::duplicate(const std::vector<df::Entity>& entities, df::Scene* scene,
 		CommandHistory& history)
 	{
 		if (!scene || entities.empty()) return {};
 
-		Core::SceneSerializer serializer(scene);
+		df::SceneSerializer serializer(scene);
 		std::string serialized = serializer.serializeEntities(entities);
-		auto duplicated = serializer.deserializeEntities(serialized, true, Core::Vector3(1.0f, 0.0f, 1.0f));
+		auto duplicated = serializer.deserializeEntities(serialized, true, df::Vector3(1.0f, 0.0f, 1.0f));
 
 		if (!duplicated.empty())
 		{

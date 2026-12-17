@@ -9,7 +9,7 @@
 #include <cstdint>
 #include <mutex>
 
-namespace Core
+namespace df
 {
 	class DF_API MemorySystem
 	{
@@ -56,12 +56,12 @@ namespace Core
 // Tracked Allocation Macros
 #ifndef DF_TRACKED_ALLOC
 #define DF_TRACKED_ALLOC(size, tag)                                                                                    \
-	::Core::MemorySystem::getTrackedAllocator().allocateTracked((size), alignof(std::max_align_t), (tag), __FILE__,    \
+	::df::MemorySystem::getTrackedAllocator().allocateTracked((size), alignof(std::max_align_t), (tag), __FILE__,      \
 		__LINE__, true)
 #endif
 
 #ifndef DF_TRACKED_FREE
-#define DF_TRACKED_FREE(ptr) ::Core::MemorySystem::getTrackedAllocator().deallocate((ptr))
+#define DF_TRACKED_FREE(ptr) ::df::MemorySystem::getTrackedAllocator().deallocate((ptr))
 #endif
 
 #ifndef DF_TRACKED_NEW
@@ -69,8 +69,8 @@ namespace Core
 	(                                                                                                                  \
 		[](auto&&... args) -> Type*                                                                                    \
 		{                                                                                                              \
-			void* mem = ::Core::MemorySystem::getTrackedAllocator().allocateTracked(sizeof(Type), alignof(Type),       \
-				::Core::MemorySystem::getActiveTag(), __FILE__, __LINE__, true);                                       \
+			void* mem = ::df::MemorySystem::getTrackedAllocator().allocateTracked(sizeof(Type), alignof(Type),         \
+				::df::MemorySystem::getActiveTag(), __FILE__, __LINE__, true);                                         \
 			if (!mem) return nullptr;                                                                                  \
 			return ::new (mem) Type(std::forward<decltype(args)>(args)...);                                            \
 		})(__VA_ARGS__)

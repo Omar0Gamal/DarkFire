@@ -1,6 +1,6 @@
 #include "Reflection.h"
 
-namespace Core
+namespace df
 {
 	using TypeRegistry = ComponentRegistry;
 

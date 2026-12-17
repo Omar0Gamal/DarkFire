@@ -12,10 +12,10 @@
 #undef max
 #endif
 
-namespace Physics
+namespace df::physics
 {
-	bool testConvexConvex(const Core::ColliderComponent& colA, const Core::TransformComponent& transA,
-		const Core::ColliderComponent& colB, const Core::TransformComponent& transB, Vector3& outNormal,
+	bool testConvexConvex(const df::ColliderComponent& colA, const df::TransformComponent& transA,
+		const df::ColliderComponent& colB, const df::TransformComponent& transB, Vector3& outNormal,
 		float& outPenetration)
 	{
 		if (!colA.collisionMesh || !colB.collisionMesh)
@@ -25,7 +25,7 @@ namespace Physics
 			return testOBBOBB(obbA, obbB, outNormal, outPenetration);
 		}
 
-		const auto getVertices = [](const Core::ColliderComponent& col) -> std::vector<Vector3>
+		const auto getVertices = [](const df::ColliderComponent& col) -> std::vector<Vector3>
 		{
 			std::vector<Vector3> v;
 			if (col.collisionMesh)
@@ -131,7 +131,7 @@ namespace Physics
 		addAxis(transB.getForward());
 
 		// 3. Face normals of A
-		const auto getTriangles = [](const Core::ColliderComponent& col) -> const std::vector<Core::CollisionTriangle>*
+		const auto getTriangles = [](const df::ColliderComponent& col) -> const std::vector<df::CollisionTriangle>*
 		{
 			if (col.collisionMesh)
 			{

@@ -8,8 +8,8 @@
 #include <vector>
 #include <cstdint>
 
-using namespace Core;
-using namespace Physics;
+using namespace df;
+using namespace df::physics;
 
 TEST_CASE("Milestone 3.2: Arbitrary TriangleMesh Collider & BVH Tree Construction")
 {
@@ -121,15 +121,15 @@ TEST_CASE("Milestone 3.2: Deterministic Multi-Hit Queries, UUID Tie-Breaking & T
 	physics.init(Vector3(0.0f, -9.81f, 0.0f), 1.0f / 60.0f);
 
 	// Create two sphere colliders at the exact same distance along +Z:
-	// ent200 created first with Core::UUID(200), ent100 created second with Core::UUID(100)
-	auto ent200 = scene.createEntityWithUUID(Core::UUID(200), "Sphere200");
+	// ent200 created first with df::UUID(200), ent100 created second with df::UUID(100)
+	auto ent200 = scene.createEntityWithUUID(df::UUID(200), "Sphere200");
 	auto& col200 = ent200.addComponent<ColliderComponent>();
 	col200.shape = ColliderShape::Sphere;
 	col200.radius = 1.0f;
 	auto& trans200 = ent200.getComponent<TransformComponent>();
 	trans200.position = Vector3(0.0f, 0.0f, 10.0f);
 
-	auto ent100 = scene.createEntityWithUUID(Core::UUID(100), "Sphere100");
+	auto ent100 = scene.createEntityWithUUID(df::UUID(100), "Sphere100");
 	auto& col100 = ent100.addComponent<ColliderComponent>();
 	col100.shape = ColliderShape::Sphere;
 	col100.radius = 1.0f;
@@ -138,22 +138,22 @@ TEST_CASE("Milestone 3.2: Deterministic Multi-Hit Queries, UUID Tie-Breaking & T
 
 	scene.updateTransforms();
 
-	// Raycast deterministically selects the entity with the smaller UUID (Core::UUID(100))
+	// Raycast deterministically selects the entity with the smaller UUID (df::UUID(100))
 	RaycastHit hitOrderA;
 	bool hasHitOrderA = physics.raycast(scene, Vector3(0.0f, 0.0f, 0.0f), Vector3(0.0f, 0.0f, 1.0f), 50.0f, hitOrderA);
 	CHECK(hasHitOrderA == true);
 	CHECK(hitOrderA.entity.getUUID().value() == 100ULL);
 
-	// In reverse creation order on another scene, verify it still deterministically picks Core::UUID(100)
+	// In reverse creation order on another scene, verify it still deterministically picks df::UUID(100)
 	Scene sceneReverse;
-	auto rev100 = sceneReverse.createEntityWithUUID(Core::UUID(100), "Sphere100");
+	auto rev100 = sceneReverse.createEntityWithUUID(df::UUID(100), "Sphere100");
 	auto& revCol100 = rev100.addComponent<ColliderComponent>();
 	revCol100.shape = ColliderShape::Sphere;
 	revCol100.radius = 1.0f;
 	auto& revTrans100 = rev100.getComponent<TransformComponent>();
 	revTrans100.position = Vector3(0.0f, 0.0f, 10.0f);
 
-	auto rev200 = sceneReverse.createEntityWithUUID(Core::UUID(200), "Sphere200");
+	auto rev200 = sceneReverse.createEntityWithUUID(df::UUID(200), "Sphere200");
 	auto& revCol200 = rev200.addComponent<ColliderComponent>();
 	revCol200.shape = ColliderShape::Sphere;
 	revCol200.radius = 1.0f;
@@ -169,7 +169,7 @@ TEST_CASE("Milestone 3.2: Deterministic Multi-Hit Queries, UUID Tie-Breaking & T
 	CHECK(hitOrderB.entity.getUUID().value() == 100ULL);
 
 	// Add a trigger sphere collider in front of them (isTrigger = true at z = 5.0)
-	auto triggerEnt = scene.createEntityWithUUID(Core::UUID(300), "TriggerSphere");
+	auto triggerEnt = scene.createEntityWithUUID(df::UUID(300), "TriggerSphere");
 	auto& triggerCol = triggerEnt.addComponent<ColliderComponent>();
 	triggerCol.shape = ColliderShape::Sphere;
 	triggerCol.radius = 1.0f;

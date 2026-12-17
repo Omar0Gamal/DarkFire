@@ -9,9 +9,9 @@
 #include <unordered_map>
 #include <memory>
 
-namespace Platform
+namespace df::platform
 {
-	using Core::Vector2;
+	using df::Vector2;
 	class InputActionMap;
 
 	class DF_API Input
@@ -52,7 +52,7 @@ namespace Platform
 		static bool isActionPressed(const std::string& actionName, uint32_t playerIndex = 0) noexcept;
 		static bool isActionJustPressed(const std::string& actionName, uint32_t playerIndex = 0) noexcept;
 		static float getAxis(const std::string& axisName, uint32_t playerIndex = 0) noexcept;
-		static Core::Vector2 getComposite2DAxis(const std::string& axisName, uint32_t playerIndex = 0) noexcept;
+		static df::Vector2 getComposite2DAxis(const std::string& axisName, uint32_t playerIndex = 0) noexcept;
 		static void setActionMap(std::shared_ptr<InputActionMap> actionMap) noexcept;
 		static std::shared_ptr<InputActionMap> getActionMap() noexcept;
 

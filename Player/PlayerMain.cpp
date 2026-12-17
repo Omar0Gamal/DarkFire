@@ -46,9 +46,9 @@ static std::filesystem::path getExecutablePath()
 
 int main(int argc, char** argv)
 {
-	Platform::CrashHandler::install();
+	df::platform::CrashHandler::install();
 
-	auto& ctx = Core::EngineContext::get();
+	auto& ctx = df::EngineContext::get();
 	ctx.log.info("Player", "DarkFire Player Runtime booting up (v2.0)...");
 
 	try
@@ -84,42 +84,41 @@ int main(int argc, char** argv)
 		if (!opts.validateGfxArg.empty())
 		{
 			ctx.log.info("Player", "Starting Graphics Validation Suite (--validate-gfx {})...", opts.validateGfxArg);
-			auto rhiDevice = Core::RHI::createRHIDevice(Core::RHI::BackendType::D3D11, false);
+			auto rhiDevice = df::rhi::createRHIDevice(df::rhi::BackendType::D3D11, false);
 			if (!rhiDevice)
 			{
 				ctx.log.fatal("Player", "Failed to initialize D3D11 RHI device for headless graphics validation.");
 				return 1;
 			}
 
-			Core::Renderer::SceneRenderer renderer(*rhiDevice);
+			df::renderer::SceneRenderer renderer(*rhiDevice);
 			if (opts.validateGfxArg == "all" || opts.validateGfxArg == "ALL")
 			{
-				auto report =
-					Core::Renderer::Validation::GraphicsValidationSuite::runAll(renderer, opts.validateOutDir);
+				auto report = df::renderer::validation::GraphicsValidationSuite::runAll(renderer, opts.validateOutDir);
 				ctx.log.info("Player", "Graphics Validation Suite complete: {} (report: {})",
 					report.allPassed ? "ALL TESTS PASSED" : "FAILURES DETECTED", report.reportMarkdownPath);
 				return report.allPassed ? 0 : 1;
 			}
 
 			int singleId = std::stoi(opts.validateGfxArg);
-			auto res = Core::Renderer::Validation::GraphicsValidationSuite::runSingleTest(
-				static_cast<uint32_t>(singleId), renderer, opts.validateOutDir);
-			Core::Renderer::Validation::ValidationSuiteReport singleReport{};
+			auto res = df::renderer::validation::GraphicsValidationSuite::runSingleTest(static_cast<uint32_t>(singleId),
+				renderer, opts.validateOutDir);
+			df::renderer::validation::ValidationSuiteReport singleReport{};
 			singleReport.allPassed = res.passed;
 			singleReport.results.push_back(res);
-			Core::Renderer::Validation::GraphicsValidationSuite::writeReportMarkdown(singleReport,
+			df::renderer::validation::GraphicsValidationSuite::writeReportMarkdown(singleReport,
 				opts.validateOutDir + "/validation_report.md");
 
 			if (opts.overrideDebugView >= 0)
 			{
-				Core::Renderer::RenderScene dvScene{};
-				if (Core::Renderer::Validation::GraphicsValidationSuite::buildTestScene(static_cast<uint32_t>(singleId),
+				df::renderer::RenderScene dvScene{};
+				if (df::renderer::validation::GraphicsValidationSuite::buildTestScene(static_cast<uint32_t>(singleId),
 						renderer, dvScene))
 				{
 					dvScene.environment.debugView = static_cast<uint32_t>(opts.overrideDebugView);
-					Core::Renderer::RenderView rv{};
-					rv.width = Core::Renderer::Validation::GraphicsValidationSuite::kDefaultWidth;
-					rv.height = Core::Renderer::Validation::GraphicsValidationSuite::kDefaultHeight;
+					df::renderer::RenderView rv{};
+					rv.width = df::renderer::validation::GraphicsValidationSuite::kDefaultWidth;
+					rv.height = df::renderer::validation::GraphicsValidationSuite::kDefaultHeight;
 					uint32_t warmups = (singleId == 4 || singleId == 5) ? 120u : 4u;
 					if (singleId == 4 || singleId == 5) renderer.resetDDGIHistory();
 					for (uint32_t f = 0; f < warmups; ++f) renderer.render(dvScene, rv);
@@ -169,7 +168,7 @@ int main(int argc, char** argv)
 			}
 		}
 
-		Runtime::ProjectConfig config{};
+		df::runtime::ProjectConfig config{};
 		bool configLoaded = false;
 		std::filesystem::path projectDir = exeDir;
 
@@ -186,7 +185,7 @@ int main(int argc, char** argv)
 		if (!opts.projectPath.empty() && std::filesystem::exists(opts.projectPath))
 		{
 			ctx.log.info("Player", "Target Project: {}", opts.projectPath);
-			auto configRes = Runtime::ProjectConfig::load(opts.projectPath);
+			auto configRes = df::runtime::ProjectConfig::load(opts.projectPath);
 			if (configRes.isOk())
 			{
 				config = configRes.value();
@@ -206,7 +205,7 @@ int main(int argc, char** argv)
 			auto fileRes = ctx.vfs.readTextFile("/Project.dfproj");
 			if (fileRes.isOk())
 			{
-				auto configRes = Runtime::ProjectConfig::loadFromString(fileRes.value());
+				auto configRes = df::runtime::ProjectConfig::loadFromString(fileRes.value());
 				if (configRes.isOk())
 				{
 					config = configRes.value();
@@ -255,7 +254,7 @@ int main(int argc, char** argv)
 			}
 			else if (std::filesystem::exists("Templates/Playground3D/Project.dfproj"))
 			{
-				auto configRes = Runtime::ProjectConfig::load("Templates/Playground3D/Project.dfproj");
+				auto configRes = df::runtime::ProjectConfig::load("Templates/Playground3D/Project.dfproj");
 				if (configRes.isOk())
 				{
 					config = configRes.value();
@@ -297,7 +296,7 @@ int main(int argc, char** argv)
 		bool isPackaged = std::filesystem::exists(exeDir / "Game.pak") || std::filesystem::exists("Game.pak");
 		if (!isPackaged && !projectDir.empty() && std::filesystem::exists(projectDir / config.assetDirectory))
 		{
-			Core::AssetManager::get().init(projectDir);
+			df::AssetManager::get().init(projectDir);
 		}
 
 		// Resolve config name
@@ -339,7 +338,7 @@ int main(int argc, char** argv)
 		}
 
 		ctx.log.info("Player", "Loading game module from: {}", modulePath.string());
-		auto moduleRes = Runtime::GameModuleLoader::load(modulePath, ctx);
+		auto moduleRes = df::runtime::GameModuleLoader::load(modulePath, ctx);
 		if (moduleRes.isErr())
 		{
 			ctx.log.error("Player", "Failed to load game module: {}", moduleRes.error());
@@ -355,7 +354,7 @@ int main(int argc, char** argv)
 			config.enableImGui = false;
 			config.showLoadingScreen = false;
 		}
-		Runtime::Application app(config);
+		df::runtime::Application app(config);
 		for (const auto& [key, value] : opts.launchOptions) app.setLaunchOption(key, value);
 		if (!app.init())
 		{
@@ -364,7 +363,7 @@ int main(int argc, char** argv)
 		}
 
 		// Create Scene Runtime Layer
-		auto sceneLayer = std::make_shared<Runtime::SceneRuntimeLayer>();
+		auto sceneLayer = std::make_shared<df::runtime::SceneRuntimeLayer>();
 		std::string startSceneToLoad = opts.overrideScene.empty() ? config.startScene : opts.overrideScene;
 		std::filesystem::path scenePath = projectDir / startSceneToLoad;
 		std::string vscenePath = "/" + startSceneToLoad;
@@ -381,19 +380,19 @@ int main(int argc, char** argv)
 
 		if (opts.overrideDebugView >= 0 && sceneLayer->getScene())
 		{
-			auto ppView = sceneLayer->getScene()->view<Core::PostProcessingComponent>();
+			auto ppView = sceneLayer->getScene()->view<df::PostProcessingComponent>();
 			for (auto e : ppView)
 			{
-				ppView.get<Core::PostProcessingComponent>(e).debugView = static_cast<uint32_t>(opts.overrideDebugView);
+				ppView.get<df::PostProcessingComponent>(e).debugView = static_cast<uint32_t>(opts.overrideDebugView);
 			}
 		}
 
 		if (!opts.screenshotPath.empty() && sceneLayer->getScene())
 		{
-			auto hudView = sceneLayer->getScene()->view<Core::HUDTelemetryComponent>();
+			auto hudView = sceneLayer->getScene()->view<df::HUDTelemetryComponent>();
 			for (auto e : hudView)
 			{
-				hudView.get<Core::HUDTelemetryComponent>(e).showOverlay = false;
+				hudView.get<df::HUDTelemetryComponent>(e).showOverlay = false;
 			}
 		}
 

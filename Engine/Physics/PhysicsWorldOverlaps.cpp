@@ -10,10 +10,10 @@
 #undef max
 #endif
 
-namespace Physics
+namespace df::physics
 {
-	void PhysicsWorld::overlapSphere(Core::Scene& scene, const Vector3& center, float radius,
-		std::vector<Core::Entity>& outEntities, uint16_t layerMask, QueryTriggerInteraction triggerInteraction,
+	void PhysicsWorld::overlapSphere(df::Scene& scene, const Vector3& center, float radius,
+		std::vector<df::Entity>& outEntities, uint16_t layerMask, QueryTriggerInteraction triggerInteraction,
 		uint32_t maxHits)
 	{
 		outEntities.clear();
@@ -23,13 +23,13 @@ namespace Physics
 			return;
 		}
 
-		Core::ColliderComponent sphereCol;
-		sphereCol.shape = Core::ColliderShape::Sphere;
+		df::ColliderComponent sphereCol;
+		sphereCol.shape = df::ColliderShape::Sphere;
 		sphereCol.radius = radius;
 
-		Core::TransformComponent sphereTrans;
+		df::TransformComponent sphereTrans;
 		sphereTrans.position = center;
-		sphereTrans.rotation = Core::Quaternion(0.0f, 0.0f, 0.0f, 1.0f);
+		sphereTrans.rotation = df::Quaternion(0.0f, 0.0f, 0.0f, 1.0f);
 		sphereTrans.scale = Vector3(1.0f, 1.0f, 1.0f);
 
 		struct OverlapItem
@@ -41,12 +41,12 @@ namespace Physics
 		std::vector<OverlapItem> candidates;
 
 		auto& reg = scene.getRegistry();
-		auto view = reg.view<Core::ColliderComponent, Core::TransformComponent>();
+		auto view = reg.view<df::ColliderComponent, df::TransformComponent>();
 
 		for (auto entity : view)
 		{
-			const auto& col = view.get<Core::ColliderComponent>(entity);
-			const auto& trans = view.get<Core::TransformComponent>(entity);
+			const auto& col = view.get<df::ColliderComponent>(entity);
+			const auto& trans = view.get<df::TransformComponent>(entity);
 
 			if ((layerMask & (1 << col.layer)) == 0) continue;
 			if (triggerInteraction == QueryTriggerInteraction::Ignore && col.isTrigger) continue;

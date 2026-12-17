@@ -8,9 +8,9 @@
 #include <cstring>
 #include <d3d11.h>
 
-namespace Core::Renderer
+namespace df::renderer
 {
-	const GpuMesh& SceneRenderer::getOrCreateWaterMesh(const Core::WaterComponent& wc)
+	const GpuMesh& SceneRenderer::getOrCreateWaterMesh(const df::WaterComponent& wc)
 	{
 		uint64_t key = (static_cast<uint64_t>(wc.gridResolution) << 32) ^
 					   static_cast<uint64_t>(std::bit_cast<uint32_t>(wc.planeSize));
@@ -48,13 +48,13 @@ namespace Core::Renderer
 		}
 
 		// 2. Set render target to HDR + entity ID without DSV, so m_depthTexture can be read in PS as SRV (t9)
-		std::shared_ptr<RHI::IGpuTexture> rtvs[] = {m_hdrTexture, m_entityIdTexture};
+		std::shared_ptr<rhi::IGpuTexture> rtvs[] = {m_hdrTexture, m_entityIdTexture};
 		m_context->setRenderTargets(std::span(rtvs), nullptr);
 
-		RHI::Viewport fullVp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
+		rhi::Viewport fullVp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
 		m_context->setViewport(fullVp);
 
-		m_context->setPrimitiveTopology(RHI::PrimitiveTopology::TriangleList);
+		m_context->setPrimitiveTopology(rhi::PrimitiveTopology::TriangleList);
 		if (m_inputLayout) m_context->setInputLayout(m_inputLayout);
 		m_context->setVertexShader(m_vsWater);
 		m_context->setPixelShader(m_psWater);
@@ -73,7 +73,7 @@ namespace Core::Renderer
 		m_context->setShaderResourcePS(DF_SLOT_TEX_DEPTH, m_depthTexture);
 
 		// Bind Sky / Specular IBL Texture (slot 12)
-		std::shared_ptr<RHI::IGpuTexture> skyTex = scene.environment.skyboxTexture;
+		std::shared_ptr<rhi::IGpuTexture> skyTex = scene.environment.skyboxTexture;
 		if (!skyTex && !scene.environment.skyboxTexturePath.empty())
 		{
 			skyTex = getOrCreateTexture(scene.environment.skyboxTexturePath);
@@ -100,19 +100,19 @@ namespace Core::Renderer
 			if (!gpuMesh.vertexBuffer || !gpuMesh.indexBuffer || gpuMesh.indexCount == 0) continue;
 
 			CBWater cb{};
-			cb.waveParams = Math::Vector4(wi.component.waveAmplitude, wi.component.waveFrequency,
+			cb.waveParams = math::Vector4(wi.component.waveAmplitude, wi.component.waveFrequency,
 				wi.component.waveSpeed, wi.component.waveSteepness);
-			cb.shallowColor = Math::Vector4(wi.component.shallowColor.R(), wi.component.shallowColor.G(),
+			cb.shallowColor = math::Vector4(wi.component.shallowColor.R(), wi.component.shallowColor.G(),
 				wi.component.shallowColor.B(), wi.component.shallowColor.A());
-			cb.deepColor = Math::Vector4(wi.component.deepColor.R(), wi.component.deepColor.G(),
+			cb.deepColor = math::Vector4(wi.component.deepColor.R(), wi.component.deepColor.G(),
 				wi.component.deepColor.B(), wi.component.deepColor.A());
-			cb.foamColor = Math::Vector4(wi.component.foamColor.R(), wi.component.foamColor.G(),
+			cb.foamColor = math::Vector4(wi.component.foamColor.R(), wi.component.foamColor.G(),
 				wi.component.foamColor.B(), wi.component.foamColor.A());
-			cb.opticalParams = Math::Vector4(wi.component.depthAbsorption, wi.component.foamDepthThreshold,
+			cb.opticalParams = math::Vector4(wi.component.depthAbsorption, wi.component.foamDepthThreshold,
 				wi.component.refractionStrength, wi.component.causticsIntensity);
-			cb.waterExtra = Math::Vector4(wi.component.waterLevel, wi.component.planeSize, wi.component.sssIntensity,
+			cb.waterExtra = math::Vector4(wi.component.waterLevel, wi.component.planeSize, wi.component.sssIntensity,
 				wi.component.jacobianThreshold);
-			cb.sssColor = Math::Vector4(wi.component.sssColor.R(), wi.component.sssColor.G(), wi.component.sssColor.B(),
+			cb.sssColor = math::Vector4(wi.component.sssColor.R(), wi.component.sssColor.G(), wi.component.sssColor.B(),
 				wi.component.windAngle);
 
 			if (m_cbWater)
@@ -135,7 +135,7 @@ namespace Core::Renderer
 			}
 
 			m_context->setVertexBuffer(0, gpuMesh.vertexBuffer, sizeof(VertexMesh), 0);
-			m_context->setIndexBuffer(gpuMesh.indexBuffer, RHI::PixelFormat::R32_UINT, 0);
+			m_context->setIndexBuffer(gpuMesh.indexBuffer, rhi::PixelFormat::R32_UINT, 0);
 
 			m_context->drawIndexed(gpuMesh.indexCount, 0, 0);
 			m_drawCallCount++;
@@ -168,10 +168,10 @@ namespace Core::Renderer
 		if (vertexCount > m_vbDebugLinesCapacity || !m_vbDebugLines)
 		{
 			m_vbDebugLinesCapacity = std::max(vertexCount * 2, 4096u);
-			RHI::GpuBufferDesc desc{};
+			rhi::GpuBufferDesc desc{};
 			desc.size = m_vbDebugLinesCapacity * sizeof(DebugVertex);
-			desc.usage = RHI::BufferUsage::Dynamic;
-			desc.bindFlags = RHI::BufferBindFlags::VertexBuffer;
+			desc.usage = rhi::BufferUsage::Dynamic;
+			desc.bindFlags = rhi::BufferBindFlags::VertexBuffer;
 			auto res = m_device.createBuffer(desc);
 			if (res.isOk())
 			{
@@ -195,10 +195,10 @@ namespace Core::Renderer
 			m_context->updateSubresource(m_vbDebugLines, vertices.data(), vertexCount * sizeof(DebugVertex));
 		}
 
-		std::shared_ptr<RHI::IGpuTexture> rtvs[] = {m_hdrTexture};
+		std::shared_ptr<rhi::IGpuTexture> rtvs[] = {m_hdrTexture};
 		m_context->setRenderTargets(std::span(rtvs), m_depthTexture);
 
-		RHI::Viewport vp{};
+		rhi::Viewport vp{};
 		vp.x = 0.0f;
 		vp.y = 0.0f;
 		vp.width = static_cast<float>(m_width);
@@ -207,7 +207,7 @@ namespace Core::Renderer
 		vp.maxDepth = 1.0f;
 		m_context->setViewport(vp);
 
-		m_context->setPrimitiveTopology(RHI::PrimitiveTopology::LineList);
+		m_context->setPrimitiveTopology(rhi::PrimitiveTopology::LineList);
 		if (m_inputLayoutDebugLine) m_context->setInputLayout(m_inputLayoutDebugLine);
 		m_context->setVertexShader(m_vsDebugLine);
 		m_context->setPixelShader(m_psDebugLine);

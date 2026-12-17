@@ -10,7 +10,7 @@
 #include <future>
 #include <vector>
 
-namespace Core
+namespace df
 {
 	class DF_API AssetManager
 	{

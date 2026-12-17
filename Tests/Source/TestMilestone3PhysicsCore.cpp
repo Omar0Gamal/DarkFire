@@ -10,8 +10,8 @@
 #include <vector>
 #include <cstdint>
 
-using namespace Core;
-using namespace Physics;
+using namespace df;
+using namespace df::physics;
 
 TEST_CASE("Milestone 3.1: Decoupled 60 Hz Physics & Sub-Frame Transform Interpolation")
 {
@@ -23,13 +23,13 @@ TEST_CASE("Milestone 3.1: Decoupled 60 Hz Physics & Sub-Frame Transform Interpol
 	tc.position = Vector3(0.0f, 20.0f, 0.0f);
 
 	Matrix m0 = tc.getInterpolatedMatrix(0.0f);
-	CHECK(Math::getTranslation(m0).y == doctest::Approx(10.0f));
+	CHECK(math::getTranslation(m0).y == doctest::Approx(10.0f));
 
 	Matrix mHalf = tc.getInterpolatedMatrix(0.5f);
-	CHECK(Math::getTranslation(mHalf).y == doctest::Approx(15.0f));
+	CHECK(math::getTranslation(mHalf).y == doctest::Approx(15.0f));
 
 	Matrix m1 = tc.getInterpolatedMatrix(1.0f);
-	CHECK(Math::getTranslation(m1).y == doctest::Approx(20.0f));
+	CHECK(math::getTranslation(m1).y == doctest::Approx(20.0f));
 
 	// 2. Verify SceneRendererBridge with alpha and explicit interpolation policy
 	Scene scene;
@@ -52,14 +52,14 @@ TEST_CASE("Milestone 3.1: Decoupled 60 Hz Physics & Sub-Frame Transform Interpol
 	meshTrans.position = Vector3(0.0f, 30.0f, 0.0f); // Physics moved it to 30
 	scene.updateTransforms();
 
-	Renderer::RenderScene renderScene;
+	renderer::RenderScene renderScene;
 	extractRenderScene(scene, renderScene, 16.0f / 9.0f, 0.5f);
 
 	// By default, camera does NOT interpolate against fixed step (no rubber-banding)
 	CHECK(renderScene.camera.position.z == doctest::Approx(0.0f));
 
 	REQUIRE(renderScene.meshes.size() == 1);
-	Vector3 extractedPos = Math::getTranslation(renderScene.meshes[0].world);
+	Vector3 extractedPos = math::getTranslation(renderScene.meshes[0].world);
 	CHECK(extractedPos.y == doctest::Approx(20.0f)); // Lerp(10, 30, 0.5) = 20
 
 	// If explicit camera interpolation is enabled:
@@ -93,12 +93,12 @@ TEST_CASE("Milestone 3.1: Per-Instance Motion Vectors (prevWorld) & Teleport Dis
 	meshTrans.position = Vector3(0.0f, 30.0f, 0.0f);
 	scene.updateTransforms();
 
-	Renderer::RenderScene renderScene;
+	renderer::RenderScene renderScene;
 	extractRenderScene(scene, renderScene, 16.0f / 9.0f, 0.5f);
 
 	REQUIRE(renderScene.meshes.size() == 1);
-	CHECK(Math::getTranslation(renderScene.meshes[0].world).y == doctest::Approx(20.0f));
-	CHECK(Math::getTranslation(renderScene.meshes[0].prevWorld).y == doctest::Approx(10.0f));
+	CHECK(math::getTranslation(renderScene.meshes[0].world).y == doctest::Approx(20.0f));
+	CHECK(math::getTranslation(renderScene.meshes[0].prevWorld).y == doctest::Approx(10.0f));
 
 	// Call meshTrans.teleport(Vector3(100.0f, 50.0f, -20.0f))
 	meshTrans.teleport(Vector3(100.0f, 50.0f, -20.0f));
@@ -106,8 +106,8 @@ TEST_CASE("Milestone 3.1: Per-Instance Motion Vectors (prevWorld) & Teleport Dis
 	extractRenderScene(scene, renderScene, 16.0f / 9.0f, 0.5f);
 
 	REQUIRE(renderScene.meshes.size() == 1);
-	Vector3 worldPos = Math::getTranslation(renderScene.meshes[0].world);
-	Vector3 prevWorldPos = Math::getTranslation(renderScene.meshes[0].prevWorld);
+	Vector3 worldPos = math::getTranslation(renderScene.meshes[0].world);
+	Vector3 prevWorldPos = math::getTranslation(renderScene.meshes[0].prevWorld);
 	CHECK(worldPos.x == doctest::Approx(100.0f));
 	CHECK(worldPos.y == doctest::Approx(50.0f));
 	CHECK(worldPos.z == doctest::Approx(-20.0f));
@@ -196,7 +196,7 @@ TEST_CASE("Milestone 3.4: 3D Angular Impulse Solver, Stacking Stability & Island
 
 		// Step once to trigger off-center collision
 		physics.step(sceneOffCenter, 1.0f / 60.0f);
-		Core::EngineContext::get().frameArena.reset();
+		df::EngineContext::get().frameArena.reset();
 
 		auto& stateA = boxA.getComponent<RigidbodyRuntimeState>();
 		CHECK(stateA.angularVelocity.Length() > 0.0f);
@@ -205,7 +205,7 @@ TEST_CASE("Milestone 3.4: 3D Angular Impulse Solver, Stacking Stability & Island
 		for (int s = 0; s < 5; ++s)
 		{
 			physics.step(sceneOffCenter, 1.0f / 60.0f);
-			Core::EngineContext::get().frameArena.reset();
+			df::EngineContext::get().frameArena.reset();
 		}
 
 		CHECK((transA.rotation.x != 0.0f || transA.rotation.y != 0.0f || transA.rotation.z != 0.0f));
@@ -265,7 +265,7 @@ TEST_CASE("Milestone 3.4: 3D Angular Impulse Solver, Stacking Stability & Island
 		for (int i = 0; i < 120; ++i)
 		{
 			physics.step(sceneStack, 1.0f / 60.0f);
-			Core::EngineContext::get().frameArena.reset();
+			df::EngineContext::get().frameArena.reset();
 		}
 
 		// Verify stable heights and no NaN/explosions
@@ -305,7 +305,7 @@ TEST_CASE("Milestone 3.4: 3D Angular Impulse Solver, Stacking Stability & Island
 		for (int i = 0; i < 40; ++i)
 		{
 			physics.step(sceneStack, 1.0f / 60.0f);
-			Core::EngineContext::get().frameArena.reset();
+			df::EngineContext::get().frameArena.reset();
 		}
 
 		// Verify b3 is awake
@@ -375,7 +375,7 @@ TEST_CASE("Milestone 3.5: Initial-Overlap Sweeps (startPenetrating) & High-Speed
 
 	// Step one tick (1/60s)
 	physics.step(ccdScene, 1.0f / 60.0f);
-	Core::EngineContext::get().frameArena.reset();
+	df::EngineContext::get().frameArena.reset();
 
 	// Verify the sphere did NOT tunnel through z = 2.0f
 	CHECK(projTrans.position.z <= 2.0f);
@@ -389,7 +389,7 @@ TEST_CASE("Milestone 3.6: Fixed-Step Replay (captureState / applyState) & 1000-T
 	physics.init(Vector3(0.0f, -9.81f, 0.0f), 1.0f / 60.0f);
 
 	// Static floor
-	auto floor = scene.createEntityWithUUID(Core::UUID(1), "Floor");
+	auto floor = scene.createEntityWithUUID(df::UUID(1), "Floor");
 	auto& floorCol = floor.addComponent<ColliderComponent>();
 	floorCol.shape = ColliderShape::Box;
 	floorCol.size = Vector3(20.0f, 1.0f, 20.0f);
@@ -397,7 +397,7 @@ TEST_CASE("Milestone 3.6: Fixed-Step Replay (captureState / applyState) & 1000-T
 	floorTrans.position = Vector3(0.0f, -0.5f, 0.0f);
 
 	// Dynamic Body 1: Sphere
-	auto b1 = scene.createEntityWithUUID(Core::UUID(10), "Sphere1");
+	auto b1 = scene.createEntityWithUUID(df::UUID(10), "Sphere1");
 	auto& col1 = b1.addComponent<ColliderComponent>();
 	col1.shape = ColliderShape::Sphere;
 	col1.radius = 0.5f;
@@ -408,7 +408,7 @@ TEST_CASE("Milestone 3.6: Fixed-Step Replay (captureState / applyState) & 1000-T
 	t1.position = Vector3(0.0f, 2.0f, 0.0f);
 
 	// Dynamic Body 2: Box
-	auto b2 = scene.createEntityWithUUID(Core::UUID(20), "Box1");
+	auto b2 = scene.createEntityWithUUID(df::UUID(20), "Box1");
 	auto& col2 = b2.addComponent<ColliderComponent>();
 	col2.shape = ColliderShape::Box;
 	col2.size = Vector3(1.0f, 1.0f, 1.0f);
@@ -419,7 +419,7 @@ TEST_CASE("Milestone 3.6: Fixed-Step Replay (captureState / applyState) & 1000-T
 	t2.position = Vector3(0.1f, 4.0f, 0.0f);
 
 	// Dynamic Body 3: Sphere
-	auto b3 = scene.createEntityWithUUID(Core::UUID(30), "Sphere2");
+	auto b3 = scene.createEntityWithUUID(df::UUID(30), "Sphere2");
 	auto& col3 = b3.addComponent<ColliderComponent>();
 	col3.shape = ColliderShape::Sphere;
 	col3.radius = 0.4f;
@@ -435,7 +435,7 @@ TEST_CASE("Milestone 3.6: Fixed-Step Replay (captureState / applyState) & 1000-T
 	for (int i = 0; i < 100; ++i)
 	{
 		physics.step(scene, 1.0f / 60.0f);
-		Core::EngineContext::get().frameArena.reset();
+		df::EngineContext::get().frameArena.reset();
 	}
 
 	auto snapshot = physics.captureState(scene);
@@ -445,7 +445,7 @@ TEST_CASE("Milestone 3.6: Fixed-Step Replay (captureState / applyState) & 1000-T
 	for (int i = 0; i < 900; ++i)
 	{
 		physics.step(scene, 1.0f / 60.0f);
-		Core::EngineContext::get().frameArena.reset();
+		df::EngineContext::get().frameArena.reset();
 	}
 	uint64_t hashAt1000_RunA = physics.computeStateHash(scene);
 
@@ -459,7 +459,7 @@ TEST_CASE("Milestone 3.6: Fixed-Step Replay (captureState / applyState) & 1000-T
 	for (int i = 0; i < 900; ++i)
 	{
 		physics.step(scene, 1.0f / 60.0f);
-		Core::EngineContext::get().frameArena.reset();
+		df::EngineContext::get().frameArena.reset();
 	}
 	uint64_t hashAt1000_RunB = physics.computeStateHash(scene);
 	CHECK(hashAt1000_RunB == hashAt1000_RunA);

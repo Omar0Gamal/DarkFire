@@ -11,7 +11,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace Core::UI
+namespace df::ui
 {
 	struct GlyphMetric
 	{
@@ -36,8 +36,8 @@ namespace Core::UI
 		void addFallbackFont(std::shared_ptr<MsdfFont> fallback);
 		[[nodiscard]] const GlyphMetric* getGlyph(uint32_t codepoint) const noexcept;
 
-		[[nodiscard]] std::shared_ptr<RHI::IGpuTexture> getAtlasTexture() const noexcept { return m_atlasTexture; }
-		void setAtlasTexture(std::shared_ptr<RHI::IGpuTexture> texture) noexcept
+		[[nodiscard]] std::shared_ptr<rhi::IGpuTexture> getAtlasTexture() const noexcept { return m_atlasTexture; }
+		void setAtlasTexture(std::shared_ptr<rhi::IGpuTexture> texture) noexcept
 		{
 			m_atlasTexture = std::move(texture);
 		}
@@ -48,7 +48,7 @@ namespace Core::UI
 
 	private:
 		std::unordered_map<uint32_t, GlyphMetric> m_glyphs;
-		std::shared_ptr<RHI::IGpuTexture> m_atlasTexture;
+		std::shared_ptr<rhi::IGpuTexture> m_atlasTexture;
 		std::vector<std::shared_ptr<MsdfFont>> m_fallbacks;
 	};
 }

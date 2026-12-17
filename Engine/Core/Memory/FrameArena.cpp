@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace Core
+namespace df
 {
 	FrameArena::FrameArena(size_t capacity)
 	{

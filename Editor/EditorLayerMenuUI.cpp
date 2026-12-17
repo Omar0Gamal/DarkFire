@@ -11,7 +11,7 @@
 #include <imgui_internal.h>
 #include <filesystem>
 
-namespace Editor
+namespace df::editor
 {
 	void EditorLayer::onImGuiRender()
 	{
@@ -28,7 +28,7 @@ namespace Editor
 		drawBottomBar();
 
 		// 3. Central DockSpace Host via DockLayout
-		UI::DockLayout::get().beginHost(m_activeWorkspace);
+		ui::DockLayout::get().beginHost(m_activeWorkspace);
 
 		// 4. Render Docks based on Active Workspace
 		if (m_activeWorkspace == Workspace::Viewport3D)
@@ -51,7 +51,7 @@ namespace Editor
 
 			if (m_focusFileSystemOnOpen)
 			{
-				ImGui::SetWindowFocus(UI::PanelNames::FileSystem);
+				ImGui::SetWindowFocus(ui::PanelNames::FileSystem);
 				m_focusFileSystemOnOpen = false;
 			}
 		}
@@ -69,12 +69,12 @@ namespace Editor
 		}
 		else if (m_activeWorkspace == Workspace::Script)
 		{
-			ImGui::Begin(UI::PanelNames::ScriptEditor);
+			ImGui::Begin(ui::PanelNames::ScriptEditor);
 			ImGui::TextColored(ImVec4(1.0f, 0.420f, 0.208f, 1.0f), "DarkFire Script Workspace");
 			ImGui::Separator();
 			ImGui::Text("Active Game Module: %s", m_gameModule ? m_gameModule->getInfo().name : "None loaded");
-			ImGui::Text("Registered C++ Scripts: %zu", Core::ScriptRegistry::get().getRegisteredNames().size());
-			for (const auto& sName : Core::ScriptRegistry::get().getRegisteredNames())
+			ImGui::Text("Registered C++ Scripts: %zu", df::ScriptRegistry::get().getRegisteredNames().size());
+			for (const auto& sName : df::ScriptRegistry::get().getRegisteredNames())
 			{
 				ImGui::BulletText("%s", sName.c_str());
 			}
@@ -91,7 +91,7 @@ namespace Editor
 			if (m_showConsole) m_consolePanel.onImGuiRender(&m_showConsole);
 		}
 
-		UI::DockLayout::get().endHost();
+		ui::DockLayout::get().endHost();
 
 		std::filesystem::path projectDir =
 			m_currentProjectPath.empty() ? std::filesystem::current_path() : m_currentProjectPath.parent_path();
@@ -119,7 +119,7 @@ namespace Editor
 					ImGui::Separator();
 					if (ImGui::MenuItem("Project Manager")) closeProject();
 					ImGui::Separator();
-					if (ImGui::MenuItem("Exit", "Alt+F4")) Runtime::Application::get().close();
+					if (ImGui::MenuItem("Exit", "Alt+F4")) df::runtime::Application::get().close();
 					ImGui::EndMenu();
 				}
 
@@ -169,7 +169,7 @@ namespace Editor
 					ImGui::Separator();
 					if (ImGui::MenuItem("Reset Godot 4 Layout"))
 					{
-						UI::DockLayout::get().requestReset(m_activeWorkspace);
+						ui::DockLayout::get().requestReset(m_activeWorkspace);
 					}
 					ImGui::EndMenu();
 				}

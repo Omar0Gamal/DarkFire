@@ -11,7 +11,7 @@
 #include <shared_mutex>
 #include <cstdint>
 
-namespace Core
+namespace df
 {
 	struct PakEntry
 	{

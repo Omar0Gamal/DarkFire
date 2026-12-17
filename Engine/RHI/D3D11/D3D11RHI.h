@@ -15,7 +15,7 @@
 #include <span>
 #include <memory>
 
-namespace Core::RHI
+namespace df::rhi
 {
 	using Microsoft::WRL::ComPtr;
 

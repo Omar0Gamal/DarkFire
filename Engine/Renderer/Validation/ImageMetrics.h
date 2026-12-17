@@ -10,7 +10,7 @@
 
 // Numeric comparison of a rendered frame against a reference image (e.g. the Unity Sponza capture).
 // Pure CPU code: works on RGBA8 sRGB pixels so it can be unit-tested without a GPU.
-namespace Core::Renderer::Validation
+namespace df::renderer::validation
 {
 	// Normalized [0,1] rectangle in image space.
 	struct DF_API NormalizedRect

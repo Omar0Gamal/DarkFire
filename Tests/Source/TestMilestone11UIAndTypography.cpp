@@ -8,10 +8,10 @@
 #include "Engine/UI/LocalizationTable.h"
 #include "Engine/UI/UIFocusNavigator.h"
 
-using namespace Core;
-using namespace Core::UI;
-using namespace Core::RHI;
-using namespace Core::Renderer;
+using namespace df;
+using namespace df::ui;
+using namespace df::rhi;
+using namespace df::renderer;
 
 TEST_SUITE("Milestone 11: In-Game UI, Typography & HUD Polish")
 {

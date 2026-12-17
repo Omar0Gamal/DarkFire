@@ -9,7 +9,7 @@
 #include <memory>
 #include <cstdint>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	struct DF_API GpuParticleParams
 	{
@@ -51,13 +51,13 @@ namespace Core::Renderer
 	class DF_API GpuParticleSimulator
 	{
 	public:
-		GpuParticleSimulator(RHI::IRHIDevice& device, ShaderLibrary& shaderLib, uint32_t maxParticles = 65536);
+		GpuParticleSimulator(rhi::IRHIDevice& device, ShaderLibrary& shaderLib, uint32_t maxParticles = 65536);
 		~GpuParticleSimulator() = default;
 
-		void simulate(RHI::IDeviceContext& context, float dt, const GpuParticleParams& params,
-			std::shared_ptr<RHI::IGpuTexture> depthTexture, const Matrix4x4& viewProj, const Matrix4x4& invViewProj);
+		void simulate(rhi::IDeviceContext& context, float dt, const GpuParticleParams& params,
+			std::shared_ptr<rhi::IGpuTexture> depthTexture, const Matrix4x4& viewProj, const Matrix4x4& invViewProj);
 
-		void render(RHI::IDeviceContext& context, const Matrix4x4& viewProj);
+		void render(rhi::IDeviceContext& context, const Matrix4x4& viewProj);
 
 		// CPU reference and hybrid simulation methods for testing and zero-heap execution
 		static Vector3 evaluateCurlNoise3D(const Vector3& pos, float time) noexcept;
@@ -73,7 +73,7 @@ namespace Core::Renderer
 		[[nodiscard]] std::span<const GpuParticleState> getCpuParticles() const noexcept;
 
 	private:
-		RHI::IRHIDevice& m_device;
+		rhi::IRHIDevice& m_device;
 		ShaderLibrary& m_shaderLib;
 		uint32_t m_maxParticles = 65536;
 		uint32_t m_activeParticleCount = 0;
@@ -82,8 +82,8 @@ namespace Core::Renderer
 
 		std::vector<GpuParticleState> m_cpuParticles;
 
-		std::shared_ptr<RHI::IGpuBuffer> m_particleBuffer;
-		std::shared_ptr<RHI::IGpuBuffer> m_indirectDrawArgs;
-		std::shared_ptr<RHI::IComputeShader> m_simulateCS;
+		std::shared_ptr<rhi::IGpuBuffer> m_particleBuffer;
+		std::shared_ptr<rhi::IGpuBuffer> m_indirectDrawArgs;
+		std::shared_ptr<rhi::IComputeShader> m_simulateCS;
 	};
 }

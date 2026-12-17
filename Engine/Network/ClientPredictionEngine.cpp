@@ -6,10 +6,10 @@
 #include <vector>
 #include <algorithm>
 
-namespace Core::Network
+namespace df::net
 {
 	void ClientPredictionEngine::recordPredictedTick(uint64_t tickIndex, const PlayerInputFrame& input,
-		const Physics::PhysicsStateSnapshot& snapshot, uint64_t stateHash)
+		const df::physics::PhysicsStateSnapshot& snapshot, uint64_t stateHash)
 	{
 		DF_PROFILE_SCOPE("ClientPredictionEngine::RecordPredictedTick");
 		size_t idx = tickIndex % kRingBufferSize;
@@ -51,7 +51,7 @@ namespace Core::Network
 	}
 
 	ClientPredictionEngine::ReconciliationResult ClientPredictionEngine::reconcileWithAuthoritativeSnapshot(
-		Core::Scene& scene, Physics::PhysicsWorld& physics, const Physics::PhysicsStateSnapshot& serverSnapshot,
+		df::Scene& scene, df::physics::PhysicsWorld& physics, const df::physics::PhysicsStateSnapshot& serverSnapshot,
 		InputApplyCallback applyInputFn, float fixedDt, float positionErrorTolerance)
 	{
 		DF_PROFILE_SCOPE("ClientPredictionEngine::ReconcileWithAuthoritativeSnapshot");

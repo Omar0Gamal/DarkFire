@@ -21,9 +21,9 @@
 #endif
 #include "doctest/doctest.h"
 
-using namespace Core;
-using namespace Core::RHI;
-using namespace Core::Renderer;
+using namespace df;
+using namespace df::rhi;
+using namespace df::renderer;
 
 TEST_SUITE("SceneRendererCore")
 {
@@ -89,8 +89,8 @@ TEST_SUITE("SceneRendererCore")
 		const Vector3 target(0.0f, 0.0f, 0.0f);
 		const Vector3 up(0.0f, 1.0f, 0.0f);
 
-		const Matrix view = Math::lookAtLH(eye, target, up);
-		const Matrix proj = Math::perspectiveFovLHReversedZ(Math::toRadians(60.0f), aspect, nearZ, farZ);
+		const Matrix view = math::lookAtLH(eye, target, up);
+		const Matrix proj = math::perspectiveFovLHReversedZ(math::toRadians(60.0f), aspect, nearZ, farZ);
 		const Matrix viewProj = view * proj;
 		const Matrix invViewProj = viewProj.Invert();
 
@@ -122,8 +122,8 @@ TEST_SUITE("SceneRendererCore")
 		RenderScene scene;
 		scene.camera.position = Vector3(0.0f, 0.0f, -5.0f);
 		scene.camera.viewMatrix =
-			Math::lookAtLH(scene.camera.position, Vector3(0.0f, 0.0f, 0.0f), Vector3(0.0f, 1.0f, 0.0f));
-		scene.camera.projMatrix = Math::perspectiveFovLHReversedZ(Math::toRadians(60.0f), 16.0f / 9.0f, 0.1f, 100.0f);
+			math::lookAtLH(scene.camera.position, Vector3(0.0f, 0.0f, 0.0f), Vector3(0.0f, 1.0f, 0.0f));
+		scene.camera.projMatrix = math::perspectiveFovLHReversedZ(math::toRadians(60.0f), 16.0f / 9.0f, 0.1f, 100.0f);
 		scene.camera.viewProjMatrix = scene.camera.viewMatrix * scene.camera.projMatrix;
 
 		// Add 3 test meshes
@@ -230,7 +230,7 @@ TEST_SUITE("SceneRendererCore")
 		CHECK(mat->getTilingOffset().x == doctest::Approx(2.0f));
 		CHECK(mat->getTilingOffset().y == doctest::Approx(3.0f));
 		CHECK(mat->getBlendMode() == BlendMode::Opaque);
-		CHECK(mat->getCullMode() == RHI::CullMode::Back);
+		CHECK(mat->getCullMode() == rhi::CullMode::Back);
 
 		std::filesystem::remove_all("Temp_MatTest");
 	}
@@ -251,7 +251,7 @@ TEST_SUITE("SceneRendererCore")
 		scene.updateTransforms();
 
 		// Tick 0.1s -> should spawn 5 particles (50 * 0.1) at age 0
-		Core::Systems::ParticleSystem::tick(scene, 0.1f);
+		df::systems::ParticleSystem::tick(scene, 0.1f);
 		auto& state = entity.getComponent<ParticleRuntimeState>();
 		CHECK(state.activeCount == 5);
 
@@ -263,7 +263,7 @@ TEST_SUITE("SceneRendererCore")
 		}
 
 		// Tick another 0.1s -> existing particles advance age by 0.1s, 5 more spawn (total 10)
-		Core::Systems::ParticleSystem::tick(scene, 0.1f);
+		df::systems::ParticleSystem::tick(scene, 0.1f);
 		CHECK(state.activeCount == 10);
 
 		for (int i = 0; i < 5; ++i)
@@ -277,12 +277,12 @@ TEST_SUITE("SceneRendererCore")
 		}
 
 		// Tick 0.6s -> original particles should expire and new ones spawn
-		Core::Systems::ParticleSystem::tick(scene, 0.6f);
+		df::systems::ParticleSystem::tick(scene, 0.6f);
 		CHECK(state.activeCount > 0);
 		CHECK(state.activeCount <= emitter.maxParticles);
 
 		// Reset -> should clear all active particles
-		Core::Systems::ParticleSystem::reset(scene);
+		df::systems::ParticleSystem::reset(scene);
 		CHECK(state.activeCount == 0);
 	}
 

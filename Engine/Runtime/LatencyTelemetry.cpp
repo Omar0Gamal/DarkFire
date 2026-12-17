@@ -3,7 +3,7 @@
 #include <cmath>
 #include <vector>
 
-namespace Runtime
+namespace df::runtime
 {
 	LatencyTelemetry::LatencyTelemetry(size_t capacity)
 		: m_capacity(capacity > 0 ? capacity : DEFAULT_CAPACITY)

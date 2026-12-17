@@ -7,10 +7,10 @@
 #include <memory>
 #include <cstdint>
 
-namespace Physics
+namespace df::physics
 {
 	class BVH;
-	using Core::Vector3;
+	using df::Vector3;
 
 	enum class JointType : uint8_t
 	{
@@ -43,7 +43,7 @@ namespace Physics
 	};
 }
 
-namespace Core
+namespace df
 {
 	struct DF_API RigidbodyRuntimeState
 	{
@@ -87,7 +87,7 @@ namespace Core
 		std::vector<Vector3> vertices;
 		std::vector<uint32_t> indices;
 		std::vector<CollisionTriangle> triangles;
-		std::shared_ptr<Physics::BVH> bvh;
+		std::shared_ptr<df::physics::BVH> bvh;
 		Vector3 boundsMin = Vector3(-0.5f, -0.5f, -0.5f);
 		Vector3 boundsMax = Vector3(0.5f, 0.5f, 0.5f);
 	};
@@ -115,6 +115,6 @@ namespace Core
 
 	struct DF_API JointComponent
 	{
-		Physics::JointConstraint joint;
+		df::physics::JointConstraint joint;
 	};
 }

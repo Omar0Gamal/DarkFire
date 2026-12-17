@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	DF_API bool loadFbxSkeleton(const std::string& filePath, Skeleton& outSkeleton);
 	DF_API bool loadFbxAnimationClips(const std::string& filePath, const Skeleton& skeleton,

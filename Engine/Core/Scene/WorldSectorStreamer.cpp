@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace Core
+namespace df
 {
 	WorldSectorStreamer::WorldSectorStreamer(float sectorSize, float loadRadius, float unloadRadius)
 		: m_sectorSize(sectorSize)

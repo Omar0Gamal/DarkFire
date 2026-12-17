@@ -10,7 +10,7 @@
 
 TEST_CASE("Milestone 8.1: In-Engine CVar Registry & Terminal Autocomplete")
 {
-	auto& cvars = Core::CVarSystem::get();
+	auto& cvars = df::CVarSystem::get();
 
 	// Test registration
 	auto* testVar = cvars.registerCVar("test.latency", "Test simulated latency", 42.0f);
@@ -29,7 +29,7 @@ TEST_CASE("Milestone 8.1: In-Engine CVar Registry & Terminal Autocomplete")
 
 	// Test CVar callback
 	bool callbackTriggered = false;
-	testVar->onChange = [&](const Core::CVarValue&) { callbackTriggered = true; };
+	testVar->onChange = [&](const df::CVarValue&) { callbackTriggered = true; };
 	cvars.execute("test.latency 50.0");
 	CHECK(callbackTriggered == true);
 	CHECK(testVar->asFloat() == doctest::Approx(50.0f));
@@ -54,12 +54,12 @@ TEST_CASE("Milestone 8.1: ProjectConfig Schema Versioning & Migration")
 		}
 	})";
 
-	auto v1Res = Runtime::ProjectConfig::loadFromString(v1Json);
+	auto v1Res = df::runtime::ProjectConfig::loadFromString(v1Json);
 	REQUIRE(v1Res.isOk());
 	auto v1Config = v1Res.value();
 	CHECK(v1Config.name == "LegacyProject");
 	CHECK(v1Config.windowWidth == 1920);
-	CHECK(v1Config.schemaVersion == Runtime::ProjectConfig::kCurrentSchemaVersion);
+	CHECK(v1Config.schemaVersion == df::runtime::ProjectConfig::kCurrentSchemaVersion);
 
 	// 2. Future schema version (999) -> rejected with Err
 	std::string futureJson = R"({
@@ -68,7 +68,7 @@ TEST_CASE("Milestone 8.1: ProjectConfig Schema Versioning & Migration")
 			"Name": "FutureProject"
 		}
 	})";
-	auto futureRes = Runtime::ProjectConfig::loadFromString(futureJson);
+	auto futureRes = df::runtime::ProjectConfig::loadFromString(futureJson);
 	CHECK(futureRes.isErr());
 
 	// 3. Schema version 0 -> rejected with Err
@@ -78,7 +78,7 @@ TEST_CASE("Milestone 8.1: ProjectConfig Schema Versioning & Migration")
 			"Name": "ZeroProject"
 		}
 	})";
-	auto zeroRes = Runtime::ProjectConfig::loadFromString(zeroJson);
+	auto zeroRes = df::runtime::ProjectConfig::loadFromString(zeroJson);
 	CHECK(zeroRes.isErr());
 
 	// 4. Saving writes schemaVersion 2 to disk
@@ -87,9 +87,9 @@ TEST_CASE("Milestone 8.1: ProjectConfig Schema Versioning & Migration")
 	std::filesystem::create_directories("Temp_M8", ec);
 	CHECK(v1Config.save(tempProjPath).isOk());
 
-	auto loadedSavedRes = Runtime::ProjectConfig::load(tempProjPath);
+	auto loadedSavedRes = df::runtime::ProjectConfig::load(tempProjPath);
 	REQUIRE(loadedSavedRes.isOk());
-	CHECK(loadedSavedRes.value().schemaVersion == Runtime::ProjectConfig::kCurrentSchemaVersion);
+	CHECK(loadedSavedRes.value().schemaVersion == df::runtime::ProjectConfig::kCurrentSchemaVersion);
 	CHECK(loadedSavedRes.value().name == "LegacyProject");
 
 	std::filesystem::remove_all("Temp_M8", ec);
@@ -97,8 +97,8 @@ TEST_CASE("Milestone 8.1: ProjectConfig Schema Versioning & Migration")
 
 TEST_CASE("Milestone 8.1: SceneSerializer Schema Versioning & Upgrades")
 {
-	auto scene = std::make_shared<Core::Scene>();
-	Core::SceneSerializer serializer(scene.get());
+	auto scene = std::make_shared<df::Scene>();
+	df::SceneSerializer serializer(scene.get());
 
 	// 1. Serialize scene -> writes schemaVersion 2
 	scene->createEntity("TestEntity1");
@@ -143,7 +143,7 @@ TEST_CASE("Milestone 8.1: SceneSerializer Schema Versioning & Upgrades")
 
 TEST_CASE("Milestone 8.1: CVarSystem File Persistence & Overrides")
 {
-	auto& cvars = Core::CVarSystem::get();
+	auto& cvars = df::CVarSystem::get();
 	cvars.registerCVar("persist.test.int", "Test int persistence", 10);
 	cvars.registerCVar("persist.test.float", "Test float persistence", 3.14f);
 	cvars.registerCVar("persist.test.bool", "Test bool persistence", false);

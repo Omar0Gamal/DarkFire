@@ -3,7 +3,7 @@
 #include "Engine/Core/Defines.h"
 #include <windows.h>
 
-namespace Platform
+namespace df::platform
 {
 	class DF_API CrashHandler
 	{

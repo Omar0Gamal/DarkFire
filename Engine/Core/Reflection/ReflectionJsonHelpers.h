@@ -8,7 +8,7 @@
 #include <string_view>
 
 // JSON helpers shared by the component serializer registration files (ReflectionSerialization*.cpp).
-namespace Core::ReflectionJson
+namespace df::reflection
 {
 	inline void serializeVec3(nlohmann::ordered_json& j, const std::string& key, const Vector3& v)
 	{

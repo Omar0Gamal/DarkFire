@@ -4,7 +4,7 @@
 #include <cmath>
 #include <d3d11.h>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	void SceneRenderer::passSSAO(const RenderScene& scene, const RenderView& view)
 	{
@@ -24,7 +24,7 @@ namespace Core::Renderer
 		uint32_t fullW = m_ssaoRawTexture->getDesc().width;
 		uint32_t fullH = m_ssaoRawTexture->getDesc().height;
 
-		RHI::Viewport vp{};
+		rhi::Viewport vp{};
 		vp.x = 0.0f;
 		vp.y = 0.0f;
 		vp.width = static_cast<float>(fullW);
@@ -36,7 +36,7 @@ namespace Core::Renderer
 		// Step A: Generate raw SSAO
 		m_context->setRenderTargets({m_ssaoRawTexture}, nullptr);
 
-		m_context->setPrimitiveTopology(RHI::PrimitiveTopology::TriangleList);
+		m_context->setPrimitiveTopology(rhi::PrimitiveTopology::TriangleList);
 		m_context->setInputLayout(nullptr);
 		m_context->setVertexShader(m_vsFullscreen);
 		m_context->setPixelShader(m_psSSAO);
@@ -55,7 +55,7 @@ namespace Core::Renderer
 		cbSSAO.intensity = scene.environment.ssaoIntensity > 0.001f ? scene.environment.ssaoIntensity : 1.0f;
 		cbSSAO.power = 1.0f;     // GTAO output is already cosine-weighted visibility
 		cbSSAO.sampleCount = 16; // GTAO: 2 slices x 4 steps x 2 directions (kernel[] is unused)
-		cbSSAO.invResolution = Math::Vector2(1.0f / fullW, 1.0f / fullH);
+		cbSSAO.invResolution = math::Vector2(1.0f / fullW, 1.0f / fullH);
 
 		if (m_cbSSAO)
 		{
@@ -80,9 +80,9 @@ namespace Core::Renderer
 
 		struct
 		{
-			Math::Vector2 texelSize;
-			Math::Vector2 pad;
-		} cbBlur{Math::Vector2(1.0f / fullW, 1.0f / fullH), Math::Vector2(0.0f, 0.0f)};
+			math::Vector2 texelSize;
+			math::Vector2 pad;
+		} cbBlur{math::Vector2(1.0f / fullW, 1.0f / fullH), math::Vector2(0.0f, 0.0f)};
 		if (m_cbSSAOBlur)
 		{
 			m_context->updateSubresource(m_cbSSAOBlur, &cbBlur, sizeof(cbBlur));
@@ -98,7 +98,7 @@ namespace Core::Renderer
 		m_context->setRenderTargets({}, nullptr);
 
 		// Restore full viewport
-		RHI::Viewport fullVp{};
+		rhi::Viewport fullVp{};
 		fullVp.x = 0.0f;
 		fullVp.y = 0.0f;
 		fullVp.width = static_cast<float>(m_width);
@@ -120,7 +120,7 @@ namespace Core::Renderer
 
 		m_context->setRenderTargets({}, nullptr);
 
-		m_context->setPrimitiveTopology(RHI::PrimitiveTopology::TriangleList);
+		m_context->setPrimitiveTopology(rhi::PrimitiveTopology::TriangleList);
 		m_context->setInputLayout(nullptr);
 		m_context->setVertexShader(m_vsFullscreen);
 		if (m_rsSolid) m_context->setRasterizerState(m_rsSolid);
@@ -133,20 +133,20 @@ namespace Core::Renderer
 		cbBloom.knee = 0.5f;
 		cbBloom.scatter = 0.7f;
 		cbBloom.intensity = scene.environment.bloomIntensity > 0.0001f ? scene.environment.bloomIntensity : 0.04f;
-		cbBloom.tint = Math::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
+		cbBloom.tint = math::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
 
 		// Step A: Prefilter & Downsample Mip 0 from HDR Texture
 		{
 			uint32_t w = m_bloomDown[0]->getDesc().width;
 			uint32_t h = m_bloomDown[0]->getDesc().height;
-			RHI::Viewport vp{0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h), 0.0f, 1.0f};
+			rhi::Viewport vp{0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h), 0.0f, 1.0f};
 			m_context->setViewport(vp);
 
 			m_context->setRenderTargets({m_bloomDown[0]}, nullptr);
 			m_context->setPixelShader(m_psBloomPrefilter);
 			m_context->setShaderResourcePS(0, m_hdrTexture);
 
-			cbBloom.texelSize = Math::Vector2(1.0f / w, 1.0f / h);
+			cbBloom.texelSize = math::Vector2(1.0f / w, 1.0f / h);
 			cbBloom.mipLevel = 0.0f;
 			if (m_cbBloom)
 			{
@@ -164,14 +164,14 @@ namespace Core::Renderer
 		{
 			uint32_t w = m_bloomDown[i]->getDesc().width;
 			uint32_t h = m_bloomDown[i]->getDesc().height;
-			RHI::Viewport vp{0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h), 0.0f, 1.0f};
+			rhi::Viewport vp{0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h), 0.0f, 1.0f};
 			m_context->setViewport(vp);
 
 			m_context->setRenderTargets({m_bloomDown[i]}, nullptr);
 			m_context->setPixelShader(m_psBloomDownsample);
 			m_context->setShaderResourcePS(0, m_bloomDown[i - 1]);
 
-			cbBloom.texelSize = Math::Vector2(1.0f / w, 1.0f / h);
+			cbBloom.texelSize = math::Vector2(1.0f / w, 1.0f / h);
 			cbBloom.mipLevel = static_cast<float>(i);
 			if (m_cbBloom)
 			{
@@ -189,7 +189,7 @@ namespace Core::Renderer
 		{
 			uint32_t w = m_bloomUp[i]->getDesc().width;
 			uint32_t h = m_bloomUp[i]->getDesc().height;
-			RHI::Viewport vp{0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h), 0.0f, 1.0f};
+			rhi::Viewport vp{0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h), 0.0f, 1.0f};
 			m_context->setViewport(vp);
 
 			m_context->setRenderTargets({m_bloomUp[i]}, nullptr);
@@ -200,7 +200,7 @@ namespace Core::Renderer
 			m_context->setShaderResourcePS(0, lowerMip);
 			m_context->setShaderResourcePS(1, currentMip);
 
-			cbBloom.texelSize = Math::Vector2(1.0f / w, 1.0f / h);
+			cbBloom.texelSize = math::Vector2(1.0f / w, 1.0f / h);
 			cbBloom.mipLevel = static_cast<float>(i);
 			if (m_cbBloom)
 			{
@@ -217,7 +217,7 @@ namespace Core::Renderer
 		m_context->setRenderTargets({}, nullptr);
 
 		// Restore full viewport
-		RHI::Viewport fullVp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
+		rhi::Viewport fullVp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
 		m_context->setViewport(fullVp);
 	}
 

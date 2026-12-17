@@ -6,7 +6,7 @@
 #include <vector>
 #include <string>
 
-namespace Core
+namespace df
 {
 	class Scene;
 

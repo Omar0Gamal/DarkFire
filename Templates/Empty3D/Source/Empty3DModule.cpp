@@ -5,14 +5,14 @@
 
 namespace Empty3D
 {
-	class Rotator : public Core::ScriptableEntity
+	class Rotator : public df::ScriptableEntity
 	{
 	public:
 		void onCreate() override { exposeFloat("Rotation Speed", m_rotationSpeed, -360.0f, 360.0f, 1.0f); }
 
 		void onStart() override
 		{
-			Core::Log::get().info("Empty3D", "Rotator script started on entity '{}'", getEntity().getName());
+			df::Log::get().info("Empty3D", "Rotator script started on entity '{}'", getEntity().getName());
 		}
 
 		void onUpdate(float deltaTime) override { rotateY(m_rotationSpeed * deltaTime); }
@@ -24,28 +24,28 @@ namespace Empty3D
 
 extern "C"
 {
-	DF_MODULE_API Core::ModuleInfo DF_GetModuleInfo()
+	DF_MODULE_API df::ModuleInfo DF_GetModuleInfo()
 	{
-		return Core::ModuleInfo{"Empty3D", "1.0.0", Core::DARKFIRE_API_VERSION};
+		return df::ModuleInfo{"Empty3D", "1.0.0", df::DARKFIRE_API_VERSION};
 	}
 
-	DF_MODULE_API void DF_RegisterTypes(Core::EngineContext& ctx)
+	DF_MODULE_API void DF_RegisterTypes(df::EngineContext& ctx)
 	{
 		ctx.log.info("Empty3D", "Empty3D module type registration.");
-		Core::ScriptRegistry::get().registerScript<Empty3D::Rotator>("Rotator");
+		df::ScriptRegistry::get().registerScript<Empty3D::Rotator>("Rotator");
 	}
 
-	DF_MODULE_API void DF_OnLoad(Core::EngineContext& ctx)
+	DF_MODULE_API void DF_OnLoad(df::EngineContext& ctx)
 	{
 		ctx.log.info("Empty3D", "Empty3D module loaded successfully.");
 	}
 
 	DF_MODULE_API void DF_OnUnload()
 	{
-		Core::Log::get().info("Empty3D", "Empty3D module unloaded.");
+		df::Log::get().info("Empty3D", "Empty3D module unloaded.");
 	}
 
-	DF_MODULE_API void DF_RegisterEditorTools(Core::EditorContext& ctx)
+	DF_MODULE_API void DF_RegisterEditorTools(df::EditorContext& ctx)
 	{
 		(void)ctx;
 	}

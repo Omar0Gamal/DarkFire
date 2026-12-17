@@ -1,7 +1,7 @@
 #include "Engine/Core/Jobs/ThreadPool.h"
 #include <algorithm>
 
-namespace Core
+namespace df
 {
 	ThreadPool::ThreadPool(uint32_t threadCount)
 	{

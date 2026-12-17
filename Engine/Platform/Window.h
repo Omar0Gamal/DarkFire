@@ -13,7 +13,7 @@
 #endif
 #include <windows.h>
 
-namespace Platform
+namespace df::platform
 {
 	struct DF_API WindowDesc
 	{

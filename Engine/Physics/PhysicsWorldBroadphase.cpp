@@ -12,13 +12,13 @@
 #undef max
 #endif
 
-namespace Physics
+namespace df::physics
 {
-	void PhysicsWorld::executeBroadphase(Core::Scene& scene, std::pmr::vector<entt::entity>& outColliderEntities,
+	void PhysicsWorld::executeBroadphase(df::Scene& scene, std::pmr::vector<entt::entity>& outColliderEntities,
 		std::pmr::vector<std::pair<size_t, size_t>>& outCandidatePairs)
 	{
 		auto& reg = scene.getRegistry();
-		auto colView = reg.view<Core::ColliderComponent, Core::TransformComponent>();
+		auto colView = reg.view<df::ColliderComponent, df::TransformComponent>();
 		for (auto entity : colView)
 		{
 			outColliderEntities.push_back(entity);
@@ -33,7 +33,7 @@ namespace Physics
 			return;
 		}
 
-		auto* arenaResource = Core::EngineContext::get().frameArena.resource();
+		auto* arenaResource = df::EngineContext::get().frameArena.resource();
 		constexpr float cellSize = 4.0f;
 		constexpr float invCellSize = 1.0f / cellSize;
 		constexpr int kMaxSpan = 8;
@@ -43,8 +43,8 @@ namespace Physics
 		for (size_t i = 0; i < numColliders; ++i)
 		{
 			auto ent = outColliderEntities[i];
-			const auto& col = reg.get<Core::ColliderComponent>(ent);
-			const auto& trans = reg.get<Core::TransformComponent>(ent);
+			const auto& col = reg.get<df::ColliderComponent>(ent);
+			const auto& trans = reg.get<df::TransformComponent>(ent);
 
 			Vector3 minPt, maxPt;
 			computeColliderWorldAABB(col, trans, minPt, maxPt);
@@ -102,9 +102,9 @@ namespace Physics
 									[&](const std::pair<size_t, size_t>& pair)
 									{
 										const auto& colA =
-											reg.get<Core::ColliderComponent>(outColliderEntities[pair.first]);
+											reg.get<df::ColliderComponent>(outColliderEntities[pair.first]);
 										const auto& colB =
-											reg.get<Core::ColliderComponent>(outColliderEntities[pair.second]);
+											reg.get<df::ColliderComponent>(outColliderEntities[pair.second]);
 										return !canCollide(colA.layer, colB.layer);
 									}),
 			outCandidatePairs.end());

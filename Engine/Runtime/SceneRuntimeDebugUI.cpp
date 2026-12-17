@@ -9,7 +9,7 @@
 #include <algorithm>
 #include <cstdio>
 
-namespace Runtime
+namespace df::runtime
 {
 	static const char* kScreenshotDestination = "Docs/images/engine.png";
 	static float s_screenshotToastTimer = 0.0f;
@@ -32,33 +32,34 @@ namespace Runtime
 		if (!m_scene || !ImGui::GetCurrentContext()) return;
 
 		// [F12] Take Screenshot
-		if (Platform::Input::isKeyJustPressed(Platform::KeyCode::F12))
+		if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F12))
 		{
 			requestRuntimeScreenshot();
 		}
 
-		if (Platform::Input::isKeyJustPressed(Platform::KeyCode::G) ||
-			Platform::Input::isKeyJustPressed(Platform::KeyCode::Tab))
+		if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::G) ||
+			df::platform::Input::isKeyJustPressed(df::platform::KeyCode::Tab))
 		{
 			m_showEffectsMenu = !m_showEffectsMenu;
 		}
 
 		if (!ImGui::GetIO().WantCaptureKeyboard)
 		{
-			if (Platform::Input::isKeyJustPressed(Platform::KeyCode::H))
+			if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::H))
 			{
 				m_showDDGIProbesGizmo = !m_showDDGIProbesGizmo;
 			}
-			if (Platform::Input::isKeyJustPressed(Platform::KeyCode::J))
+			if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::J))
 			{
 				m_showReflectionProbeGizmo = !m_showReflectionProbeGizmo;
 			}
 
-			const Platform::KeyCode valKeys[6] = {Platform::KeyCode::F1, Platform::KeyCode::F2, Platform::KeyCode::F3,
-				Platform::KeyCode::F4, Platform::KeyCode::F5, Platform::KeyCode::F6};
+			const df::platform::KeyCode valKeys[6] = {df::platform::KeyCode::F1, df::platform::KeyCode::F2,
+				df::platform::KeyCode::F3, df::platform::KeyCode::F4, df::platform::KeyCode::F5,
+				df::platform::KeyCode::F6};
 			for (int k = 0; k < 6; ++k)
 			{
-				if (Platform::Input::isKeyJustPressed(valKeys[k]))
+				if (df::platform::Input::isKeyJustPressed(valKeys[k]))
 				{
 					int requested = k + 1;
 					m_activeValidationTestId = (m_activeValidationTestId == requested) ? 0 : requested;
@@ -71,27 +72,27 @@ namespace Runtime
 
 		drawProbePlacementGizmos(*m_scene, m_showDDGIProbesGizmo, m_showReflectionProbeGizmo);
 
-		if (Platform::Input::isKeyJustPressed(Platform::KeyCode::R))
+		if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::R))
 		{
-			auto camView = m_scene->view<Core::CameraComponent, Core::TransformComponent>();
+			auto camView = m_scene->view<df::CameraComponent, df::TransformComponent>();
 			for (auto ce : camView)
 			{
-				auto& cc = camView.get<Core::CameraComponent>(ce);
+				auto& cc = camView.get<df::CameraComponent>(ce);
 				if (cc.isPrimary)
 				{
-					auto& tc = camView.get<Core::TransformComponent>(ce);
-					tc.position = Core::Vector3(-12.70f, 1.42f, 0.356f);
-					tc.setEulerDegrees(Core::Vector3(-9.2f, 90.0f, 0.0f));
+					auto& tc = camView.get<df::TransformComponent>(ce);
+					tc.position = df::Vector3(-12.70f, 1.42f, 0.356f);
+					tc.setEulerDegrees(df::Vector3(-9.2f, 90.0f, 0.0f));
 					cc.fov = 51.0f;
 					break;
 				}
 			}
 		}
 
-		auto view = m_scene->view<Core::HUDTelemetryComponent>();
+		auto view = m_scene->view<df::HUDTelemetryComponent>();
 		for (auto entity : view)
 		{
-			const auto& hud = view.get<Core::HUDTelemetryComponent>(entity);
+			const auto& hud = view.get<df::HUDTelemetryComponent>(entity);
 			if (!hud.showOverlay) continue;
 
 			ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
@@ -151,18 +152,18 @@ namespace Runtime
 
 		if (m_showEffectsMenu)
 		{
-			Core::PostProcessingComponent* pp = nullptr;
-			auto ppView = m_scene->view<Core::PostProcessingComponent>();
+			df::PostProcessingComponent* pp = nullptr;
+			auto ppView = m_scene->view<df::PostProcessingComponent>();
 			if (auto it = ppView.begin(); it != ppView.end())
 			{
-				pp = &ppView.get<Core::PostProcessingComponent>(*it);
+				pp = &ppView.get<df::PostProcessingComponent>(*it);
 			}
 
-			Core::EnvironmentComponent* env = nullptr;
-			auto envView = m_scene->view<Core::EnvironmentComponent>();
+			df::EnvironmentComponent* env = nullptr;
+			auto envView = m_scene->view<df::EnvironmentComponent>();
 			if (auto it = envView.begin(); it != envView.end())
 			{
-				env = &envView.get<Core::EnvironmentComponent>(*it);
+				env = &envView.get<df::EnvironmentComponent>(*it);
 			}
 
 			if (pp || env)
@@ -206,9 +207,8 @@ namespace Runtime
 									pp->enableTessellation = false;
 								}
 								if (env) env->enableFog = false;
-								auto ddgiView = m_scene->view<Core::DDGIProbeVolumeComponent>();
-								for (auto de : ddgiView)
-									ddgiView.get<Core::DDGIProbeVolumeComponent>(de).enabled = false;
+								auto ddgiView = m_scene->view<df::DDGIProbeVolumeComponent>();
+								for (auto de : ddgiView) ddgiView.get<df::DDGIProbeVolumeComponent>(de).enabled = false;
 							}
 							ImGui::SameLine();
 							if (ImGui::Button("Medium", ImVec2(90.0f, 26.0f)))
@@ -228,9 +228,8 @@ namespace Runtime
 									pp->enableTessellation = false;
 								}
 								if (env) env->enableFog = false;
-								auto ddgiView = m_scene->view<Core::DDGIProbeVolumeComponent>();
-								for (auto de : ddgiView)
-									ddgiView.get<Core::DDGIProbeVolumeComponent>(de).enabled = false;
+								auto ddgiView = m_scene->view<df::DDGIProbeVolumeComponent>();
+								for (auto de : ddgiView) ddgiView.get<df::DDGIProbeVolumeComponent>(de).enabled = false;
 							}
 							ImGui::SameLine();
 							if (ImGui::Button("High", ImVec2(90.0f, 26.0f)))
@@ -254,10 +253,10 @@ namespace Runtime
 									env->enableFog = true;
 									env->fogDensity = 0.0015f;
 								}
-								auto ddgiView = m_scene->view<Core::DDGIProbeVolumeComponent>();
+								auto ddgiView = m_scene->view<df::DDGIProbeVolumeComponent>();
 								for (auto de : ddgiView)
 								{
-									auto& d = ddgiView.get<Core::DDGIProbeVolumeComponent>(de);
+									auto& d = ddgiView.get<df::DDGIProbeVolumeComponent>(de);
 									d.enabled = true;
 									d.intensity = 1.0f;
 								}
@@ -284,10 +283,10 @@ namespace Runtime
 									env->enableFog = true;
 									env->fogDensity = 0.0020f;
 								}
-								auto ddgiView = m_scene->view<Core::DDGIProbeVolumeComponent>();
+								auto ddgiView = m_scene->view<df::DDGIProbeVolumeComponent>();
 								for (auto de : ddgiView)
 								{
-									auto& d = ddgiView.get<Core::DDGIProbeVolumeComponent>(de);
+									auto& d = ddgiView.get<df::DDGIProbeVolumeComponent>(de);
 									d.enabled = true;
 									d.intensity = 1.25f;
 								}
@@ -370,7 +369,7 @@ namespace Runtime
 								int curTm = static_cast<int>(pp->tonemapper);
 								if (ImGui::Combo("Tonemapper Mode", &curTm, tonemappers, 6))
 								{
-									pp->tonemapper = static_cast<Core::TonemapperType>(curTm);
+									pp->tonemapper = static_cast<df::TonemapperType>(curTm);
 								}
 							}
 
@@ -395,10 +394,10 @@ namespace Runtime
 		}
 
 		{
-			auto ppView = m_scene->view<Core::PostProcessingComponent>();
+			auto ppView = m_scene->view<df::PostProcessingComponent>();
 			if (auto it = ppView.begin(); it != ppView.end())
 			{
-				auto& activePP = ppView.get<Core::PostProcessingComponent>(*it);
+				auto& activePP = ppView.get<df::PostProcessingComponent>(*it);
 				m_validationDebugView = activePP.debugView;
 			}
 		}
@@ -411,11 +410,11 @@ namespace Runtime
 					ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings))
 			{
 				ImGui::TextColored(ImVec4(0.35f, 1.0f, 0.55f, 1.0f), "%s",
-					Core::Renderer::Validation::GraphicsValidationSuite::getTestDisplayName(
+					df::renderer::validation::GraphicsValidationSuite::getTestDisplayName(
 						static_cast<uint32_t>(m_activeValidationTestId))
 						.c_str());
 				ImGui::Text("Debug View: %s",
-					Core::Renderer::Validation::GraphicsValidationSuite::getDebugViewDisplayName(m_validationDebugView)
+					df::renderer::validation::GraphicsValidationSuite::getDebugViewDisplayName(m_validationDebugView)
 						.c_str());
 				int dv = static_cast<int>(m_validationDebugView);
 				const char* valViews[] = {"0: Final Lit + Tonemapped", "1: Albedo Clay Override (0.8)",
@@ -424,10 +423,10 @@ namespace Runtime
 				if (ImGui::Combo("Validation Debug View", &dv, valViews, 6))
 				{
 					m_validationDebugView = static_cast<uint32_t>(dv);
-					auto ppView = m_scene->view<Core::PostProcessingComponent>();
+					auto ppView = m_scene->view<df::PostProcessingComponent>();
 					for (auto e : ppView)
 					{
-						ppView.get<Core::PostProcessingComponent>(e).debugView = m_validationDebugView;
+						ppView.get<df::PostProcessingComponent>(e).debugView = m_validationDebugView;
 					}
 				}
 				if (ImGui::Button("Restore World Scene"))

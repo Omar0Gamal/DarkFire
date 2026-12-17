@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <memory_resource>
 
-namespace Core
+namespace df
 {
 	Scene::Scene()
 	{
@@ -131,20 +131,20 @@ namespace Core
 			if (newParentHandle != entt::null)
 			{
 				Matrix parentWorld = m_registry.get<WorldTransform>(newParentHandle).worldMatrix;
-				Matrix invParent = Math::affineInverse(parentWorld);
+				Matrix invParent = math::affineInverse(parentWorld);
 				Matrix localMat = worldMat * invParent;
 
 				auto& tc = m_registry.get<TransformComponent>(handle);
-				Math::decomposeTRS(localMat, tc.position, tc.rotation, tc.scale);
+				math::decomposeTRS(localMat, tc.position, tc.rotation, tc.scale);
 				Vector3 rads = tc.rotation.ToEuler();
-				tc.eulerDegrees = Vector3(Math::toDegrees(rads.x), Math::toDegrees(rads.y), Math::toDegrees(rads.z));
+				tc.eulerDegrees = Vector3(math::toDegrees(rads.x), math::toDegrees(rads.y), math::toDegrees(rads.z));
 			}
 			else
 			{
 				auto& tc = m_registry.get<TransformComponent>(handle);
-				Math::decomposeTRS(worldMat, tc.position, tc.rotation, tc.scale);
+				math::decomposeTRS(worldMat, tc.position, tc.rotation, tc.scale);
 				Vector3 rads = tc.rotation.ToEuler();
-				tc.eulerDegrees = Vector3(Math::toDegrees(rads.x), Math::toDegrees(rads.y), Math::toDegrees(rads.z));
+				tc.eulerDegrees = Vector3(math::toDegrees(rads.x), math::toDegrees(rads.y), math::toDegrees(rads.z));
 			}
 		}
 

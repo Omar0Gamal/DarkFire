@@ -4,7 +4,7 @@
 #include <vector>
 #include <filesystem>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	inline constexpr const char* g_FallbackMagentaShaderHLSL = "struct PSInput { float4 pos : SV_Position; };\n"
 															   "float4 main(PSInput input) : SV_Target0\n"

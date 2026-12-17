@@ -3,12 +3,12 @@
 #include "Engine/Core/Math/Math.h"
 #include "Engine/Core/Math/Mat4x4.h"
 
-namespace Core
+namespace df
 {
 	using Matrix4x4 = DirectX::SimpleMath::Matrix;
 
-	namespace Math
+	namespace math
 	{
-		using Matrix4x4 = Core::Matrix4x4;
+		using Matrix4x4 = df::Matrix4x4;
 	}
 }

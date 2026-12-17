@@ -14,7 +14,7 @@
 #endif
 #endif
 
-namespace Core
+namespace df
 {
 	class DF_API Profiler
 	{
@@ -58,16 +58,16 @@ namespace Core
 
 // Profiling Macros
 #ifndef DF_PROFILE_FRAME
-#define DF_PROFILE_FRAME(name) ::Core::Profiler::markFrame(name)
+#define DF_PROFILE_FRAME(name) ::df::Profiler::markFrame(name)
 #endif
 
 #if defined(TRACY_ENABLE)
 #define DF_PROFILE_SCOPE(name)                                                                                         \
-	::Core::ScopedZone DF_PROFILE_CONCAT(_df_zone_, __LINE__)(name, __FUNCTION__, __FILE__, __LINE__, 0)
+	::df::ScopedZone DF_PROFILE_CONCAT(_df_zone_, __LINE__)(name, __FUNCTION__, __FILE__, __LINE__, 0)
 #define DF_PROFILE_SCOPE_COLOR(name, color)                                                                            \
-	::Core::ScopedZone DF_PROFILE_CONCAT(_df_zone_, __LINE__)(name, __FUNCTION__, __FILE__, __LINE__, color)
+	::df::ScopedZone DF_PROFILE_CONCAT(_df_zone_, __LINE__)(name, __FUNCTION__, __FILE__, __LINE__, color)
 #define DF_PROFILE_FUNCTION()                                                                                          \
-	::Core::ScopedZone DF_PROFILE_CONCAT(_df_zone_, __LINE__)(__FUNCTION__, __FUNCTION__, __FILE__, __LINE__, 0)
+	::df::ScopedZone DF_PROFILE_CONCAT(_df_zone_, __LINE__)(__FUNCTION__, __FUNCTION__, __FILE__, __LINE__, 0)
 #else
 #define DF_PROFILE_SCOPE(name)              ((void)0)
 #define DF_PROFILE_SCOPE_COLOR(name, color) ((void)0)
@@ -75,37 +75,37 @@ namespace Core
 #endif
 
 #ifndef DF_PROFILE_ALLOC
-#define DF_PROFILE_ALLOC(ptr, size) ::Core::Profiler::traceAlloc(ptr, size)
+#define DF_PROFILE_ALLOC(ptr, size) ::df::Profiler::traceAlloc(ptr, size)
 #endif
 
 #ifndef DF_PROFILE_FREE
-#define DF_PROFILE_FREE(ptr) ::Core::Profiler::traceFree(ptr)
+#define DF_PROFILE_FREE(ptr) ::df::Profiler::traceFree(ptr)
 #endif
 
 #ifndef DF_PROFILE_ALLOC_NAMED
-#define DF_PROFILE_ALLOC_NAMED(ptr, size, name) ::Core::Profiler::traceAllocNamed(ptr, size, name)
+#define DF_PROFILE_ALLOC_NAMED(ptr, size, name) ::df::Profiler::traceAllocNamed(ptr, size, name)
 #endif
 
 #ifndef DF_PROFILE_FREE_NAMED
-#define DF_PROFILE_FREE_NAMED(ptr, name) ::Core::Profiler::traceFreeNamed(ptr, name)
+#define DF_PROFILE_FREE_NAMED(ptr, name) ::df::Profiler::traceFreeNamed(ptr, name)
 #endif
 
 #ifndef DF_PROFILE_THREAD
-#define DF_PROFILE_THREAD(name) ::Core::Profiler::setThreadName(name)
+#define DF_PROFILE_THREAD(name) ::df::Profiler::setThreadName(name)
 #endif
 
 #ifndef DF_PROFILE_PLOT
-#define DF_PROFILE_PLOT(name, val) ::Core::Profiler::plot(name, val)
+#define DF_PROFILE_PLOT(name, val) ::df::Profiler::plot(name, val)
 #endif
 
 #ifndef DF_PROFILE_PLOT_FLOAT
-#define DF_PROFILE_PLOT_FLOAT(name, val) ::Core::Profiler::plotFloat(name, val)
+#define DF_PROFILE_PLOT_FLOAT(name, val) ::df::Profiler::plotFloat(name, val)
 #endif
 
 #ifndef DF_PROFILE_MESSAGE
-#define DF_PROFILE_MESSAGE(text, size) ::Core::Profiler::message(text, size)
+#define DF_PROFILE_MESSAGE(text, size) ::df::Profiler::message(text, size)
 #endif
 
 #ifndef DF_PROFILE_MESSAGE_COLOR
-#define DF_PROFILE_MESSAGE_COLOR(text, size, color) ::Core::Profiler::messageColor(text, size, color)
+#define DF_PROFILE_MESSAGE_COLOR(text, size, color) ::df::Profiler::messageColor(text, size, color)
 #endif

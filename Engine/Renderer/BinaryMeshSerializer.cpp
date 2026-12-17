@@ -7,7 +7,7 @@
 #include <fstream>
 #include <vector>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	namespace
 	{
@@ -135,7 +135,7 @@ namespace Core::Renderer
 		writer.write<uint32_t>(static_cast<uint32_t>(meshData.indices.size()));
 		writer.write<uint32_t>(static_cast<uint32_t>(meshData.submeshes.size()));
 		writer.write<uint32_t>(static_cast<uint32_t>(meshData.lodLevels.size()));
-		writer.write<Math::BoundingBox>(meshData.localBounds);
+		writer.write<math::BoundingBox>(meshData.localBounds);
 		writer.write<uint32_t>(meshData.shadowOpaqueStartIndex);
 		writer.write<uint32_t>(meshData.shadowOpaqueIndexCount);
 
@@ -201,7 +201,7 @@ namespace Core::Renderer
 		uint32_t indexCount = 0;
 		uint32_t submeshCount = 0;
 		uint32_t lodCount = 0;
-		Math::BoundingBox localBounds{};
+		math::BoundingBox localBounds{};
 		uint32_t shadowOpaqueStartIndex = 0;
 		uint32_t shadowOpaqueIndexCount = 0;
 
@@ -277,7 +277,7 @@ namespace Core::Renderer
 	bool loadBinaryMesh(const std::string& virtualOrDiskPath, MeshData& outMeshData)
 	{
 		// 1. Try unified VFS -> Physical fallback via AssetPathResolver
-		auto binRes = Core::AssetPathResolver::readBinary(virtualOrDiskPath);
+		auto binRes = df::AssetPathResolver::readBinary(virtualOrDiskPath);
 		if (binRes.isOk() && !binRes.value().empty())
 		{
 			return loadBinaryMeshFromMemory(binRes.value().data(), binRes.value().size(), outMeshData);

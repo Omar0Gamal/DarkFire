@@ -14,7 +14,7 @@
 #include <thread>
 #include <chrono>
 
-namespace Runtime
+namespace df::runtime
 {
 	Application* Application::s_instance = nullptr;
 
@@ -37,23 +37,23 @@ namespace Runtime
 
 	bool Application::init()
 	{
-		Core::Log::get().info("Runtime", "Initializing Application: '{}' (v{}) [Headless: {}]", m_config.name,
+		df::Log::get().info("Runtime", "Initializing Application: '{}' (v{}) [Headless: {}]", m_config.name,
 			m_config.version, m_config.headless ? "true" : "false");
 
 		if (!m_config.headless)
 		{
 			// 1. Create Window
-			Platform::WindowDesc winDesc;
+			df::platform::WindowDesc winDesc;
 			winDesc.title = m_config.windowTitle;
 			winDesc.width = m_config.windowWidth;
 			winDesc.height = m_config.windowHeight;
 			winDesc.vsync = m_config.vsync;
 			winDesc.fullscreen = m_config.fullscreen;
 
-			m_window = std::make_unique<Platform::Window>();
+			m_window = std::make_unique<df::platform::Window>();
 			if (!m_window->init(winDesc))
 			{
-				Core::Log::get().fatal("Runtime", "Failed to initialize Application window!");
+				df::Log::get().fatal("Runtime", "Failed to initialize Application window!");
 				return false;
 			}
 
@@ -67,11 +67,11 @@ namespace Runtime
 			debugRHI = true;
 #endif
 
-			m_device = Core::RHI::createRHIDevice(Core::RHI::BackendType::D3D11, debugRHI);
+			m_device = df::rhi::createRHIDevice(df::rhi::BackendType::D3D11, debugRHI);
 			if (!m_device)
 			{
-				Core::Log::get().warn("Runtime", "D3D11 RHI Device failed to create! Falling back to Null RHI Device.");
-				m_device = Core::RHI::createRHIDevice(Core::RHI::BackendType::Null, false);
+				df::Log::get().warn("Runtime", "D3D11 RHI Device failed to create! Falling back to Null RHI Device.");
+				m_device = df::rhi::createRHIDevice(df::rhi::BackendType::Null, false);
 			}
 
 			// 3. Create SwapChain
@@ -86,7 +86,7 @@ namespace Runtime
 				}
 				else
 				{
-					Core::Log::get().warn("Runtime", "Failed to create swapchain: {}", scRes.error());
+					df::Log::get().warn("Runtime", "Failed to create swapchain: {}", scRes.error());
 				}
 			}
 
@@ -98,7 +98,7 @@ namespace Runtime
 			// 4. Initialize SceneRenderer
 			if (m_device)
 			{
-				m_sceneRenderer = std::make_unique<Core::Renderer::SceneRenderer>(*m_device,
+				m_sceneRenderer = std::make_unique<df::renderer::SceneRenderer>(*m_device,
 					[this](float frac, const char* stage, const char* detail)
 					{ updateLoadingProgress(0.10f + frac * 0.52f, stage, detail); });
 				m_sceneRenderer->resize(m_config.windowWidth, m_config.windowHeight);
@@ -106,22 +106,22 @@ namespace Runtime
 		}
 		else
 		{
-			m_device = Core::RHI::createRHIDevice(Core::RHI::BackendType::Null, false);
+			m_device = df::rhi::createRHIDevice(df::rhi::BackendType::Null, false);
 		}
 
 		// 5. Initialize Physics
-		m_physicsWorld = std::make_unique<Physics::PhysicsWorld>();
+		m_physicsWorld = std::make_unique<df::physics::PhysicsWorld>();
 		m_physicsWorld->init(m_config.gravity, m_config.fixedTimeStep);
 		m_physicsWorld->setCollisionMatrix(m_config.collisionMatrix);
 
 		if (m_device)
 		{
-			m_device->setLowLatencyMode(Core::RHI::LowLatencyMode::On);
+			m_device->setLowLatencyMode(df::rhi::LowLatencyMode::On);
 		}
 
 		updateLoadingProgress(0.64f, "Platform & RHI", "Physics initialized");
 		onInit();
-		Core::Log::get().info("Runtime", "Application initialized successfully.");
+		df::Log::get().info("Runtime", "Application initialized successfully.");
 		return true;
 	}
 
@@ -190,7 +190,7 @@ namespace Runtime
 	{
 		finishLoadingScreen();
 		m_running = true;
-		Core::Timer timer;
+		df::Timer timer;
 		float accumulator = 0.0f;
 		float fixedDeltaTime = m_config.fixedTimeStep;
 		if (fixedDeltaTime <= 0.0f)
@@ -211,7 +211,7 @@ namespace Runtime
 
 			FrameLatencySample sample{};
 
-			auto& engCtx = Core::EngineContext::get();
+			auto& engCtx = df::EngineContext::get();
 			engCtx.frameArena.reset();
 			engCtx.doubleBufferedArena.swapAndReset();
 
@@ -234,7 +234,7 @@ namespace Runtime
 
 			if (m_device)
 			{
-				m_device->setLowLatencyMarker(Core::RHI::LowLatencyMarker::InputSample,
+				m_device->setLowLatencyMarker(df::rhi::LowLatencyMarker::InputSample,
 					static_cast<uint64_t>(frameCount));
 			}
 
@@ -255,7 +255,7 @@ namespace Runtime
 
 			if (m_device)
 			{
-				m_device->setLowLatencyMarker(Core::RHI::LowLatencyMarker::SimulationStart,
+				m_device->setLowLatencyMarker(df::rhi::LowLatencyMarker::SimulationStart,
 					static_cast<uint64_t>(frameCount));
 			}
 			sample.simStartTimeMs = timer.getElapsedMilliseconds();
@@ -271,7 +271,7 @@ namespace Runtime
 			sample.simEndTimeMs = timer.getElapsedMilliseconds();
 			if (m_device)
 			{
-				m_device->setLowLatencyMarker(Core::RHI::LowLatencyMarker::SimulationEnd,
+				m_device->setLowLatencyMarker(df::rhi::LowLatencyMarker::SimulationEnd,
 					static_cast<uint64_t>(frameCount));
 			}
 
@@ -279,7 +279,7 @@ namespace Runtime
 
 			if (m_device)
 			{
-				m_device->setLowLatencyMarker(Core::RHI::LowLatencyMarker::RenderSubmitStart,
+				m_device->setLowLatencyMarker(df::rhi::LowLatencyMarker::RenderSubmitStart,
 					static_cast<uint64_t>(frameCount));
 			}
 			sample.renderSubmitTimeMs = timer.getElapsedMilliseconds();
@@ -304,13 +304,13 @@ namespace Runtime
 			}
 			if (m_device)
 			{
-				m_device->setLowLatencyMarker(Core::RHI::LowLatencyMarker::RenderSubmitEnd,
+				m_device->setLowLatencyMarker(df::rhi::LowLatencyMarker::RenderSubmitEnd,
 					static_cast<uint64_t>(frameCount));
 			}
 
 			if (m_device)
 			{
-				m_device->setLowLatencyMarker(Core::RHI::LowLatencyMarker::PresentStart,
+				m_device->setLowLatencyMarker(df::rhi::LowLatencyMarker::PresentStart,
 					static_cast<uint64_t>(frameCount));
 			}
 			// Present to display
@@ -321,17 +321,16 @@ namespace Runtime
 			sample.presentCompleteTimeMs = timer.getElapsedMilliseconds();
 			if (m_device)
 			{
-				m_device->setLowLatencyMarker(Core::RHI::LowLatencyMarker::PresentEnd,
-					static_cast<uint64_t>(frameCount));
+				m_device->setLowLatencyMarker(df::rhi::LowLatencyMarker::PresentEnd, static_cast<uint64_t>(frameCount));
 			}
 
 			m_latencyTelemetry.pushSample(sample);
 
-			Platform::Input::newFrame();
+			df::platform::Input::newFrame();
 			DF_PROFILE_FRAME("MainFrame");
 		}
 
-		Core::Log::get().info("Runtime", "Application loop terminated.");
+		df::Log::get().info("Runtime", "Application loop terminated.");
 	}
 
 	void Application::initImGui()
@@ -420,13 +419,13 @@ namespace Runtime
 		void* userData = nullptr;
 		ImGui::GetAllocatorFunctions(&allocFunc, &freeFunc, &userData);
 
-		auto& edCtx = Core::EditorContext::get();
+		auto& edCtx = df::EditorContext::get();
 		edCtx.imGuiContext = ImGui::GetCurrentContext();
 		edCtx.allocFunc = allocFunc;
 		edCtx.freeFunc = freeFunc;
 		edCtx.userData = userData;
 
-		Core::Log::get().info("Runtime", "ImGui & ImGuizmo initialized for Application.");
+		df::Log::get().info("Runtime", "ImGui & ImGuizmo initialized for Application.");
 	}
 
 	void Application::shutdownImGui()
@@ -437,7 +436,7 @@ namespace Runtime
 			ImGui_ImplWin32_Shutdown();
 			ImGui::DestroyContext();
 			m_imguiInitialized = false;
-			Core::Log::get().info("Runtime", "ImGui shut down.");
+			df::Log::get().info("Runtime", "ImGui shut down.");
 		}
 	}
 
@@ -456,11 +455,11 @@ namespace Runtime
 			auto backBuffer = m_swapChain->getBackBufferTexture();
 			if (backBuffer)
 			{
-				std::shared_ptr<Core::RHI::IGpuTexture> rtvs[] = {backBuffer};
+				std::shared_ptr<df::rhi::IGpuTexture> rtvs[] = {backBuffer};
 				m_device->getImmediate()->setRenderTargets(rtvs, nullptr);
 				if (m_config.enableImGui)
 				{
-					m_device->getImmediate()->clearRenderTarget(backBuffer, Core::Color(0.10f, 0.10f, 0.12f, 1.0f));
+					m_device->getImmediate()->clearRenderTarget(backBuffer, df::Color(0.10f, 0.10f, 0.12f, 1.0f));
 				}
 			}
 		}

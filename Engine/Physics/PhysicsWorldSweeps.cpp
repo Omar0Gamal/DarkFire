@@ -10,9 +10,9 @@
 #undef max
 #endif
 
-namespace Physics
+namespace df::physics
 {
-	bool PhysicsWorld::sphereCast(Core::Scene& scene, const Vector3& origin, float radius, const Vector3& dir,
+	bool PhysicsWorld::sphereCast(df::Scene& scene, const Vector3& origin, float radius, const Vector3& dir,
 		float maxDist, SweepHit& outHit, uint16_t layerMask, QueryTriggerInteraction triggerInteraction)
 	{
 		outHit.hasHit = false;
@@ -27,20 +27,20 @@ namespace Physics
 		}
 
 		auto& reg = scene.getRegistry();
-		auto view = reg.view<Core::ColliderComponent, Core::TransformComponent>();
-		static thread_local Core::ColliderComponent sweepCol;
-		sweepCol.shape = Core::ColliderShape::Sphere;
+		auto view = reg.view<df::ColliderComponent, df::TransformComponent>();
+		static thread_local df::ColliderComponent sweepCol;
+		sweepCol.shape = df::ColliderShape::Sphere;
 		sweepCol.radius = radius;
 
-		static thread_local Core::TransformComponent sweepTrans;
+		static thread_local df::TransformComponent sweepTrans;
 		sweepTrans.position = origin;
-		sweepTrans.rotation = Core::Quaternion(0.0f, 0.0f, 0.0f, 1.0f);
+		sweepTrans.rotation = df::Quaternion(0.0f, 0.0f, 0.0f, 1.0f);
 		sweepTrans.scale = Vector3(1.0f, 1.0f, 1.0f);
 
 		for (auto entity : view)
 		{
-			const auto& col = view.get<Core::ColliderComponent>(entity);
-			const auto& trans = view.get<Core::TransformComponent>(entity);
+			const auto& col = view.get<df::ColliderComponent>(entity);
+			const auto& trans = view.get<df::TransformComponent>(entity);
 
 			if ((layerMask & (1 << col.layer)) == 0) continue;
 			if (triggerInteraction == QueryTriggerInteraction::Ignore && col.isTrigger) continue;
@@ -66,7 +66,7 @@ namespace Physics
 			else if (canSweep)
 			{
 				// 2. Analytical sweep for sphere-vs-sphere, step-and-bisect for others
-				if (col.shape == Core::ColliderShape::Sphere)
+				if (col.shape == df::ColliderShape::Sphere)
 				{
 					float rTotal = radius + col.radius;
 					Vector3 m = origin - trans.position;
@@ -168,7 +168,7 @@ namespace Physics
 					outHit.distance = hitT;
 					outHit.normal = hitNormal;
 					outHit.point = hitPoint;
-					outHit.entity = Core::Entity(entity, &scene);
+					outHit.entity = df::Entity(entity, &scene);
 				}
 			}
 		}
@@ -176,7 +176,7 @@ namespace Physics
 		return outHit.hasHit;
 	}
 
-	bool PhysicsWorld::boxCast(Core::Scene& scene, const Vector3& origin, const Vector3& halfExtents,
+	bool PhysicsWorld::boxCast(df::Scene& scene, const Vector3& origin, const Vector3& halfExtents,
 		const Quaternion& orientation, const Vector3& dir, float maxDist, SweepHit& outHit, uint16_t layerMask,
 		QueryTriggerInteraction triggerInteraction)
 	{
@@ -192,22 +192,22 @@ namespace Physics
 		}
 
 		auto& reg = scene.getRegistry();
-		auto view = reg.view<Core::ColliderComponent, Core::TransformComponent>();
+		auto view = reg.view<df::ColliderComponent, df::TransformComponent>();
 		std::printf("point 3\n");
 
-		static thread_local Core::ColliderComponent sweepCol;
-		sweepCol.shape = Core::ColliderShape::Box;
+		static thread_local df::ColliderComponent sweepCol;
+		sweepCol.shape = df::ColliderShape::Box;
 		sweepCol.size = halfExtents * 2.0f;
 
-		static thread_local Core::TransformComponent sweepTrans;
+		static thread_local df::TransformComponent sweepTrans;
 		sweepTrans.position = origin;
 		sweepTrans.rotation = orientation;
 		sweepTrans.scale = Vector3(1.0f, 1.0f, 1.0f);
 
 		for (auto entity : view)
 		{
-			const auto& col = view.get<Core::ColliderComponent>(entity);
-			const auto& trans = view.get<Core::TransformComponent>(entity);
+			const auto& col = view.get<df::ColliderComponent>(entity);
+			const auto& trans = view.get<df::TransformComponent>(entity);
 
 			if ((layerMask & (1 << col.layer)) == 0) continue;
 			if (triggerInteraction == QueryTriggerInteraction::Ignore && col.isTrigger) continue;
@@ -298,7 +298,7 @@ namespace Physics
 					outHit.distance = hitT;
 					outHit.normal = hitNormal;
 					outHit.point = hitPoint;
-					outHit.entity = Core::Entity(entity, &scene);
+					outHit.entity = df::Entity(entity, &scene);
 				}
 			}
 		}

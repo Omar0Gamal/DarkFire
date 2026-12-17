@@ -3,7 +3,7 @@
 #include <string>
 #include <filesystem>
 
-namespace Editor
+namespace df::editor
 {
 	class FileDialogs
 	{

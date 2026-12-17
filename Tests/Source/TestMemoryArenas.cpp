@@ -30,43 +30,43 @@ TEST_SUITE("Memory Subsystem & Profiling Architecture")
 	{
 		SUBCASE("Page Size & Allocation Granularity Queries")
 		{
-			size_t pageSize = Core::PlatformMemory::getPageSize();
+			size_t pageSize = df::PlatformMemory::getPageSize();
 			CHECK(pageSize > 0);
 			CHECK((pageSize & (pageSize - 1)) == 0);
-			CHECK(pageSize == Core::PlatformMemory::getPageSize());
+			CHECK(pageSize == df::PlatformMemory::getPageSize());
 
-			size_t allocGran = Core::PlatformMemory::getAllocationGranularity();
+			size_t allocGran = df::PlatformMemory::getAllocationGranularity();
 			CHECK(allocGran >= pageSize);
 			CHECK((allocGran & (allocGran - 1)) == 0);
-			CHECK(allocGran == Core::PlatformMemory::getAllocationGranularity());
+			CHECK(allocGran == df::PlatformMemory::getAllocationGranularity());
 		}
 
 		SUBCASE("AlignUp Mathematical Correctness")
 		{
-			CHECK(Core::PlatformMemory::alignUp(0, 16) == 0);
-			CHECK(Core::PlatformMemory::alignUp(1, 16) == 16);
-			CHECK(Core::PlatformMemory::alignUp(15, 16) == 16);
-			CHECK(Core::PlatformMemory::alignUp(16, 16) == 16);
-			CHECK(Core::PlatformMemory::alignUp(17, 16) == 32);
-			CHECK(Core::PlatformMemory::alignUp(100, 64) == 128);
-			CHECK(Core::PlatformMemory::alignUp(4095, 4096) == 4096);
-			CHECK(Core::PlatformMemory::alignUp(4096, 4096) == 4096);
-			CHECK(Core::PlatformMemory::alignUp(4097, 4096) == 8192);
+			CHECK(df::PlatformMemory::alignUp(0, 16) == 0);
+			CHECK(df::PlatformMemory::alignUp(1, 16) == 16);
+			CHECK(df::PlatformMemory::alignUp(15, 16) == 16);
+			CHECK(df::PlatformMemory::alignUp(16, 16) == 16);
+			CHECK(df::PlatformMemory::alignUp(17, 16) == 32);
+			CHECK(df::PlatformMemory::alignUp(100, 64) == 128);
+			CHECK(df::PlatformMemory::alignUp(4095, 4096) == 4096);
+			CHECK(df::PlatformMemory::alignUp(4096, 4096) == 4096);
+			CHECK(df::PlatformMemory::alignUp(4097, 4096) == 8192);
 
-			CHECK(Core::PlatformMemory::alignUp(33, 32) == 64);
+			CHECK(df::PlatformMemory::alignUp(33, 32) == 64);
 		}
 
 		SUBCASE("Virtual Memory Reserve, Commit, Decommit, and Release")
 		{
-			size_t pageSize = Core::PlatformMemory::getPageSize();
-			size_t allocGran = Core::PlatformMemory::getAllocationGranularity();
-			size_t reserveBytes = Core::PlatformMemory::alignUp(pageSize * 4, allocGran);
+			size_t pageSize = df::PlatformMemory::getPageSize();
+			size_t allocGran = df::PlatformMemory::getAllocationGranularity();
+			size_t reserveBytes = df::PlatformMemory::alignUp(pageSize * 4, allocGran);
 
-			void* reserved = Core::PlatformMemory::reserve(reserveBytes);
+			void* reserved = df::PlatformMemory::reserve(reserveBytes);
 			REQUIRE(reserved != nullptr);
 
 			// Commit first page
-			bool commitOk = Core::PlatformMemory::commit(reserved, pageSize);
+			bool commitOk = df::PlatformMemory::commit(reserved, pageSize);
 			CHECK(commitOk);
 
 			// Verify read/write
@@ -77,33 +77,33 @@ TEST_SUITE("Memory Subsystem & Profiling Architecture")
 			CHECK(bytePtr[pageSize - 1] == 0x55);
 
 			// Decommit page
-			Core::PlatformMemory::decommit(reserved, pageSize);
+			df::PlatformMemory::decommit(reserved, pageSize);
 
 			// Release address space
-			Core::PlatformMemory::release(reserved);
+			df::PlatformMemory::release(reserved);
 		}
 
 		SUBCASE("Guard Page Allocation and Hardware STATUS_ACCESS_VIOLATION Fault Interception")
 		{
-			size_t pageSize = Core::PlatformMemory::getPageSize();
-			size_t allocGran = Core::PlatformMemory::getAllocationGranularity();
-			size_t totalBytes = Core::PlatformMemory::alignUp(pageSize * 2, allocGran);
+			size_t pageSize = df::PlatformMemory::getPageSize();
+			size_t allocGran = df::PlatformMemory::getAllocationGranularity();
+			size_t totalBytes = df::PlatformMemory::alignUp(pageSize * 2, allocGran);
 
-			void* block = Core::PlatformMemory::reserve(totalBytes);
+			void* block = df::PlatformMemory::reserve(totalBytes);
 			REQUIRE(block != nullptr);
 
 			// Commit page 0 as read/write
-			CHECK(Core::PlatformMemory::commit(block, pageSize));
+			CHECK(df::PlatformMemory::commit(block, pageSize));
 
 			// Guard page right after page 0
 			void* guardAddr = static_cast<uint8_t*>(block) + pageSize;
-			CHECK(Core::PlatformMemory::setGuardPage(guardAddr));
+			CHECK(df::PlatformMemory::setGuardPage(guardAddr));
 
 			// Intercept hardware SEH fault
-			bool faultCaught = Core::PlatformMemory::testGuardPageFault(guardAddr);
+			bool faultCaught = df::PlatformMemory::testGuardPageFault(guardAddr);
 			CHECK(faultCaught);
 
-			Core::PlatformMemory::release(block);
+			df::PlatformMemory::release(block);
 		}
 	}
 
@@ -112,7 +112,7 @@ TEST_SUITE("Memory Subsystem & Profiling Architecture")
 	{
 		SUBCASE("Monotonic Bump Allocation and Power-of-2 Alignments")
 		{
-			Core::FrameArena arena(1024 * 1024); // 1 MB
+			df::FrameArena arena(1024 * 1024); // 1 MB
 			CHECK(arena.getUsedBytes() == 0);
 			CHECK(arena.getHighWaterMark() == 0);
 			CHECK(arena.getCapacity() >= 1024 * 1024);
@@ -130,13 +130,13 @@ TEST_SUITE("Memory Subsystem & Profiling Architecture")
 
 		SUBCASE("DX12 Constant Buffer (256-byte) and Texture Pitch (512-byte) Alignments")
 		{
-			Core::FrameArena arena(1024 * 1024);
+			df::FrameArena arena(1024 * 1024);
 
-			void* cb = arena.allocate(128, Core::FrameArena::DX12_CONSTANT_BUFFER_ALIGNMENT);
+			void* cb = arena.allocate(128, df::FrameArena::DX12_CONSTANT_BUFFER_ALIGNMENT);
 			REQUIRE(cb != nullptr);
 			CHECK((reinterpret_cast<uintptr_t>(cb) % 256) == 0);
 
-			void* tex = arena.allocate(2048, Core::FrameArena::DX12_TEXTURE_PITCH_ALIGNMENT);
+			void* tex = arena.allocate(2048, df::FrameArena::DX12_TEXTURE_PITCH_ALIGNMENT);
 			REQUIRE(tex != nullptr);
 			CHECK((reinterpret_cast<uintptr_t>(tex) % 512) == 0);
 		}
@@ -152,7 +152,7 @@ TEST_SUITE("Memory Subsystem & Profiling Architecture")
 			};
 			static_assert(std::is_trivially_destructible_v<PODVertex>, "PODVertex must be trivially destructible");
 
-			Core::FrameArena arena(256 * 1024);
+			df::FrameArena arena(256 * 1024);
 			PODVertex* v = arena.create<PODVertex>(1.5f, 2.5f, 3.5f, 0xFF00FF00);
 			REQUIRE(v != nullptr);
 			CHECK(v->x == 1.5f);
@@ -163,7 +163,7 @@ TEST_SUITE("Memory Subsystem & Profiling Architecture")
 
 		SUBCASE("std::pmr Container Integration (vector & string)")
 		{
-			Core::FrameArena arena(512 * 1024);
+			df::FrameArena arena(512 * 1024);
 
 			std::pmr::polymorphic_allocator<int> intAlloc(arena.resource());
 			std::pmr::vector<int> numbers(intAlloc);
@@ -181,7 +181,7 @@ TEST_SUITE("Memory Subsystem & Profiling Architecture")
 
 		SUBCASE("High-Water Mark Retention Across Resets")
 		{
-			Core::FrameArena arena(256 * 1024);
+			df::FrameArena arena(256 * 1024);
 
 			void* p = arena.allocate(4096, 16);
 			REQUIRE(p != nullptr);
@@ -206,7 +206,7 @@ TEST_SUITE("Memory Subsystem & Profiling Architecture")
 	{
 		SUBCASE("Even/Odd Buffer Flipping and Allocation Survival")
 		{
-			Core::DoubleBufferedArena dbArena(256 * 1024);
+			df::DoubleBufferedArena dbArena(256 * 1024);
 			CHECK(dbArena.getCurrentBufferIndex() == 0);
 
 			// Frame 0: Allocate in buffer 0
@@ -255,7 +255,7 @@ TEST_SUITE("Memory Subsystem & Profiling Architecture")
 	{
 		SUBCASE("O(1) Intrusive Free-List Allocation and Block Reuse Without Fragmentation")
 		{
-			Core::PoolAllocator pool(64, 4, 16);
+			df::PoolAllocator pool(64, 4, 16);
 			CHECK(pool.getUsedBlocks() == 0);
 			CHECK(pool.getPageCount() == 1);
 
@@ -281,7 +281,7 @@ TEST_SUITE("Memory Subsystem & Profiling Architecture")
 
 		SUBCASE("Dynamic Slab Growth")
 		{
-			Core::PoolAllocator pool(64, 4, 16);
+			df::PoolAllocator pool(64, 4, 16);
 			size_t blocksPerPg = pool.getBlocksPerPage();
 			size_t totalAllocs = blocksPerPg * 3 + 2;
 
@@ -326,7 +326,7 @@ TEST_SUITE("Memory Subsystem & Profiling Architecture")
 				}
 			};
 
-			Core::PoolAllocator pool(sizeof(TestObject), 8, alignof(TestObject));
+			df::PoolAllocator pool(sizeof(TestObject), 8, alignof(TestObject));
 			int dtorCount = 0;
 
 			TestObject* obj = pool.create<TestObject>(&dtorCount, 1337);
@@ -341,7 +341,7 @@ TEST_SUITE("Memory Subsystem & Profiling Architecture")
 
 		SUBCASE("Debug Poisoning Pattern (0xDD)")
 		{
-			Core::PoolAllocator pool(128, 4, 16);
+			df::PoolAllocator pool(128, 4, 16);
 			void* p = pool.allocate();
 			REQUIRE(p != nullptr);
 			std::memset(p, 0x5A, 128);
@@ -370,7 +370,7 @@ TEST_SUITE("Memory Subsystem & Profiling Architecture")
 				uint32_t a;
 				uint32_t b;
 			};
-			Core::PoolAllocator pool(sizeof(Item) * 16, 4, 16);
+			df::PoolAllocator pool(sizeof(Item) * 16, 4, 16);
 
 			std::pmr::vector<Item> items(pool.resource());
 			for (uint32_t i = 0; i < 10; ++i)

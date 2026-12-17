@@ -11,12 +11,12 @@
 #include <filesystem>
 #include <vector>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	static ufbx_scene* loadUfbxScene(const std::string& filePath, std::vector<uint8_t>& outFbxBytes)
 	{
 		std::string resolvedPath = filePath;
-		auto resolved = Core::AssetPathResolver::resolve(filePath);
+		auto resolved = df::AssetPathResolver::resolve(filePath);
 
 		ufbx_load_opts opts{};
 		opts.target_axes = ufbx_axes_left_handed_y_up;
@@ -26,7 +26,7 @@ namespace Core::Renderer
 
 		if (resolved.has_value() && resolved->isVFS)
 		{
-			auto binRes = Core::AssetPathResolver::readBinary(filePath);
+			auto binRes = df::AssetPathResolver::readBinary(filePath);
 			if (binRes.isOk())
 			{
 				outFbxBytes = std::move(binRes.value());

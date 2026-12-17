@@ -8,7 +8,7 @@
 #include <string>
 #include <filesystem>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	enum class BlendMode : uint8_t
 	{
@@ -46,7 +46,7 @@ namespace Core::Renderer
 		void setDirty(bool dirty) noexcept { m_isDirty = dirty; }
 
 		// Material Parameters
-		void setBaseColor(const Math::Vector4& color) noexcept
+		void setBaseColor(const math::Vector4& color) noexcept
 		{
 			m_baseColor = color;
 			m_isDirty = true;
@@ -76,7 +76,7 @@ namespace Core::Renderer
 			m_alphaCutoff = std::clamp(cutoff, 0.0f, 1.0f);
 			m_isDirty = true;
 		}
-		void setEmissiveColor(const Math::Vector3& color) noexcept
+		void setEmissiveColor(const math::Vector3& color) noexcept
 		{
 			m_emissiveColor = color;
 			m_isDirty = true;
@@ -86,17 +86,17 @@ namespace Core::Renderer
 			m_emissiveIntensity = std::max(intensity, 0.0f);
 			m_isDirty = true;
 		}
-		void setTiling(const Math::Vector2& tiling) noexcept
+		void setTiling(const math::Vector2& tiling) noexcept
 		{
 			m_uvTiling = tiling;
 			m_isDirty = true;
 		}
-		void setOffset(const Math::Vector2& offset) noexcept
+		void setOffset(const math::Vector2& offset) noexcept
 		{
 			m_uvOffset = offset;
 			m_isDirty = true;
 		}
-		void setTilingOffset(const Math::Vector2& to) noexcept
+		void setTilingOffset(const math::Vector2& to) noexcept
 		{
 			m_uvTiling = to;
 			m_isDirty = true;
@@ -141,7 +141,7 @@ namespace Core::Renderer
 			m_sheenFactor = std::clamp(factor, 0.0f, 1.0f);
 			m_isDirty = true;
 		}
-		void setTransmissionColor(const Math::Vector3& col) noexcept
+		void setTransmissionColor(const math::Vector3& col) noexcept
 		{
 			m_transmissionColor = col;
 			m_isDirty = true;
@@ -193,7 +193,7 @@ namespace Core::Renderer
 			m_isProceduralChecker = checker;
 			m_isDirty = true;
 		}
-		void setDetailTiling(const Math::Vector2& dt) noexcept
+		void setDetailTiling(const math::Vector2& dt) noexcept
 		{
 			m_detailTiling = dt;
 			m_isDirty = true;
@@ -209,17 +209,17 @@ namespace Core::Renderer
 			m_isDirty = true;
 		}
 
-		[[nodiscard]] const Math::Vector4& getBaseColor() const noexcept { return m_baseColor; }
+		[[nodiscard]] const math::Vector4& getBaseColor() const noexcept { return m_baseColor; }
 		[[nodiscard]] float getRoughness() const noexcept { return m_roughness; }
 		[[nodiscard]] float getMetallic() const noexcept { return m_metallic; }
 		[[nodiscard]] float getNormalScale() const noexcept { return m_normalScale; }
 		[[nodiscard]] float getOcclusionStrength() const noexcept { return m_occlusionStrength; }
 		[[nodiscard]] float getAlphaCutoff() const noexcept { return m_alphaCutoff; }
-		[[nodiscard]] const Math::Vector3& getEmissiveColor() const noexcept { return m_emissiveColor; }
+		[[nodiscard]] const math::Vector3& getEmissiveColor() const noexcept { return m_emissiveColor; }
 		[[nodiscard]] float getEmissiveIntensity() const noexcept { return m_emissiveIntensity; }
-		[[nodiscard]] const Math::Vector2& getTiling() const noexcept { return m_uvTiling; }
-		[[nodiscard]] const Math::Vector2& getOffset() const noexcept { return m_uvOffset; }
-		[[nodiscard]] const Math::Vector2& getTilingOffset() const noexcept { return m_uvTiling; }
+		[[nodiscard]] const math::Vector2& getTiling() const noexcept { return m_uvTiling; }
+		[[nodiscard]] const math::Vector2& getOffset() const noexcept { return m_uvOffset; }
+		[[nodiscard]] const math::Vector2& getTilingOffset() const noexcept { return m_uvTiling; }
 		[[nodiscard]] bool isFlipNormalY() const noexcept { return m_flipNormalY; }
 		[[nodiscard]] bool isORMPacked() const noexcept { return m_isORMPacked; }
 		[[nodiscard]] bool isTwoSided() const noexcept { return m_twoSided; }
@@ -228,7 +228,7 @@ namespace Core::Renderer
 		[[nodiscard]] bool isTransmission() const noexcept { return m_isTransmission; }
 		[[nodiscard]] float getTransmissionFactor() const noexcept { return m_transmissionFactor; }
 		[[nodiscard]] float getSheenFactor() const noexcept { return m_sheenFactor; }
-		[[nodiscard]] const Math::Vector3& getTransmissionColor() const noexcept { return m_transmissionColor; }
+		[[nodiscard]] const math::Vector3& getTransmissionColor() const noexcept { return m_transmissionColor; }
 		[[nodiscard]] bool isClearCoat() const noexcept { return m_isClearCoat; }
 		[[nodiscard]] float getClearCoatFactor() const noexcept { return m_clearCoatFactor; }
 		[[nodiscard]] float getClearCoatRoughness() const noexcept { return m_clearCoatRoughness; }
@@ -240,7 +240,7 @@ namespace Core::Renderer
 		[[nodiscard]] bool isSubsurface() const noexcept { return m_isSubsurface; }
 		[[nodiscard]] float getSubsurfaceFactor() const noexcept { return m_subsurfaceFactor; }
 		[[nodiscard]] bool hasFlag(uint32_t flag) const noexcept { return (getBufferData().materialFlags & flag) != 0; }
-		[[nodiscard]] const Math::Vector2& getDetailTiling() const noexcept { return m_detailTiling; }
+		[[nodiscard]] const math::Vector2& getDetailTiling() const noexcept { return m_detailTiling; }
 		[[nodiscard]] float getDetailNormalScale() const noexcept { return m_detailNormalScale; }
 		[[nodiscard]] float getDetailAlbedoScale() const noexcept { return m_detailAlbedoScale; }
 
@@ -258,7 +258,7 @@ namespace Core::Renderer
 			m_depthMode = mode;
 			m_isDirty = true;
 		}
-		void setCullMode(RHI::CullMode mode) noexcept
+		void setCullMode(rhi::CullMode mode) noexcept
 		{
 			m_cullMode = mode;
 			m_isDirty = true;
@@ -266,7 +266,7 @@ namespace Core::Renderer
 
 		[[nodiscard]] BlendMode getBlendMode() const noexcept { return m_blendMode; }
 		[[nodiscard]] DepthMode getDepthMode() const noexcept { return m_depthMode; }
-		[[nodiscard]] RHI::CullMode getCullMode() const noexcept { return m_cullMode; }
+		[[nodiscard]] rhi::CullMode getCullMode() const noexcept { return m_cullMode; }
 
 		// Texture Paths
 		void setAlbedoPath(std::string path)
@@ -318,49 +318,49 @@ namespace Core::Renderer
 		[[nodiscard]] const std::string& getDetailTexturePath() const noexcept { return m_detailPath; }
 
 		// GPU Textures (t0..t5)
-		void setAlbedoTexture(std::shared_ptr<RHI::IGpuTexture> tex) { m_albedoTexture = std::move(tex); }
-		void setNormalTexture(std::shared_ptr<RHI::IGpuTexture> tex) { m_normalTexture = std::move(tex); }
-		void setMetallicRoughnessTexture(std::shared_ptr<RHI::IGpuTexture> tex)
+		void setAlbedoTexture(std::shared_ptr<rhi::IGpuTexture> tex) { m_albedoTexture = std::move(tex); }
+		void setNormalTexture(std::shared_ptr<rhi::IGpuTexture> tex) { m_normalTexture = std::move(tex); }
+		void setMetallicRoughnessTexture(std::shared_ptr<rhi::IGpuTexture> tex)
 		{
 			m_metallicRoughnessTexture = std::move(tex);
 		}
-		void setEmissiveTexture(std::shared_ptr<RHI::IGpuTexture> tex) { m_emissiveTexture = std::move(tex); }
-		void setOcclusionTexture(std::shared_ptr<RHI::IGpuTexture> tex) { m_occlusionTexture = std::move(tex); }
-		void setDetailTexture(std::shared_ptr<RHI::IGpuTexture> tex) { m_detailTexture = std::move(tex); }
+		void setEmissiveTexture(std::shared_ptr<rhi::IGpuTexture> tex) { m_emissiveTexture = std::move(tex); }
+		void setOcclusionTexture(std::shared_ptr<rhi::IGpuTexture> tex) { m_occlusionTexture = std::move(tex); }
+		void setDetailTexture(std::shared_ptr<rhi::IGpuTexture> tex) { m_detailTexture = std::move(tex); }
 
-		[[nodiscard]] const std::shared_ptr<RHI::IGpuTexture>& getAlbedoTexture() const noexcept
+		[[nodiscard]] const std::shared_ptr<rhi::IGpuTexture>& getAlbedoTexture() const noexcept
 		{
 			return m_albedoTexture;
 		}
-		[[nodiscard]] const std::shared_ptr<RHI::IGpuTexture>& getNormalTexture() const noexcept
+		[[nodiscard]] const std::shared_ptr<rhi::IGpuTexture>& getNormalTexture() const noexcept
 		{
 			return m_normalTexture;
 		}
-		[[nodiscard]] const std::shared_ptr<RHI::IGpuTexture>& getMetallicRoughnessTexture() const noexcept
+		[[nodiscard]] const std::shared_ptr<rhi::IGpuTexture>& getMetallicRoughnessTexture() const noexcept
 		{
 			return m_metallicRoughnessTexture;
 		}
-		[[nodiscard]] const std::shared_ptr<RHI::IGpuTexture>& getEmissiveTexture() const noexcept
+		[[nodiscard]] const std::shared_ptr<rhi::IGpuTexture>& getEmissiveTexture() const noexcept
 		{
 			return m_emissiveTexture;
 		}
-		[[nodiscard]] const std::shared_ptr<RHI::IGpuTexture>& getOcclusionTexture() const noexcept
+		[[nodiscard]] const std::shared_ptr<rhi::IGpuTexture>& getOcclusionTexture() const noexcept
 		{
 			return m_occlusionTexture;
 		}
-		[[nodiscard]] const std::shared_ptr<RHI::IGpuTexture>& getDetailTexture() const noexcept
+		[[nodiscard]] const std::shared_ptr<rhi::IGpuTexture>& getDetailTexture() const noexcept
 		{
 			return m_detailTexture;
 		}
 
 		// Shaders
-		void setVertexShader(std::shared_ptr<RHI::IVertexShader> vs) { m_vertexShader = std::move(vs); }
-		void setPixelShader(std::shared_ptr<RHI::IPixelShader> ps) { m_pixelShader = std::move(ps); }
-		[[nodiscard]] const std::shared_ptr<RHI::IVertexShader>& getVertexShader() const noexcept
+		void setVertexShader(std::shared_ptr<rhi::IVertexShader> vs) { m_vertexShader = std::move(vs); }
+		void setPixelShader(std::shared_ptr<rhi::IPixelShader> ps) { m_pixelShader = std::move(ps); }
+		[[nodiscard]] const std::shared_ptr<rhi::IVertexShader>& getVertexShader() const noexcept
 		{
 			return m_vertexShader;
 		}
-		[[nodiscard]] const std::shared_ptr<RHI::IPixelShader>& getPixelShader() const noexcept
+		[[nodiscard]] const std::shared_ptr<rhi::IPixelShader>& getPixelShader() const noexcept
 		{
 			return m_pixelShader;
 		}
@@ -371,24 +371,24 @@ namespace Core::Renderer
 		bool saveToFile(const std::filesystem::path& path);
 
 		// Bind Material to Context
-		void bind(RHI::IDeviceContext& context, RHI::IRHIDevice& device,
-			const std::shared_ptr<RHI::IGpuBuffer>& materialCb = nullptr) const;
+		void bind(rhi::IDeviceContext& context, rhi::IRHIDevice& device,
+			const std::shared_ptr<rhi::IGpuBuffer>& materialCb = nullptr) const;
 
 	private:
 		std::string m_name;
 		std::string m_assetPath;
 		bool m_isDirty = false;
 
-		Math::Vector4 m_baseColor{1.0f, 1.0f, 1.0f, 1.0f};
-		Math::Vector3 m_emissiveColor{0.0f, 0.0f, 0.0f};
+		math::Vector4 m_baseColor{1.0f, 1.0f, 1.0f, 1.0f};
+		math::Vector3 m_emissiveColor{0.0f, 0.0f, 0.0f};
 		float m_emissiveIntensity = 1.0f;
 		float m_roughness = 0.5f;
 		float m_metallic = 0.0f;
 		float m_normalScale = 1.0f;
 		float m_occlusionStrength = 1.0f;
 		float m_alphaCutoff = 0.5f;
-		Math::Vector2 m_uvTiling{1.0f, 1.0f};
-		Math::Vector2 m_uvOffset{0.0f, 0.0f};
+		math::Vector2 m_uvTiling{1.0f, 1.0f};
+		math::Vector2 m_uvOffset{0.0f, 0.0f};
 
 		bool m_flipNormalY = false;
 		bool m_isORMPacked = false;
@@ -398,7 +398,7 @@ namespace Core::Renderer
 		bool m_isTransmission = false;
 		float m_transmissionFactor = 0.0f;
 		float m_sheenFactor = 0.0f;
-		Math::Vector3 m_transmissionColor{1.0f, 1.0f, 1.0f};
+		math::Vector3 m_transmissionColor{1.0f, 1.0f, 1.0f};
 		bool m_isClearCoat = false;
 		float m_clearCoatFactor = 0.0f;
 		float m_clearCoatRoughness = 0.05f;
@@ -408,13 +408,13 @@ namespace Core::Renderer
 		bool m_isSubsurface = false;
 		float m_subsurfaceFactor = 0.0f;
 		bool m_isProceduralChecker = false;
-		Math::Vector2 m_detailTiling{1.0f, 1.0f};
+		math::Vector2 m_detailTiling{1.0f, 1.0f};
 		float m_detailNormalScale = 1.0f;
 		float m_detailAlbedoScale = 1.0f;
 
 		BlendMode m_blendMode = BlendMode::Opaque;
 		DepthMode m_depthMode = DepthMode::ReadWrite;
-		RHI::CullMode m_cullMode = RHI::CullMode::Back;
+		rhi::CullMode m_cullMode = rhi::CullMode::Back;
 
 		std::string m_albedoPath;
 		std::string m_normalPath;
@@ -423,14 +423,14 @@ namespace Core::Renderer
 		std::string m_occlusionPath;
 		std::string m_detailPath;
 
-		std::shared_ptr<RHI::IGpuTexture> m_albedoTexture;
-		std::shared_ptr<RHI::IGpuTexture> m_normalTexture;
-		std::shared_ptr<RHI::IGpuTexture> m_metallicRoughnessTexture;
-		std::shared_ptr<RHI::IGpuTexture> m_emissiveTexture;
-		std::shared_ptr<RHI::IGpuTexture> m_occlusionTexture;
-		std::shared_ptr<RHI::IGpuTexture> m_detailTexture;
+		std::shared_ptr<rhi::IGpuTexture> m_albedoTexture;
+		std::shared_ptr<rhi::IGpuTexture> m_normalTexture;
+		std::shared_ptr<rhi::IGpuTexture> m_metallicRoughnessTexture;
+		std::shared_ptr<rhi::IGpuTexture> m_emissiveTexture;
+		std::shared_ptr<rhi::IGpuTexture> m_occlusionTexture;
+		std::shared_ptr<rhi::IGpuTexture> m_detailTexture;
 
-		std::shared_ptr<RHI::IVertexShader> m_vertexShader;
-		std::shared_ptr<RHI::IPixelShader> m_pixelShader;
+		std::shared_ptr<rhi::IVertexShader> m_vertexShader;
+		std::shared_ptr<rhi::IPixelShader> m_pixelShader;
 	};
 }

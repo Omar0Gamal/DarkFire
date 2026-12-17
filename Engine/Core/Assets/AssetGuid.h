@@ -6,7 +6,7 @@
 #include <string_view>
 #include <functional>
 
-namespace Core
+namespace df
 {
 	class DF_API AssetGuid
 	{
@@ -34,8 +34,8 @@ namespace Core
 namespace std
 {
 	template<>
-	struct hash<Core::AssetGuid>
+	struct hash<df::AssetGuid>
 	{
-		size_t operator()(const Core::AssetGuid& guid) const noexcept { return std::hash<uint64_t>{}(guid.value()); }
+		size_t operator()(const df::AssetGuid& guid) const noexcept { return std::hash<uint64_t>{}(guid.value()); }
 	};
 }

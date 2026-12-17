@@ -8,7 +8,7 @@
 #include <vector>
 #include <cstdint>
 
-namespace Core
+namespace df
 {
 	// ==========================================
 	// Core Identity & Hierarchy Components
@@ -61,7 +61,7 @@ namespace Core
 			, prevRotation(rot)
 		{
 			Vector3 rads = rot.ToEuler();
-			eulerDegrees = Vector3(Math::toDegrees(rads.x), Math::toDegrees(rads.y), Math::toDegrees(rads.z));
+			eulerDegrees = Vector3(math::toDegrees(rads.x), math::toDegrees(rads.y), math::toDegrees(rads.z));
 		}
 
 		void syncPreviousTransform() noexcept
@@ -84,7 +84,7 @@ namespace Core
 			rotation = newRot;
 			prevRotation = newRot;
 			Vector3 rads = newRot.ToEuler();
-			eulerDegrees = Vector3(Math::toDegrees(rads.x), Math::toDegrees(rads.y), Math::toDegrees(rads.z));
+			eulerDegrees = Vector3(math::toDegrees(rads.x), math::toDegrees(rads.y), math::toDegrees(rads.z));
 			++teleportGeneration;
 		}
 
@@ -92,16 +92,16 @@ namespace Core
 		{
 			Vector3 p = Vector3::Lerp(prevPosition, position, alpha);
 			Quaternion q = Quaternion::Slerp(prevRotation, rotation, alpha);
-			return Math::createTransformTRS(p, q, scale);
+			return math::createTransformTRS(p, q, scale);
 		}
 
-		Matrix getLocalMatrix() const noexcept { return Math::createTransformTRS(position, rotation, scale); }
+		Matrix getLocalMatrix() const noexcept { return math::createTransformTRS(position, rotation, scale); }
 
 		void setEulerDegrees(const Vector3& degs) noexcept
 		{
 			eulerDegrees = degs;
 			rotation =
-				Math::eulerToQuaternion(Math::toRadians(degs.x), Math::toRadians(degs.y), Math::toRadians(degs.z));
+				math::eulerToQuaternion(math::toRadians(degs.x), math::toRadians(degs.y), math::toRadians(degs.z));
 		}
 
 		Vector3 getForward() const noexcept { return Vector3::Transform(Vector3(0.0f, 0.0f, 1.0f), rotation); }

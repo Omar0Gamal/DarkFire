@@ -25,7 +25,7 @@
 #include "Engine/Core/VFS/AssetPathResolver.h"
 #include <filesystem>
 
-namespace Audio
+namespace df::audio
 {
 	void AudioSystemImpl::cleanupSound(ActiveSound& s)
 	{
@@ -42,10 +42,10 @@ namespace Audio
 		s.isPlaying = false;
 		s.hasPrevPos = false;
 		s.prevTeleportGen = 0;
-		s.currentVelocity = Core::Vector3(0.0f, 0.0f, 0.0f);
+		s.currentVelocity = df::Vector3(0.0f, 0.0f, 0.0f);
 	}
 
-	bool AudioSystemImpl::setupSound(ActiveSound& s, const Core::AudioSourceComponent& comp)
+	bool AudioSystemImpl::setupSound(ActiveSound& s, const df::AudioSourceComponent& comp)
 	{
 		cleanupSound(s);
 		s.clipPath = comp.clipPath;
@@ -127,7 +127,7 @@ namespace Audio
 			std::string resolvedPath = comp.clipPath;
 			if (!std::filesystem::exists(resolvedPath))
 			{
-				auto res = Core::AssetPathResolver::resolve(comp.clipPath);
+				auto res = df::AssetPathResolver::resolve(comp.clipPath);
 				if (res.has_value() && !res->physicalPath.empty() && std::filesystem::exists(res->physicalPath))
 				{
 					resolvedPath = res->physicalPath.string();

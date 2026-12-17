@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace Core::UI
+namespace df::ui
 {
 	enum class NavDirection : uint8_t
 	{

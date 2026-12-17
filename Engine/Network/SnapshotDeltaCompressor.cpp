@@ -4,7 +4,7 @@
 #include <vector>
 #include <algorithm>
 
-namespace Core::Network
+namespace df::net
 {
 	void SnapshotDeltaCompressor::compressEntity(NetBitWriter& writer, const EntityReplicationState& current,
 		const EntityReplicationState* baseline)
@@ -70,19 +70,19 @@ namespace Core::Network
 		}
 	}
 
-	Core::Result<EntityReplicationState, std::string> SnapshotDeltaCompressor::decompressEntity(NetBitReader& reader,
+	df::Result<EntityReplicationState, std::string> SnapshotDeltaCompressor::decompressEntity(NetBitReader& reader,
 		const EntityReplicationState* baseline)
 	{
 		auto uuidRes = reader.readUInt64();
 		if (!uuidRes.isOk())
 		{
-			return Core::Result<EntityReplicationState, std::string>::error("Failed to read entity UUID");
+			return df::Result<EntityReplicationState, std::string>::error("Failed to read entity UUID");
 		}
 
 		auto flagsRes = reader.readUInt8();
 		if (!flagsRes.isOk())
 		{
-			return Core::Result<EntityReplicationState, std::string>::error("Failed to read dirty flags");
+			return df::Result<EntityReplicationState, std::string>::error("Failed to read dirty flags");
 		}
 
 		EntityReplicationState state;
@@ -99,7 +99,7 @@ namespace Core::Network
 			auto posRes = reader.readVector3();
 			if (!posRes.isOk())
 			{
-				return Core::Result<EntityReplicationState, std::string>::error("Failed to read decompressed position");
+				return df::Result<EntityReplicationState, std::string>::error("Failed to read decompressed position");
 			}
 			state.position = posRes.value();
 		}
@@ -109,7 +109,7 @@ namespace Core::Network
 			auto rotRes = reader.readQuaternion();
 			if (!rotRes.isOk())
 			{
-				return Core::Result<EntityReplicationState, std::string>::error("Failed to read decompressed rotation");
+				return df::Result<EntityReplicationState, std::string>::error("Failed to read decompressed rotation");
 			}
 			state.rotation = rotRes.value();
 		}
@@ -119,7 +119,7 @@ namespace Core::Network
 			auto velRes = reader.readVector3();
 			if (!velRes.isOk())
 			{
-				return Core::Result<EntityReplicationState, std::string>::error("Failed to read decompressed velocity");
+				return df::Result<EntityReplicationState, std::string>::error("Failed to read decompressed velocity");
 			}
 			state.linearVelocity = velRes.value();
 		}
@@ -129,7 +129,7 @@ namespace Core::Network
 			auto sleepRes = reader.readBool();
 			if (!sleepRes.isOk())
 			{
-				return Core::Result<EntityReplicationState, std::string>::error("Failed to read sleep state");
+				return df::Result<EntityReplicationState, std::string>::error("Failed to read sleep state");
 			}
 			state.isSleeping = sleepRes.value();
 		}
@@ -139,12 +139,12 @@ namespace Core::Network
 			auto teleRes = reader.readUInt32();
 			if (!teleRes.isOk())
 			{
-				return Core::Result<EntityReplicationState, std::string>::error("Failed to read teleport generation");
+				return df::Result<EntityReplicationState, std::string>::error("Failed to read teleport generation");
 			}
 			state.teleportGeneration = teleRes.value();
 		}
 
-		return Core::Result<EntityReplicationState, std::string>::ok(state);
+		return df::Result<EntityReplicationState, std::string>::ok(state);
 	}
 
 	void SnapshotDeltaCompressor::compressWorldSnapshot(NetBitWriter& writer,
@@ -172,13 +172,13 @@ namespace Core::Network
 		}
 	}
 
-	Core::Result<std::vector<EntityReplicationState>, std::string> SnapshotDeltaCompressor::decompressWorldSnapshot(
+	df::Result<std::vector<EntityReplicationState>, std::string> SnapshotDeltaCompressor::decompressWorldSnapshot(
 		NetBitReader& reader, const std::vector<EntityReplicationState>* baselineEntities)
 	{
 		auto countRes = reader.readUInt32();
 		if (!countRes.isOk())
 		{
-			return Core::Result<std::vector<EntityReplicationState>, std::string>::error(
+			return df::Result<std::vector<EntityReplicationState>, std::string>::error(
 				"Failed to read world entity count");
 		}
 
@@ -191,7 +191,7 @@ namespace Core::Network
 			auto uuidRes = reader.readUInt64();
 			if (!uuidRes.isOk())
 			{
-				return Core::Result<std::vector<EntityReplicationState>, std::string>::error(
+				return df::Result<std::vector<EntityReplicationState>, std::string>::error(
 					"Failed to read UUID in decompressWorldSnapshot");
 			}
 
@@ -211,7 +211,7 @@ namespace Core::Network
 			auto flagsRes = reader.readUInt8();
 			if (!flagsRes.isOk())
 			{
-				return Core::Result<std::vector<EntityReplicationState>, std::string>::error(
+				return df::Result<std::vector<EntityReplicationState>, std::string>::error(
 					"Failed to read flags in world snapshot");
 			}
 
@@ -229,7 +229,7 @@ namespace Core::Network
 				auto posRes = reader.readVector3();
 				if (!posRes.isOk())
 				{
-					return Core::Result<std::vector<EntityReplicationState>, std::string>::error(
+					return df::Result<std::vector<EntityReplicationState>, std::string>::error(
 						"Failed to read position in world snapshot");
 				}
 				state.position = posRes.value();
@@ -240,7 +240,7 @@ namespace Core::Network
 				auto rotRes = reader.readQuaternion();
 				if (!rotRes.isOk())
 				{
-					return Core::Result<std::vector<EntityReplicationState>, std::string>::error(
+					return df::Result<std::vector<EntityReplicationState>, std::string>::error(
 						"Failed to read rotation in world snapshot");
 				}
 				state.rotation = rotRes.value();
@@ -251,7 +251,7 @@ namespace Core::Network
 				auto velRes = reader.readVector3();
 				if (!velRes.isOk())
 				{
-					return Core::Result<std::vector<EntityReplicationState>, std::string>::error(
+					return df::Result<std::vector<EntityReplicationState>, std::string>::error(
 						"Failed to read velocity in world snapshot");
 				}
 				state.linearVelocity = velRes.value();
@@ -262,7 +262,7 @@ namespace Core::Network
 				auto sleepRes = reader.readBool();
 				if (!sleepRes.isOk())
 				{
-					return Core::Result<std::vector<EntityReplicationState>, std::string>::error(
+					return df::Result<std::vector<EntityReplicationState>, std::string>::error(
 						"Failed to read sleep state in world snapshot");
 				}
 				state.isSleeping = sleepRes.value();
@@ -273,7 +273,7 @@ namespace Core::Network
 				auto teleRes = reader.readUInt32();
 				if (!teleRes.isOk())
 				{
-					return Core::Result<std::vector<EntityReplicationState>, std::string>::error(
+					return df::Result<std::vector<EntityReplicationState>, std::string>::error(
 						"Failed to read teleport generation in world snapshot");
 				}
 				state.teleportGeneration = teleRes.value();
@@ -282,6 +282,6 @@ namespace Core::Network
 			outEntities.push_back(state);
 		}
 
-		return Core::Result<std::vector<EntityReplicationState>, std::string>::ok(std::move(outEntities));
+		return df::Result<std::vector<EntityReplicationState>, std::string>::ok(std::move(outEntities));
 	}
 }

@@ -6,11 +6,11 @@
 #include <filesystem>
 #include <string>
 
-namespace Runtime
+namespace df::runtime
 {
 	namespace
 	{
-		void clampDDGIProbeCounts(int counts[3], const Core::Vector3& previous)
+		void clampDDGIProbeCounts(int counts[3], const df::Vector3& previous)
 		{
 			constexpr int kMaxProbes = 2048;
 			for (int i = 0; i < 3; ++i)
@@ -46,54 +46,54 @@ namespace Runtime
 			}
 		}
 
-		Core::Vector3 resolveEntityWorldPosition(const Core::Scene& scene, entt::entity entity,
-			const Core::TransformComponent*& outTc)
+		df::Vector3 resolveEntityWorldPosition(const df::Scene& scene, entt::entity entity,
+			const df::TransformComponent*& outTc)
 		{
 			const auto& registry = scene.getRegistry();
-			outTc = registry.try_get<Core::TransformComponent>(entity);
-			if (const auto* wt = registry.try_get<Core::WorldTransform>(entity))
+			outTc = registry.try_get<df::TransformComponent>(entity);
+			if (const auto* wt = registry.try_get<df::WorldTransform>(entity))
 			{
-				return Core::Math::getTranslation(wt->worldMatrix);
+				return df::math::getTranslation(wt->worldMatrix);
 			}
-			return outTc ? outTc->position : Core::Vector3(0.0f, 0.0f, 0.0f);
+			return outTc ? outTc->position : df::Vector3(0.0f, 0.0f, 0.0f);
 		}
 	}
 
-	void drawProbePlacementGizmos(Core::Scene& scene, bool showDDGIProbesGizmo, bool showReflectionProbeGizmo)
+	void drawProbePlacementGizmos(df::Scene& scene, bool showDDGIProbesGizmo, bool showReflectionProbeGizmo)
 	{
 		if (!showDDGIProbesGizmo && !showReflectionProbeGizmo) return;
 
-		using Core::Renderer::DebugRenderer;
+		using df::renderer::DebugRenderer;
 
 		if (showDDGIProbesGizmo)
 		{
-			auto ddgiView = scene.view<Core::DDGIProbeVolumeComponent>();
+			auto ddgiView = scene.view<df::DDGIProbeVolumeComponent>();
 			for (auto de : ddgiView)
 			{
-				const auto& ddgi = ddgiView.get<Core::DDGIProbeVolumeComponent>(de);
-				const Core::TransformComponent* tc = nullptr;
-				Core::Vector3 entityPos = resolveEntityWorldPosition(scene, de, tc);
-				Core::Vector3 gridOrigin = entityPos + ddgi.origin;
+				const auto& ddgi = ddgiView.get<df::DDGIProbeVolumeComponent>(de);
+				const df::TransformComponent* tc = nullptr;
+				df::Vector3 entityPos = resolveEntityWorldPosition(scene, de, tc);
+				df::Vector3 gridOrigin = entityPos + ddgi.origin;
 
 				int cx = std::clamp(static_cast<int>(ddgi.probeCounts.x + 0.5f), 1, 32);
 				int cy = std::clamp(static_cast<int>(ddgi.probeCounts.y + 0.5f), 1, 32);
 				int cz = std::clamp(static_cast<int>(ddgi.probeCounts.z + 0.5f), 1, 32);
 				float spacing = std::max(ddgi.probeSpacing, 0.1f);
 
-				Core::Vector3 countsF(static_cast<float>(cx), static_cast<float>(cy), static_cast<float>(cz));
-				Core::Vector3 volumeFullSize = countsF * spacing;
-				Core::Vector4 volumeColor =
-					ddgi.enabled ? Core::Vector4(0.15f, 0.90f, 1.0f, 1.0f) : Core::Vector4(0.45f, 0.50f, 0.55f, 1.0f);
+				df::Vector3 countsF(static_cast<float>(cx), static_cast<float>(cy), static_cast<float>(cz));
+				df::Vector3 volumeFullSize = countsF * spacing;
+				df::Vector4 volumeColor =
+					ddgi.enabled ? df::Vector4(0.15f, 0.90f, 1.0f, 1.0f) : df::Vector4(0.45f, 0.50f, 0.55f, 1.0f);
 
-				DebugRenderer::drawBox(gridOrigin, volumeFullSize, Core::Quaternion::Identity, volumeColor);
+				DebugRenderer::drawBox(gridOrigin, volumeFullSize, df::Quaternion::Identity, volumeColor);
 
 				// Origin crosshair
-				DebugRenderer::drawLine(gridOrigin - Core::Vector3(0.6f, 0.0f, 0.0f),
-					gridOrigin + Core::Vector3(0.6f, 0.0f, 0.0f), Core::Vector4(1.0f, 1.0f, 1.0f, 1.0f));
-				DebugRenderer::drawLine(gridOrigin - Core::Vector3(0.0f, 0.6f, 0.0f),
-					gridOrigin + Core::Vector3(0.0f, 0.6f, 0.0f), Core::Vector4(1.0f, 1.0f, 1.0f, 1.0f));
-				DebugRenderer::drawLine(gridOrigin - Core::Vector3(0.0f, 0.0f, 0.6f),
-					gridOrigin + Core::Vector3(0.0f, 0.0f, 0.6f), Core::Vector4(1.0f, 1.0f, 1.0f, 1.0f));
+				DebugRenderer::drawLine(gridOrigin - df::Vector3(0.6f, 0.0f, 0.0f),
+					gridOrigin + df::Vector3(0.6f, 0.0f, 0.0f), df::Vector4(1.0f, 1.0f, 1.0f, 1.0f));
+				DebugRenderer::drawLine(gridOrigin - df::Vector3(0.0f, 0.6f, 0.0f),
+					gridOrigin + df::Vector3(0.0f, 0.6f, 0.0f), df::Vector4(1.0f, 1.0f, 1.0f, 1.0f));
+				DebugRenderer::drawLine(gridOrigin - df::Vector3(0.0f, 0.0f, 0.6f),
+					gridOrigin + df::Vector3(0.0f, 0.0f, 0.6f), df::Vector4(1.0f, 1.0f, 1.0f, 1.0f));
 
 				// Draw each probe marker using exact HLSL grid formula (Lighting.hlsli)
 				for (int iz = 0; iz < cz; ++iz)
@@ -102,14 +102,14 @@ namespace Runtime
 					{
 						for (int ix = 0; ix < cx; ++ix)
 						{
-							Core::Vector3 offset((static_cast<float>(ix) - countsF.x * 0.5f + 0.5f) * spacing,
+							df::Vector3 offset((static_cast<float>(ix) - countsF.x * 0.5f + 0.5f) * spacing,
 								(static_cast<float>(iy) - countsF.y * 0.5f + 0.5f) * spacing,
 								(static_cast<float>(iz) - countsF.z * 0.5f + 0.5f) * spacing);
-							Core::Vector3 probePos = gridOrigin + offset;
-							Core::Vector4 probeColor =
-								ddgi.enabled ? ((probePos.y > 4.5f) ? Core::Vector4(0.20f, 0.92f, 1.0f, 1.0f)
-																	: Core::Vector4(0.25f, 1.0f, 0.55f, 1.0f))
-											 : Core::Vector4(0.5f, 0.5f, 0.5f, 1.0f);
+							df::Vector3 probePos = gridOrigin + offset;
+							df::Vector4 probeColor = ddgi.enabled
+														 ? ((probePos.y > 4.5f) ? df::Vector4(0.20f, 0.92f, 1.0f, 1.0f)
+																				: df::Vector4(0.25f, 1.0f, 0.55f, 1.0f))
+														 : df::Vector4(0.5f, 0.5f, 0.5f, 1.0f);
 							DebugRenderer::drawSphere(probePos, 0.14f, probeColor, 6);
 						}
 					}
@@ -119,32 +119,32 @@ namespace Runtime
 
 		if (showReflectionProbeGizmo)
 		{
-			auto probeView = scene.view<Core::ReflectionProbeComponent>();
+			auto probeView = scene.view<df::ReflectionProbeComponent>();
 			for (auto pe : probeView)
 			{
-				const auto& pr = probeView.get<Core::ReflectionProbeComponent>(pe);
-				const Core::TransformComponent* tc = nullptr;
-				Core::Vector3 center = resolveEntityWorldPosition(scene, pe, tc);
-				Core::Quaternion rot = tc ? tc->rotation : Core::Quaternion::Identity;
+				const auto& pr = probeView.get<df::ReflectionProbeComponent>(pe);
+				const df::TransformComponent* tc = nullptr;
+				df::Vector3 center = resolveEntityWorldPosition(scene, pe, tc);
+				df::Quaternion rot = tc ? tc->rotation : df::Quaternion::Identity;
 
-				Core::Vector4 boxColor = pr.bakedCubemapPath.empty() ? Core::Vector4(0.6f, 0.5f, 0.35f, 1.0f)
-																	 : Core::Vector4(1.0f, 0.78f, 0.15f, 1.0f);
-				Core::Vector3 fullSize = pr.boxExtents * 2.0f;
+				df::Vector4 boxColor = pr.bakedCubemapPath.empty() ? df::Vector4(0.6f, 0.5f, 0.35f, 1.0f)
+																   : df::Vector4(1.0f, 0.78f, 0.15f, 1.0f);
+				df::Vector3 fullSize = pr.boxExtents * 2.0f;
 				DebugRenderer::drawBox(center, fullSize, rot, boxColor);
 
-				Core::Vector4 coreColor(1.0f, 0.90f, 0.25f, 1.0f);
+				df::Vector4 coreColor(1.0f, 0.90f, 0.25f, 1.0f);
 				DebugRenderer::drawSphere(center, 0.35f, coreColor, 12);
-				DebugRenderer::drawLine(center - Core::Vector3(1.0f, 0.0f, 0.0f),
-					center + Core::Vector3(1.0f, 0.0f, 0.0f), Core::Vector4(1.0f, 0.35f, 0.25f, 1.0f));
-				DebugRenderer::drawLine(center - Core::Vector3(0.0f, 1.0f, 0.0f),
-					center + Core::Vector3(0.0f, 1.0f, 0.0f), Core::Vector4(0.35f, 1.0f, 0.35f, 1.0f));
-				DebugRenderer::drawLine(center - Core::Vector3(0.0f, 0.0f, 1.0f),
-					center + Core::Vector3(0.0f, 0.0f, 1.0f), Core::Vector4(0.35f, 0.65f, 1.0f, 1.0f));
+				DebugRenderer::drawLine(center - df::Vector3(1.0f, 0.0f, 0.0f), center + df::Vector3(1.0f, 0.0f, 0.0f),
+					df::Vector4(1.0f, 0.35f, 0.25f, 1.0f));
+				DebugRenderer::drawLine(center - df::Vector3(0.0f, 1.0f, 0.0f), center + df::Vector3(0.0f, 1.0f, 0.0f),
+					df::Vector4(0.35f, 1.0f, 0.35f, 1.0f));
+				DebugRenderer::drawLine(center - df::Vector3(0.0f, 0.0f, 1.0f), center + df::Vector3(0.0f, 0.0f, 1.0f),
+					df::Vector4(0.35f, 0.65f, 1.0f, 1.0f));
 			}
 		}
 	}
 
-	void renderProbeLiveEditingControls(std::shared_ptr<Core::Scene>& scene, Core::PostProcessingComponent* pp,
+	void renderProbeLiveEditingControls(std::shared_ptr<df::Scene>& scene, df::PostProcessingComponent* pp,
 		bool& showDDGIProbesGizmo, bool& showReflectionProbeGizmo, bool includeFineTuning)
 	{
 		if (!scene) return;
@@ -153,11 +153,11 @@ namespace Runtime
 		ImGui::Checkbox("Show Baked Probe Box [J]", &showReflectionProbeGizmo);
 
 		int probeUiId = 0;
-		auto probeView = scene->view<Core::ReflectionProbeComponent>();
+		auto probeView = scene->view<df::ReflectionProbeComponent>();
 		for (auto pe : probeView)
 		{
 			ImGui::PushID(probeUiId++);
-			auto& pr = probeView.get<Core::ReflectionProbeComponent>(pe);
+			auto& pr = probeView.get<df::ReflectionProbeComponent>(pe);
 			bool hasProbe = !pr.bakedCubemapPath.empty();
 			if (ImGui::Checkbox("Baked Reflection Probe", &hasProbe))
 			{
@@ -173,12 +173,12 @@ namespace Runtime
 				{
 					pp->enableBoxProjectedIBL = pr.boxProjection;
 				}
-				if (auto* tc = scene->getRegistry().try_get<Core::TransformComponent>(pe))
+				if (auto* tc = scene->getRegistry().try_get<df::TransformComponent>(pe))
 				{
 					if (ImGui::DragFloat3("Probe Center", &tc->position.x, 0.05f, -50.0f, 50.0f, "%.2f m"))
 					{
 						tc->syncPreviousTransform();
-						if (auto* wt = scene->getRegistry().try_get<Core::WorldTransform>(pe)) wt->isDirty = true;
+						if (auto* wt = scene->getRegistry().try_get<df::WorldTransform>(pe)) wt->isDirty = true;
 						if (pp) pp->iblBoxCenter = tc->position;
 					}
 				}
@@ -194,11 +194,11 @@ namespace Runtime
 			ImGui::PopID();
 		}
 
-		auto ddgiView = scene->view<Core::DDGIProbeVolumeComponent>();
+		auto ddgiView = scene->view<df::DDGIProbeVolumeComponent>();
 		for (auto de : ddgiView)
 		{
 			ImGui::PushID(probeUiId++);
-			auto& ddgi = ddgiView.get<Core::DDGIProbeVolumeComponent>(de);
+			auto& ddgi = ddgiView.get<df::DDGIProbeVolumeComponent>(de);
 			ImGui::Checkbox("Dynamic Global Illumination (DDGI)", &ddgi.enabled);
 			if (ddgi.enabled)
 			{
@@ -213,7 +213,7 @@ namespace Runtime
 				if (ImGui::SliderInt3("DDGI Probe Counts", counts, 2, 32))
 				{
 					clampDDGIProbeCounts(counts, ddgi.probeCounts);
-					ddgi.probeCounts = Core::Vector3(static_cast<float>(counts[0]), static_cast<float>(counts[1]),
+					ddgi.probeCounts = df::Vector3(static_cast<float>(counts[0]), static_cast<float>(counts[1]),
 						static_cast<float>(counts[2]));
 				}
 				ImGui::TextDisabled("Active Probes: %d / 2048", counts[0] * counts[1] * counts[2]);
@@ -235,7 +235,7 @@ namespace Runtime
 		static std::string s_saveMsg;
 		if (ImGui::Button("Save Tuned Scene to Disk", ImVec2(-1.0f, 26.0f)))
 		{
-			Core::SceneSerializer serializer(scene.get());
+			df::SceneSerializer serializer(scene.get());
 			int savedCount = 0;
 			std::string savedWhere;
 			const std::filesystem::path candidates[] = {"Scenes/SponzaAtrium.scene",
@@ -267,21 +267,21 @@ namespace Runtime
 		}
 	}
 
-	void renderAdvancedDeveloperToolsTab(std::shared_ptr<Core::Scene>& scene, Core::PostProcessingComponent* pp,
-		Core::EnvironmentComponent* env, bool& showDDGIProbesGizmo, bool& showReflectionProbeGizmo)
+	void renderAdvancedDeveloperToolsTab(std::shared_ptr<df::Scene>& scene, df::PostProcessingComponent* pp,
+		df::EnvironmentComponent* env, bool& showDDGIProbesGizmo, bool& showReflectionProbeGizmo)
 	{
 		ImGui::Spacing();
 		if (ImGui::Button("Reset Camera to Screenshot Pose [R]", ImVec2(-1.0f, 26.0f)))
 		{
-			auto camView = scene->view<Core::CameraComponent, Core::TransformComponent>();
+			auto camView = scene->view<df::CameraComponent, df::TransformComponent>();
 			for (auto ce : camView)
 			{
-				auto& cc = camView.get<Core::CameraComponent>(ce);
+				auto& cc = camView.get<df::CameraComponent>(ce);
 				if (cc.isPrimary)
 				{
-					auto& tc = camView.get<Core::TransformComponent>(ce);
-					tc.position = Core::Vector3(-11.68f, 0.75f, 0.356f);
-					tc.setEulerDegrees(Core::Vector3(-12.55f, 90.0f, 0.0f));
+					auto& tc = camView.get<df::TransformComponent>(ce);
+					tc.position = df::Vector3(-11.68f, 0.75f, 0.356f);
+					tc.setEulerDegrees(df::Vector3(-12.55f, 90.0f, 0.0f));
 					cc.fov = 40.0f;
 					break;
 				}
@@ -343,14 +343,14 @@ namespace Runtime
 
 			ImGui::Separator();
 			ImGui::TextColored(ImVec4(0.4f, 0.9f, 1.0f, 1.0f), "Directional Sun:");
-			auto lightView = scene->view<Core::LightComponent, Core::TransformComponent>();
+			auto lightView = scene->view<df::LightComponent, df::TransformComponent>();
 			for (auto le : lightView)
 			{
-				auto& lc = lightView.get<Core::LightComponent>(le);
-				if (lc.type == Core::LightType::Directional)
+				auto& lc = lightView.get<df::LightComponent>(le);
+				if (lc.type == df::LightType::Directional)
 				{
-					auto& tc = lightView.get<Core::TransformComponent>(le);
-					Core::Vector3 degs = tc.eulerDegrees;
+					auto& tc = lightView.get<df::TransformComponent>(le);
+					df::Vector3 degs = tc.eulerDegrees;
 					bool changed = false;
 					if (ImGui::SliderFloat("Elevation (Pitch)", &degs.x, 5.0f, 89.0f, "%.1f deg")) changed = true;
 					if (ImGui::SliderFloat("Azimuth (Yaw)", &degs.y, 0.0f, 360.0f, "%.1f deg")) changed = true;
@@ -396,10 +396,10 @@ namespace Runtime
 		{
 			ImGui::Separator();
 			ImGui::TextColored(ImVec4(0.4f, 0.9f, 1.0f, 1.0f), "Environment & Atmosphere:");
-			int skyMode = (env->skyType == Core::SkyType::SkyboxTexture) ? 1 : 0;
+			int skyMode = (env->skyType == df::SkyType::SkyboxTexture) ? 1 : 0;
 			if (ImGui::Combo("Sky Type", &skyMode, "Procedural Physical Sky\0HDRI Skybox (05-18_Day_D.hdr)\0\0"))
 			{
-				env->skyType = (skyMode == 1) ? Core::SkyType::SkyboxTexture : Core::SkyType::ProceduralGradient;
+				env->skyType = (skyMode == 1) ? df::SkyType::SkyboxTexture : df::SkyType::ProceduralGradient;
 				if (skyMode == 1) env->skyboxTexturePath = "Assets/Textures/05-18_Day_D.hdr";
 			}
 			ImGui::SliderFloat("Sky Intensity", &env->skyIntensity, 0.0f, 100.0f, "%.2f");

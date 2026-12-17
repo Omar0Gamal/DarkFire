@@ -6,15 +6,15 @@
 #include <imgui.h>
 #include <ImGuizmo.h>
 
-namespace Editor
+namespace df::editor
 {
-	void SceneViewportPanel::onImGuiRender(std::shared_ptr<Core::Scene>& activeScene,
-		std::shared_ptr<Core::RHI::IGpuTexture> viewportTexture,
-		std::shared_ptr<Core::RHI::IGpuTexture> gameViewportTexture, EditorCamera& camera,
+	void SceneViewportPanel::onImGuiRender(std::shared_ptr<df::Scene>& activeScene,
+		std::shared_ptr<df::rhi::IGpuTexture> viewportTexture,
+		std::shared_ptr<df::rhi::IGpuTexture> gameViewportTexture, EditorCamera& camera,
 		SelectionContext& selectionContext, CommandHistory& commandHistory, bool* p_open)
 	{
 		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{0, 0});
-		ImGui::Begin(UI::PanelNames::Viewport3D, p_open);
+		ImGui::Begin(ui::PanelNames::Viewport3D, p_open);
 
 		// Viewport Sub-header / In-viewport toolbar overlay
 		ImVec2 cursorScreenPos = ImGui::GetCursorScreenPos();
@@ -110,7 +110,7 @@ namespace Editor
 
 		// 6. Orientation Gizmo (top-right)
 		ViewportOverlays::drawOrientationGizmo(camera.getViewMatrix(), m_viewportBounds[0],
-			Core::Vector2(viewportSize.x, viewportSize.y));
+			df::Vector2(viewportSize.x, viewportSize.y));
 
 		// 7. Camera PiP Preview (bottom-right) - only when a Camera entity is selected
 		if (m_viewportFocused)
@@ -131,11 +131,11 @@ namespace Editor
 
 		if (m_showPiP && selectionContext.hasSelection())
 		{
-			Core::Entity selectedEntity = selectionContext.getPrimary();
-			if (selectedEntity.isValid() && selectedEntity.hasComponent<Core::CameraComponent>())
+			df::Entity selectedEntity = selectionContext.getPrimary();
+			if (selectedEntity.isValid() && selectedEntity.hasComponent<df::CameraComponent>())
 			{
 				ViewportOverlays::drawCameraPiP(gameViewportTexture, m_viewportBounds[0],
-					Core::Vector2(viewportSize.x, viewportSize.y));
+					df::Vector2(viewportSize.x, viewportSize.y));
 			}
 		}
 
@@ -155,7 +155,7 @@ namespace Editor
 					if (activeScene)
 					{
 						auto ent = activeScene->createEntity(assetPath.stem().string());
-						auto& mesh = ent.addComponent<Core::MeshRendererComponent>();
+						auto& mesh = ent.addComponent<df::MeshRendererComponent>();
 						mesh.meshPath = assetPath.generic_string();
 						mesh.materialPath = "/engine/Content/Default.mat";
 						commandHistory.execute<CreateEntityCommand>(activeScene.get(), ent);
@@ -171,13 +171,13 @@ namespace Editor
 		ImGui::PopStyleVar();
 	}
 
-	void SceneViewportPanel::drawGizmo(std::shared_ptr<Core::Scene>& activeScene, EditorCamera& camera,
+	void SceneViewportPanel::drawGizmo(std::shared_ptr<df::Scene>& activeScene, EditorCamera& camera,
 		SelectionContext& selectionContext, CommandHistory& commandHistory)
 	{
 		if (m_gizmoType == -1 || !selectionContext.hasSelection()) return;
 
-		Core::Entity selectedEntity = selectionContext.getPrimary();
-		if (!selectedEntity.isValid() || !selectedEntity.hasComponent<Core::TransformComponent>()) return;
+		df::Entity selectedEntity = selectionContext.getPrimary();
+		if (!selectedEntity.isValid() || !selectedEntity.hasComponent<df::TransformComponent>()) return;
 
 		ImGuizmo::SetOrthographic(false);
 		ImGuizmo::SetDrawlist();
@@ -187,8 +187,8 @@ namespace Editor
 		auto viewMat = camera.getViewMatrix();
 		auto projMat = camera.getProjectionMatrix();
 
-		auto& tc = selectedEntity.getComponent<Core::TransformComponent>();
-		Core::Matrix worldMat = tc.getLocalMatrix();
+		auto& tc = selectedEntity.getComponent<df::TransformComponent>();
+		df::Matrix worldMat = tc.getLocalMatrix();
 
 		ImGuizmo::OPERATION op = ImGuizmo::TRANSLATE;
 		if (m_gizmoType == 1) op = ImGuizmo::ROTATE;
@@ -211,8 +211,8 @@ namespace Editor
 				m_gizmoWasUsing = true;
 			}
 
-			Core::Vector3 trans, scale;
-			Core::Quaternion rot;
+			df::Vector3 trans, scale;
+			df::Quaternion rot;
 			worldMat.Decompose(scale, rot, trans);
 			tc.position = trans;
 			tc.rotation = rot;

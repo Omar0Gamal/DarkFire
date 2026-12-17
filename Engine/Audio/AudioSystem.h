@@ -7,7 +7,7 @@
 #include <string_view>
 #include <filesystem>
 
-namespace Audio
+namespace df::audio
 {
 	struct AudioSystemImpl;
 
@@ -24,11 +24,11 @@ namespace Audio
 
 		bool init();
 		void shutdown();
-		void update(Core::Scene& scene, float deltaTime);
+		void update(df::Scene& scene, float deltaTime);
 		bool isInitialized() const noexcept;
 
-		void setBusVolume(Core::AudioBus bus, float volume);
-		float getBusVolume(Core::AudioBus bus) const;
+		void setBusVolume(df::AudioBus bus, float volume);
+		float getBusVolume(df::AudioBus bus) const;
 
 		// Data-driven mix buses
 		bool registerBus(std::string_view busName, std::string_view parentBusName = "Master");
@@ -47,8 +47,8 @@ namespace Audio
 		// Velocity & smoothed parameter queries for telemetry
 		[[nodiscard]] float getSourceVolume(entt::entity entity) const noexcept;
 		[[nodiscard]] float getSourcePitch(entt::entity entity) const noexcept;
-		[[nodiscard]] Core::Vector3 getSourceVelocity(entt::entity entity) const noexcept;
-		[[nodiscard]] Core::Vector3 getListenerVelocity() const noexcept;
+		[[nodiscard]] df::Vector3 getSourceVelocity(entt::entity entity) const noexcept;
+		[[nodiscard]] df::Vector3 getListenerVelocity() const noexcept;
 
 		static AudioSystem& get();
 
@@ -57,7 +57,7 @@ namespace Audio
 	};
 }
 
-namespace Core
+namespace df
 {
-	using Audio::AudioSystem;
+	using df::audio::AudioSystem;
 }

@@ -9,7 +9,7 @@
 #include <filesystem>
 #include <cstdint>
 
-namespace Platform
+namespace df::platform
 {
 	enum class InputModifierFlags : uint8_t
 	{
@@ -80,7 +80,7 @@ namespace Platform
 		[[nodiscard]] bool isActionPressed(std::string_view actionName, uint32_t playerIndex = 0) const noexcept;
 		[[nodiscard]] bool isActionJustPressed(std::string_view actionName, uint32_t playerIndex = 0) const noexcept;
 		[[nodiscard]] float getAxis(std::string_view axisName, uint32_t playerIndex = 0) const noexcept;
-		[[nodiscard]] Core::Vector2 getComposite2DAxis(std::string_view axisName,
+		[[nodiscard]] df::Vector2 getComposite2DAxis(std::string_view axisName,
 			uint32_t playerIndex = 0) const noexcept;
 
 		bool serializeJson(const std::filesystem::path& path) const;

@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <mutex>
 
-namespace Core
+namespace df
 {
 	struct AllocationHeader
 	{

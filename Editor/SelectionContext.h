@@ -5,14 +5,14 @@
 #include <unordered_set>
 #include <algorithm>
 
-namespace Editor
+namespace df::editor
 {
 	class SelectionContext
 	{
 	public:
 		SelectionContext() = default;
 
-		void select(Core::Entity entity, bool additive = false)
+		void select(df::Entity entity, bool additive = false)
 		{
 			if (!entity.isValid())
 			{
@@ -43,7 +43,7 @@ namespace Editor
 				m_selectedEntities.erase(it);
 				if (m_primaryEntity == entity)
 				{
-					m_primaryEntity = m_selectedEntities.empty() ? Core::Entity{} : m_selectedEntities.back();
+					m_primaryEntity = m_selectedEntities.empty() ? df::Entity{} : m_selectedEntities.back();
 				}
 			}
 			else
@@ -53,9 +53,9 @@ namespace Editor
 			}
 		}
 
-		void toggleSelection(Core::Entity entity) { select(entity, true); }
+		void toggleSelection(df::Entity entity) { select(entity, true); }
 
-		void selectRange(const std::vector<Core::Entity>& entities)
+		void selectRange(const std::vector<df::Entity>& entities)
 		{
 			for (const auto& e : entities)
 			{
@@ -70,7 +70,7 @@ namespace Editor
 			}
 		}
 
-		void deselect(Core::Entity entity)
+		void deselect(df::Entity entity)
 		{
 			auto it = std::find(m_selectedEntities.begin(), m_selectedEntities.end(), entity);
 			if (it != m_selectedEntities.end())
@@ -78,7 +78,7 @@ namespace Editor
 				m_selectedEntities.erase(it);
 				if (m_primaryEntity == entity)
 				{
-					m_primaryEntity = m_selectedEntities.empty() ? Core::Entity{} : m_selectedEntities.back();
+					m_primaryEntity = m_selectedEntities.empty() ? df::Entity{} : m_selectedEntities.back();
 				}
 			}
 		}
@@ -89,20 +89,20 @@ namespace Editor
 			m_primaryEntity = {};
 		}
 
-		bool isSelected(Core::Entity entity) const
+		bool isSelected(df::Entity entity) const
 		{
 			if (!entity.isValid()) return false;
 			return std::find(m_selectedEntities.begin(), m_selectedEntities.end(), entity) != m_selectedEntities.end();
 		}
 
-		Core::Entity getPrimary() const noexcept { return m_primaryEntity; }
-		const std::vector<Core::Entity>& getEntities() const noexcept { return m_selectedEntities; }
+		df::Entity getPrimary() const noexcept { return m_primaryEntity; }
+		const std::vector<df::Entity>& getEntities() const noexcept { return m_selectedEntities; }
 		size_t getCount() const noexcept { return m_selectedEntities.size(); }
 		bool isEmpty() const noexcept { return m_selectedEntities.empty(); }
 		bool hasSelection() const noexcept { return !m_selectedEntities.empty(); }
 
 		// Entity Locking
-		void setLocked(Core::Entity entity, bool locked)
+		void setLocked(df::Entity entity, bool locked)
 		{
 			if (!entity.isValid()) return;
 			setEntityLocked(entity.getUUID(), locked);
@@ -112,57 +112,57 @@ namespace Editor
 			}
 		}
 
-		bool isLocked(Core::Entity entity) const
+		bool isLocked(df::Entity entity) const
 		{
 			if (!entity.isValid()) return false;
 			return isEntityLocked(entity.getUUID());
 		}
 
-		void setEntityLocked(Core::UUID uuid, bool locked)
+		void setEntityLocked(df::UUID uuid, bool locked)
 		{
 			if (locked) m_lockedEntities.insert(uuid);
 			else m_lockedEntities.erase(uuid);
 		}
 
-		bool isEntityLocked(Core::UUID uuid) const { return m_lockedEntities.find(uuid) != m_lockedEntities.end(); }
+		bool isEntityLocked(df::UUID uuid) const { return m_lockedEntities.find(uuid) != m_lockedEntities.end(); }
 
 		// Entity Visibility
-		void setVisible(Core::Entity entity, bool visible)
+		void setVisible(df::Entity entity, bool visible)
 		{
 			if (!entity.isValid()) return;
 			setEntityVisible(entity.getUUID(), visible);
 		}
 
-		bool isVisible(Core::Entity entity) const
+		bool isVisible(df::Entity entity) const
 		{
 			if (!entity.isValid()) return true;
 			return isEntityVisible(entity.getUUID());
 		}
 
-		void setEntityVisible(Core::UUID uuid, bool visible)
+		void setEntityVisible(df::UUID uuid, bool visible)
 		{
 			if (!visible) m_hiddenEntities.insert(uuid);
 			else m_hiddenEntities.erase(uuid);
 		}
 
-		bool isEntityVisible(Core::UUID uuid) const { return m_hiddenEntities.find(uuid) == m_hiddenEntities.end(); }
+		bool isEntityVisible(df::UUID uuid) const { return m_hiddenEntities.find(uuid) == m_hiddenEntities.end(); }
 
 		void removeInvalidEntities()
 		{
 			m_selectedEntities.erase(std::remove_if(m_selectedEntities.begin(), m_selectedEntities.end(),
-										 [](const Core::Entity& e) { return !e.isValid(); }),
+										 [](const df::Entity& e) { return !e.isValid(); }),
 				m_selectedEntities.end());
 
 			if (!m_primaryEntity.isValid())
 			{
-				m_primaryEntity = m_selectedEntities.empty() ? Core::Entity{} : m_selectedEntities.back();
+				m_primaryEntity = m_selectedEntities.empty() ? df::Entity{} : m_selectedEntities.back();
 			}
 		}
 
 	private:
-		std::vector<Core::Entity> m_selectedEntities;
-		Core::Entity m_primaryEntity{};
-		std::unordered_set<Core::UUID> m_lockedEntities;
-		std::unordered_set<Core::UUID> m_hiddenEntities;
+		std::vector<df::Entity> m_selectedEntities;
+		df::Entity m_primaryEntity{};
+		std::unordered_set<df::UUID> m_lockedEntities;
+		std::unordered_set<df::UUID> m_hiddenEntities;
 	};
 }

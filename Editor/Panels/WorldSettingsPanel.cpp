@@ -4,7 +4,7 @@
 #include <imgui.h>
 #include <cstring>
 
-namespace Editor
+namespace df::editor
 {
 	void WorldSettingsPanel::onImGuiRender(bool* p_open)
 	{
@@ -18,18 +18,18 @@ namespace Editor
 		}
 
 		// Find or offer to create World Environment & PostProcessing
-		Core::Entity envEntity{};
-		auto envView = m_scene->view<Core::EnvironmentComponent>();
+		df::Entity envEntity{};
+		auto envView = m_scene->view<df::EnvironmentComponent>();
 		if (auto it = envView.begin(); it != envView.end())
 		{
-			envEntity = Core::Entity{*it, m_scene.get()};
+			envEntity = df::Entity{*it, m_scene.get()};
 		}
 
-		Core::Entity ppEntity{};
-		auto ppView = m_scene->view<Core::PostProcessingComponent>();
+		df::Entity ppEntity{};
+		auto ppView = m_scene->view<df::PostProcessingComponent>();
 		if (auto it = ppView.begin(); it != ppView.end())
 		{
-			ppEntity = Core::Entity{*it, m_scene.get()};
+			ppEntity = df::Entity{*it, m_scene.get()};
 		}
 
 		if (!envEntity.isValid() && !ppEntity.isValid())
@@ -39,8 +39,8 @@ namespace Editor
 			if (ImGui::Button("+ Create World Environment Entity", ImVec2(-1, 30.0f)))
 			{
 				auto entity = m_scene->createEntity("World Environment");
-				entity.addComponent<Core::EnvironmentComponent>();
-				entity.addComponent<Core::PostProcessingComponent>();
+				entity.addComponent<df::EnvironmentComponent>();
+				entity.addComponent<df::PostProcessingComponent>();
 			}
 			ImGui::End();
 			return;
@@ -48,30 +48,30 @@ namespace Editor
 
 		if (envEntity.isValid())
 		{
-			auto& env = envEntity.getComponent<Core::EnvironmentComponent>();
+			auto& env = envEntity.getComponent<df::EnvironmentComponent>();
 			if (ImGui::CollapsingHeader("Sky & Atmosphere", ImGuiTreeNodeFlags_DefaultOpen))
 			{
 				const char* skyTypes[] = {"Procedural Gradient", "Skybox Texture", "Custom Color"};
 				int curSky = static_cast<int>(env.skyType);
-				if (ImGui::Combo("Sky Mode", &curSky, skyTypes, 3)) env.skyType = static_cast<Core::SkyType>(curSky);
+				if (ImGui::Combo("Sky Mode", &curSky, skyTypes, 3)) env.skyType = static_cast<df::SkyType>(curSky);
 
 				float skyCol[4] = {env.skyColor.R(), env.skyColor.G(), env.skyColor.B(), env.skyColor.A()};
 				if (ImGui::ColorEdit3("Sky Zenith Color", skyCol))
-					env.skyColor = Core::Color(skyCol[0], skyCol[1], skyCol[2], skyCol[3]);
+					env.skyColor = df::Color(skyCol[0], skyCol[1], skyCol[2], skyCol[3]);
 
 				float horCol[4] = {env.horizonColor.R(), env.horizonColor.G(), env.horizonColor.B(),
 					env.horizonColor.A()};
 				if (ImGui::ColorEdit3("Horizon Color", horCol))
-					env.horizonColor = Core::Color(horCol[0], horCol[1], horCol[2], horCol[3]);
+					env.horizonColor = df::Color(horCol[0], horCol[1], horCol[2], horCol[3]);
 
 				float gndCol[4] = {env.groundColor.R(), env.groundColor.G(), env.groundColor.B(), env.groundColor.A()};
 				if (ImGui::ColorEdit3("Ground / Nadir Color", gndCol))
-					env.groundColor = Core::Color(gndCol[0], gndCol[1], gndCol[2], gndCol[3]);
+					env.groundColor = df::Color(gndCol[0], gndCol[1], gndCol[2], gndCol[3]);
 
 				float ambCol[4] = {env.ambientColor.R(), env.ambientColor.G(), env.ambientColor.B(),
 					env.ambientColor.A()};
 				if (ImGui::ColorEdit3("Ambient Color", ambCol))
-					env.ambientColor = Core::Color(ambCol[0], ambCol[1], ambCol[2], ambCol[3]);
+					env.ambientColor = df::Color(ambCol[0], ambCol[1], ambCol[2], ambCol[3]);
 
 				ImGui::SliderFloat("Sky Intensity", &env.skyIntensity, 0.0f, 100.0f, "%.2f");
 				ImGui::SliderFloat("Sky Lighting Scale", &env.skyLightingScale, 0.0f, 2.0f, "%.2f");
@@ -87,7 +87,7 @@ namespace Editor
 				{
 					float fogCol[4] = {env.fogColor.R(), env.fogColor.G(), env.fogColor.B(), env.fogColor.A()};
 					if (ImGui::ColorEdit3("Fog Color", fogCol))
-						env.fogColor = Core::Color(fogCol[0], fogCol[1], fogCol[2], fogCol[3]);
+						env.fogColor = df::Color(fogCol[0], fogCol[1], fogCol[2], fogCol[3]);
 					ImGui::SliderFloat("Fog Density", &env.fogDensity, 0.0f, 0.1f, "%.4f");
 					ImGui::SliderFloat("Fog Height Falloff", &env.fogHeightFalloff, 0.001f, 1.0f, "%.3f");
 					ImGui::SliderFloat("Fog Sun Scattering", &env.fogSunScattering, 0.0f, 2.0f, "%.2f");
@@ -97,7 +97,7 @@ namespace Editor
 
 		if (ppEntity.isValid())
 		{
-			auto& pp = ppEntity.getComponent<Core::PostProcessingComponent>();
+			auto& pp = ppEntity.getComponent<df::PostProcessingComponent>();
 
 			if (ImGui::CollapsingHeader("Render Pipeline & Geometry", ImGuiTreeNodeFlags_DefaultOpen))
 			{
@@ -127,14 +127,14 @@ namespace Editor
 
 			if (ImGui::CollapsingHeader("Directional Shadow & Micro-Occlusion", ImGuiTreeNodeFlags_DefaultOpen))
 			{
-				auto lightView = m_scene->view<Core::LightComponent, Core::TransformComponent>();
+				auto lightView = m_scene->view<df::LightComponent, df::TransformComponent>();
 				for (auto le : lightView)
 				{
-					auto& lc = lightView.get<Core::LightComponent>(le);
-					if (lc.type == Core::LightType::Directional)
+					auto& lc = lightView.get<df::LightComponent>(le);
+					if (lc.type == df::LightType::Directional)
 					{
-						auto& tc = lightView.get<Core::TransformComponent>(le);
-						Core::Vector3 degs = tc.eulerDegrees;
+						auto& tc = lightView.get<df::TransformComponent>(le);
+						df::Vector3 degs = tc.eulerDegrees;
 						bool changed = false;
 						if (ImGui::SliderFloat("Sun Elevation (Pitch)", &degs.x, 5.0f, 89.0f, "%.1f deg"))
 							changed = true;
@@ -199,7 +199,7 @@ namespace Editor
 					"Khronos Neutral", "Reinhard-Jodie"};
 				int curTonemap = static_cast<int>(pp.tonemapper);
 				if (ImGui::Combo("Tonemapper", &curTonemap, tonemappers, 6))
-					pp.tonemapper = static_cast<Core::TonemapperType>(curTonemap);
+					pp.tonemapper = static_cast<df::TonemapperType>(curTonemap);
 				ImGui::Checkbox("Tile-Max Velocity Motion Blur", &pp.enableMotionBlur);
 				if (pp.enableMotionBlur)
 				{

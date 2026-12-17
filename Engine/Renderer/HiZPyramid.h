@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	struct DF_API HiZPyramidCPU
 	{

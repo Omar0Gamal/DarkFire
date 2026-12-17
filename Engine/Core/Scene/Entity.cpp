@@ -1,7 +1,7 @@
 #include "Entity.h"
 #include "Scene.h"
 
-namespace Core
+namespace df
 {
 	bool Entity::isValid() const noexcept
 	{

@@ -2,7 +2,7 @@
 #include "Engine/Core/Log/Log.h"
 #include <d3d11.h>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	// Dual-Pipeline (Forward+ & Deferred) OBB Projected Decal Pass
 	void SceneRenderer::passDecals(const RenderScene& scene, bool isDeferred)
@@ -40,10 +40,10 @@ namespace Core::Renderer
 		// Bind single target with nullptr DSV so depthSRV can be bound to PS slot 8 without D3D11 resource hazard
 		m_context->setRenderTargets({targetRTV}, nullptr);
 
-		RHI::Viewport vp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
+		rhi::Viewport vp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
 		m_context->setViewport(vp);
 
-		m_context->setPrimitiveTopology(RHI::PrimitiveTopology::TriangleList);
+		m_context->setPrimitiveTopology(rhi::PrimitiveTopology::TriangleList);
 		if (m_inputLayout) m_context->setInputLayout(m_inputLayout);
 		if (m_vsDecal) m_context->setVertexShader(m_vsDecal);
 		else if (m_vsStandard) m_context->setVertexShader(m_vsStandard);
@@ -63,7 +63,7 @@ namespace Core::Renderer
 		m_context->setShaderResourcePS(DF_SLOT_TEX_DEPTH, depthTex);
 
 		m_context->setVertexBuffer(0, cubeMesh.vertexBuffer, sizeof(VertexMesh), 0);
-		m_context->setIndexBuffer(cubeMesh.indexBuffer, RHI::PixelFormat::R32_UINT, 0);
+		m_context->setIndexBuffer(cubeMesh.indexBuffer, rhi::PixelFormat::R32_UINT, 0);
 
 		for (const auto& decal : scene.decals)
 		{
@@ -88,7 +88,7 @@ namespace Core::Renderer
 			mat.baseColorFactor = decal.color;
 			mat.roughnessFactor = decal.roughness;
 			mat.normalScale = decal.normalStrength;
-			mat.tilingOffset = Math::Vector4(1.0f, 1.0f, 0.0f, 0.0f);
+			mat.tilingOffset = math::Vector4(1.0f, 1.0f, 0.0f, 0.0f);
 
 			if (m_cbMaterial)
 			{

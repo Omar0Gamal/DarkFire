@@ -13,7 +13,7 @@
 #include <shlobj.h>
 #include <knownfolders.h>
 
-namespace Editor
+namespace df::editor
 {
 	static std::wstring utf8FilterToWide(const char* filter)
 	{
@@ -49,7 +49,7 @@ namespace Editor
 		wchar_t szFile[MAX_PATH] = {0};
 
 		ofn.lStructSize = sizeof(OPENFILENAMEW);
-		ofn.hwndOwner = Runtime::Application::get().getWindow().getNativeHandle();
+		ofn.hwndOwner = df::runtime::Application::get().getWindow().getNativeHandle();
 		ofn.lpstrFile = szFile;
 		ofn.nMaxFile = sizeof(szFile) / sizeof(wchar_t);
 
@@ -72,7 +72,7 @@ namespace Editor
 		wchar_t szFile[MAX_PATH] = {0};
 
 		ofn.lStructSize = sizeof(OPENFILENAMEW);
-		ofn.hwndOwner = Runtime::Application::get().getWindow().getNativeHandle();
+		ofn.hwndOwner = df::runtime::Application::get().getWindow().getNativeHandle();
 		ofn.lpstrFile = szFile;
 		ofn.nMaxFile = sizeof(szFile) / sizeof(wchar_t);
 
@@ -106,7 +106,7 @@ namespace Editor
 				pFileOpen->SetOptions(dwOptions | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST);
 			}
 
-			HWND hwndOwner = Runtime::Application::get().getWindow().getNativeHandle();
+			HWND hwndOwner = df::runtime::Application::get().getWindow().getNativeHandle();
 			hr = pFileOpen->Show(hwndOwner);
 			if (SUCCEEDED(hr))
 			{

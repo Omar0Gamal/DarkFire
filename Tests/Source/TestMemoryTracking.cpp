@@ -24,46 +24,45 @@ TEST_SUITE("MemoryTracking")
 	{
 		SUBCASE("ScopedMemoryTag Stack Push and Pop")
 		{
-			CHECK(Core::MemorySystem::getActiveTag() == Core::MemoryTag::Default);
+			CHECK(df::MemorySystem::getActiveTag() == df::MemoryTag::Default);
 			{
-				DF_SCOPED_MEMORY_TAG(Core::MemoryTag::Renderer);
-				CHECK(Core::MemorySystem::getActiveTag() == Core::MemoryTag::Renderer);
+				DF_SCOPED_MEMORY_TAG(df::MemoryTag::Renderer);
+				CHECK(df::MemorySystem::getActiveTag() == df::MemoryTag::Renderer);
 				{
-					DF_SCOPED_MEMORY_TAG(Core::MemoryTag::Physics);
-					CHECK(Core::MemorySystem::getActiveTag() == Core::MemoryTag::Physics);
+					DF_SCOPED_MEMORY_TAG(df::MemoryTag::Physics);
+					CHECK(df::MemorySystem::getActiveTag() == df::MemoryTag::Physics);
 					{
-						DF_SCOPED_MEMORY_TAG(Core::MemoryTag::UI);
-						CHECK(Core::MemorySystem::getActiveTag() == Core::MemoryTag::UI);
+						DF_SCOPED_MEMORY_TAG(df::MemoryTag::UI);
+						CHECK(df::MemorySystem::getActiveTag() == df::MemoryTag::UI);
 					}
-					CHECK(Core::MemorySystem::getActiveTag() == Core::MemoryTag::Physics);
+					CHECK(df::MemorySystem::getActiveTag() == df::MemoryTag::Physics);
 				}
-				CHECK(Core::MemorySystem::getActiveTag() == Core::MemoryTag::Renderer);
+				CHECK(df::MemorySystem::getActiveTag() == df::MemoryTag::Renderer);
 			}
-			CHECK(Core::MemorySystem::getActiveTag() == Core::MemoryTag::Default);
+			CHECK(df::MemorySystem::getActiveTag() == df::MemoryTag::Default);
 		}
 
 		SUBCASE("Canaries (0xCAFEBABE, 0xDEADBEEF) and Clean Memory Poison (0xCD)")
 		{
-			auto& tracked = Core::MemorySystem::getTrackedAllocator();
+			auto& tracked = df::MemorySystem::getTrackedAllocator();
 			const size_t allocBytes = 64;
 
-			void* ptr = tracked.allocateTracked(allocBytes, 16, Core::MemoryTag::Core, __FILE__, __LINE__, false);
+			void* ptr = tracked.allocateTracked(allocBytes, 16, df::MemoryTag::Core, __FILE__, __LINE__, false);
 			REQUIRE(ptr != nullptr);
 
 			const uint8_t* bytePtr = static_cast<const uint8_t*>(ptr);
-			const auto* header =
-				reinterpret_cast<const Core::AllocationHeader*>(bytePtr - sizeof(Core::AllocationHeader));
+			const auto* header = reinterpret_cast<const df::AllocationHeader*>(bytePtr - sizeof(df::AllocationHeader));
 
-			CHECK(header->frontCanary == Core::TrackedAllocator::FRONT_CANARY); // 0xCAFEBABE
-			CHECK(header->magic == 0x44464D4D);                                 // 'DFMM'
+			CHECK(header->frontCanary == df::TrackedAllocator::FRONT_CANARY); // 0xCAFEBABE
+			CHECK(header->magic == 0x44464D4D);                               // 'DFMM'
 			CHECK(header->size == allocBytes);
-			CHECK(header->tag == Core::MemoryTag::Core);
+			CHECK(header->tag == df::MemoryTag::Core);
 
 			// Verify clean memory poison (0xCD)
 			bool clean = true;
 			for (size_t i = 0; i < allocBytes; ++i)
 			{
-				if (bytePtr[i] != Core::TrackedAllocator::CLEAN_MEM_PATTERN)
+				if (bytePtr[i] != df::TrackedAllocator::CLEAN_MEM_PATTERN)
 				{
 					clean = false;
 					break;
@@ -74,7 +73,7 @@ TEST_SUITE("MemoryTracking")
 			// Verify tail canary (0xDEADBEEF)
 			uint32_t tailCanary = 0;
 			std::memcpy(&tailCanary, bytePtr + allocBytes, sizeof(uint32_t));
-			CHECK(tailCanary == Core::TrackedAllocator::TAIL_CANARY);
+			CHECK(tailCanary == df::TrackedAllocator::TAIL_CANARY);
 
 			CHECK(tracked.validateAllocation(ptr));
 
@@ -83,11 +82,11 @@ TEST_SUITE("MemoryTracking")
 
 		SUBCASE("Tail Canary Overflow Detection, Suppress Assert, and Canary Repair")
 		{
-			auto& tracked = Core::MemorySystem::getTrackedAllocator();
+			auto& tracked = df::MemorySystem::getTrackedAllocator();
 			tracked.setSuppressCorruptionAssert(true);
 
 			const size_t allocBytes = 128;
-			void* ptr = tracked.allocateTracked(allocBytes, 16, Core::MemoryTag::Default, __FILE__, __LINE__, false);
+			void* ptr = tracked.allocateTracked(allocBytes, 16, df::MemoryTag::Default, __FILE__, __LINE__, false);
 			REQUIRE(ptr != nullptr);
 			CHECK(tracked.validateAllocation(ptr));
 
@@ -108,20 +107,20 @@ TEST_SUITE("MemoryTracking")
 
 		SUBCASE("Freed Memory Constants Verification")
 		{
-			CHECK(Core::TrackedAllocator::FRONT_CANARY == 0xCAFEBABE);
-			CHECK(Core::TrackedAllocator::TAIL_CANARY == 0xDEADBEEF);
-			CHECK(Core::TrackedAllocator::FREED_CANARY == 0xFEEEFEEE);
-			CHECK(Core::TrackedAllocator::CLEAN_MEM_PATTERN == 0xCD);
-			CHECK(Core::TrackedAllocator::DEAD_MEM_PATTERN == 0xDD);
+			CHECK(df::TrackedAllocator::FRONT_CANARY == 0xCAFEBABE);
+			CHECK(df::TrackedAllocator::TAIL_CANARY == 0xDEADBEEF);
+			CHECK(df::TrackedAllocator::FREED_CANARY == 0xFEEEFEEE);
+			CHECK(df::TrackedAllocator::CLEAN_MEM_PATTERN == 0xCD);
+			CHECK(df::TrackedAllocator::DEAD_MEM_PATTERN == 0xDD);
 		}
 
 		SUBCASE("Intentional Leak Detection via MemorySystem::DumpLeaks()")
 		{
-			auto& tracked = Core::MemorySystem::getTrackedAllocator();
-			void* leakPtr = tracked.allocateTracked(256, 16, Core::MemoryTag::ECS, __FILE__, __LINE__, true);
+			auto& tracked = df::MemorySystem::getTrackedAllocator();
+			void* leakPtr = tracked.allocateTracked(256, 16, df::MemoryTag::ECS, __FILE__, __LINE__, true);
 			REQUIRE(leakPtr != nullptr);
 
-			size_t leaks = Core::MemorySystem::dumpLeaks();
+			size_t leaks = df::MemorySystem::dumpLeaks();
 			CHECK(leaks >= 1);
 
 			// Deallocate leak block to restore zero leaks state
@@ -134,7 +133,7 @@ TEST_SUITE("MemoryTracking")
 		SUBCASE("RunAll Fast Benchmark Execution and Validation")
 		{
 			// Run with fast iteration count
-			auto summary = Core::Profiling::MemoryBenchmark::runAll(50, 1000, 10, 500);
+			auto summary = df::profiling::MemoryBenchmark::runAll(50, 1000, 10, 500);
 
 			// Scenario 1: FrameArena bump churn vs CRT malloc/free
 			CHECK(summary.frameChurn.frameCount == 50);
@@ -161,7 +160,7 @@ TEST_SUITE("MemoryTracking")
 
 	TEST_CASE("CVarSystem - mem.stats, mem.dumpleaks, and mem.benchmark Commands")
 	{
-		auto& cvars = Core::CVarSystem::get();
+		auto& cvars = df::CVarSystem::get();
 
 		SUBCASE("mem.stats Execution")
 		{

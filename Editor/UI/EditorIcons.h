@@ -4,7 +4,7 @@
 #include <imgui.h>
 #include <cmath>
 
-namespace Editor::Icons
+namespace df::editor::icons
 {
 	inline void drawPlayIcon(ImDrawList* drawList, ImVec2 pos, float size, ImU32 color = IM_COL32(75, 181, 67, 255))
 	{

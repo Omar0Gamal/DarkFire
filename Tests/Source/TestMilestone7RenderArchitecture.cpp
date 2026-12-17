@@ -11,9 +11,9 @@
 #include <string>
 #include <vector>
 
-using namespace Core;
-using namespace Core::RHI;
-using namespace Core::Renderer;
+using namespace df;
+using namespace df::rhi;
+using namespace df::renderer;
 
 TEST_SUITE("Phase D — Milestone 7: Profile-Driven Render Architecture, Specialization, and Visibility")
 {
@@ -296,39 +296,39 @@ TEST_SUITE("Phase D — Milestone 7: Profile-Driven Render Architecture, Special
 		hiZ.generateMips();
 
 		// Set up 6-plane frustum bounding box [-10, 10]
-		Math::Vector4 frustumPlanes[6] = {
-			Math::Vector4(1.0f, 0.0f, 0.0f, 10.0f),  // Left
-			Math::Vector4(-1.0f, 0.0f, 0.0f, 10.0f), // Right
-			Math::Vector4(0.0f, 1.0f, 0.0f, 10.0f),  // Bottom
-			Math::Vector4(0.0f, -1.0f, 0.0f, 10.0f), // Top
-			Math::Vector4(0.0f, 0.0f, 1.0f, 10.0f),  // Near
-			Math::Vector4(0.0f, 0.0f, -1.0f, 10.0f)  // Far
+		math::Vector4 frustumPlanes[6] = {
+			math::Vector4(1.0f, 0.0f, 0.0f, 10.0f),  // Left
+			math::Vector4(-1.0f, 0.0f, 0.0f, 10.0f), // Right
+			math::Vector4(0.0f, 1.0f, 0.0f, 10.0f),  // Bottom
+			math::Vector4(0.0f, -1.0f, 0.0f, 10.0f), // Top
+			math::Vector4(0.0f, 0.0f, 1.0f, 10.0f),  // Near
+			math::Vector4(0.0f, 0.0f, -1.0f, 10.0f)  // Far
 		};
 
 		// Identity prevViewProj: clipPos = (x, y, z, 1.0f) * I -> NDC = (x, y, z), UV = (0.5*x + 0.5, -0.5*y + 0.5)
-		const Math::Matrix prevViewProj = Math::Matrix{};
+		const math::Matrix prevViewProj = math::Matrix{};
 
 		// 2. Test Object in front of wall (reversed-Z depth = 0.9f > 0.8f) -> Visible
-		Math::BoundingBox frontBox(Math::Vector3(0.0f, 0.0f, 0.9f), Math::Vector3(0.1f, 0.1f, 0.01f));
-		const bool visFront = SceneRenderer::testInstanceVisibilityHiZ(frontBox, Math::Matrix{}, frustumPlanes,
+		math::BoundingBox frontBox(math::Vector3(0.0f, 0.0f, 0.9f), math::Vector3(0.1f, 0.1f, 0.01f));
+		const bool visFront = SceneRenderer::testInstanceVisibilityHiZ(frontBox, math::Matrix{}, frustumPlanes,
 			prevViewProj, &hiZ, false);
 		CHECK(visFront == true);
 
 		// 3. Test Object behind wall (reversed-Z depth = 0.3f < 0.8f) -> Occluded
-		Math::BoundingBox behindBox(Math::Vector3(0.0f, 0.0f, 0.3f), Math::Vector3(0.1f, 0.1f, 0.01f));
-		const bool visBehind = SceneRenderer::testInstanceVisibilityHiZ(behindBox, Math::Matrix{}, frustumPlanes,
+		math::BoundingBox behindBox(math::Vector3(0.0f, 0.0f, 0.3f), math::Vector3(0.1f, 0.1f, 0.01f));
+		const bool visBehind = SceneRenderer::testInstanceVisibilityHiZ(behindBox, math::Matrix{}, frustumPlanes,
 			prevViewProj, &hiZ, false);
 		CHECK(visBehind == false);
 
 		// 4. Test Camera-Cut safety: Same object behind wall with cameraCutOrDisoccluded = true -> Conservatively
 		// Visible
-		const bool visCameraCut = SceneRenderer::testInstanceVisibilityHiZ(behindBox, Math::Matrix{}, frustumPlanes,
+		const bool visCameraCut = SceneRenderer::testInstanceVisibilityHiZ(behindBox, math::Matrix{}, frustumPlanes,
 			prevViewProj, &hiZ, true);
 		CHECK(visCameraCut == true);
 
 		// 5. Test Object straddling near plane (w <= 0.001f or corners crossing near plane) -> Conservatively Visible
-		Math::BoundingBox straddleBox(Math::Vector3(0.0f, 0.0f, 0.0f), Math::Vector3(0.1f, 0.1f, 0.05f));
-		const bool visStraddle = SceneRenderer::testInstanceVisibilityHiZ(straddleBox, Math::Matrix{}, frustumPlanes,
+		math::BoundingBox straddleBox(math::Vector3(0.0f, 0.0f, 0.0f), math::Vector3(0.1f, 0.1f, 0.05f));
+		const bool visStraddle = SceneRenderer::testInstanceVisibilityHiZ(straddleBox, math::Matrix{}, frustumPlanes,
 			prevViewProj, &hiZ, false);
 		CHECK(visStraddle == true);
 	}

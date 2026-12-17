@@ -5,7 +5,7 @@
 #include <filesystem>
 #include <array>
 
-namespace Editor
+namespace df::editor
 {
 	class ProjectSettingsPanel
 	{

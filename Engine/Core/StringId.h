@@ -5,7 +5,7 @@
 #include <string_view>
 #include <functional>
 
-namespace Core
+namespace df
 {
 	class StringId
 	{
@@ -49,16 +49,16 @@ namespace Core
 	};
 }
 
-constexpr Core::StringId operator""_sid(const char* s, size_t count) noexcept
+constexpr df::StringId operator""_sid(const char* s, size_t count) noexcept
 {
-	return Core::StringId(std::string_view(s, count));
+	return df::StringId(std::string_view(s, count));
 }
 
 namespace std
 {
 	template<>
-	struct hash<Core::StringId>
+	struct hash<df::StringId>
 	{
-		size_t operator()(const Core::StringId& id) const noexcept { return static_cast<size_t>(id.value()); }
+		size_t operator()(const df::StringId& id) const noexcept { return static_cast<size_t>(id.value()); }
 	};
 }

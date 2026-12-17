@@ -2,15 +2,15 @@
 #include "ShaderLibrary.h"
 #include "Engine/Core/Log/Log.h"
 
-namespace Core::Renderer
+namespace df::renderer
 {
-	ComputeKernel::ComputeKernel(RHI::IGpuDevice& device, ShaderLibrary& shaderLib, const std::string& name,
+	ComputeKernel::ComputeKernel(rhi::IGpuDevice& device, ShaderLibrary& shaderLib, const std::string& name,
 		const std::filesystem::path& shaderPath, uint32_t constantBufferSize)
 	{
 		init(device, shaderLib, name, shaderPath, constantBufferSize);
 	}
 
-	bool ComputeKernel::init(RHI::IGpuDevice& device, ShaderLibrary& shaderLib, const std::string& name,
+	bool ComputeKernel::init(rhi::IGpuDevice& device, ShaderLibrary& shaderLib, const std::string& name,
 		const std::filesystem::path& shaderPath, uint32_t constantBufferSize)
 	{
 		m_name = name;
@@ -44,10 +44,10 @@ namespace Core::Renderer
 		{
 			// Constant buffer size must be 16-byte aligned in D3D11
 			const uint32_t alignedSize = (constantBufferSize + 15u) & ~15u;
-			RHI::GpuBufferDesc cbDesc{};
+			rhi::GpuBufferDesc cbDesc{};
 			cbDesc.size = alignedSize;
-			cbDesc.usage = RHI::BufferUsage::Default;
-			cbDesc.bindFlags = RHI::BufferBindFlags::ConstantBuffer;
+			cbDesc.usage = rhi::BufferUsage::Default;
+			cbDesc.bindFlags = rhi::BufferBindFlags::ConstantBuffer;
 			auto cbRes = device.createBuffer(cbDesc);
 			if (cbRes.isOk())
 			{
@@ -74,7 +74,7 @@ namespace Core::Renderer
 		return m_shader != nullptr;
 	}
 
-	void ComputeKernel::updateConstants(RHI::IGpuContext& ctx, const void* data, size_t size)
+	void ComputeKernel::updateConstants(rhi::IGpuContext& ctx, const void* data, size_t size)
 	{
 		if (m_constantBuffer && data && size > 0)
 		{
@@ -82,32 +82,32 @@ namespace Core::Renderer
 		}
 	}
 
-	void ComputeKernel::setInput(RHI::IGpuContext& ctx, uint32_t slot, RHI::IGpuTexture* tex)
+	void ComputeKernel::setInput(rhi::IGpuContext& ctx, uint32_t slot, rhi::IGpuTexture* tex)
 	{
 		ctx.setShaderResourceCS(slot, tex);
 	}
 
-	void ComputeKernel::setInputBuffer(RHI::IGpuContext& ctx, uint32_t slot, RHI::IGpuBuffer* buf)
+	void ComputeKernel::setInputBuffer(rhi::IGpuContext& ctx, uint32_t slot, rhi::IGpuBuffer* buf)
 	{
 		ctx.setShaderResourceBufferCS(slot, buf);
 	}
 
-	void ComputeKernel::setOutput(RHI::IGpuContext& ctx, uint32_t slot, RHI::IGpuTexture* uavTex, uint32_t mipSlice)
+	void ComputeKernel::setOutput(rhi::IGpuContext& ctx, uint32_t slot, rhi::IGpuTexture* uavTex, uint32_t mipSlice)
 	{
 		ctx.setUnorderedAccessViewCS(slot, uavTex, mipSlice);
 	}
 
-	void ComputeKernel::setOutputBuffer(RHI::IGpuContext& ctx, uint32_t slot, RHI::IGpuBuffer* uavBuf)
+	void ComputeKernel::setOutputBuffer(rhi::IGpuContext& ctx, uint32_t slot, rhi::IGpuBuffer* uavBuf)
 	{
 		ctx.setUnorderedAccessBufferCS(slot, uavBuf);
 	}
 
-	void ComputeKernel::setSampler(RHI::IGpuContext& ctx, uint32_t slot, RHI::IGpuSampler* sampler)
+	void ComputeKernel::setSampler(rhi::IGpuContext& ctx, uint32_t slot, rhi::IGpuSampler* sampler)
 	{
 		ctx.setSamplerCS(slot, sampler);
 	}
 
-	void ComputeKernel::dispatchGroups(RHI::IGpuContext& ctx, uint32_t groupsX, uint32_t groupsY, uint32_t groupsZ)
+	void ComputeKernel::dispatchGroups(rhi::IGpuContext& ctx, uint32_t groupsX, uint32_t groupsY, uint32_t groupsZ)
 	{
 		if (!m_shader)
 		{
@@ -129,7 +129,7 @@ namespace Core::Renderer
 		}
 	}
 
-	void ComputeKernel::dispatchThreads(RHI::IGpuContext& ctx, uint32_t threadsX, uint32_t threadsY, uint32_t threadsZ,
+	void ComputeKernel::dispatchThreads(rhi::IGpuContext& ctx, uint32_t threadsX, uint32_t threadsY, uint32_t threadsZ,
 		uint32_t groupSizeX, uint32_t groupSizeY, uint32_t groupSizeZ)
 	{
 		if (groupSizeX == 0 || groupSizeY == 0 || groupSizeZ == 0)

@@ -6,7 +6,7 @@
 #include <filesystem>
 #include <windows.h>
 
-namespace Core
+namespace df
 {
 	namespace
 	{

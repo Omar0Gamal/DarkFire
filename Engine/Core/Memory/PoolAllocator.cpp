@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <cstring>
 
-namespace Core
+namespace df
 {
 	PoolAllocator::PoolAllocator(size_t blockSize, size_t blocksPerPage, size_t alignment)
 		: m_userBlockSize(blockSize)

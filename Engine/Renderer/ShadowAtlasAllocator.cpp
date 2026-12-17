@@ -1,7 +1,7 @@
 #include "ShadowAtlasAllocator.h"
 #include <algorithm>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	void ShadowAtlasAllocator::initialize(uint32_t atlasWidth, uint32_t atlasHeight)
 	{
@@ -92,7 +92,7 @@ namespace Core::Renderer
 	}
 
 	bool ShadowAtlasAllocator::allocate(uint32_t lightIndex, uint32_t requestedSize, uint32_t& outX, uint32_t& outY,
-		uint32_t& outSize, Math::Vector4& outSubRectUV)
+		uint32_t& outSize, math::Vector4& outSubRectUV)
 	{
 		// Clamp requestedSize to power of 2: 256, 512, 1024, or 2048
 		uint32_t targetSize = 256;
@@ -110,7 +110,7 @@ namespace Core::Renderer
 				{
 					float invW = 1.0f / static_cast<float>(m_atlasWidth);
 					float invH = 1.0f / static_cast<float>(m_atlasHeight);
-					outSubRectUV = Math::Vector4(static_cast<float>(outX) * invW, static_cast<float>(outY) * invH,
+					outSubRectUV = math::Vector4(static_cast<float>(outX) * invW, static_cast<float>(outY) * invH,
 						static_cast<float>(outSize) * invW, static_cast<float>(outSize) * invH);
 					return true;
 				}

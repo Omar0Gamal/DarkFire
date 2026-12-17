@@ -10,7 +10,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace Core
+namespace df
 {
 	class DF_API FrameArena : public IAllocator
 	{

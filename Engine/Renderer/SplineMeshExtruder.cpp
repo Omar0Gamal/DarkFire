@@ -2,7 +2,7 @@
 #include "Engine/Core/Math/Spline.h"
 #include <cmath>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	SplineCrossSection SplineCrossSection::createCircle(float radius, uint32_t segments)
 	{
@@ -53,12 +53,12 @@ namespace Core::Renderer
 
 		Vector3 prevNormal(0.0f, 1.0f, 0.0f);
 		Vector3 prevBinormal(1.0f, 0.0f, 0.0f);
-		Vector3 prevSplinePos = Core::Math::evaluateSplinePosition(splinePoints, isClosedLoop, 0.0f);
+		Vector3 prevSplinePos = df::math::evaluateSplinePosition(splinePoints, isClosedLoop, 0.0f);
 		float accumulatedArcLength = 0.0f;
 
 		// Initialize initial coordinate frame
 		{
-			Vector3 initialTangent = Core::Math::evaluateSplineTangent(splinePoints, isClosedLoop, 0.0f);
+			Vector3 initialTangent = df::math::evaluateSplineTangent(splinePoints, isClosedLoop, 0.0f);
 			if (initialTangent.LengthSquared() < 1e-6f) initialTangent = Vector3(0.0f, 0.0f, 1.0f);
 			else initialTangent.Normalize();
 
@@ -79,8 +79,8 @@ namespace Core::Renderer
 		for (uint32_t ring = 0; ring < totalRings; ++ring)
 		{
 			const float normalizedT = static_cast<float>(ring) / static_cast<float>(curveSegments * subsegs);
-			const Vector3 splinePos = Core::Math::evaluateSplinePosition(splinePoints, isClosedLoop, normalizedT);
-			Vector3 tangent = Core::Math::evaluateSplineTangent(splinePoints, isClosedLoop, normalizedT);
+			const Vector3 splinePos = df::math::evaluateSplinePosition(splinePoints, isClosedLoop, normalizedT);
+			Vector3 tangent = df::math::evaluateSplineTangent(splinePoints, isClosedLoop, normalizedT);
 
 			if (tangent.LengthSquared() < 1e-6f) tangent = Vector3(0.0f, 0.0f, 1.0f);
 			else tangent.Normalize();
@@ -182,9 +182,9 @@ namespace Core::Renderer
 		return mesh;
 	}
 
-	std::shared_ptr<Physics::BVH> SplineMeshExtruder::generateCollision(const MeshData& meshData)
+	std::shared_ptr<df::physics::BVH> SplineMeshExtruder::generateCollision(const MeshData& meshData)
 	{
-		auto bvh = std::make_shared<Physics::BVH>();
+		auto bvh = std::make_shared<df::physics::BVH>();
 		if (meshData.vertices.empty() || meshData.indices.empty())
 		{
 			return bvh;

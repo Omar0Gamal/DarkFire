@@ -11,7 +11,7 @@
 #include <process.h>
 #include <string_view>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	namespace
 	{
@@ -200,7 +200,7 @@ namespace Core::Renderer
 		// 1. Packaged runtime fast path: prefer precompiled CSOs inside mounted Engine.pak VFS
 		//    so packaged games never crawl ../../../Engine/Shaders and recompile at runtime.
 		{
-			auto& vfs = Core::EngineContext::get().vfs;
+			auto& vfs = df::EngineContext::get().vfs;
 			auto vfsRes = vfs.readBinaryFile("/Shaders/" + baseStem + ".cso");
 			if (vfsRes.isOk() && !vfsRes.value().empty())
 			{
@@ -262,7 +262,7 @@ namespace Core::Renderer
 		return precompiledBytecode;
 	}
 
-	ShaderLibrary::ShaderLibrary(RHI::IRHIDevice& device, std::string shaderDir)
+	ShaderLibrary::ShaderLibrary(rhi::IRHIDevice& device, std::string shaderDir)
 		: m_device(device)
 		, m_shaderDir(std::move(shaderDir))
 	{

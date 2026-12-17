@@ -18,17 +18,17 @@
 
 TEST_CASE("M9.1: Material Editor Controller & Live Instance Preview")
 {
-	Core::RHI::NullRHIDevice nullDevice;
-	Editor::CommandHistory history;
-	Editor::MaterialEditorController controller(&nullDevice, nullptr, &history);
+	df::rhi::NullRHIDevice nullDevice;
+	df::editor::CommandHistory history;
+	df::editor::MaterialEditorController controller(&nullDevice, nullptr, &history);
 
-	auto mat = std::make_shared<Core::Renderer::Material>("TestPbrMat");
+	auto mat = std::make_shared<df::renderer::Material>("TestPbrMat");
 	controller.setTargetMaterial(mat);
 	CHECK_FALSE(controller.isDirty());
 
 	SUBCASE("Live PBR Property Mutations & Dirty State")
 	{
-		controller.setBaseColor(Core::Vector4(0.8f, 0.2f, 0.1f, 1.0f));
+		controller.setBaseColor(df::Vector4(0.8f, 0.2f, 0.1f, 1.0f));
 		CHECK(controller.isDirty());
 		CHECK(controller.getBaseColor().x == doctest::Approx(0.8f));
 
@@ -41,7 +41,7 @@ TEST_CASE("M9.1: Material Editor Controller & Live Instance Preview")
 		controller.setNormalStrength(1.5f);
 		CHECK(controller.getNormalStrength() == doctest::Approx(1.5f));
 
-		controller.setEmissiveColor(Core::Vector3(1.0f, 0.5f, 0.0f));
+		controller.setEmissiveColor(df::Vector3(1.0f, 0.5f, 0.0f));
 		controller.setEmissiveIntensity(3.0f);
 		CHECK(controller.getEmissiveIntensity() == doctest::Approx(3.0f));
 
@@ -52,9 +52,8 @@ TEST_CASE("M9.1: Material Editor Controller & Live Instance Preview")
 		CHECK(controller.getAoMultiplier() == doctest::Approx(0.7f));
 
 		controller.setPermutationFlags(
-			Core::Renderer::ShaderPermutationFlags::HasAlbedoMap | Core::Renderer::ShaderPermutationFlags::Clearcoat);
-		CHECK(Core::Renderer::hasFlag(controller.getPermutationFlags(),
-			Core::Renderer::ShaderPermutationFlags::Clearcoat));
+			df::renderer::ShaderPermutationFlags::HasAlbedoMap | df::renderer::ShaderPermutationFlags::Clearcoat);
+		CHECK(df::renderer::hasFlag(controller.getPermutationFlags(), df::renderer::ShaderPermutationFlags::Clearcoat));
 
 		controller.saveMaterial();
 		CHECK_FALSE(controller.isDirty());
@@ -81,66 +80,66 @@ TEST_CASE("M9.1: Material Editor Controller & Live Instance Preview")
 
 	SUBCASE("Preview Geometry & Null Safety")
 	{
-		Editor::MaterialEditorController headlessController(nullptr, nullptr, nullptr);
+		df::editor::MaterialEditorController headlessController(nullptr, nullptr, nullptr);
 		headlessController.setTargetMaterial(mat);
 		CHECK(headlessController.getPreviewTexture() == nullptr);
 		headlessController.updatePreview(0.016f); // Must not crash
 
-		controller.getPreviewState().geometry = Editor::PreviewGeometryType::RoundedCube;
-		CHECK(controller.getPreviewState().geometry == Editor::PreviewGeometryType::RoundedCube);
+		controller.getPreviewState().geometry = df::editor::PreviewGeometryType::RoundedCube;
+		CHECK(controller.getPreviewState().geometry == df::editor::PreviewGeometryType::RoundedCube);
 	}
 }
 
 TEST_CASE("M9.2: Recursive / Nested Prefabs (NestedPrefabSystem)")
 {
-	Core::NestedPrefabSystem::clearPrefabTemplates();
-	Core::NestedPrefabSystem::clearDependencies();
+	df::NestedPrefabSystem::clearPrefabTemplates();
+	df::NestedPrefabSystem::clearDependencies();
 
-	Core::AssetGuid prefabA(1001);
-	Core::AssetGuid prefabB(1002);
-	Core::AssetGuid prefabC(1003);
-	Core::AssetGuid prefabD(1004);
+	df::AssetGuid prefabA(1001);
+	df::AssetGuid prefabB(1002);
+	df::AssetGuid prefabC(1003);
+	df::AssetGuid prefabD(1004);
 
 	SUBCASE("DAG Cycle Detection")
 	{
-		CHECK(Core::NestedPrefabSystem::wouldCreateCycle(prefabA, prefabA));
+		CHECK(df::NestedPrefabSystem::wouldCreateCycle(prefabA, prefabA));
 
-		Core::NestedPrefabSystem::registerNestedDependency(prefabA, prefabB);
-		CHECK(Core::NestedPrefabSystem::wouldCreateCycle(prefabB, prefabA));
-		CHECK_FALSE(Core::NestedPrefabSystem::wouldCreateCycle(prefabA, prefabC));
+		df::NestedPrefabSystem::registerNestedDependency(prefabA, prefabB);
+		CHECK(df::NestedPrefabSystem::wouldCreateCycle(prefabB, prefabA));
+		CHECK_FALSE(df::NestedPrefabSystem::wouldCreateCycle(prefabA, prefabC));
 
-		Core::NestedPrefabSystem::registerNestedDependency(prefabB, prefabC);
-		CHECK(Core::NestedPrefabSystem::wouldCreateCycle(prefabC, prefabA));
-		CHECK_FALSE(Core::NestedPrefabSystem::wouldCreateCycle(prefabA, prefabD));
+		df::NestedPrefabSystem::registerNestedDependency(prefabB, prefabC);
+		CHECK(df::NestedPrefabSystem::wouldCreateCycle(prefabC, prefabA));
+		CHECK_FALSE(df::NestedPrefabSystem::wouldCreateCycle(prefabA, prefabD));
 	}
 
 	SUBCASE("Instantiation & Granular Property Overrides")
 	{
-		Core::Scene templateScene;
+		df::Scene templateScene;
 		auto tEnt = templateScene.createEntity("PrefabRoot");
-		tEnt.getTransform().position = Core::Vector3(0.0f, 0.0f, 0.0f);
-		Core::SceneSerializer ser(&templateScene);
+		tEnt.getTransform().position = df::Vector3(0.0f, 0.0f, 0.0f);
+		df::SceneSerializer ser(&templateScene);
 		std::string jsonStr = ser.serializeToString();
-		Core::NestedPrefabSystem::registerPrefabTemplate(prefabA, jsonStr);
+		df::NestedPrefabSystem::registerPrefabTemplate(prefabA, jsonStr);
 
-		Core::Scene activeScene;
-		Core::PrefabOverrideMap overrides;
+		df::Scene activeScene;
+		df::PrefabOverrideMap overrides;
 		overrides.setOverride(tEnt.getUUID(), "TransformComponent", "position", "[10.0, 5.0, -2.0]");
 
-		auto res = Core::NestedPrefabSystem::instantiatePrefab(activeScene, prefabA, &overrides);
+		auto res = df::NestedPrefabSystem::instantiatePrefab(activeScene, prefabA, &overrides);
 		REQUIRE(res.isOk());
 
-		Core::Entity instance = res.value();
+		df::Entity instance = res.value();
 		REQUIRE(instance.isValid());
-		CHECK(instance.hasComponent<Core::PrefabComponent>());
+		CHECK(instance.hasComponent<df::PrefabComponent>());
 		CHECK(instance.getTransform().position.x == doctest::Approx(10.0f));
 		CHECK(instance.getTransform().position.y == doctest::Approx(5.0f));
 		CHECK(instance.getTransform().position.z == doctest::Approx(-2.0f));
 
-		auto extracted = Core::NestedPrefabSystem::extractOverrides(activeScene, instance, prefabA);
+		auto extracted = df::NestedPrefabSystem::extractOverrides(activeScene, instance, prefabA);
 		CHECK(extracted.hasOverride(tEnt.getUUID(), "TransformComponent", "position"));
 
-		CHECK(Core::NestedPrefabSystem::propagatePrefabChanges(activeScene, prefabA));
+		CHECK(df::NestedPrefabSystem::propagatePrefabChanges(activeScene, prefabA));
 		CHECK(instance.getTransform().position.x == doctest::Approx(10.0f));
 	}
 }
@@ -149,29 +148,29 @@ TEST_CASE("M9.3: Universal Typed Asset Drag-and-Drop & Viewport Ergonomics")
 {
 	SUBCASE("Typed Asset Drag-Drop Payload Acceptance & Rejection")
 	{
-		Core::AssetGuid texGuid(555);
-		Editor::AssetDragDropValidator::simulateBeginDrag(Core::AssetType::Texture, texGuid, "Textures/Albedo.png");
-		CHECK(Editor::AssetDragDropValidator::isSimulatingDrag());
+		df::AssetGuid texGuid(555);
+		df::editor::AssetDragDropValidator::simulateBeginDrag(df::AssetType::Texture, texGuid, "Textures/Albedo.png");
+		CHECK(df::editor::AssetDragDropValidator::isSimulatingDrag());
 
-		Core::AssetGuid outGuid;
+		df::AssetGuid outGuid;
 		std::string outPath;
-		CHECK_FALSE(Editor::AssetDragDropValidator::acceptDrop(Core::AssetType::Mesh, outGuid, outPath));
-		CHECK(Editor::AssetDragDropValidator::acceptDrop(Core::AssetType::Texture, outGuid, outPath));
+		CHECK_FALSE(df::editor::AssetDragDropValidator::acceptDrop(df::AssetType::Mesh, outGuid, outPath));
+		CHECK(df::editor::AssetDragDropValidator::acceptDrop(df::AssetType::Texture, outGuid, outPath));
 		CHECK(outGuid == texGuid);
 		CHECK(outPath == "Textures/Albedo.png");
 
-		Editor::AssetDragDropValidator::simulateEndDrag();
-		CHECK_FALSE(Editor::AssetDragDropValidator::isSimulatingDrag());
+		df::editor::AssetDragDropValidator::simulateEndDrag();
+		CHECK_FALSE(df::editor::AssetDragDropValidator::isSimulatingDrag());
 	}
 
 	SUBCASE("SelectionContext Multi-Selection, Locking & Visibility")
 	{
-		Core::Scene scene;
+		df::Scene scene;
 		auto e1 = scene.createEntity("E1");
 		auto e2 = scene.createEntity("E2");
 		auto e3 = scene.createEntity("E3");
 
-		Editor::SelectionContext sel;
+		df::editor::SelectionContext sel;
 		sel.selectRange({e1, e2, e3});
 		CHECK(sel.getCount() == 3);
 		CHECK(sel.isSelected(e1));
@@ -194,19 +193,19 @@ TEST_CASE("M9.3: Universal Typed Asset Drag-and-Drop & Viewport Ergonomics")
 
 	SUBCASE("GroupEntitiesCommand Centroid & Undo/Redo")
 	{
-		Core::Scene scene;
+		df::Scene scene;
 		auto c1 = scene.createEntity("Child1");
-		c1.getTransform().position = Core::Vector3(0.0f, 0.0f, 0.0f);
+		c1.getTransform().position = df::Vector3(0.0f, 0.0f, 0.0f);
 		auto c2 = scene.createEntity("Child2");
-		c2.getTransform().position = Core::Vector3(10.0f, 0.0f, 0.0f);
+		c2.getTransform().position = df::Vector3(10.0f, 0.0f, 0.0f);
 
-		Editor::CommandHistory history;
+		df::editor::CommandHistory history;
 		auto groupCmd =
-			std::make_unique<Editor::GroupEntitiesCommand>(&scene, std::vector<Core::Entity>{c1, c2}, "GroupParent");
+			std::make_unique<df::editor::GroupEntitiesCommand>(&scene, std::vector<df::Entity>{c1, c2}, "GroupParent");
 		auto* cmdPtr = groupCmd.get();
 		history.execute(std::move(groupCmd));
 
-		Core::Entity groupEnt = cmdPtr->getGroupEntity();
+		df::Entity groupEnt = cmdPtr->getGroupEntity();
 		REQUIRE(groupEnt.isValid());
 		CHECK(groupEnt.getTransform().position.x == doctest::Approx(5.0f));
 		CHECK(c1.getParent() == groupEnt);
@@ -224,15 +223,16 @@ TEST_CASE("M9.3: Universal Typed Asset Drag-and-Drop & Viewport Ergonomics")
 
 	SUBCASE("Viewport Framing Bounds & PIE Eject")
 	{
-		Core::Vector3 center(0.0f, 2.0f, 0.0f);
-		Core::Vector3 extents(1.0f, 1.0f, 1.0f);
-		Core::Vector3 forward(0.0f, 0.0f, 1.0f);
+		df::Vector3 center(0.0f, 2.0f, 0.0f);
+		df::Vector3 extents(1.0f, 1.0f, 1.0f);
+		df::Vector3 forward(0.0f, 0.0f, 1.0f);
 		float fov = 60.0f;
 
-		Core::Vector3 pos = Editor::SceneViewportPanel::computeSelectionFramingPosition(center, extents, fov, forward);
+		df::Vector3 pos =
+			df::editor::SceneViewportPanel::computeSelectionFramingPosition(center, extents, fov, forward);
 		CHECK(pos.z < center.z);
 
-		Editor::SceneViewportPanel panel;
+		df::editor::SceneViewportPanel panel;
 		CHECK_FALSE(panel.isPIEEjected());
 		panel.togglePIEEject();
 		CHECK(panel.isPIEEjected());
@@ -241,75 +241,75 @@ TEST_CASE("M9.3: Universal Typed Asset Drag-and-Drop & Viewport Ergonomics")
 
 TEST_CASE("M9.4: Data-Driven InputActionMap & Zero-Allocation Queries")
 {
-	Platform::Input::init();
-	auto actionMap = std::make_shared<Platform::InputActionMap>();
+	df::platform::Input::init();
+	auto actionMap = std::make_shared<df::platform::InputActionMap>();
 
-	Platform::ActionBindingDesc jumpDesc{};
-	jumpDesc.key = Platform::KeyCode::Space;
-	jumpDesc.gamepadBtn = Platform::GamepadButton::A;
+	df::platform::ActionBindingDesc jumpDesc{};
+	jumpDesc.key = df::platform::KeyCode::Space;
+	jumpDesc.gamepadBtn = df::platform::GamepadButton::A;
 	actionMap->addAction("Jump", jumpDesc);
 
-	Platform::ActionBindingDesc saveChordDesc{};
-	saveChordDesc.key = Platform::KeyCode::S;
-	saveChordDesc.modifiers = Platform::InputModifierFlags::Ctrl;
+	df::platform::ActionBindingDesc saveChordDesc{};
+	saveChordDesc.key = df::platform::KeyCode::S;
+	saveChordDesc.modifiers = df::platform::InputModifierFlags::Ctrl;
 	actionMap->addAction("Save", saveChordDesc);
 
-	Platform::AxisBindingDesc moveFwdDesc{};
-	moveFwdDesc.positiveKey = Platform::KeyCode::W;
-	moveFwdDesc.negativeKey = Platform::KeyCode::S;
+	df::platform::AxisBindingDesc moveFwdDesc{};
+	moveFwdDesc.positiveKey = df::platform::KeyCode::W;
+	moveFwdDesc.negativeKey = df::platform::KeyCode::S;
 	moveFwdDesc.deadzone = 0.1f;
 	moveFwdDesc.sensitivity = 1.0f;
 	moveFwdDesc.exponent = 2.0f;
 	actionMap->addAxis("MoveForward", moveFwdDesc);
 
-	Platform::Composite2DAxisBindingDesc wasdDesc{};
-	wasdDesc.upKey = Platform::KeyCode::W;
-	wasdDesc.downKey = Platform::KeyCode::S;
-	wasdDesc.leftKey = Platform::KeyCode::A;
-	wasdDesc.rightKey = Platform::KeyCode::D;
+	df::platform::Composite2DAxisBindingDesc wasdDesc{};
+	wasdDesc.upKey = df::platform::KeyCode::W;
+	wasdDesc.downKey = df::platform::KeyCode::S;
+	wasdDesc.leftKey = df::platform::KeyCode::A;
+	wasdDesc.rightKey = df::platform::KeyCode::D;
 	actionMap->addComposite2DAxis("Move2D", wasdDesc);
 
-	Platform::Input::setActionMap(actionMap);
+	df::platform::Input::setActionMap(actionMap);
 
 	SUBCASE("Action and Axis Query Responses")
 	{
-		CHECK_FALSE(Platform::Input::isActionPressed("Jump"));
-		Platform::Input::onKeyDown(Platform::KeyCode::Space);
-		CHECK(Platform::Input::isActionPressed("Jump"));
-		Platform::Input::onKeyUp(Platform::KeyCode::Space);
-		CHECK_FALSE(Platform::Input::isActionPressed("Jump"));
+		CHECK_FALSE(df::platform::Input::isActionPressed("Jump"));
+		df::platform::Input::onKeyDown(df::platform::KeyCode::Space);
+		CHECK(df::platform::Input::isActionPressed("Jump"));
+		df::platform::Input::onKeyUp(df::platform::KeyCode::Space);
+		CHECK_FALSE(df::platform::Input::isActionPressed("Jump"));
 
-		Platform::Input::onKeyDown(Platform::KeyCode::S);
-		CHECK_FALSE(Platform::Input::isActionPressed("Save"));
-		Platform::Input::onKeyDown(Platform::KeyCode::LeftControl);
-		CHECK(Platform::Input::isActionPressed("Save"));
-		Platform::Input::onKeyUp(Platform::KeyCode::LeftControl);
-		Platform::Input::onKeyUp(Platform::KeyCode::S);
+		df::platform::Input::onKeyDown(df::platform::KeyCode::S);
+		CHECK_FALSE(df::platform::Input::isActionPressed("Save"));
+		df::platform::Input::onKeyDown(df::platform::KeyCode::LeftControl);
+		CHECK(df::platform::Input::isActionPressed("Save"));
+		df::platform::Input::onKeyUp(df::platform::KeyCode::LeftControl);
+		df::platform::Input::onKeyUp(df::platform::KeyCode::S);
 
-		Platform::Input::onKeyDown(Platform::KeyCode::W);
-		CHECK(Platform::Input::getAxis("MoveForward") > 0.0f);
-		auto vec = Platform::Input::getComposite2DAxis("Move2D");
+		df::platform::Input::onKeyDown(df::platform::KeyCode::W);
+		CHECK(df::platform::Input::getAxis("MoveForward") > 0.0f);
+		auto vec = df::platform::Input::getComposite2DAxis("Move2D");
 		CHECK(vec.y > 0.0f);
-		Platform::Input::onKeyUp(Platform::KeyCode::W);
+		df::platform::Input::onKeyUp(df::platform::KeyCode::W);
 	}
 
 	SUBCASE("Steady-State Zero-Allocation Guarantee (ScopedZeroHeapScope)")
 	{
 		// Warmup invocation
-		Platform::Input::isActionPressed("Jump");
-		Platform::Input::getAxis("MoveForward");
-		Platform::Input::getComposite2DAxis("Move2D");
+		df::platform::Input::isActionPressed("Jump");
+		df::platform::Input::getAxis("MoveForward");
+		df::platform::Input::getComposite2DAxis("Move2D");
 
 		for (int frame = 0; frame < 10; ++frame)
 		{
-			Core::ScopedZeroHeapScope zeroHeap(false);
-			bool act = Platform::Input::isActionPressed("Jump");
+			df::ScopedZeroHeapScope zeroHeap(false);
+			bool act = df::platform::Input::isActionPressed("Jump");
 			(void)act;
-			bool justAct = Platform::Input::isActionJustPressed("Jump");
+			bool justAct = df::platform::Input::isActionJustPressed("Jump");
 			(void)justAct;
-			float axis = Platform::Input::getAxis("MoveForward");
+			float axis = df::platform::Input::getAxis("MoveForward");
 			(void)axis;
-			Core::Vector2 axis2D = Platform::Input::getComposite2DAxis("Move2D");
+			df::Vector2 axis2D = df::platform::Input::getComposite2DAxis("Move2D");
 			(void)axis2D;
 
 			CHECK_MESSAGE(zeroHeap.getAllocationDelta() == 0,
@@ -322,7 +322,7 @@ TEST_CASE("M9.4: Data-Driven InputActionMap & Zero-Allocation Queries")
 		std::filesystem::path tempPath = "Build/Temp/TestInputMap.dfinput";
 		CHECK(actionMap->serializeJson(tempPath));
 
-		Platform::InputActionMap loadedMap;
+		df::platform::InputActionMap loadedMap;
 		CHECK(loadedMap.deserializeJson(tempPath));
 
 		std::error_code ec;

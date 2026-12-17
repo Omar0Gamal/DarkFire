@@ -4,18 +4,18 @@
 #include "Engine/Core/Scene/Scene.h"
 #include <memory>
 
-namespace Editor
+namespace df::editor
 {
 	class WorldSettingsPanel
 	{
 	public:
 		WorldSettingsPanel() = default;
 
-		void setScene(std::shared_ptr<Core::Scene> scene) { m_scene = std::move(scene); }
+		void setScene(std::shared_ptr<df::Scene> scene) { m_scene = std::move(scene); }
 
 		void onImGuiRender(bool* p_open = nullptr);
 
 	private:
-		std::shared_ptr<Core::Scene> m_scene;
+		std::shared_ptr<df::Scene> m_scene;
 	};
 }

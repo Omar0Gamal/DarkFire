@@ -12,7 +12,7 @@
 #include <d3d11.h>
 #endif
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	static void ensureWICCOMInitialized()
 	{
@@ -21,7 +21,7 @@ namespace Core::Renderer
 #endif
 	}
 
-	std::shared_ptr<RHI::IGpuTexture> SceneRenderer::getOrCreateTexture(const std::string& texturePath, bool sRGB)
+	std::shared_ptr<rhi::IGpuTexture> SceneRenderer::getOrCreateTexture(const std::string& texturePath, bool sRGB)
 	{
 		if (texturePath.empty())
 		{
@@ -55,24 +55,24 @@ namespace Core::Renderer
 			p.replace_extension(".dds");
 			std::string ddsPath = p.generic_string();
 
-			if (Core::AssetPathResolver::resolve("Build/Cooked/" + ddsPath).has_value())
+			if (df::AssetPathResolver::resolve("Build/Cooked/" + ddsPath).has_value())
 			{
 				chosenPath = "Build/Cooked/" + ddsPath;
 				usingDdsFastPath = true;
 			}
-			else if (Core::AssetPathResolver::resolve("Cooked/" + ddsPath).has_value())
+			else if (df::AssetPathResolver::resolve("Cooked/" + ddsPath).has_value())
 			{
 				chosenPath = "Cooked/" + ddsPath;
 				usingDdsFastPath = true;
 			}
-			else if (Core::AssetPathResolver::resolve(ddsPath).has_value())
+			else if (df::AssetPathResolver::resolve(ddsPath).has_value())
 			{
 				chosenPath = ddsPath;
 				usingDdsFastPath = true;
 			}
 		}
 
-		auto binRes = Core::AssetPathResolver::readBinary(chosenPath);
+		auto binRes = df::AssetPathResolver::readBinary(chosenPath);
 		if (!binRes.isOk() || binRes.value().empty())
 		{
 			DF_LOG_WARN("Renderer", "Could not load texture file: {}", chosenPath);
@@ -126,37 +126,37 @@ namespace Core::Renderer
 						  (metadata.format == DXGI_FORMAT_R32G32B32_FLOAT);
 
 		bool isCompressed = DirectX::IsCompressed(metadata.format);
-		RHI::PixelFormat rhiCompressedFormat = RHI::PixelFormat::Unknown;
+		rhi::PixelFormat rhiCompressedFormat = rhi::PixelFormat::Unknown;
 		if (isCompressed)
 		{
 			switch (metadata.format)
 			{
 				case DXGI_FORMAT_BC1_UNORM:
 				case DXGI_FORMAT_BC1_UNORM_SRGB:
-					rhiCompressedFormat = sRGB ? RHI::PixelFormat::BC1_UNORM_SRGB : RHI::PixelFormat::BC1_UNORM;
+					rhiCompressedFormat = sRGB ? rhi::PixelFormat::BC1_UNORM_SRGB : rhi::PixelFormat::BC1_UNORM;
 					break;
 				case DXGI_FORMAT_BC3_UNORM:
 				case DXGI_FORMAT_BC3_UNORM_SRGB:
-					rhiCompressedFormat = sRGB ? RHI::PixelFormat::BC3_UNORM_SRGB : RHI::PixelFormat::BC3_UNORM;
+					rhiCompressedFormat = sRGB ? rhi::PixelFormat::BC3_UNORM_SRGB : rhi::PixelFormat::BC3_UNORM;
 					break;
 				case DXGI_FORMAT_BC4_UNORM:
-					rhiCompressedFormat = RHI::PixelFormat::BC4_UNORM;
+					rhiCompressedFormat = rhi::PixelFormat::BC4_UNORM;
 					break;
 				case DXGI_FORMAT_BC5_UNORM:
-					rhiCompressedFormat = RHI::PixelFormat::BC5_UNORM;
+					rhiCompressedFormat = rhi::PixelFormat::BC5_UNORM;
 					break;
 				case DXGI_FORMAT_BC7_UNORM:
 				case DXGI_FORMAT_BC7_UNORM_SRGB:
-					rhiCompressedFormat = sRGB ? RHI::PixelFormat::BC7_UNORM_SRGB : RHI::PixelFormat::BC7_UNORM;
+					rhiCompressedFormat = sRGB ? rhi::PixelFormat::BC7_UNORM_SRGB : rhi::PixelFormat::BC7_UNORM;
 					break;
 				default:
 					break;
 			}
 		}
 
-		if (rhiCompressedFormat != RHI::PixelFormat::Unknown)
+		if (rhiCompressedFormat != rhi::PixelFormat::Unknown)
 		{
-			std::vector<RHI::SubresourceData> subresources(metadata.mipLevels);
+			std::vector<rhi::SubresourceData> subresources(metadata.mipLevels);
 			for (size_t i = 0; i < metadata.mipLevels; ++i)
 			{
 				const DirectX::Image* img = scratchImage.GetImage(i, 0, 0);
@@ -168,14 +168,14 @@ namespace Core::Renderer
 				}
 			}
 
-			RHI::GpuTextureDesc texDesc{};
+			rhi::GpuTextureDesc texDesc{};
 			texDesc.width = static_cast<uint32_t>(metadata.width);
 			texDesc.height = static_cast<uint32_t>(metadata.height);
 			texDesc.mipLevels = static_cast<uint32_t>(metadata.mipLevels);
 			texDesc.arraySize = 1;
 			texDesc.format = rhiCompressedFormat;
-			texDesc.usage = RHI::BufferUsage::Default;
-			texDesc.bindFlags = RHI::BufferBindFlags::ShaderResource;
+			texDesc.usage = rhi::BufferUsage::Default;
+			texDesc.bindFlags = rhi::BufferBindFlags::ShaderResource;
 
 			auto texRes = m_device.createTextureSubresources(texDesc, subresources);
 			if (texRes.isOk())
@@ -297,7 +297,7 @@ namespace Core::Renderer
 			(mipChain.GetImageCount() > 0) ? mipChain
 										   : (convertedImage.GetImageCount() > 0 ? convertedImage : scratchImage);
 
-		std::vector<RHI::SubresourceData> subresources(metadata.mipLevels);
+		std::vector<rhi::SubresourceData> subresources(metadata.mipLevels);
 		for (size_t i = 0; i < metadata.mipLevels; ++i)
 		{
 			const DirectX::Image* img = finalScratch.GetImage(i, 0, 0);
@@ -309,15 +309,15 @@ namespace Core::Renderer
 			}
 		}
 
-		RHI::GpuTextureDesc texDesc{};
+		rhi::GpuTextureDesc texDesc{};
 		texDesc.width = static_cast<uint32_t>(metadata.width);
 		texDesc.height = static_cast<uint32_t>(metadata.height);
 		texDesc.mipLevels = static_cast<uint32_t>(metadata.mipLevels);
 		texDesc.arraySize = 1;
-		texDesc.format = isHdrFloat ? RHI::PixelFormat::R16G16B16A16_FLOAT
-									: (sRGB ? RHI::PixelFormat::R8G8B8A8_UNORM_SRGB : RHI::PixelFormat::R8G8B8A8_UNORM);
-		texDesc.usage = RHI::BufferUsage::Default;
-		texDesc.bindFlags = RHI::BufferBindFlags::ShaderResource;
+		texDesc.format = isHdrFloat ? rhi::PixelFormat::R16G16B16A16_FLOAT
+									: (sRGB ? rhi::PixelFormat::R8G8B8A8_UNORM_SRGB : rhi::PixelFormat::R8G8B8A8_UNORM);
+		texDesc.usage = rhi::BufferUsage::Default;
+		texDesc.bindFlags = rhi::BufferBindFlags::ShaderResource;
 
 		auto texRes = m_device.createTextureSubresources(texDesc, subresources);
 		if (texRes.isOk())
@@ -333,7 +333,7 @@ namespace Core::Renderer
 		return nullptr;
 	}
 
-	bool SceneRenderer::saveScreenshot(const std::string& filePath, RHI::ISwapChain* swapChain) const
+	bool SceneRenderer::saveScreenshot(const std::string& filePath, rhi::ISwapChain* swapChain) const
 	{
 #ifdef _WIN32
 		ensureWICCOMInitialized();
@@ -344,7 +344,7 @@ namespace Core::Renderer
 			return false;
 		}
 
-		std::shared_ptr<RHI::IGpuTexture> srcTex = m_lastFinalTarget.lock();
+		std::shared_ptr<rhi::IGpuTexture> srcTex = m_lastFinalTarget.lock();
 		if (!srcTex && swapChain)
 		{
 			srcTex = swapChain->getBackBufferTexture();

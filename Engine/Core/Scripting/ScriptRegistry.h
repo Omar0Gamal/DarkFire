@@ -8,7 +8,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace Core
+namespace df
 {
 	class DF_API ScriptRegistry
 	{

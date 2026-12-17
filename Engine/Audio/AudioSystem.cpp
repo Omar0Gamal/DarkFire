@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <vector>
 
-namespace Audio
+namespace df::audio
 {
 	AudioSystemImpl::AudioSystemImpl()
 	{
@@ -23,7 +23,7 @@ namespace Audio
 		{
 			isInitialized = true;
 			noDevice = false;
-			Core::Log::get().info("Audio", "AudioSystem initialized with hardware playback device.");
+			df::Log::get().info("Audio", "AudioSystem initialized with hardware playback device.");
 		}
 		else
 		{
@@ -37,11 +37,11 @@ namespace Audio
 			{
 				isInitialized = true;
 				noDevice = true;
-				Core::Log::get().info("Audio", "AudioSystem initialized with no-device fallback (headless/CI).");
+				df::Log::get().info("Audio", "AudioSystem initialized with no-device fallback (headless/CI).");
 			}
 			else
 			{
-				Core::Log::get().warn("Audio", "Failed to initialize miniaudio engine: code = {}",
+				df::Log::get().warn("Audio", "Failed to initialize miniaudio engine: code = {}",
 					static_cast<int>(result));
 				isInitialized = false;
 				return false;
@@ -61,7 +61,7 @@ namespace Audio
 
 		hasPrevListenerPos = false;
 		prevListenerTeleportGen = 0;
-		currentListenerVelocity = Core::Vector3(0.0f, 0.0f, 0.0f);
+		currentListenerVelocity = df::Vector3(0.0f, 0.0f, 0.0f);
 		return true;
 	}
 
@@ -113,11 +113,11 @@ namespace Audio
 		isInitialized = false;
 		hasPrevListenerPos = false;
 		prevListenerTeleportGen = 0;
-		currentListenerVelocity = Core::Vector3(0.0f, 0.0f, 0.0f);
-		Core::Log::get().info("Audio", "AudioSystem shut down cleanly.");
+		currentListenerVelocity = df::Vector3(0.0f, 0.0f, 0.0f);
+		df::Log::get().info("Audio", "AudioSystem shut down cleanly.");
 	}
 
-	void AudioSystemImpl::update(Core::Scene& scene, float deltaTime)
+	void AudioSystemImpl::update(df::Scene& scene, float deltaTime)
 	{
 		if (!isInitialized) return;
 
@@ -128,13 +128,13 @@ namespace Audio
 
 		// 2. Update Audio Sources
 		std::unordered_set<uint64_t> currentEntities;
-		auto sourceView = scene.view<Core::AudioSourceComponent>();
+		auto sourceView = scene.view<df::AudioSourceComponent>();
 		for (auto handle : sourceView)
 		{
 			uint64_t entId = static_cast<uint64_t>(handle);
 			currentEntities.insert(entId);
 
-			auto& comp = sourceView.get<Core::AudioSourceComponent>(handle);
+			auto& comp = sourceView.get<df::AudioSourceComponent>(handle);
 			std::string desiredBus =
 				!comp.customBusName.empty() ? comp.customBusName : std::string(busEnumToName(comp.bus));
 			auto it = activeSounds.find(entId);
@@ -199,7 +199,7 @@ namespace Audio
 		m_impl->shutdown();
 	}
 
-	void AudioSystem::update(Core::Scene& scene, float deltaTime)
+	void AudioSystem::update(df::Scene& scene, float deltaTime)
 	{
 		m_impl->update(scene, deltaTime);
 	}
@@ -209,12 +209,12 @@ namespace Audio
 		return m_impl->isInitialized;
 	}
 
-	void AudioSystem::setBusVolume(Core::AudioBus bus, float volume)
+	void AudioSystem::setBusVolume(df::AudioBus bus, float volume)
 	{
 		m_impl->setBusVolume(bus, volume);
 	}
 
-	float AudioSystem::getBusVolume(Core::AudioBus bus) const
+	float AudioSystem::getBusVolume(df::AudioBus bus) const
 	{
 		return m_impl->getBusVolume(bus);
 	}
@@ -244,12 +244,12 @@ namespace Audio
 		return m_impl->isBusMuted(busName);
 	}
 
-	Core::Vector3 AudioSystem::getSourceVelocity(entt::entity entity) const noexcept
+	df::Vector3 AudioSystem::getSourceVelocity(entt::entity entity) const noexcept
 	{
 		return m_impl->getSourceVelocity(entity);
 	}
 
-	Core::Vector3 AudioSystem::getListenerVelocity() const noexcept
+	df::Vector3 AudioSystem::getListenerVelocity() const noexcept
 	{
 		return m_impl->getListenerVelocity();
 	}
@@ -296,6 +296,6 @@ namespace Audio
 	}
 }
 
-namespace Core
+namespace df
 {
 }

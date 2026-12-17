@@ -7,14 +7,14 @@
 #include <string_view>
 #include <vector>
 
-namespace Editor
+namespace df::editor
 {
 	// Renders standard labeled 3-axis vector control with colored X/Y/Z buttons and reset
-	bool drawVec3Control(const char* label, Core::Vector3& values, float resetValue = 0.0f, float columnWidth = 100.0f,
+	bool drawVec3Control(const char* label, df::Vector3& values, float resetValue = 0.0f, float columnWidth = 100.0f,
 		bool* outActivated = nullptr, bool* outDeactivated = nullptr, bool isScale = false, bool uniformScale = false);
 
 	// Generic reflection-driven property drawer for a single field
-	bool drawField(const Core::FieldDesc& field, void* componentData);
+	bool drawField(const df::FieldDesc& field, void* componentData);
 
 	// Formats camelCase/PascalCase component and field names into human-readable titles
 	// e.g. "MeshRendererComponent" -> "Mesh Renderer", "isKinematic" -> "Is Kinematic"

@@ -8,7 +8,7 @@
 #include <span>
 #include <vector>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	struct GpuMesh;
 	class Material;
@@ -24,8 +24,8 @@ namespace Core::Renderer
 
 	struct InstanceData
 	{
-		Math::Matrix world;
-		Math::Matrix invWorld;
+		math::Matrix world;
+		math::Matrix invWorld;
 		uint32_t entityId = 0;
 		float lodBlend = 0.0f;
 		float pad[2] = {};

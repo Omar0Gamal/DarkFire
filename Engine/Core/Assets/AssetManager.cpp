@@ -7,7 +7,7 @@
 #include <cctype>
 #include <string_view>
 
-namespace Core
+namespace df
 {
 	namespace
 	{

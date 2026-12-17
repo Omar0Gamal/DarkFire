@@ -6,16 +6,16 @@
 #include <vector>
 #include <string>
 
-namespace Editor
+namespace df::editor
 {
 	class Clipboard
 	{
 	public:
-		static void copy(const std::vector<Core::Entity>& entities, Core::Scene* scene);
-		static std::vector<Core::Entity> cut(const std::vector<Core::Entity>& entities, Core::Scene* scene,
+		static void copy(const std::vector<df::Entity>& entities, df::Scene* scene);
+		static std::vector<df::Entity> cut(const std::vector<df::Entity>& entities, df::Scene* scene,
 			CommandHistory& history);
-		static std::vector<Core::Entity> paste(Core::Scene* scene, CommandHistory& history);
-		static std::vector<Core::Entity> duplicate(const std::vector<Core::Entity>& entities, Core::Scene* scene,
+		static std::vector<df::Entity> paste(df::Scene* scene, CommandHistory& history);
+		static std::vector<df::Entity> duplicate(const std::vector<df::Entity>& entities, df::Scene* scene,
 			CommandHistory& history);
 
 		static bool hasClipboardData();

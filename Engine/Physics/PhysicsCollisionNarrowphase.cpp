@@ -10,18 +10,18 @@
 #undef max
 #endif
 
-namespace Physics
+namespace df::physics
 {
-	void computeColliderWorldAABB(const Core::ColliderComponent& col, const Core::TransformComponent& trans,
+	void computeColliderWorldAABB(const df::ColliderComponent& col, const df::TransformComponent& trans,
 		Vector3& outMin, Vector3& outMax)
 	{
-		if (col.shape == Core::ColliderShape::Sphere)
+		if (col.shape == df::ColliderShape::Sphere)
 		{
 			Vector3 rVec(col.radius, col.radius, col.radius);
 			outMin = trans.position - rVec;
 			outMax = trans.position + rVec;
 		}
-		else if (col.shape == Core::ColliderShape::Box)
+		else if (col.shape == df::ColliderShape::Box)
 		{
 			OBB obb = makeOBB(trans, col);
 			Vector3 hx(obb.extents.x * std::abs(obb.axes[0].x) + obb.extents.y * std::abs(obb.axes[1].x) +
@@ -33,7 +33,7 @@ namespace Physics
 			outMin = obb.center - hx;
 			outMax = obb.center + hx;
 		}
-		else if (col.shape == Core::ColliderShape::Capsule)
+		else if (col.shape == df::ColliderShape::Capsule)
 		{
 			float halfSeg = std::max(0.0f, col.height * 0.5f - col.radius);
 			Vector3 up = trans.getUp();
@@ -47,7 +47,7 @@ namespace Physics
 			outMin = minSeg - rVec;
 			outMax = maxSeg + rVec;
 		}
-		else if ((col.shape == Core::ColliderShape::TriangleMesh || col.shape == Core::ColliderShape::ConvexMesh) &&
+		else if ((col.shape == df::ColliderShape::TriangleMesh || col.shape == df::ColliderShape::ConvexMesh) &&
 				 col.collisionMesh != nullptr)
 		{
 			Vector3 bMin = col.collisionMesh->boundsMin;
@@ -81,18 +81,18 @@ namespace Physics
 		}
 	}
 
-	bool testColliderPair(const Core::ColliderComponent& colA, const Core::TransformComponent& transA,
-		const Core::ColliderComponent& colB, const Core::TransformComponent& transB, Vector3& outNormal,
+	bool testColliderPair(const df::ColliderComponent& colA, const df::TransformComponent& transA,
+		const df::ColliderComponent& colB, const df::TransformComponent& transB, Vector3& outNormal,
 		float& outPenetration)
 	{
 		// 1. Sphere vs Sphere
-		if (colA.shape == Core::ColliderShape::Sphere && colB.shape == Core::ColliderShape::Sphere)
+		if (colA.shape == df::ColliderShape::Sphere && colB.shape == df::ColliderShape::Sphere)
 		{
 			return testSphereSphere(colA, transA, colB, transB, outNormal, outPenetration);
 		}
 
 		// 2. Box vs Box
-		if (colA.shape == Core::ColliderShape::Box && colB.shape == Core::ColliderShape::Box)
+		if (colA.shape == df::ColliderShape::Box && colB.shape == df::ColliderShape::Box)
 		{
 			OBB obbA = makeOBB(transA, colA);
 			OBB obbB = makeOBB(transB, colB);
@@ -100,13 +100,13 @@ namespace Physics
 		}
 
 		// 3. Box vs Sphere
-		if (colA.shape == Core::ColliderShape::Box && colB.shape == Core::ColliderShape::Sphere)
+		if (colA.shape == df::ColliderShape::Box && colB.shape == df::ColliderShape::Sphere)
 		{
 			return testBoxSphere(colA, transA, colB, transB, outNormal, outPenetration);
 		}
 
 		// 4. Sphere vs Box
-		if (colA.shape == Core::ColliderShape::Sphere && colB.shape == Core::ColliderShape::Box)
+		if (colA.shape == df::ColliderShape::Sphere && colB.shape == df::ColliderShape::Box)
 		{
 			if (testBoxSphere(colB, transB, colA, transA, outNormal, outPenetration))
 			{
@@ -117,13 +117,13 @@ namespace Physics
 		}
 
 		// 5. Capsule vs Sphere
-		if (colA.shape == Core::ColliderShape::Capsule && colB.shape == Core::ColliderShape::Sphere)
+		if (colA.shape == df::ColliderShape::Capsule && colB.shape == df::ColliderShape::Sphere)
 		{
 			return testCapsuleSphere(colA, transA, colB, transB, outNormal, outPenetration);
 		}
 
 		// 6. Sphere vs Capsule
-		if (colA.shape == Core::ColliderShape::Sphere && colB.shape == Core::ColliderShape::Capsule)
+		if (colA.shape == df::ColliderShape::Sphere && colB.shape == df::ColliderShape::Capsule)
 		{
 			if (testCapsuleSphere(colB, transB, colA, transA, outNormal, outPenetration))
 			{
@@ -134,19 +134,19 @@ namespace Physics
 		}
 
 		// 7. Capsule vs Capsule
-		if (colA.shape == Core::ColliderShape::Capsule && colB.shape == Core::ColliderShape::Capsule)
+		if (colA.shape == df::ColliderShape::Capsule && colB.shape == df::ColliderShape::Capsule)
 		{
 			return testCapsuleCapsule(colA, transA, colB, transB, outNormal, outPenetration);
 		}
 
 		// 8. Box vs Capsule
-		if (colA.shape == Core::ColliderShape::Box && colB.shape == Core::ColliderShape::Capsule)
+		if (colA.shape == df::ColliderShape::Box && colB.shape == df::ColliderShape::Capsule)
 		{
 			return testBoxCapsule(colA, transA, colB, transB, outNormal, outPenetration);
 		}
 
 		// 9. Capsule vs Box
-		if (colA.shape == Core::ColliderShape::Capsule && colB.shape == Core::ColliderShape::Box)
+		if (colA.shape == df::ColliderShape::Capsule && colB.shape == df::ColliderShape::Box)
 		{
 			if (testBoxCapsule(colB, transB, colA, transA, outNormal, outPenetration))
 			{
@@ -157,13 +157,13 @@ namespace Physics
 		}
 
 		// 10. Sphere vs TriangleMesh / ConvexMesh
-		if (colA.shape == Core::ColliderShape::Sphere &&
-			(colB.shape == Core::ColliderShape::TriangleMesh || colB.shape == Core::ColliderShape::ConvexMesh))
+		if (colA.shape == df::ColliderShape::Sphere &&
+			(colB.shape == df::ColliderShape::TriangleMesh || colB.shape == df::ColliderShape::ConvexMesh))
 		{
 			return testSphereTriangleMesh(colA, transA, colB, transB, outNormal, outPenetration);
 		}
-		if ((colA.shape == Core::ColliderShape::TriangleMesh || colA.shape == Core::ColliderShape::ConvexMesh) &&
-			colB.shape == Core::ColliderShape::Sphere)
+		if ((colA.shape == df::ColliderShape::TriangleMesh || colA.shape == df::ColliderShape::ConvexMesh) &&
+			colB.shape == df::ColliderShape::Sphere)
 		{
 			if (testSphereTriangleMesh(colB, transB, colA, transA, outNormal, outPenetration))
 			{
@@ -174,13 +174,13 @@ namespace Physics
 		}
 
 		// 11. Box vs TriangleMesh / ConvexMesh
-		if (colA.shape == Core::ColliderShape::Box &&
-			(colB.shape == Core::ColliderShape::TriangleMesh || colB.shape == Core::ColliderShape::ConvexMesh))
+		if (colA.shape == df::ColliderShape::Box &&
+			(colB.shape == df::ColliderShape::TriangleMesh || colB.shape == df::ColliderShape::ConvexMesh))
 		{
 			return testOBBTriangleMesh(colA, transA, colB, transB, outNormal, outPenetration);
 		}
-		if ((colA.shape == Core::ColliderShape::TriangleMesh || colA.shape == Core::ColliderShape::ConvexMesh) &&
-			colB.shape == Core::ColliderShape::Box)
+		if ((colA.shape == df::ColliderShape::TriangleMesh || colA.shape == df::ColliderShape::ConvexMesh) &&
+			colB.shape == df::ColliderShape::Box)
 		{
 			if (testOBBTriangleMesh(colB, transB, colA, transA, outNormal, outPenetration))
 			{
@@ -191,13 +191,13 @@ namespace Physics
 		}
 
 		// 12. Capsule vs TriangleMesh / ConvexMesh
-		if (colA.shape == Core::ColliderShape::Capsule &&
-			(colB.shape == Core::ColliderShape::TriangleMesh || colB.shape == Core::ColliderShape::ConvexMesh))
+		if (colA.shape == df::ColliderShape::Capsule &&
+			(colB.shape == df::ColliderShape::TriangleMesh || colB.shape == df::ColliderShape::ConvexMesh))
 		{
 			return testCapsuleTriangleMesh(colA, transA, colB, transB, outNormal, outPenetration);
 		}
-		if ((colA.shape == Core::ColliderShape::TriangleMesh || colA.shape == Core::ColliderShape::ConvexMesh) &&
-			colB.shape == Core::ColliderShape::Capsule)
+		if ((colA.shape == df::ColliderShape::TriangleMesh || colA.shape == df::ColliderShape::ConvexMesh) &&
+			colB.shape == df::ColliderShape::Capsule)
 		{
 			if (testCapsuleTriangleMesh(colB, transB, colA, transA, outNormal, outPenetration))
 			{
@@ -208,13 +208,13 @@ namespace Physics
 		}
 
 		// 13. ConvexMesh vs ConvexMesh
-		if (colA.shape == Core::ColliderShape::ConvexMesh && colB.shape == Core::ColliderShape::ConvexMesh)
+		if (colA.shape == df::ColliderShape::ConvexMesh && colB.shape == df::ColliderShape::ConvexMesh)
 		{
 			return testConvexConvex(colA, transA, colB, transB, outNormal, outPenetration);
 		}
 
 		// 14. TriangleMesh vs TriangleMesh (unsupported dynamic concave-concave collision)
-		if (colA.shape == Core::ColliderShape::TriangleMesh && colB.shape == Core::ColliderShape::TriangleMesh)
+		if (colA.shape == df::ColliderShape::TriangleMesh && colB.shape == df::ColliderShape::TriangleMesh)
 		{
 			return false;
 		}

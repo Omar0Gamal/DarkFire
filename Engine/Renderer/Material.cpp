@@ -3,7 +3,7 @@
 #include <fstream>
 #include <algorithm>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	Material::Material()
 		: Material("DefaultMaterial")
@@ -20,8 +20,8 @@ namespace Core::Renderer
 		CBPerMaterial data{};
 		data.baseColorFactor = m_baseColor;
 		data.emissiveFactor =
-			Math::Vector4(m_emissiveColor.x, m_emissiveColor.y, m_emissiveColor.z, m_emissiveIntensity);
-		data.tilingOffset = Math::Vector4(m_uvTiling.x, m_uvTiling.y, m_uvOffset.x, m_uvOffset.y);
+			math::Vector4(m_emissiveColor.x, m_emissiveColor.y, m_emissiveColor.z, m_emissiveIntensity);
+		data.tilingOffset = math::Vector4(m_uvTiling.x, m_uvTiling.y, m_uvOffset.x, m_uvOffset.y);
 		data.roughnessFactor = m_roughness;
 		data.metallicFactor = m_metallic;
 		data.normalScale = m_normalScale;
@@ -30,11 +30,11 @@ namespace Core::Renderer
 		data.transmissionFactor = m_transmissionFactor;
 		data.sheenFactor = m_sheenFactor;
 		data.transmissionColor =
-			Math::Vector4(m_transmissionColor.x, m_transmissionColor.y, m_transmissionColor.z, m_clearCoatFactor);
+			math::Vector4(m_transmissionColor.x, m_transmissionColor.y, m_transmissionColor.z, m_clearCoatFactor);
 		data.detailTilingScale =
-			Math::Vector4(m_detailTiling.x, m_detailTiling.y, m_detailNormalScale, m_detailAlbedoScale);
+			math::Vector4(m_detailTiling.x, m_detailTiling.y, m_detailNormalScale, m_detailAlbedoScale);
 		data.extraMaterialParams =
-			Math::Vector4(m_clearCoatFactor, m_clearCoatRoughness, m_anisotropyFactor, m_anisotropyRotation);
+			math::Vector4(m_clearCoatFactor, m_clearCoatRoughness, m_anisotropyFactor, m_anisotropyRotation);
 
 		uint32_t flags = 0;
 		if (!m_albedoPath.empty() || m_albedoTexture) flags |= DF_MAT_FLAG_HAS_ALBEDO_MAP;
@@ -73,7 +73,7 @@ namespace Core::Renderer
 				float g = j["baseColor"][1].get<float>();
 				float b = j["baseColor"][2].get<float>();
 				float a = (j["baseColor"].size() >= 4) ? j["baseColor"][3].get<float>() : 1.0f;
-				m_baseColor = Math::Vector4(r, g, b, a);
+				m_baseColor = math::Vector4(r, g, b, a);
 			}
 
 			if (j.contains("roughness") && j["roughness"].is_number()) m_roughness = j["roughness"].get<float>();
@@ -177,7 +177,7 @@ namespace Core::Renderer
 			if (j.contains("depthMode") && j["depthMode"].is_number_integer())
 				m_depthMode = static_cast<DepthMode>(j["depthMode"].get<uint8_t>());
 			if (j.contains("cullMode") && j["cullMode"].is_number_integer())
-				m_cullMode = static_cast<RHI::CullMode>(j["cullMode"].get<uint8_t>());
+				m_cullMode = static_cast<rhi::CullMode>(j["cullMode"].get<uint8_t>());
 
 			m_isDirty = false;
 			return true;
@@ -252,8 +252,8 @@ namespace Core::Renderer
 		return true;
 	}
 
-	void Material::bind(RHI::IDeviceContext& context, RHI::IRHIDevice& device,
-		const std::shared_ptr<RHI::IGpuBuffer>& materialCb) const
+	void Material::bind(rhi::IDeviceContext& context, rhi::IRHIDevice& device,
+		const std::shared_ptr<rhi::IGpuBuffer>& materialCb) const
 	{
 		if (m_vertexShader)
 		{
@@ -283,24 +283,24 @@ namespace Core::Renderer
 		if (m_detailTexture) context.setShaderResourcePS(DF_SLOT_TEX_DETAIL, m_detailTexture);
 
 		// Rasterizer State
-		RHI::RasterizerStateDesc rsDesc{};
-		rsDesc.cullMode = m_twoSided ? RHI::CullMode::None : m_cullMode;
-		rsDesc.fillMode = RHI::FillMode::Solid;
+		rhi::RasterizerStateDesc rsDesc{};
+		rsDesc.cullMode = m_twoSided ? rhi::CullMode::None : m_cullMode;
+		rsDesc.fillMode = rhi::FillMode::Solid;
 		context.setRasterizerState(device.getOrCreateRasterizerState(rsDesc));
 
 		// Depth Stencil State (Reversed-Z)
-		RHI::DepthStencilStateDesc dsDesc{};
+		rhi::DepthStencilStateDesc dsDesc{};
 		if (m_depthMode == DepthMode::ReadWrite)
 		{
 			dsDesc.depthEnable = true;
 			dsDesc.depthWrite = true;
-			dsDesc.depthFunc = RHI::ComparisonFunc::GreaterEqual;
+			dsDesc.depthFunc = rhi::ComparisonFunc::GreaterEqual;
 		}
 		else if (m_depthMode == DepthMode::ReadOnly)
 		{
 			dsDesc.depthEnable = true;
 			dsDesc.depthWrite = false;
-			dsDesc.depthFunc = RHI::ComparisonFunc::GreaterEqual;
+			dsDesc.depthFunc = rhi::ComparisonFunc::GreaterEqual;
 		}
 		else
 		{
@@ -310,26 +310,26 @@ namespace Core::Renderer
 		context.setDepthStencilState(device.getOrCreateDepthStencilState(dsDesc));
 
 		// Blend State
-		RHI::BlendStateDesc bDesc{};
+		rhi::BlendStateDesc bDesc{};
 		if (m_blendMode == BlendMode::Additive)
 		{
 			bDesc.blendEnable = true;
-			bDesc.srcBlend = RHI::BlendFactor::One;
-			bDesc.destBlend = RHI::BlendFactor::One;
-			bDesc.blendOp = RHI::BlendOp::Add;
-			bDesc.srcBlendAlpha = RHI::BlendFactor::One;
-			bDesc.destBlendAlpha = RHI::BlendFactor::Zero;
-			bDesc.blendOpAlpha = RHI::BlendOp::Add;
+			bDesc.srcBlend = rhi::BlendFactor::One;
+			bDesc.destBlend = rhi::BlendFactor::One;
+			bDesc.blendOp = rhi::BlendOp::Add;
+			bDesc.srcBlendAlpha = rhi::BlendFactor::One;
+			bDesc.destBlendAlpha = rhi::BlendFactor::Zero;
+			bDesc.blendOpAlpha = rhi::BlendOp::Add;
 		}
 		else if (m_blendMode == BlendMode::Translucent)
 		{
 			bDesc.blendEnable = true;
-			bDesc.srcBlend = RHI::BlendFactor::SrcAlpha;
-			bDesc.destBlend = RHI::BlendFactor::InvSrcAlpha;
-			bDesc.blendOp = RHI::BlendOp::Add;
-			bDesc.srcBlendAlpha = RHI::BlendFactor::One;
-			bDesc.destBlendAlpha = RHI::BlendFactor::Zero;
-			bDesc.blendOpAlpha = RHI::BlendOp::Add;
+			bDesc.srcBlend = rhi::BlendFactor::SrcAlpha;
+			bDesc.destBlend = rhi::BlendFactor::InvSrcAlpha;
+			bDesc.blendOp = rhi::BlendOp::Add;
+			bDesc.srcBlendAlpha = rhi::BlendFactor::One;
+			bDesc.destBlendAlpha = rhi::BlendFactor::Zero;
+			bDesc.blendOpAlpha = rhi::BlendOp::Add;
 		}
 		else
 		{

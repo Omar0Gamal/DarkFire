@@ -7,7 +7,7 @@
 #include <vector>
 #include <array>
 
-namespace Core::Network
+namespace df::net
 {
 	static uint32_t rotl32(uint32_t v, int c) noexcept
 	{
@@ -388,16 +388,16 @@ namespace Core::Network
 		return true;
 	}
 
-	Core::Result<std::vector<uint8_t>, std::string> PacketCipherAEAD::decrypt(const SessionKey256& sessionKey,
+	df::Result<std::vector<uint8_t>, std::string> PacketCipherAEAD::decrypt(const SessionKey256& sessionKey,
 		uint64_t sequenceNonce, const uint8_t* aad, size_t aadLen, const uint8_t* ciphertext, size_t ciphertextLen,
 		const std::array<uint8_t, kTagBytes>& tag)
 	{
 		std::vector<uint8_t> plaintext;
 		if (!decrypt(sessionKey, sequenceNonce, aad, aadLen, ciphertext, ciphertextLen, tag, plaintext))
 		{
-			return Core::Result<std::vector<uint8_t>, std::string>::error(
+			return df::Result<std::vector<uint8_t>, std::string>::error(
 				"AEAD MAC tag mismatch: packet corrupted or forged");
 		}
-		return Core::Result<std::vector<uint8_t>, std::string>::ok(std::move(plaintext));
+		return df::Result<std::vector<uint8_t>, std::string>::ok(std::move(plaintext));
 	}
 }

@@ -9,16 +9,16 @@
 #include "Engine/Core/Scene/Systems/ParticleSystem.h"
 #include "Engine/Audio/AudioSystem.h"
 
-namespace Runtime
+namespace df::runtime
 {
-	SceneRuntimeLayer::SceneRuntimeLayer(std::shared_ptr<Core::Scene> scene)
+	SceneRuntimeLayer::SceneRuntimeLayer(std::shared_ptr<df::Scene> scene)
 		: Layer("SceneRuntimeLayer")
 		, m_scene(std::move(scene))
-		, m_audioSystem(std::make_unique<Audio::AudioSystem>())
+		, m_audioSystem(std::make_unique<df::audio::AudioSystem>())
 	{
 		if (!m_scene)
 		{
-			m_scene = std::make_shared<Core::Scene>();
+			m_scene = std::make_shared<df::Scene>();
 		}
 	}
 
@@ -49,10 +49,10 @@ namespace Runtime
 	{
 		if (m_scene)
 		{
-			auto view = m_scene->view<Core::ScriptsComponent>();
+			auto view = m_scene->view<df::ScriptsComponent>();
 			for (auto entity : view)
 			{
-				auto& sc = view.get<Core::ScriptsComponent>(entity);
+				auto& sc = view.get<df::ScriptsComponent>(entity);
 				for (auto& s : sc.scripts)
 				{
 					if (s.isStarted && s.instance)
@@ -65,7 +65,7 @@ namespace Runtime
 		}
 	}
 
-	void SceneRuntimeLayer::setScene(std::shared_ptr<Core::Scene> scene)
+	void SceneRuntimeLayer::setScene(std::shared_ptr<df::Scene> scene)
 	{
 		stopActiveScripts();
 		m_scene = std::move(scene);
@@ -107,7 +107,7 @@ namespace Runtime
 			app.updateLoadingProgress(std::max(baseProg, 0.68f), "Scene & Scripts", "Scripts initialized");
 			m_scene->updateTransforms();
 			const float aspect = app.getWindow().getAspectRatio();
-			Core::extractRenderScene(*m_scene, m_renderScene, aspect, 1.0f);
+			df::extractRenderScene(*m_scene, m_renderScene, aspect, 1.0f);
 			const float assetStart = (baseProg > 0.0f) ? 0.70f : 0.10f;
 			const float assetSpan = 0.99f - assetStart;
 			app.getRenderer().preloadSceneAssets(m_renderScene, [&](float frac, const char* stage, const char* detail)
@@ -116,8 +116,8 @@ namespace Runtime
 			app.finishLoadingScreen();
 		};
 
-		auto newScene = std::make_shared<Core::Scene>();
-		Core::SceneSerializer serializer(newScene.get());
+		auto newScene = std::make_shared<df::Scene>();
+		df::SceneSerializer serializer(newScene.get());
 
 		// 1. Try loading from physical disk
 		if (std::filesystem::exists(scenePath))
@@ -131,7 +131,7 @@ namespace Runtime
 		}
 
 		// 2. Try loading from VFS / Pak
-		auto& vfs = Core::EngineContext::get().vfs;
+		auto& vfs = df::EngineContext::get().vfs;
 		std::string vpath = scenePath.string();
 		std::replace(vpath.begin(), vpath.end(), '\\', '/');
 		if (!vpath.empty() && vpath.front() != '/')
@@ -159,7 +159,7 @@ namespace Runtime
 		{
 			Application::get().finishLoadingScreen();
 		}
-		Core::Log::get().error("Runtime", "Failed to deserialize scene from: {}", scenePath.string());
+		df::Log::get().error("Runtime", "Failed to deserialize scene from: {}", scenePath.string());
 		return false;
 	}
 
@@ -170,16 +170,16 @@ namespace Runtime
 			return;
 		}
 
-		auto view = m_scene->view<Core::ScriptsComponent>();
+		auto view = m_scene->view<df::ScriptsComponent>();
 		for (auto entityHandle : view)
 		{
-			Core::Entity entity(entityHandle, m_scene.get());
-			auto& sc = view.get<Core::ScriptsComponent>(entityHandle);
+			df::Entity entity(entityHandle, m_scene.get());
+			auto& sc = view.get<df::ScriptsComponent>(entityHandle);
 			for (auto& s : sc.scripts)
 			{
 				if (!s.instance)
 				{
-					s.instance = Core::ScriptRegistry::get().instantiate(s.scriptName);
+					s.instance = df::ScriptRegistry::get().instantiate(s.scriptName);
 					if (s.instance)
 					{
 						s.instance->bind(entity, m_scene.get());
@@ -213,10 +213,10 @@ namespace Runtime
 
 		// 2. FixedUpdate scripts
 		m_isUpdatingScripts = true;
-		auto view = m_scene->view<Core::ScriptsComponent>();
+		auto view = m_scene->view<df::ScriptsComponent>();
 		for (auto entityHandle : view)
 		{
-			auto& sc = view.get<Core::ScriptsComponent>(entityHandle);
+			auto& sc = view.get<df::ScriptsComponent>(entityHandle);
 			for (auto& s : sc.scripts)
 			{
 				if (s.isEnabled && s.isStarted && s.instance)
@@ -247,10 +247,10 @@ namespace Runtime
 
 		// 1. Script onUpdate
 		m_isUpdatingScripts = true;
-		auto view = m_scene->view<Core::ScriptsComponent>();
+		auto view = m_scene->view<df::ScriptsComponent>();
 		for (auto entityHandle : view)
 		{
-			auto& sc = view.get<Core::ScriptsComponent>(entityHandle);
+			auto& sc = view.get<df::ScriptsComponent>(entityHandle);
 			for (auto& s : sc.scripts)
 			{
 				if (s.isEnabled && s.isStarted && s.instance)
@@ -263,7 +263,7 @@ namespace Runtime
 		// 2. Script onLateUpdate
 		for (auto entityHandle : view)
 		{
-			auto& sc = view.get<Core::ScriptsComponent>(entityHandle);
+			auto& sc = view.get<df::ScriptsComponent>(entityHandle);
 			for (auto& s : sc.scripts)
 			{
 				if (s.isEnabled && s.isStarted && s.instance)
@@ -280,7 +280,7 @@ namespace Runtime
 		{
 			m_audioSystem->update(*m_scene, deltaTime);
 		}
-		Core::Systems::ParticleSystem::tick(*m_scene, deltaTime);
+		df::systems::ParticleSystem::tick(*m_scene, deltaTime);
 
 		// 4. In headless server mode, skip rendering snapshot extraction and pass submission
 		if (Application::get().getConfig().headless || !Application::get().hasWindow())
@@ -297,7 +297,7 @@ namespace Runtime
 		{
 			if (m_validationSceneDirty || std::abs(m_validationBuiltAspect - aspect) > 0.01f)
 			{
-				Core::Renderer::Validation::GraphicsValidationSuite::buildTestScene(
+				df::renderer::validation::GraphicsValidationSuite::buildTestScene(
 					static_cast<uint32_t>(m_activeValidationTestId), Application::get().getRenderer(), m_renderScene,
 					vpW, vpH);
 				Application::get().getRenderer().resetDDGIHistory();
@@ -308,19 +308,19 @@ namespace Runtime
 		}
 		else
 		{
-			Core::extractRenderScene(*m_scene, m_renderScene, aspect, alpha);
+			df::extractRenderScene(*m_scene, m_renderScene, aspect, alpha);
 			m_renderScene.camera.aspect = aspect;
 			m_renderScene.camera.projMatrix = (m_renderScene.camera.isOrthographic)
-												  ? Core::Math::orthographicLHReversedZ(10.0f, 10.0f / aspect,
+												  ? df::math::orthographicLHReversedZ(10.0f, 10.0f / aspect,
 														m_renderScene.camera.nearZ, m_renderScene.camera.farZ)
-												  : Core::Math::perspectiveFovLHReversedZ(m_renderScene.camera.fov,
+												  : df::math::perspectiveFovLHReversedZ(m_renderScene.camera.fov,
 														aspect, m_renderScene.camera.nearZ, m_renderScene.camera.farZ);
 			m_renderScene.camera.viewProjMatrix = m_renderScene.camera.viewMatrix * m_renderScene.camera.projMatrix;
 			m_renderScene.camera.invProjMatrix = m_renderScene.camera.projMatrix.Invert();
 			m_renderScene.camera.invViewProjMatrix = m_renderScene.camera.viewProjMatrix.Invert();
 		}
 
-		Core::Renderer::RenderView renderView;
+		df::renderer::RenderView renderView;
 		renderView.width = vpW;
 		renderView.height = vpH;
 		renderView.swapChain = Application::get().getSwapChainShared();

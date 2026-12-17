@@ -20,7 +20,7 @@
 #include <vector>
 #include <functional>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	struct DF_API SceneRendererConfig
 	{
@@ -41,7 +41,7 @@ namespace Core::Renderer
 	public:
 		using InitProgressCallback = std::function<void(float fraction, const char* stage, const char* detail)>;
 
-		explicit SceneRenderer(RHI::IRHIDevice& device, InitProgressCallback progressCb = {});
+		explicit SceneRenderer(rhi::IRHIDevice& device, InitProgressCallback progressCb = {});
 		~SceneRenderer();
 
 		void setConfig(const SceneRendererConfig& config) { m_config = config; }
@@ -52,14 +52,14 @@ namespace Core::Renderer
 
 		// Entity Picking & Reversed-Z Ray Unprojection
 		[[nodiscard]] uint32_t readEntityId(uint32_t x, uint32_t y) const;
-		static Math::Ray unprojectRayReversedZ(float screenX, float screenY, float viewportWidth, float viewportHeight,
-			const Math::Matrix& invViewProj) noexcept;
+		static math::Ray unprojectRayReversedZ(float screenX, float screenY, float viewportWidth, float viewportHeight,
+			const math::Matrix& invViewProj) noexcept;
 
 		static LodSelectionResult evaluateLodWithHysteresis(uint32_t availableLodCount, float distanceToCamera,
 			int32_t lodBias, uint32_t previousLodIndex, float hysteresisRatio, float crossFadeWidth) noexcept;
 		static float computeBayerDither4x4(uint32_t pixelX, uint32_t pixelY) noexcept;
-		static bool testInstanceVisibilityHiZ(const Math::BoundingBox& localBounds, const Math::Matrix& worldMatrix,
-			const Math::Vector4 frustumPlanes[6], const Math::Matrix& prevViewProj, const HiZPyramidCPU* hiZPyramid,
+		static bool testInstanceVisibilityHiZ(const math::BoundingBox& localBounds, const math::Matrix& worldMatrix,
+			const math::Vector4 frustumPlanes[6], const math::Matrix& prevViewProj, const HiZPyramidCPU* hiZPyramid,
 			bool cameraCutOrDisoccluded) noexcept;
 		void beginGpuPassZone(const char* passName);
 		void endGpuPassZone();
@@ -97,27 +97,27 @@ namespace Core::Renderer
 
 		// Mesh, Material & Texture Resources
 		const GpuMesh& getOrCreateMesh(const std::string& meshPath);
-		const GpuMesh& getOrCreateTerrainMesh(const Core::TerrainComponent& tc);
-		const GpuMesh& getOrCreateWaterMesh(const Core::WaterComponent& wc);
+		const GpuMesh& getOrCreateTerrainMesh(const df::TerrainComponent& tc);
+		const GpuMesh& getOrCreateWaterMesh(const df::WaterComponent& wc);
 		std::shared_ptr<Material> getOrCreateMaterial(const std::string& materialPath);
 		TexturePtr getOrCreateTexture(const std::string& texturePath, bool sRGB = false);
 		TexturePtr getOrCreateORMTexture(const std::string& roughnessPath, const std::string& metallicPath);
 		void preloadSceneAssets(const RenderScene& scene, const InitProgressCallback& progressCb = {});
 		// Captures the last post-processed frame. Must be called after the scene renders and BEFORE Present:
 		// flip-model back buffers are undefined after Present (and may contain third-party overlay pixels).
-		// Prefer Runtime::Application::requestScreenshot, which services captures at the correct point in the frame.
-		// swapChain is only used as a fallback when no frame has been rendered yet.
-		bool saveScreenshot(const std::string& filePath, RHI::ISwapChain* swapChain = nullptr) const;
+		// Prefer df::runtime::Application::requestScreenshot, which services captures at the correct point in the
+		// frame. swapChain is only used as a fallback when no frame has been rendered yet.
+		bool saveScreenshot(const std::string& filePath, rhi::ISwapChain* swapChain = nullptr) const;
 
 		// Stats
 		[[nodiscard]] uint32_t getDrawCallCount() const noexcept { return m_drawCallCount; }
 		[[nodiscard]] uint32_t getBatchCount() const noexcept { return m_batchCount; }
 		[[nodiscard]] uint32_t getInstanceCount() const noexcept { return m_instanceCount; }
-		[[nodiscard]] const RHI::UploadRing& getUploadRing() const noexcept { return m_uploadRing; }
+		[[nodiscard]] const rhi::UploadRing& getUploadRing() const noexcept { return m_uploadRing; }
 		void setRenderScale(float scale) noexcept;
 		[[nodiscard]] float getRenderScale() const noexcept { return m_renderScale; }
-		[[nodiscard]] RHI::IRHIDevice& getDevice() noexcept { return m_device; }
-		[[nodiscard]] const RHI::IRHIDevice& getDevice() const noexcept { return m_device; }
+		[[nodiscard]] rhi::IRHIDevice& getDevice() noexcept { return m_device; }
+		[[nodiscard]] const rhi::IRHIDevice& getDevice() const noexcept { return m_device; }
 
 		static constexpr uint32_t kShadowMapResolution = 4096;
 		static constexpr uint32_t kMaxDDGIPrimitives = 1024;
@@ -129,9 +129,9 @@ namespace Core::Renderer
 		}
 
 	private:
-		RHI::IRHIDevice& m_device;
-		std::shared_ptr<RHI::IDeviceContext> m_context;
-		RHI::UploadRing m_uploadRing;
+		rhi::IRHIDevice& m_device;
+		std::shared_ptr<rhi::IDeviceContext> m_context;
+		rhi::UploadRing m_uploadRing;
 		ShaderLibrary m_shaderLibrary;
 		SceneRendererConfig m_config;
 
@@ -146,7 +146,7 @@ namespace Core::Renderer
 		TexturePtr m_finalLdrTexture; // R8G8B8A8_UNORM
 		// Target the most recent passPostProcess wrote (offscreen LDR, editor viewport texture or swap-chain back
 		// buffer). Weak so a held back-buffer reference never blocks IDXGISwapChain::ResizeBuffers.
-		std::weak_ptr<RHI::IGpuTexture> m_lastFinalTarget;
+		std::weak_ptr<rhi::IGpuTexture> m_lastFinalTarget;
 		TexturePtr m_shadowMapTexture; // 2048x2048 D32_FLOAT shadow depth map
 
 		// Constant Buffers & Structured Buffers
@@ -169,44 +169,44 @@ namespace Core::Renderer
 		std::unordered_map<std::string, GpuMesh> m_meshCache;
 		std::unordered_map<std::string, std::shared_ptr<Material>> m_materialCache;
 		std::unordered_map<std::string, TexturePtr> m_textureCache;
-		std::unordered_map<std::string, Math::Vector3> m_textureAverageColorCache;
+		std::unordered_map<std::string, math::Vector3> m_textureAverageColorCache;
 
 		// Pipeline States & Shaders
-		std::shared_ptr<RHI::IVertexShader> m_vsStandard;
-		std::shared_ptr<RHI::IPixelShader> m_psStandard;
-		std::shared_ptr<RHI::IInputLayout> m_inputLayout;
-		std::shared_ptr<RHI::IVertexShader> m_vsFullscreen;
-		std::shared_ptr<RHI::IVertexShader> m_vsShadow;
-		std::shared_ptr<RHI::IInputLayout> m_inputLayoutShadow;
-		std::shared_ptr<RHI::IPixelShader> m_psSky;
-		std::shared_ptr<RHI::IPixelShader> m_psSSAO;
-		std::shared_ptr<RHI::IPixelShader> m_psSSAOBlur;
-		std::shared_ptr<RHI::IPixelShader> m_psBloomPrefilter;
-		std::shared_ptr<RHI::IPixelShader> m_psBloomDownsample;
-		std::shared_ptr<RHI::IPixelShader> m_psBloomUpsample;
-		std::shared_ptr<RHI::IPixelShader> m_psTonemap;
-		std::shared_ptr<RHI::IPixelShader> m_psLocalExposureLuma;
-		std::shared_ptr<RHI::IPixelShader> m_psLocalExposureDown;
-		std::shared_ptr<RHI::IPixelShader> m_psFXAA;
-		std::shared_ptr<RHI::IPixelShader> m_psDepthCutout;
-		std::shared_ptr<RHI::IPixelShader> m_psShadowCutout;
+		std::shared_ptr<rhi::IVertexShader> m_vsStandard;
+		std::shared_ptr<rhi::IPixelShader> m_psStandard;
+		std::shared_ptr<rhi::IInputLayout> m_inputLayout;
+		std::shared_ptr<rhi::IVertexShader> m_vsFullscreen;
+		std::shared_ptr<rhi::IVertexShader> m_vsShadow;
+		std::shared_ptr<rhi::IInputLayout> m_inputLayoutShadow;
+		std::shared_ptr<rhi::IPixelShader> m_psSky;
+		std::shared_ptr<rhi::IPixelShader> m_psSSAO;
+		std::shared_ptr<rhi::IPixelShader> m_psSSAOBlur;
+		std::shared_ptr<rhi::IPixelShader> m_psBloomPrefilter;
+		std::shared_ptr<rhi::IPixelShader> m_psBloomDownsample;
+		std::shared_ptr<rhi::IPixelShader> m_psBloomUpsample;
+		std::shared_ptr<rhi::IPixelShader> m_psTonemap;
+		std::shared_ptr<rhi::IPixelShader> m_psLocalExposureLuma;
+		std::shared_ptr<rhi::IPixelShader> m_psLocalExposureDown;
+		std::shared_ptr<rhi::IPixelShader> m_psFXAA;
+		std::shared_ptr<rhi::IPixelShader> m_psDepthCutout;
+		std::shared_ptr<rhi::IPixelShader> m_psShadowCutout;
 
-		std::shared_ptr<RHI::IRasterizerState> m_rsSolid;
-		std::shared_ptr<RHI::IRasterizerState> m_rsCullNone;
-		std::shared_ptr<RHI::IDepthStencilState> m_dssShadow;
-		std::shared_ptr<RHI::IDepthStencilState> m_dssDepthPrepass;
-		std::shared_ptr<RHI::IDepthStencilState> m_dssOpaque;
-		std::shared_ptr<RHI::IDepthStencilState> m_dssSky;
-		std::shared_ptr<RHI::IDepthStencilState> m_dssTransparent;
-		std::shared_ptr<RHI::IBlendState> m_bsAlphaBlend;
-		std::shared_ptr<RHI::IBlendState> m_bsAdditive;
-		std::shared_ptr<RHI::IBlendState> m_bsPremultipliedAlpha;
+		std::shared_ptr<rhi::IRasterizerState> m_rsSolid;
+		std::shared_ptr<rhi::IRasterizerState> m_rsCullNone;
+		std::shared_ptr<rhi::IDepthStencilState> m_dssShadow;
+		std::shared_ptr<rhi::IDepthStencilState> m_dssDepthPrepass;
+		std::shared_ptr<rhi::IDepthStencilState> m_dssOpaque;
+		std::shared_ptr<rhi::IDepthStencilState> m_dssSky;
+		std::shared_ptr<rhi::IDepthStencilState> m_dssTransparent;
+		std::shared_ptr<rhi::IBlendState> m_bsAlphaBlend;
+		std::shared_ptr<rhi::IBlendState> m_bsAdditive;
+		std::shared_ptr<rhi::IBlendState> m_bsPremultipliedAlpha;
 
-		std::shared_ptr<RHI::ISamplerState> m_samplerLinearWrap;
-		std::shared_ptr<RHI::ISamplerState> m_samplerLinearClamp;
-		std::shared_ptr<RHI::ISamplerState> m_samplerPointClamp;
-		std::shared_ptr<RHI::ISamplerState> m_samplerAnisoWrap;
-		std::shared_ptr<RHI::ISamplerState> m_samplerShadow;
+		std::shared_ptr<rhi::ISamplerState> m_samplerLinearWrap;
+		std::shared_ptr<rhi::ISamplerState> m_samplerLinearClamp;
+		std::shared_ptr<rhi::ISamplerState> m_samplerPointClamp;
+		std::shared_ptr<rhi::ISamplerState> m_samplerAnisoWrap;
+		std::shared_ptr<rhi::ISamplerState> m_samplerShadow;
 
 		// Default Textures
 		TexturePtr m_whiteTexture;
@@ -233,11 +233,11 @@ namespace Core::Renderer
 		TexturePtr m_specularIBLTexture;       // Slot 17: Local prefiltered reflection probe
 		TexturePtr m_irradianceIBLTexture;     // Slot 18: Diffuse irradiance probe
 		TexturePtr m_colorLutTexture;          // Slot 20: 3D Color grading LUT (32x32x32)
-		Math::Vector4 m_cachedEnvSkyZenith{-1.0f, -1.0f, -1.0f, -1.0f};
-		Math::Vector4 m_cachedEnvSkyHorizon{-1.0f, -1.0f, -1.0f, -1.0f};
-		Math::Vector4 m_cachedEnvSkyGround{-1.0f, -1.0f, -1.0f, -1.0f};
-		Math::Vector4 m_cachedEnvSunDir{0.0f, 0.0f, 0.0f, -1.0f};
-		Math::Vector4 m_cachedEnvSunColor{-1.0f, -1.0f, -1.0f, -1.0f};
+		math::Vector4 m_cachedEnvSkyZenith{-1.0f, -1.0f, -1.0f, -1.0f};
+		math::Vector4 m_cachedEnvSkyHorizon{-1.0f, -1.0f, -1.0f, -1.0f};
+		math::Vector4 m_cachedEnvSkyGround{-1.0f, -1.0f, -1.0f, -1.0f};
+		math::Vector4 m_cachedEnvSunDir{0.0f, 0.0f, 0.0f, -1.0f};
+		math::Vector4 m_cachedEnvSunColor{-1.0f, -1.0f, -1.0f, -1.0f};
 		std::string m_cachedBakedProbePath;
 
 		// Dedicated CBs
@@ -257,12 +257,12 @@ namespace Core::Renderer
 		BufferPtr m_cbSSS;
 
 		// Deferred, Decal & Tessellation Shaders
-		std::shared_ptr<RHI::IPixelShader> m_psGBuffer;
-		std::shared_ptr<RHI::IPixelShader> m_psDeferredLighting;
-		std::shared_ptr<RHI::IVertexShader> m_vsDecal;
-		std::shared_ptr<RHI::IPixelShader> m_psDecal;
-		std::shared_ptr<RHI::IHullShader> m_hsStandard;
-		std::shared_ptr<RHI::IDomainShader> m_dsStandard;
+		std::shared_ptr<rhi::IPixelShader> m_psGBuffer;
+		std::shared_ptr<rhi::IPixelShader> m_psDeferredLighting;
+		std::shared_ptr<rhi::IVertexShader> m_vsDecal;
+		std::shared_ptr<rhi::IPixelShader> m_psDecal;
+		std::shared_ptr<rhi::IHullShader> m_hsStandard;
+		std::shared_ptr<rhi::IDomainShader> m_dsStandard;
 
 		// Buildable Render Pipelines
 		RenderPipeline m_forwardPipeline{RenderPipelineType::ForwardPlus};
@@ -270,17 +270,17 @@ namespace Core::Renderer
 		RenderPipeline m_customPipeline{RenderPipelineType::Custom};
 
 		// Nature Shaders (Phases 5-7)
-		std::shared_ptr<RHI::IVertexShader> m_vsTerrain;
-		std::shared_ptr<RHI::IPixelShader> m_psTerrain;
-		std::shared_ptr<RHI::IVertexShader> m_vsGrass;
-		std::shared_ptr<RHI::IPixelShader> m_psGrass;
-		std::shared_ptr<RHI::IVertexShader> m_vsWater;
-		std::shared_ptr<RHI::IPixelShader> m_psWater;
+		std::shared_ptr<rhi::IVertexShader> m_vsTerrain;
+		std::shared_ptr<rhi::IPixelShader> m_psTerrain;
+		std::shared_ptr<rhi::IVertexShader> m_vsGrass;
+		std::shared_ptr<rhi::IPixelShader> m_psGrass;
+		std::shared_ptr<rhi::IVertexShader> m_vsWater;
+		std::shared_ptr<rhi::IPixelShader> m_psWater;
 
 		// Viewport Debug Line Shaders & Dynamic Buffer (Phase 8)
-		std::shared_ptr<RHI::IVertexShader> m_vsDebugLine;
-		std::shared_ptr<RHI::IPixelShader> m_psDebugLine;
-		std::shared_ptr<RHI::IInputLayout> m_inputLayoutDebugLine;
+		std::shared_ptr<rhi::IVertexShader> m_vsDebugLine;
+		std::shared_ptr<rhi::IPixelShader> m_psDebugLine;
+		std::shared_ptr<rhi::IInputLayout> m_inputLayoutDebugLine;
 		BufferPtr m_vbDebugLines;
 		uint32_t m_vbDebugLinesCapacity = 0;
 
@@ -289,12 +289,12 @@ namespace Core::Renderer
 		TexturePtr m_taaHistory[2];
 		uint32_t m_taaHistoryIndex = 0;
 		BufferPtr m_cbTAA;
-		std::shared_ptr<RHI::IPixelShader> m_psTAA;
+		std::shared_ptr<rhi::IPixelShader> m_psTAA;
 		bool m_enableTAA = true;
-		Math::Vector2 m_jitterOffset{0.0f, 0.0f};
-		Math::Vector2 m_prevJitterOffset{0.0f, 0.0f};
-		Math::Matrix m_prevViewProjMatrix = Math::Matrix::Identity;
-		Math::Matrix m_prevCameraViewMatrix = Math::Matrix::Identity;
+		math::Vector2 m_jitterOffset{0.0f, 0.0f};
+		math::Vector2 m_prevJitterOffset{0.0f, 0.0f};
+		math::Matrix m_prevViewProjMatrix = math::Matrix::Identity;
+		math::Matrix m_prevCameraViewMatrix = math::Matrix::Identity;
 		bool m_isCameraMoving = false;
 
 		// Clustered Dynamic Lighting (Tier 1: 16x16x24 Clusters)
@@ -350,16 +350,16 @@ namespace Core::Renderer
 		uint32_t m_cachedDDGIBVHNodeCount = 0;
 		static constexpr uint32_t kMaxDDGIProbes = 2048;
 		bool m_ddgiHistoryValid = false;
-		Math::Vector3 m_prevDDGIOrigin{0.0f, 0.0f, 0.0f};
-		Math::Vector3 m_prevDDGICounts{0.0f, 0.0f, 0.0f};
+		math::Vector3 m_prevDDGIOrigin{0.0f, 0.0f, 0.0f};
+		math::Vector3 m_prevDDGICounts{0.0f, 0.0f, 0.0f};
 		float m_prevDDGISpacing = 0.0f;
 		TexturePtr m_sssIntermediateTexture;
 
 		ComputeKernel m_csHiZBuild;
 		ComputeKernel m_csDDGIRadianceGather;
 		ComputeKernel m_csDDGIDepthGather;
-		std::shared_ptr<RHI::IPixelShader> m_psSSR;
-		std::shared_ptr<RHI::IPixelShader> m_psSubsurface;
+		std::shared_ptr<rhi::IPixelShader> m_psSSR;
+		std::shared_ptr<rhi::IPixelShader> m_psSubsurface;
 
 		// Milestone 2 (Atmospheric Lighting, Volumetrics & Camera VFX)
 		TexturePtr m_tileMaxTexture;
@@ -383,15 +383,15 @@ namespace Core::Renderer
 
 		ComputeKernel m_csTileMax;
 		ComputeKernel m_csNeighborMax;
-		std::shared_ptr<RHI::IPixelShader> m_psMotionBlur;
+		std::shared_ptr<rhi::IPixelShader> m_psMotionBlur;
 
 		ComputeKernel m_csVolumetricFog;
 		ComputeKernel m_csVolumetricFogIntegrate;
 		ComputeKernel m_csLuminanceHistogram;
 		ComputeKernel m_csLuminanceAverage;
 
-		std::shared_ptr<RHI::IVertexShader> m_vsShadowParaboloid;
-		std::shared_ptr<RHI::IInputLayout> m_inputLayoutShadowParaboloid;
+		std::shared_ptr<rhi::IVertexShader> m_vsShadowParaboloid;
+		std::shared_ptr<rhi::IInputLayout> m_inputLayoutShadowParaboloid;
 
 		ShadowAtlasAllocator m_shadowAtlasAllocator;
 
@@ -425,7 +425,7 @@ namespace Core::Renderer
 			uint32_t& outTotalIndexCount) const;
 		void executePasses(const RenderScene& scene, const RenderView& view);
 		void passShadows(const RenderScene& scene, const RenderView& view);
-		void renderShadowCasters(const RenderScene& scene, const Math::Matrix& vp, uint32_t cascadeIdx);
+		void renderShadowCasters(const RenderScene& scene, const math::Matrix& vp, uint32_t cascadeIdx);
 		void passDepthPrepass(const RenderScene& scene);
 		void passSSAO(const RenderScene& scene, const RenderView& view);
 		void passOpaque(const RenderScene& scene);
@@ -464,7 +464,7 @@ namespace Core::Renderer
 	private:
 		GpuMesh createGpuMesh(const MeshData& meshData);
 		void cacheTextureAverageAlbedo(const std::string& texturePath, const void* scratchImage, bool sRGB);
-		[[nodiscard]] Math::Vector3 getTextureAverageAlbedo(const std::string& texturePath) const;
+		[[nodiscard]] math::Vector3 getTextureAverageAlbedo(const std::string& texturePath) const;
 		void buildGpuMeshDDGIBVH(const MeshData& meshData, GpuMesh& gpu);
 	};
 }

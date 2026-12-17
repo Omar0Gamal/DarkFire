@@ -7,8 +7,8 @@
 #endif
 #include "doctest/doctest.h"
 
-using namespace Core;
-using namespace Core::Renderer;
+using namespace df;
+using namespace df::renderer;
 
 TEST_SUITE("Phase 2: Multi-Material FBX Importer & Submesh Pipeline")
 {
@@ -44,12 +44,12 @@ TEST_SUITE("Phase 2: Multi-Material FBX Importer & Submesh Pipeline")
 		CHECK(mesh.lodLevels[1].maxDistance < mesh.lodLevels[2].maxDistance);
 
 		// 3. Compute bounding box and verify automatic centimeter-to-meter normalization
-		Math::Vector3 minPt(1e30f, 1e30f, 1e30f);
-		Math::Vector3 maxPt(-1e30f, -1e30f, -1e30f);
+		math::Vector3 minPt(1e30f, 1e30f, 1e30f);
+		math::Vector3 maxPt(-1e30f, -1e30f, -1e30f);
 		for (const auto& v : mesh.vertices)
 		{
-			minPt = Math::Vector3::Min(minPt, v.position);
-			maxPt = Math::Vector3::Max(maxPt, v.position);
+			minPt = math::Vector3::Min(minPt, v.position);
+			maxPt = math::Vector3::Max(maxPt, v.position);
 		}
 
 		float widthX = maxPt.x - minPt.x;
@@ -62,8 +62,8 @@ TEST_SUITE("Phase 2: Multi-Material FBX Importer & Submesh Pipeline")
 			if (sub.name.find("floor") != std::string::npos || sub.name.find("column_a") != std::string::npos ||
 				sub.name.find("301") != std::string::npos)
 			{
-				Math::Vector3 c = sub.localBounds.Center;
-				Math::Vector3 e = sub.localBounds.Extents;
+				math::Vector3 c = sub.localBounds.Center;
+				math::Vector3 e = sub.localBounds.Extents;
 				DF_LOG_INFO("UnitTest",
 					"SUB: '{}', center=({:.3f},{:.3f},{:.3f}), min=({:.3f},{:.3f},{:.3f}), max=({:.3f},{:.3f},{:.3f})",
 					sub.name, c.x, c.y, c.z, c.x - e.x, c.y - e.y, c.z - e.z, c.x + e.x, c.y + e.y, c.z + e.z);

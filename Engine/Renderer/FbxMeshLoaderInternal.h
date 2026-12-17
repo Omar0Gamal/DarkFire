@@ -14,7 +14,7 @@
 #include <ufbx.h>
 #pragma warning(pop)
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	inline std::string toLower(std::string_view s)
 	{
@@ -53,8 +53,8 @@ namespace Core::Renderer
 	{
 		if (data.vertices.size() <= subFirstVert || indexCount == 0) return;
 
-		std::vector<Math::Vector3> tan1(data.vertices.size() - subFirstVert, Math::Vector3(0.0f, 0.0f, 0.0f));
-		std::vector<Math::Vector3> tan2(data.vertices.size() - subFirstVert, Math::Vector3(0.0f, 0.0f, 0.0f));
+		std::vector<math::Vector3> tan1(data.vertices.size() - subFirstVert, math::Vector3(0.0f, 0.0f, 0.0f));
+		std::vector<math::Vector3> tan2(data.vertices.size() - subFirstVert, math::Vector3(0.0f, 0.0f, 0.0f));
 
 		size_t triCount = indexCount / 3;
 		for (size_t t = 0; t < triCount; ++t)
@@ -67,8 +67,8 @@ namespace Core::Renderer
 			const auto& v1 = data.vertices[i1];
 			const auto& v2 = data.vertices[i2];
 
-			Math::Vector3 e1 = v1.position - v0.position;
-			Math::Vector3 e2 = v2.position - v0.position;
+			math::Vector3 e1 = v1.position - v0.position;
+			math::Vector3 e2 = v2.position - v0.position;
 
 			float du1 = v1.texcoord.x - v0.texcoord.x;
 			float dv1 = v1.texcoord.y - v0.texcoord.y;
@@ -79,8 +79,8 @@ namespace Core::Renderer
 			if (std::abs(detU) > 1e-12f)
 			{
 				float r = 1.0f / detU;
-				Math::Vector3 sdir = (e1 * dv2 - e2 * dv1) * r;
-				Math::Vector3 tdir = (e2 * du1 - e1 * du2) * r;
+				math::Vector3 sdir = (e1 * dv2 - e2 * dv1) * r;
+				math::Vector3 tdir = (e2 * du1 - e1 * du2) * r;
 
 				tan1[i0 - subFirstVert] += sdir;
 				tan1[i1 - subFirstVert] += sdir;
@@ -95,32 +95,32 @@ namespace Core::Renderer
 		for (size_t i = subFirstVert; i < data.vertices.size(); ++i)
 		{
 			auto& vert = data.vertices[i];
-			const Math::Vector3& norm = vert.normal;
-			const Math::Vector3& t = tan1[i - subFirstVert];
-			const Math::Vector3& b = tan2[i - subFirstVert];
+			const math::Vector3& norm = vert.normal;
+			const math::Vector3& t = tan1[i - subFirstVert];
+			const math::Vector3& b = tan2[i - subFirstVert];
 
 			if (t.LengthSquared() < 1e-16f)
 			{
-				Math::Vector3 arbT = (std::abs(norm.y) < 0.99f) ? norm.Cross(Math::Vector3(0.0f, 1.0f, 0.0f))
-																: norm.Cross(Math::Vector3(1.0f, 0.0f, 0.0f));
+				math::Vector3 arbT = (std::abs(norm.y) < 0.99f) ? norm.Cross(math::Vector3(0.0f, 1.0f, 0.0f))
+																: norm.Cross(math::Vector3(1.0f, 0.0f, 0.0f));
 				arbT.Normalize();
-				vert.tangent = Math::Vector4(arbT.x, arbT.y, arbT.z, 1.0f);
+				vert.tangent = math::Vector4(arbT.x, arbT.y, arbT.z, 1.0f);
 			}
 			else
 			{
-				Math::Vector3 orthoT = t - norm * norm.Dot(t);
+				math::Vector3 orthoT = t - norm * norm.Dot(t);
 				if (orthoT.LengthSquared() > 1e-16f)
 				{
 					orthoT.Normalize();
 				}
 				else
 				{
-					orthoT = (std::abs(norm.y) < 0.99f) ? norm.Cross(Math::Vector3(0.0f, 1.0f, 0.0f))
-														: norm.Cross(Math::Vector3(1.0f, 0.0f, 0.0f));
+					orthoT = (std::abs(norm.y) < 0.99f) ? norm.Cross(math::Vector3(0.0f, 1.0f, 0.0f))
+														: norm.Cross(math::Vector3(1.0f, 0.0f, 0.0f));
 					orthoT.Normalize();
 				}
 				float handedness = (norm.Cross(orthoT).Dot(b) < 0.0f) ? -1.0f : 1.0f;
-				vert.tangent = Math::Vector4(orthoT.x, orthoT.y, orthoT.z, handedness);
+				vert.tangent = math::Vector4(orthoT.x, orthoT.y, orthoT.z, handedness);
 			}
 		}
 	}
@@ -292,8 +292,8 @@ namespace Core::Renderer
 			std::string defaultMaterialPath;
 			bool isAlphaCutout = false;
 			bool isCloth = false;
-			Math::Vector3 minPt{1e30f, 1e30f, 1e30f};
-			Math::Vector3 maxPt{-1e30f, -1e30f, -1e30f};
+			math::Vector3 minPt{1e30f, 1e30f, 1e30f};
+			math::Vector3 maxPt{-1e30f, -1e30f, -1e30f};
 			std::vector<uint32_t> mergedIndices;
 		};
 
@@ -323,14 +323,14 @@ namespace Core::Renderer
 			}
 
 			auto& g = groups[gIdx];
-			Math::Vector3 sMin(sub.localBounds.Center.x - sub.localBounds.Extents.x,
+			math::Vector3 sMin(sub.localBounds.Center.x - sub.localBounds.Extents.x,
 				sub.localBounds.Center.y - sub.localBounds.Extents.y,
 				sub.localBounds.Center.z - sub.localBounds.Extents.z);
-			Math::Vector3 sMax(sub.localBounds.Center.x + sub.localBounds.Extents.x,
+			math::Vector3 sMax(sub.localBounds.Center.x + sub.localBounds.Extents.x,
 				sub.localBounds.Center.y + sub.localBounds.Extents.y,
 				sub.localBounds.Center.z + sub.localBounds.Extents.z);
-			g.minPt = Math::Vector3::Min(g.minPt, sMin);
-			g.maxPt = Math::Vector3::Max(g.maxPt, sMax);
+			g.minPt = math::Vector3::Min(g.minPt, sMin);
+			g.maxPt = math::Vector3::Max(g.maxPt, sMax);
 
 			auto startIt = data.indices.begin() + sub.startIndexLocation;
 			auto endIt = startIt + sub.indexCount;

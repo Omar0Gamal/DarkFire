@@ -1,7 +1,7 @@
 #include "Engine/UI/UICanvas.h"
 #include "Engine/Core/Profiling/Profiler.h"
 
-namespace Core::UI
+namespace df::ui
 {
 	void UICanvas::setReferenceResolution(uint32_t width, uint32_t height) noexcept
 	{

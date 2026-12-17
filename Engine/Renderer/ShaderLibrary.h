@@ -11,7 +11,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	enum class ShaderPermutationFlags : uint32_t
 	{
@@ -79,27 +79,27 @@ namespace Core::Renderer
 	class DF_API ShaderLibrary
 	{
 	public:
-		explicit ShaderLibrary(RHI::IRHIDevice& device, std::string shaderDir = "Engine/Shaders");
+		explicit ShaderLibrary(rhi::IRHIDevice& device, std::string shaderDir = "Engine/Shaders");
 		~ShaderLibrary() = default;
 
-		Result<std::shared_ptr<RHI::IVertexShader>, std::string> getOrCreateVertexShader(const std::string& shaderName,
+		Result<std::shared_ptr<rhi::IVertexShader>, std::string> getOrCreateVertexShader(const std::string& shaderName,
 			const std::string& entryPoint = "main", const std::vector<std::string>& keywords = {});
 
-		Result<std::shared_ptr<RHI::IPixelShader>, std::string> getOrCreatePixelShader(const std::string& shaderName,
+		Result<std::shared_ptr<rhi::IPixelShader>, std::string> getOrCreatePixelShader(const std::string& shaderName,
 			const std::string& entryPoint = "main", const std::vector<std::string>& keywords = {});
 
-		Result<std::shared_ptr<RHI::IHullShader>, std::string> getOrCreateHullShader(const std::string& shaderName,
+		Result<std::shared_ptr<rhi::IHullShader>, std::string> getOrCreateHullShader(const std::string& shaderName,
 			const std::string& entryPoint = "main", const std::vector<std::string>& keywords = {});
 
-		Result<std::shared_ptr<RHI::IDomainShader>, std::string> getOrCreateDomainShader(const std::string& shaderName,
+		Result<std::shared_ptr<rhi::IDomainShader>, std::string> getOrCreateDomainShader(const std::string& shaderName,
 			const std::string& entryPoint = "main", const std::vector<std::string>& keywords = {});
 
-		Result<std::shared_ptr<RHI::IComputeShader>, std::string> loadComputeShader(const std::string& name,
+		Result<std::shared_ptr<rhi::IComputeShader>, std::string> loadComputeShader(const std::string& name,
 			const std::filesystem::path& path, const std::string& entryPoint = "main");
 
-		[[nodiscard]] std::shared_ptr<RHI::IComputeShader> getComputeShader(const std::string& name) const;
+		[[nodiscard]] std::shared_ptr<rhi::IComputeShader> getComputeShader(const std::string& name) const;
 
-		Result<std::shared_ptr<RHI::IComputeShader>, std::string> getOrCreateComputeShader(
+		Result<std::shared_ptr<rhi::IComputeShader>, std::string> getOrCreateComputeShader(
 			const std::string& shaderName, const std::string& entryPoint = "main",
 			const std::vector<std::string>& keywords = {});
 
@@ -113,7 +113,7 @@ namespace Core::Renderer
 		Result<ShaderPermutationStats, std::string> cookMaterialPermutation(const std::string& shaderName,
 			uint32_t rawFlags, ShaderPassStage passStage = ShaderPassStage::SurfaceShading);
 
-		[[nodiscard]] std::shared_ptr<RHI::IPixelShader> getFallbackPixelShader() const
+		[[nodiscard]] std::shared_ptr<rhi::IPixelShader> getFallbackPixelShader() const
 		{
 			return m_fallbackPixelShader;
 		}
@@ -122,16 +122,16 @@ namespace Core::Renderer
 		void reloadShaders();
 
 	private:
-		RHI::IRHIDevice& m_device;
+		rhi::IRHIDevice& m_device;
 		std::string m_shaderDir;
 		std::string m_lastError;
-		std::shared_ptr<RHI::IPixelShader> m_fallbackPixelShader;
+		std::shared_ptr<rhi::IPixelShader> m_fallbackPixelShader;
 
-		std::unordered_map<std::string, std::shared_ptr<RHI::IVertexShader>> m_vertexShaders;
-		std::unordered_map<std::string, std::shared_ptr<RHI::IPixelShader>> m_pixelShaders;
-		std::unordered_map<std::string, std::shared_ptr<RHI::IHullShader>> m_hullShaders;
-		std::unordered_map<std::string, std::shared_ptr<RHI::IDomainShader>> m_domainShaders;
-		std::unordered_map<std::string, std::shared_ptr<RHI::IComputeShader>> m_computeShaders;
+		std::unordered_map<std::string, std::shared_ptr<rhi::IVertexShader>> m_vertexShaders;
+		std::unordered_map<std::string, std::shared_ptr<rhi::IPixelShader>> m_pixelShaders;
+		std::unordered_map<std::string, std::shared_ptr<rhi::IHullShader>> m_hullShaders;
+		std::unordered_map<std::string, std::shared_ptr<rhi::IDomainShader>> m_domainShaders;
+		std::unordered_map<std::string, std::shared_ptr<rhi::IComputeShader>> m_computeShaders;
 		std::unordered_map<std::string, std::vector<uint8_t>> m_bytecodeCache;
 		std::unordered_map<std::string, ShaderPermutationStats> m_permutationCache;
 

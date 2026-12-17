@@ -3,12 +3,12 @@
 #include "Engine/Core/Math/Math.h"
 #include "Engine/Core/Math/Vector3d.h"
 
-namespace Core
+namespace df
 {
 	using Vector3 = DirectX::SimpleMath::Vector3;
 
-	namespace Math
+	namespace math
 	{
-		using Vector3 = Core::Vector3;
+		using Vector3 = df::Vector3;
 	}
 }

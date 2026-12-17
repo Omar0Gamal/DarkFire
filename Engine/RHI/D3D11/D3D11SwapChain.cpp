@@ -2,7 +2,7 @@
 #include "D3D11FormatUtils.h"
 #include "Engine/Core/Log/Log.h"
 
-namespace Core::RHI
+namespace df::rhi
 {
 	D3D11SwapChain::D3D11SwapChain(ComPtr<IDXGISwapChain1> swapChain, std::shared_ptr<D3D11Texture> backBuffer,
 		HWND hwnd, bool allowTearing, HANDLE waitableObject)

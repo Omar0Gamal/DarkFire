@@ -10,7 +10,7 @@
 #include <type_traits>
 #include <vector>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	static constexpr float M_PI_F = 3.14159265358979323846f;
 
@@ -29,16 +29,16 @@ namespace Core::Renderer
 	{
 		if (data.vertices.empty())
 		{
-			data.localBounds = Math::BoundingBox();
+			data.localBounds = math::BoundingBox();
 			return;
 		}
 
-		Math::Vector3 bMin(1e30f, 1e30f, 1e30f);
-		Math::Vector3 bMax(-1e30f, -1e30f, -1e30f);
+		math::Vector3 bMin(1e30f, 1e30f, 1e30f);
+		math::Vector3 bMax(-1e30f, -1e30f, -1e30f);
 		for (const auto& v : data.vertices)
 		{
-			bMin = Math::Vector3::Min(bMin, v.position);
-			bMax = Math::Vector3::Max(bMax, v.position);
+			bMin = math::Vector3::Min(bMin, v.position);
+			bMax = math::Vector3::Max(bMax, v.position);
 		}
 		data.localBounds.Center = (bMin + bMax) * 0.5f;
 		data.localBounds.Extents = (bMax - bMin) * 0.5f;
@@ -134,23 +134,23 @@ namespace Core::Renderer
 			const float w = (1.0f - t * 0.85f) * 0.5f;
 			const float z = t * t * 0.15f;
 
-			Math::Vector3 normal(0.0f, -t * 0.2f, 1.0f);
+			math::Vector3 normal(0.0f, -t * 0.2f, 1.0f);
 			normal.Normalize();
 
 			VertexMesh vL{};
-			vL.position = Math::Vector3(-w, y, z);
+			vL.position = math::Vector3(-w, y, z);
 			vL.normal = normal;
-			vL.texcoord = Math::Vector2(0.0f, t);
-			vL.tangent = Math::Vector4(1.0f, 0.0f, 0.0f, 1.0f);
-			vL.color = Math::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
+			vL.texcoord = math::Vector2(0.0f, t);
+			vL.tangent = math::Vector4(1.0f, 0.0f, 0.0f, 1.0f);
+			vL.color = math::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
 			data.vertices.push_back(vL);
 
 			VertexMesh vR{};
-			vR.position = Math::Vector3(w, y, z);
+			vR.position = math::Vector3(w, y, z);
 			vR.normal = normal;
-			vR.texcoord = Math::Vector2(1.0f, t);
-			vR.tangent = Math::Vector4(1.0f, 0.0f, 0.0f, 1.0f);
-			vR.color = Math::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
+			vR.texcoord = math::Vector2(1.0f, t);
+			vR.tangent = math::Vector4(1.0f, 0.0f, 0.0f, 1.0f);
+			vR.color = math::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
 			data.vertices.push_back(vR);
 		}
 
@@ -214,11 +214,11 @@ namespace Core::Renderer
 				const float u = static_cast<float>(ix) / static_cast<float>(resolution);
 
 				VertexMesh vert{};
-				vert.position = Math::Vector3(x, 0.0f, z);
-				vert.normal = Math::Vector3(0.0f, 1.0f, 0.0f);
-				vert.texcoord = Math::Vector2(u, v);
-				vert.tangent = Math::Vector4(1.0f, 0.0f, 0.0f, 1.0f);
-				vert.color = Math::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
+				vert.position = math::Vector3(x, 0.0f, z);
+				vert.normal = math::Vector3(0.0f, 1.0f, 0.0f);
+				vert.texcoord = math::Vector2(u, v);
+				vert.tangent = math::Vector4(1.0f, 0.0f, 0.0f, 1.0f);
+				vert.color = math::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
 				data.vertices.push_back(vert);
 			}
 		}
@@ -271,10 +271,10 @@ namespace Core::Renderer
 				const float sinTheta = std::sin(theta);
 				const float cosTheta = std::cos(theta);
 
-				Math::Vector3 norm(sinPhi * cosTheta, cosPhi, sinPhi * sinTheta);
-				Math::Vector3 pos = norm * radius;
-				Math::Vector2 uv(static_cast<float>(s) / slices, static_cast<float>(r) / rings);
-				Math::Vector4 tan(-sinTheta, 0.0f, cosTheta, 1.0f);
+				math::Vector3 norm(sinPhi * cosTheta, cosPhi, sinPhi * sinTheta);
+				math::Vector3 pos = norm * radius;
+				math::Vector2 uv(static_cast<float>(s) / slices, static_cast<float>(r) / rings);
+				math::Vector4 tan(-sinTheta, 0.0f, cosTheta, 1.0f);
 
 				data.vertices.push_back({pos, norm, uv, tan});
 			}
@@ -374,7 +374,7 @@ namespace Core::Renderer
 			generateMeshLODs(loadedData);
 		}
 
-		auto resolvedSrc = Core::AssetPathResolver::resolve(filePath);
+		auto resolvedSrc = df::AssetPathResolver::resolve(filePath);
 		if (resolvedSrc.has_value() && !resolvedSrc->isVFS && !resolvedSrc->physicalPath.empty())
 		{
 			std::filesystem::path outDfMesh;

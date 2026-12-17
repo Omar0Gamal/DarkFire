@@ -27,11 +27,11 @@
 #include <vector>
 #include <string>
 
-namespace Editor
+namespace df::editor
 {
-	using Workspace = UI::Workspace;
+	using Workspace = ui::Workspace;
 
-	class EditorLayer : public Runtime::Layer
+	class EditorLayer : public df::runtime::Layer
 	{
 	public:
 		EditorLayer();
@@ -86,15 +86,15 @@ namespace Editor
 		// Project & Runtime state
 		bool m_inProjectManager = true;
 		std::filesystem::path m_currentProjectPath;
-		Runtime::ProjectConfig m_projectConfig;
-		std::unique_ptr<Runtime::GameModuleLoader> m_gameModule;
+		df::runtime::ProjectConfig m_projectConfig;
+		std::unique_ptr<df::runtime::GameModuleLoader> m_gameModule;
 
 		// Workspaces & Sessions
 		Workspace m_activeWorkspace = Workspace::Viewport3D;
 		PlaySession m_playSession;
 
 		// Scenes
-		std::shared_ptr<Core::Scene> m_activeScene;
+		std::shared_ptr<df::Scene> m_activeScene;
 		std::filesystem::path m_currentScenePath;
 		bool m_isSceneDirty = false;
 
@@ -113,9 +113,9 @@ namespace Editor
 		SceneViewportPanel m_sceneViewportPanel;
 		GameViewportPanel m_gameViewportPanel;
 
-		Core::Renderer::RenderScene m_renderScene;
-		std::shared_ptr<Core::RHI::IGpuTexture> m_viewportTexture;
-		std::shared_ptr<Core::RHI::IGpuTexture> m_gameViewportTexture;
+		df::renderer::RenderScene m_renderScene;
+		std::shared_ptr<df::rhi::IGpuTexture> m_viewportTexture;
+		std::shared_ptr<df::rhi::IGpuTexture> m_gameViewportTexture;
 
 		// Dock visibility
 		bool m_showSceneViewport = true;

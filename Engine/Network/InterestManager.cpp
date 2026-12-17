@@ -3,7 +3,7 @@
 #include <vector>
 #include <utility>
 
-namespace Core::Network
+namespace df::net
 {
 	std::vector<uint64_t> InterestManager::selectEntitiesForClient(const ClientInterestContext& client,
 		const std::vector<EntityInterestData>& allEntities, size_t estimatedBytesPerEntity)

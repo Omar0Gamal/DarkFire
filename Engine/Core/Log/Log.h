@@ -9,7 +9,7 @@
 #include <cstdint>
 #include <fstream>
 
-namespace Core
+namespace df
 {
 	enum class LogLevel : uint8_t
 	{
@@ -110,34 +110,34 @@ namespace Core
 #define DF_LOG_TRACE(category, fmt, ...)                                                                               \
 	do                                                                                                                 \
 	{                                                                                                                  \
-		if (::Core::Log::get().isLevelEnabled(::Core::LogLevel::Trace))                                                \
-			::Core::Log::get().trace(category, fmt, ##__VA_ARGS__);                                                    \
+		if (::df::Log::get().isLevelEnabled(::df::LogLevel::Trace))                                                    \
+			::df::Log::get().trace(category, fmt, ##__VA_ARGS__);                                                      \
 	} while (0)
 
 #define DF_LOG_INFO(category, fmt, ...)                                                                                \
 	do                                                                                                                 \
 	{                                                                                                                  \
-		if (::Core::Log::get().isLevelEnabled(::Core::LogLevel::Info))                                                 \
-			::Core::Log::get().info(category, fmt, ##__VA_ARGS__);                                                     \
+		if (::df::Log::get().isLevelEnabled(::df::LogLevel::Info))                                                     \
+			::df::Log::get().info(category, fmt, ##__VA_ARGS__);                                                       \
 	} while (0)
 
 #define DF_LOG_WARN(category, fmt, ...)                                                                                \
 	do                                                                                                                 \
 	{                                                                                                                  \
-		if (::Core::Log::get().isLevelEnabled(::Core::LogLevel::Warn))                                                 \
-			::Core::Log::get().warn(category, fmt, ##__VA_ARGS__);                                                     \
+		if (::df::Log::get().isLevelEnabled(::df::LogLevel::Warn))                                                     \
+			::df::Log::get().warn(category, fmt, ##__VA_ARGS__);                                                       \
 	} while (0)
 
 #define DF_LOG_ERROR(category, fmt, ...)                                                                               \
 	do                                                                                                                 \
 	{                                                                                                                  \
-		if (::Core::Log::get().isLevelEnabled(::Core::LogLevel::Error))                                                \
-			::Core::Log::get().error(category, fmt, ##__VA_ARGS__);                                                    \
+		if (::df::Log::get().isLevelEnabled(::df::LogLevel::Error))                                                    \
+			::df::Log::get().error(category, fmt, ##__VA_ARGS__);                                                      \
 	} while (0)
 
 #define DF_LOG_FATAL(category, fmt, ...)                                                                               \
 	do                                                                                                                 \
 	{                                                                                                                  \
-		if (::Core::Log::get().isLevelEnabled(::Core::LogLevel::Fatal))                                                \
-			::Core::Log::get().fatal(category, fmt, ##__VA_ARGS__);                                                    \
+		if (::df::Log::get().isLevelEnabled(::df::LogLevel::Fatal))                                                    \
+			::df::Log::get().fatal(category, fmt, ##__VA_ARGS__);                                                      \
 	} while (0)

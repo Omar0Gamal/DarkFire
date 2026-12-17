@@ -7,7 +7,7 @@
 #include <string_view>
 #include <span>
 
-namespace Core::RHI
+namespace df::rhi
 {
 	class DF_API IGpuResource
 	{
@@ -79,7 +79,7 @@ namespace Core::RHI
 	using IGpuDevice = IRHIDevice;
 
 	template<typename T, typename E = std::string>
-	using Expected = Core::Result<T, E>;
+	using Expected = df::Result<T, E>;
 
 	struct GpuMemoryStats
 	{

@@ -4,7 +4,7 @@
 #include <cmath>
 #include <unordered_map>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	void generateMeshLODs(MeshData& data)
 	{
@@ -73,10 +73,10 @@ namespace Core::Renderer
 					continue;
 				}
 
-				Math::Vector3 sMin(srcSub.localBounds.Center.x - srcSub.localBounds.Extents.x,
+				math::Vector3 sMin(srcSub.localBounds.Center.x - srcSub.localBounds.Extents.x,
 					srcSub.localBounds.Center.y - srcSub.localBounds.Extents.y,
 					srcSub.localBounds.Center.z - srcSub.localBounds.Extents.z);
-				Math::Vector3 sExtent(std::max(srcSub.localBounds.Extents.x * 2.0f, 0.001f),
+				math::Vector3 sExtent(std::max(srcSub.localBounds.Extents.x * 2.0f, 0.001f),
 					std::max(srcSub.localBounds.Extents.y * 2.0f, 0.001f),
 					std::max(srcSub.localBounds.Extents.z * 2.0f, 0.001f));
 

@@ -1,7 +1,7 @@
 #pragma once
 #include "Vector3d.h"
 
-namespace Core
+namespace df
 {
 	class Vector4d
 	{

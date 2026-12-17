@@ -6,7 +6,7 @@
 #include <fstream>
 #include <algorithm>
 
-namespace Editor
+namespace df::editor
 {
 	void ProjectManagerPanel::discoverProjects()
 	{

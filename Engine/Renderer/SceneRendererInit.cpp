@@ -9,9 +9,9 @@
 #include "tracy/TracyD3D11.hpp"
 #endif
 
-namespace Core::Renderer
+namespace df::renderer
 {
-	SceneRenderer::SceneRenderer(RHI::IRHIDevice& device, InitProgressCallback progressCb)
+	SceneRenderer::SceneRenderer(rhi::IRHIDevice& device, InitProgressCallback progressCb)
 		: m_device(device)
 		, m_context(device.getImmediate())
 		, m_shaderLibrary(device)
@@ -64,12 +64,12 @@ namespace Core::Renderer
 		initializeConstantBuffersAndStates();
 
 		// 9. Shaders & Input Layouts
-		const std::vector<RHI::InputElementDesc> inputElements = {
-			{"POSITION", 0, RHI::PixelFormat::R32G32B32_FLOAT, 0, 0, false},
-			{"NORMAL", 0, RHI::PixelFormat::R32G32B32_FLOAT, 0, 12, false},
-			{"TEXCOORD", 0, RHI::PixelFormat::R32G32_FLOAT, 0, 24, false},
-			{"TANGENT", 0, RHI::PixelFormat::R32G32B32A32_FLOAT, 0, 32, false},
-			{"COLOR", 0, RHI::PixelFormat::R32G32B32A32_FLOAT, 0, 48, false}};
+		const std::vector<rhi::InputElementDesc> inputElements = {
+			{"POSITION", 0, rhi::PixelFormat::R32G32B32_FLOAT, 0, 0, false},
+			{"NORMAL", 0, rhi::PixelFormat::R32G32B32_FLOAT, 0, 12, false},
+			{"TEXCOORD", 0, rhi::PixelFormat::R32G32_FLOAT, 0, 24, false},
+			{"TANGENT", 0, rhi::PixelFormat::R32G32B32A32_FLOAT, 0, 32, false},
+			{"COLOR", 0, rhi::PixelFormat::R32G32B32A32_FLOAT, 0, 48, false}};
 
 		enum class ShaderStage
 		{
@@ -118,19 +118,19 @@ namespace Core::Renderer
 			{
 				case ShaderStage::VS:
 					if (auto r = m_shaderLibrary.getOrCreateVertexShader(shaderTable[i].file); r.isOk())
-						*static_cast<std::shared_ptr<RHI::IVertexShader>*>(shaderTable[i].targetPtr) = *r;
+						*static_cast<std::shared_ptr<rhi::IVertexShader>*>(shaderTable[i].targetPtr) = *r;
 					break;
 				case ShaderStage::PS:
 					if (auto r = m_shaderLibrary.getOrCreatePixelShader(shaderTable[i].file); r.isOk())
-						*static_cast<std::shared_ptr<RHI::IPixelShader>*>(shaderTable[i].targetPtr) = *r;
+						*static_cast<std::shared_ptr<rhi::IPixelShader>*>(shaderTable[i].targetPtr) = *r;
 					break;
 				case ShaderStage::HS:
 					if (auto r = m_shaderLibrary.getOrCreateHullShader(shaderTable[i].file); r.isOk())
-						*static_cast<std::shared_ptr<RHI::IHullShader>*>(shaderTable[i].targetPtr) = *r;
+						*static_cast<std::shared_ptr<rhi::IHullShader>*>(shaderTable[i].targetPtr) = *r;
 					break;
 				case ShaderStage::DS:
 					if (auto r = m_shaderLibrary.getOrCreateDomainShader(shaderTable[i].file); r.isOk())
-						*static_cast<std::shared_ptr<RHI::IDomainShader>*>(shaderTable[i].targetPtr) = *r;
+						*static_cast<std::shared_ptr<rhi::IDomainShader>*>(shaderTable[i].targetPtr) = *r;
 					break;
 			}
 		}
@@ -152,12 +152,12 @@ namespace Core::Renderer
 		}
 
 		// Milestone 2: 3D Froxel Volumetric Fog Textures (160x90x64 R16G16B16A16_FLOAT)
-		RHI::GpuTextureDesc froxelDesc{};
+		rhi::GpuTextureDesc froxelDesc{};
 		froxelDesc.width = 160;
 		froxelDesc.height = 90;
 		froxelDesc.depth = 64;
-		froxelDesc.format = RHI::PixelFormat::R16G16B16A16_FLOAT;
-		froxelDesc.bindFlags = RHI::BufferBindFlags::ShaderResource | RHI::BufferBindFlags::UnorderedAccess;
+		froxelDesc.format = rhi::PixelFormat::R16G16B16A16_FLOAT;
+		froxelDesc.bindFlags = rhi::BufferBindFlags::ShaderResource | rhi::BufferBindFlags::UnorderedAccess;
 		auto fRawRes = m_device.createTexture(froxelDesc);
 		if (fRawRes.isOk()) m_volumetricFogRaw = *fRawRes;
 		auto fHist0Res = m_device.createTexture(froxelDesc);
@@ -168,29 +168,29 @@ namespace Core::Renderer
 		if (fIntRes.isOk()) m_volumetricFogIntegrated = *fIntRes;
 
 		// Milestone 1 (Tier 2/3): DDGI Radiance & Depth Atlases
-		RHI::GpuTextureDesc ddgiRadDesc{};
+		rhi::GpuTextureDesc ddgiRadDesc{};
 		ddgiRadDesc.width = 512;
 		ddgiRadDesc.height = 512;
-		ddgiRadDesc.format = RHI::PixelFormat::R16G16B16A16_FLOAT;
-		ddgiRadDesc.bindFlags = RHI::BufferBindFlags::ShaderResource | RHI::BufferBindFlags::UnorderedAccess;
+		ddgiRadDesc.format = rhi::PixelFormat::R16G16B16A16_FLOAT;
+		ddgiRadDesc.bindFlags = rhi::BufferBindFlags::ShaderResource | rhi::BufferBindFlags::UnorderedAccess;
 		auto ddgiRadRes = m_device.createTexture(ddgiRadDesc);
 		if (ddgiRadRes.isOk()) m_ddgiRadianceAtlas = *ddgiRadRes;
 
-		RHI::GpuTextureDesc ddgiRadHistDesc = ddgiRadDesc;
-		ddgiRadHistDesc.bindFlags = RHI::BufferBindFlags::ShaderResource;
+		rhi::GpuTextureDesc ddgiRadHistDesc = ddgiRadDesc;
+		ddgiRadHistDesc.bindFlags = rhi::BufferBindFlags::ShaderResource;
 		auto ddgiRadHistRes = m_device.createTexture(ddgiRadHistDesc);
 		if (ddgiRadHistRes.isOk()) m_ddgiRadianceHistory = *ddgiRadHistRes;
 
-		RHI::GpuTextureDesc ddgiDepthDesc{};
+		rhi::GpuTextureDesc ddgiDepthDesc{};
 		ddgiDepthDesc.width = 512;
 		ddgiDepthDesc.height = 1024;
-		ddgiDepthDesc.format = RHI::PixelFormat::R16G16_FLOAT;
-		ddgiDepthDesc.bindFlags = RHI::BufferBindFlags::ShaderResource | RHI::BufferBindFlags::UnorderedAccess;
+		ddgiDepthDesc.format = rhi::PixelFormat::R16G16_FLOAT;
+		ddgiDepthDesc.bindFlags = rhi::BufferBindFlags::ShaderResource | rhi::BufferBindFlags::UnorderedAccess;
 		auto ddgiDepthRes = m_device.createTexture(ddgiDepthDesc);
 		if (ddgiDepthRes.isOk()) m_ddgiDepthAtlas = *ddgiDepthRes;
 
-		RHI::GpuTextureDesc ddgiDepthHistDesc = ddgiDepthDesc;
-		ddgiDepthHistDesc.bindFlags = RHI::BufferBindFlags::ShaderResource;
+		rhi::GpuTextureDesc ddgiDepthHistDesc = ddgiDepthDesc;
+		ddgiDepthHistDesc.bindFlags = rhi::BufferBindFlags::ShaderResource;
 		auto ddgiDepthHistRes = m_device.createTexture(ddgiDepthHistDesc);
 		if (ddgiDepthHistRes.isOk()) m_ddgiDepthHistory = *ddgiDepthHistRes;
 		m_ddgiHistoryValid = false;
@@ -200,9 +200,9 @@ namespace Core::Renderer
 		if (vsDebugLineRes.isOk())
 		{
 			m_vsDebugLine = *vsDebugLineRes;
-			const std::vector<RHI::InputElementDesc> debugLineElements = {
-				{"POSITION", 0, RHI::PixelFormat::R32G32B32_FLOAT, 0, 0, false},
-				{"COLOR", 0, RHI::PixelFormat::R32G32B32A32_FLOAT, 0, 12, false}};
+			const std::vector<rhi::InputElementDesc> debugLineElements = {
+				{"POSITION", 0, rhi::PixelFormat::R32G32B32_FLOAT, 0, 0, false},
+				{"COLOR", 0, rhi::PixelFormat::R32G32B32A32_FLOAT, 0, 12, false}};
 			auto dlLayoutRes = m_device.createInputLayout(debugLineElements, m_vsDebugLine->getBytecode());
 			if (dlLayoutRes.isOk()) m_inputLayoutDebugLine = *dlLayoutRes;
 		}
@@ -210,10 +210,10 @@ namespace Core::Renderer
 		if (psDebugLineRes.isOk()) m_psDebugLine = *psDebugLineRes;
 
 		m_vbDebugLinesCapacity = 4096;
-		RHI::GpuBufferDesc vbDebugDesc{};
+		rhi::GpuBufferDesc vbDebugDesc{};
 		vbDebugDesc.size = m_vbDebugLinesCapacity * sizeof(DebugVertex);
-		vbDebugDesc.usage = RHI::BufferUsage::Dynamic;
-		vbDebugDesc.bindFlags = RHI::BufferBindFlags::VertexBuffer;
+		vbDebugDesc.usage = rhi::BufferUsage::Dynamic;
+		vbDebugDesc.bindFlags = rhi::BufferBindFlags::VertexBuffer;
 		auto vbDebugRes = m_device.createBuffer(vbDebugDesc);
 		if (vbDebugRes.isOk()) m_vbDebugLines = *vbDebugRes;
 
@@ -222,10 +222,10 @@ namespace Core::Renderer
 		m_cachedDrawItems.reserve(16384);
 		m_cachedTransparentMeshes.reserve(256);
 		m_gpuInstanceBufferCapacity = 16384;
-		RHI::GpuBufferDesc instBufDesc{};
+		rhi::GpuBufferDesc instBufDesc{};
 		instBufDesc.size = m_gpuInstanceBufferCapacity * sizeof(InstanceData);
-		instBufDesc.usage = RHI::BufferUsage::Default;
-		instBufDesc.bindFlags = RHI::BufferBindFlags::ShaderResource;
+		instBufDesc.usage = rhi::BufferUsage::Default;
+		instBufDesc.bindFlags = rhi::BufferBindFlags::ShaderResource;
 		instBufDesc.structureByteStride = sizeof(InstanceData);
 		auto instBufRes = m_device.createBuffer(instBufDesc);
 		if (instBufRes.isOk()) m_gpuInstanceBuffer = *instBufRes;
@@ -233,11 +233,11 @@ namespace Core::Renderer
 		m_grassBladeMesh = createGpuMesh(createGrassBladeMesh(5));
 
 		// 10. Default 1x1 Textures (Fix B4: defaultMRPix has R=1, G=1, B=1 so untextured factors scale cleanly)
-		RHI::GpuTextureDesc tex1x1{};
+		rhi::GpuTextureDesc tex1x1{};
 		tex1x1.width = 1;
 		tex1x1.height = 1;
-		tex1x1.format = RHI::PixelFormat::R8G8B8A8_UNORM;
-		tex1x1.bindFlags = RHI::BufferBindFlags::ShaderResource;
+		tex1x1.format = rhi::PixelFormat::R8G8B8A8_UNORM;
+		tex1x1.bindFlags = rhi::BufferBindFlags::ShaderResource;
 
 		const uint32_t whitePix = 0xFFFFFFFF;
 		auto wTex = m_device.createTexture(tex1x1, &whitePix);
@@ -260,11 +260,11 @@ namespace Core::Renderer
 		generateBRDFLUT();
 
 		// 11. Directional Shadow Map Texture (2048x2048 D32_FLOAT)
-		RHI::GpuTextureDesc shadowDesc{};
+		rhi::GpuTextureDesc shadowDesc{};
 		shadowDesc.width = kShadowMapResolution;
 		shadowDesc.height = kShadowMapResolution;
-		shadowDesc.format = RHI::PixelFormat::D32_FLOAT;
-		shadowDesc.bindFlags = RHI::BufferBindFlags::DepthStencil | RHI::BufferBindFlags::ShaderResource;
+		shadowDesc.format = rhi::PixelFormat::D32_FLOAT;
+		shadowDesc.bindFlags = rhi::BufferBindFlags::DepthStencil | rhi::BufferBindFlags::ShaderResource;
 		auto shadowRes = m_device.createTexture(shadowDesc);
 		if (shadowRes.isOk()) m_shadowMapTexture = *shadowRes;
 		m_shadowAtlasAllocator.initialize(kShadowMapResolution, kShadowMapResolution);
@@ -351,7 +351,7 @@ namespace Core::Renderer
 		m_forwardPipeline.addLambdaPass("DepthPrepass",
 			[this](SceneRenderer&, const RenderScene& s, const RenderView& v)
 			{
-				RHI::Viewport vp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
+				rhi::Viewport vp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
 				m_context->setViewport(vp);
 				bool ssaoEnabled = s.environment.enableSSAO;
 				if (v.overrides.overrideSSAO) ssaoEnabled = v.overrides.enableSSAO;
@@ -405,7 +405,7 @@ namespace Core::Renderer
 		m_deferredPipeline.addLambdaPass("GBufferPass",
 			[this](SceneRenderer&, const RenderScene& s, const RenderView&)
 			{
-				RHI::Viewport vp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
+				rhi::Viewport vp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
 				m_context->setViewport(vp);
 				passGBuffer(s);
 			});

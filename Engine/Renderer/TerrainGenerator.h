@@ -5,7 +5,7 @@
 #include "Engine/Core/Scene/Components.h"
 #include "Engine/Renderer/MeshPrimitives.h"
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	class DF_API TerrainGenerator
 	{
@@ -14,7 +14,7 @@ namespace Core::Renderer
 		[[nodiscard]] static float sampleHeight(const TerrainComponent& tc, float localX, float localZ) noexcept;
 
 		// Sample analytical/finite-difference surface normal at local (X, Z)
-		[[nodiscard]] static Math::Vector3 sampleNormal(const TerrainComponent& tc, float localX,
+		[[nodiscard]] static math::Vector3 sampleNormal(const TerrainComponent& tc, float localX,
 			float localZ) noexcept;
 
 		// Generate vertex and index buffers for terrain grid

@@ -11,7 +11,7 @@
 #include <cstring>
 #include <d3d11.h>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	void SceneRenderer::render(const RenderScene& scene, const RenderView& view)
 	{
@@ -72,9 +72,9 @@ namespace Core::Renderer
 
 		// 2. Update PerView Constant Buffer with Halton(2, 3) 8-Phase Subpixel Jitter for TAA
 		m_enableTAA = scene.environment.enableTAA;
-		Math::Matrix proj = scene.camera.projMatrix;
+		math::Matrix proj = scene.camera.projMatrix;
 
-		if (m_prevCameraViewMatrix == Math::Matrix::Identity)
+		if (m_prevCameraViewMatrix == math::Matrix::Identity)
 		{
 			m_isCameraMoving = false;
 		}
@@ -93,16 +93,16 @@ namespace Core::Renderer
 			uint32_t jitterPhase = (m_frameIndex % 8) + 1;
 			float jx = halton(jitterPhase, 2) - 0.5f;
 			float jy = halton(jitterPhase, 3) - 0.5f;
-			m_jitterOffset = Math::Vector2(jx / static_cast<float>(view.width), jy / static_cast<float>(view.height));
+			m_jitterOffset = math::Vector2(jx / static_cast<float>(view.width), jy / static_cast<float>(view.height));
 			proj._31 += 2.0f * m_jitterOffset.x;
 			proj._32 += -2.0f * m_jitterOffset.y;
 		}
 		else
 		{
-			m_jitterOffset = Math::Vector2(0.0f, 0.0f);
+			m_jitterOffset = math::Vector2(0.0f, 0.0f);
 		}
 
-		Math::Matrix viewProj = scene.camera.viewMatrix * proj;
+		math::Matrix viewProj = scene.camera.viewMatrix * proj;
 
 		CBPerView viewData{};
 		viewData.viewMatrix = scene.camera.viewMatrix;
@@ -115,10 +115,10 @@ namespace Core::Renderer
 		viewData.nearZ = scene.camera.nearZ;
 		viewData.cameraForward = scene.camera.forward;
 		viewData.farZ = scene.camera.farZ;
-		viewData.viewportSize = Math::Vector2(static_cast<float>(view.width), static_cast<float>(view.height));
-		viewData.invViewportSize = Math::Vector2(1.0f / view.width, 1.0f / view.height);
+		viewData.viewportSize = math::Vector2(static_cast<float>(view.width), static_cast<float>(view.height));
+		viewData.invViewportSize = math::Vector2(1.0f / view.width, 1.0f / view.height);
 		viewData.prevViewProjMatrix =
-			(m_prevViewProjMatrix == Math::Matrix::Identity) ? viewProj : m_prevViewProjMatrix;
+			(m_prevViewProjMatrix == math::Matrix::Identity) ? viewProj : m_prevViewProjMatrix;
 		viewData.jitterOffset = m_jitterOffset;
 		viewData.prevJitterOffset = m_prevJitterOffset;
 		m_prevJitterOffset = m_jitterOffset;
@@ -132,7 +132,7 @@ namespace Core::Renderer
 
 		// 3. Update PerPass Constant Buffer
 		CBPerPass passData{};
-		passData.ambientLightColor = Math::Vector4(scene.environment.ambientColor.x, scene.environment.ambientColor.y,
+		passData.ambientLightColor = math::Vector4(scene.environment.ambientColor.x, scene.environment.ambientColor.y,
 			scene.environment.ambientColor.z, scene.environment.skyIntensity * scene.environment.skyLightingScale);
 		passData.skyZenithColor = scene.environment.skyColor;
 		passData.skyHorizonColor = scene.environment.horizonColor;
@@ -140,27 +140,27 @@ namespace Core::Renderer
 
 		if (scene.environment.enableFog)
 		{
-			passData.fogColorDensity = Math::Vector4(scene.environment.fogColor.x, scene.environment.fogColor.y,
+			passData.fogColorDensity = math::Vector4(scene.environment.fogColor.x, scene.environment.fogColor.y,
 				scene.environment.fogColor.z, scene.environment.fogDensity);
-			passData.fogParams = Math::Vector4(scene.environment.fogHeightFalloff, scene.environment.fogSunScattering,
+			passData.fogParams = math::Vector4(scene.environment.fogHeightFalloff, scene.environment.fogSunScattering,
 				scene.environment.enablePCSS ? 1.0f : 0.0f, scene.environment.enableContactShadows ? 1.0f : 0.0f);
 		}
 		else
 		{
-			passData.fogColorDensity = Math::Vector4(0.0f, 0.0f, 0.0f, 0.0f);
-			passData.fogParams = Math::Vector4(0.08f, 0.35f, scene.environment.enablePCSS ? 1.0f : 0.0f,
+			passData.fogColorDensity = math::Vector4(0.0f, 0.0f, 0.0f, 0.0f);
+			passData.fogParams = math::Vector4(0.08f, 0.35f, scene.environment.enablePCSS ? 1.0f : 0.0f,
 				scene.environment.enableContactShadows ? 1.0f : 0.0f);
 		}
 
 		float tessFactor = std::clamp(scene.environment.tessellationFactor, 1.0f, 16.0f);
-		passData.shGridMin = Math::Vector4(tessFactor, 2.0f, 28.0f, 0.45f);
-		passData.shGridMax = Math::Vector4(scene.environment.iblBoxCenter.x, scene.environment.iblBoxCenter.y,
+		passData.shGridMin = math::Vector4(tessFactor, 2.0f, 28.0f, 0.45f);
+		passData.shGridMax = math::Vector4(scene.environment.iblBoxCenter.x, scene.environment.iblBoxCenter.y,
 			scene.environment.iblBoxCenter.z, scene.environment.enableBoxProjectedIBL ? 1.0f : 0.0f);
-		passData.probeBoxExtents = Math::Vector4(scene.environment.iblBoxExtents.x, scene.environment.iblBoxExtents.y,
+		passData.probeBoxExtents = math::Vector4(scene.environment.iblBoxExtents.x, scene.environment.iblBoxExtents.y,
 			scene.environment.iblBoxExtents.z, scene.environment.iblBoxIntensity);
 
 		passData.lightCount = static_cast<uint32_t>(std::min<size_t>(scene.lights.size(), 64));
-		passData.pad2 = Math::Vector3(static_cast<float>(scene.environment.debugView), 0.0f, 0.0f);
+		passData.pad2 = math::Vector3(static_cast<float>(scene.environment.debugView), 0.0f, 0.0f);
 		m_context->updateSubresource(m_cbPass, &passData, sizeof(passData));
 		m_context->setConstantBufferPS(DF_SLOT_CB_PER_PASS, m_cbPass);
 		m_context->setConstantBufferHS(DF_SLOT_CB_PER_PASS, m_cbPass);
@@ -201,10 +201,10 @@ namespace Core::Renderer
 			{
 				const auto& l = m_orderedLights[i];
 				LightData ld{};
-				ld.positionType = Math::Vector4(l.position.x, l.position.y, l.position.z, static_cast<float>(l.type));
-				ld.directionRange = Math::Vector4(l.direction.x, l.direction.y, l.direction.z, l.range);
-				ld.colorIntensity = Math::Vector4(l.color.x, l.color.y, l.color.z, l.intensity);
-				ld.spotAnglesPad = Math::Vector4(std::cos(l.innerConeAngle), std::cos(l.outerConeAngle), 0.0f, 0.0f);
+				ld.positionType = math::Vector4(l.position.x, l.position.y, l.position.z, static_cast<float>(l.type));
+				ld.directionRange = math::Vector4(l.direction.x, l.direction.y, l.direction.z, l.range);
+				ld.colorIntensity = math::Vector4(l.color.x, l.color.y, l.color.z, l.intensity);
+				ld.spotAnglesPad = math::Vector4(std::cos(l.innerConeAngle), std::cos(l.outerConeAngle), 0.0f, 0.0f);
 				lightArray[i] = ld;
 			}
 			m_context->updateSubresource(m_bufLights, lightArray.data(), sizeof(LightData) * 64);
@@ -233,7 +233,7 @@ namespace Core::Renderer
 		DF_PROFILE_PLOT("Renderer.Instances", static_cast<int64_t>(m_instanceCount));
 		DF_PROFILE_PLOT("RHI.UploadRingKB", static_cast<int64_t>(m_uploadRing.getAllocatedBytes() / 1024));
 		DF_PROFILE_PLOT("Memory.ActiveHeapKB",
-			static_cast<int64_t>(Core::MemorySystem::get().getTotalStats().activeBytes / 1024));
+			static_cast<int64_t>(df::MemorySystem::get().getTotalStats().activeBytes / 1024));
 		if (m_context)
 		{
 			const auto rhiStats = m_context->getStats();
@@ -275,8 +275,8 @@ namespace Core::Renderer
 			CBClusterBuild buildData{};
 			buildData.invProjection = scene.camera.projMatrix.Invert();
 			buildData.tileDimensions =
-				Math::Vector2(static_cast<float>(view.width) / 16.0f, static_cast<float>(view.height) / 16.0f);
-			buildData.viewportSize = Math::Vector2(static_cast<float>(view.width), static_cast<float>(view.height));
+				math::Vector2(static_cast<float>(view.width) / 16.0f, static_cast<float>(view.height) / 16.0f);
+			buildData.viewportSize = math::Vector2(static_cast<float>(view.width), static_cast<float>(view.height));
 			buildData.nearZ = scene.camera.nearZ;
 			buildData.farZ = scene.camera.farZ;
 

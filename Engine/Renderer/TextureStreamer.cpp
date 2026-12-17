@@ -1,9 +1,9 @@
 #include "Engine/Renderer/TextureStreamer.h"
 #include "Engine/Core/Profiling/Profiler.h"
 
-namespace Core::Renderer
+namespace df::renderer
 {
-	TextureStreamer::TextureStreamer(RHI::IRHIDevice& device, size_t maxUploadBytesPerFrame)
+	TextureStreamer::TextureStreamer(rhi::IRHIDevice& device, size_t maxUploadBytesPerFrame)
 		: m_device(device)
 		, m_maxUploadBytesPerFrame(maxUploadBytesPerFrame)
 		, m_activeTransferBytes(0)

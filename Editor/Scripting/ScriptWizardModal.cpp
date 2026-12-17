@@ -4,7 +4,7 @@
 #include <fstream>
 #include <sstream>
 
-namespace Editor
+namespace df::editor
 {
 	void ScriptWizardModal::onImGuiRender(const std::filesystem::path& projectDir)
 	{
@@ -15,7 +15,7 @@ namespace Editor
 
 		if (ImGui::BeginPopupModal("New C++ Script", &m_isOpen, ImGuiWindowFlags_AlwaysAutoResize))
 		{
-			ImGui::Text("Create a new C++ script class inheriting from Core::ScriptableEntity");
+			ImGui::Text("Create a new C++ script class inheriting from df::ScriptableEntity");
 			ImGui::Spacing();
 
 			ImGui::Text("Script Class Name:");
@@ -69,7 +69,7 @@ namespace Editor
 						out << "#include \"Engine/Core/Scripting/ScriptableEntity.h\"\n";
 						out << "#include \"Engine/Core/Log/Log.h\"\n\n";
 						out << "namespace Playground\n{\n";
-						out << "\tclass " << className << " : public Core::ScriptableEntity\n\t{\n\tpublic:\n";
+						out << "\tclass " << className << " : public df::ScriptableEntity\n\t{\n\tpublic:\n";
 
 						if (m_selectedTemplate == 0) // Gameplay Entity
 						{
@@ -102,11 +102,11 @@ namespace Editor
 						}
 						else if (m_selectedTemplate == 2) // Trigger Zone
 						{
-							out << "\t\tvoid onTriggerEnter(Core::Entity other) override\n\t\t{\n";
+							out << "\t\tvoid onTriggerEnter(df::Entity other) override\n\t\t{\n";
 							out << "\t\t\tCore::Log::Get().info(\"Game\", \"" << className
 								<< ": Entity entered trigger!\");\n";
 							out << "\t\t}\n\n";
-							out << "\t\tvoid onTriggerExit(Core::Entity other) override\n\t\t{\n";
+							out << "\t\tvoid onTriggerExit(df::Entity other) override\n\t\t{\n";
 							out << "\t\t\tCore::Log::Get().info(\"Game\", \"" << className
 								<< ": Entity exited trigger!\");\n";
 							out << "\t\t}\n";
@@ -122,7 +122,7 @@ namespace Editor
 
 						m_statusMessage =
 							"Created script: " + filePath.string() + "\nPress F7 to build and hot-reload!";
-						Core::Log::get().info("Editor", "Created C++ script file at: {}", filePath.string());
+						df::Log::get().info("Editor", "Created C++ script file at: {}", filePath.string());
 					}
 					else
 					{

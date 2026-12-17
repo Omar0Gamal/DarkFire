@@ -62,7 +62,7 @@ struct BenchmarkResults
 	std::map<std::string, double> passTimings;
 };
 
-static void PrintBenchmarkReport(const std::vector<BenchmarkResults>& reports)
+static void printBenchmarkReport(const std::vector<BenchmarkResults>& reports)
 {
 	std::cout << "\n=========================================================================================\n";
 	std::cout << "                 DARKFIRE ENGINE FULL PROFILING & BOTTLENECK REPORT                      \n";
@@ -101,14 +101,14 @@ TEST_SUITE("Full Engine Profiling & Bottleneck Analysis" * doctest::skip())
 {
 	TEST_CASE("Profile: Playground3D and GraphicsTest3D Sponza Atrium under Real Workloads")
 	{
-		Core::Profiler::WaitForConnection(1500);
-		Core::Profiler::SetThreadName("MainRenderThread");
+		Core::Profiler::waitForConnection(1500);
+		Core::Profiler::setThreadName("MainRenderThread");
 
-		auto device = CreateRHIDevice(BackendType::D3D11, false);
+		auto device = createRHIDevice(BackendType::D3D11, false);
 		if (!device)
 		{
 			DF_LOG_WARN("Profiler", "Live D3D11 device not available; falling back to NullRHIDevice.");
-			device = CreateRHIDevice(BackendType::Null, false);
+			device = createRHIDevice(BackendType::Null, false);
 		}
 
 		REQUIRE(device != nullptr);
@@ -155,7 +155,7 @@ TEST_SUITE("Full Engine Profiling & Bottleneck Analysis" * doctest::skip())
 			// Measure extraction time
 			auto tExtStart = std::chrono::high_resolution_clock::now();
 			RenderScene renderScene;
-			ExtractRenderScene(scene, renderScene, static_cast<float>(kWidth) / static_cast<float>(kHeight));
+			extractRenderScene(scene, renderScene, static_cast<float>(kWidth) / static_cast<float>(kHeight));
 			auto tExtEnd = std::chrono::high_resolution_clock::now();
 			double extTimeMs = std::chrono::duration<double, std::milli>(tExtEnd - tExtStart).count();
 
@@ -301,7 +301,7 @@ TEST_SUITE("Full Engine Profiling & Bottleneck Analysis" * doctest::skip())
 		runSceneBenchmark("Templates/GraphicsTest3D/Scenes/SponzaAtrium.scene", "Crytek Sponza Atrium", 0);
 		runSceneBenchmark("Templates/GraphicsTest3D/Scenes/SponzaAtrium.scene", "Crytek Sponza Atrium", 1);
 
-		PrintBenchmarkReport(allReports);
+		printBenchmarkReport(allReports);
 
 		CHECK(!allReports.empty());
 	}

@@ -55,7 +55,7 @@ namespace Physics
 			sweepTrans.position = origin;
 			Vector3 initialNorm;
 			float initialPen = 0.0f;
-			if (TestColliderPair(sweepCol, sweepTrans, col, trans, initialNorm, initialPen))
+			if (testColliderPair(sweepCol, sweepTrans, col, trans, initialNorm, initialPen))
 			{
 				hitT = 0.0f;
 				entityStartPenetrating = true;
@@ -110,7 +110,7 @@ namespace Physics
 						Vector3 norm;
 						float pen = 0.0f;
 
-						if (TestColliderPair(sweepCol, sweepTrans, col, trans, norm, pen))
+						if (testColliderPair(sweepCol, sweepTrans, col, trans, norm, pen))
 						{
 							float tLo = std::max(0.0f, currentT - stepSize);
 							float tHi = currentT;
@@ -120,7 +120,7 @@ namespace Physics
 								sweepTrans.position = origin + normalizedDir * tMid;
 								Vector3 midNorm;
 								float midPen = 0.0f;
-								if (TestColliderPair(sweepCol, sweepTrans, col, trans, midNorm, midPen))
+								if (testColliderPair(sweepCol, sweepTrans, col, trans, midNorm, midPen))
 								{
 									tHi = tMid;
 									norm = midNorm;
@@ -156,8 +156,8 @@ namespace Physics
 				}
 				else if (std::abs(hitT - outHit.distance) <= 1e-6f)
 				{
-					uint64_t newUuid = GetEntityCanonicalUUID(reg, entity);
-					uint64_t currentUuid = GetEntityCanonicalUUID(reg, outHit.entity.getHandle());
+					uint64_t newUuid = getEntityCanonicalUUID(reg, entity);
+					uint64_t currentUuid = getEntityCanonicalUUID(reg, outHit.entity.getHandle());
 					isCloser = (newUuid < currentUuid);
 				}
 
@@ -224,7 +224,7 @@ namespace Physics
 			sweepTrans.position = origin;
 			Vector3 initialNorm;
 			float initialPen = 0.0f;
-			if (TestColliderPair(sweepCol, sweepTrans, col, trans, initialNorm, initialPen))
+			if (testColliderPair(sweepCol, sweepTrans, col, trans, initialNorm, initialPen))
 			{
 				hitT = 0.0f;
 				entityStartPenetrating = true;
@@ -241,7 +241,7 @@ namespace Physics
 					Vector3 norm;
 					float pen = 0.0f;
 
-					if (TestColliderPair(sweepCol, sweepTrans, col, trans, norm, pen))
+					if (testColliderPair(sweepCol, sweepTrans, col, trans, norm, pen))
 					{
 						float tLo = std::max(0.0f, currentT - stepSize);
 						float tHi = currentT;
@@ -251,7 +251,7 @@ namespace Physics
 							sweepTrans.position = origin + normalizedDir * tMid;
 							Vector3 midNorm;
 							float midPen = 0.0f;
-							if (TestColliderPair(sweepCol, sweepTrans, col, trans, midNorm, midPen))
+							if (testColliderPair(sweepCol, sweepTrans, col, trans, midNorm, midPen))
 							{
 								tHi = tMid;
 								norm = midNorm;
@@ -286,8 +286,8 @@ namespace Physics
 				}
 				else if (std::abs(hitT - outHit.distance) <= 1e-6f)
 				{
-					uint64_t newUuid = GetEntityCanonicalUUID(reg, entity);
-					uint64_t currentUuid = GetEntityCanonicalUUID(reg, outHit.entity.getHandle());
+					uint64_t newUuid = getEntityCanonicalUUID(reg, entity);
+					uint64_t currentUuid = getEntityCanonicalUUID(reg, outHit.entity.getHandle());
 					isCloser = (newUuid < currentUuid);
 				}
 

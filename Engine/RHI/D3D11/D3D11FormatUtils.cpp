@@ -3,7 +3,7 @@
 
 namespace Core::RHI
 {
-	DXGI_FORMAT ToDXGIFormat(PixelFormat format) noexcept
+	DXGI_FORMAT toDXGIFormat(PixelFormat format) noexcept
 	{
 		switch (format)
 		{
@@ -58,7 +58,7 @@ namespace Core::RHI
 		}
 	}
 
-	DXGI_FORMAT ToTypicalTypeless(PixelFormat format) noexcept
+	DXGI_FORMAT toTypicalTypeless(PixelFormat format) noexcept
 	{
 		switch (format)
 		{
@@ -79,11 +79,11 @@ namespace Core::RHI
 			case PixelFormat::R32G32B32A32_FLOAT:
 				return DXGI_FORMAT_R32G32B32A32_TYPELESS;
 			default:
-				return ToDXGIFormat(format);
+				return toDXGIFormat(format);
 		}
 	}
 
-	DXGI_FORMAT ToDepthSRVFormat(PixelFormat format) noexcept
+	DXGI_FORMAT toDepthSRVFormat(PixelFormat format) noexcept
 	{
 		switch (format)
 		{
@@ -94,11 +94,11 @@ namespace Core::RHI
 			case PixelFormat::D24_UNORM_S8_UINT:
 				return DXGI_FORMAT_R24_UNORM_X8_TYPELESS;
 			default:
-				return ToDXGIFormat(format);
+				return toDXGIFormat(format);
 		}
 	}
 
-	DXGI_FORMAT ToDSVFormat(PixelFormat format) noexcept
+	DXGI_FORMAT toDSVFormat(PixelFormat format) noexcept
 	{
 		switch (format)
 		{
@@ -109,11 +109,11 @@ namespace Core::RHI
 			case PixelFormat::D24_UNORM_S8_UINT:
 				return DXGI_FORMAT_D24_UNORM_S8_UINT;
 			default:
-				return ToDXGIFormat(format);
+				return toDXGIFormat(format);
 		}
 	}
 
-	uint32_t GetFormatBytesPerPixel(PixelFormat format) noexcept
+	uint32_t getFormatBytesPerPixel(PixelFormat format) noexcept
 	{
 		switch (format)
 		{
@@ -153,7 +153,7 @@ namespace Core::RHI
 		}
 	}
 
-	D3D11_USAGE ToD3D11Usage(BufferUsage usage) noexcept
+	D3D11_USAGE toD3D11Usage(BufferUsage usage) noexcept
 	{
 		switch (usage)
 		{
@@ -170,7 +170,7 @@ namespace Core::RHI
 		}
 	}
 
-	UINT ToD3D11BindFlags(BufferBindFlags flags) noexcept
+	UINT toD3D11BindFlags(BufferBindFlags flags) noexcept
 	{
 		UINT result = 0;
 		if (flags & BufferBindFlags::VertexBuffer) result |= D3D11_BIND_VERTEX_BUFFER;
@@ -183,7 +183,7 @@ namespace Core::RHI
 		return result;
 	}
 
-	D3D11_PRIMITIVE_TOPOLOGY ToD3D11Topology(PrimitiveTopology topo) noexcept
+	D3D11_PRIMITIVE_TOPOLOGY toD3D11Topology(PrimitiveTopology topo) noexcept
 	{
 		switch (topo)
 		{
@@ -204,7 +204,7 @@ namespace Core::RHI
 		}
 	}
 
-	D3D11_CULL_MODE ToD3D11CullMode(CullMode mode) noexcept
+	D3D11_CULL_MODE toD3D11CullMode(CullMode mode) noexcept
 	{
 		switch (mode)
 		{
@@ -219,7 +219,7 @@ namespace Core::RHI
 		}
 	}
 
-	D3D11_FILL_MODE ToD3D11FillMode(FillMode mode) noexcept
+	D3D11_FILL_MODE toD3D11FillMode(FillMode mode) noexcept
 	{
 		switch (mode)
 		{
@@ -232,7 +232,7 @@ namespace Core::RHI
 		}
 	}
 
-	D3D11_COMPARISON_FUNC ToD3D11Comparison(ComparisonFunc func) noexcept
+	D3D11_COMPARISON_FUNC toD3D11Comparison(ComparisonFunc func) noexcept
 	{
 		switch (func)
 		{
@@ -257,7 +257,7 @@ namespace Core::RHI
 		}
 	}
 
-	D3D11_BLEND ToD3D11BlendFactor(BlendFactor factor) noexcept
+	D3D11_BLEND toD3D11BlendFactor(BlendFactor factor) noexcept
 	{
 		switch (factor)
 		{
@@ -286,7 +286,7 @@ namespace Core::RHI
 		}
 	}
 
-	D3D11_BLEND_OP ToD3D11BlendOp(BlendOp op) noexcept
+	D3D11_BLEND_OP toD3D11BlendOp(BlendOp op) noexcept
 	{
 		switch (op)
 		{
@@ -305,7 +305,7 @@ namespace Core::RHI
 		}
 	}
 
-	D3D11_FILTER ToD3D11Filter(FilterMode filter, bool isComparison) noexcept
+	D3D11_FILTER toD3D11Filter(FilterMode filter, bool isComparison) noexcept
 	{
 		if (isComparison)
 		{
@@ -334,7 +334,7 @@ namespace Core::RHI
 		}
 	}
 
-	D3D11_TEXTURE_ADDRESS_MODE ToD3D11Address(AddressMode mode) noexcept
+	D3D11_TEXTURE_ADDRESS_MODE toD3D11Address(AddressMode mode) noexcept
 	{
 		switch (mode)
 		{

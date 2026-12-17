@@ -21,7 +21,7 @@
 
 namespace dfcook
 {
-	static bool CompileShader(const std::filesystem::path& hlslPath, const std::string& entryPoint,
+	static bool compileShader(const std::filesystem::path& hlslPath, const std::string& entryPoint,
 		const std::string& profile, const std::filesystem::path& outCsoPath, size_t& outSize, std::string& outError)
 	{
 		UINT flags = D3DCOMPILE_ENABLE_STRICTNESS | D3DCOMPILE_OPTIMIZATION_LEVEL3 | D3DCOMPILE_PACK_MATRIX_ROW_MAJOR;
@@ -80,7 +80,7 @@ namespace dfcook
 		return true;
 	}
 
-	bool CookShaders(const std::filesystem::path& shadersInDir, const std::filesystem::path& shadersOutDir,
+	bool cookShaders(const std::filesystem::path& shadersInDir, const std::filesystem::path& shadersOutDir,
 		CookCache* cache)
 	{
 		std::cout << "[dfcook] Checking shaders from: " << shadersInDir.string() << std::endl;
@@ -127,7 +127,7 @@ namespace dfcook
 			++totalShaders;
 			std::string vkey = "/Shaders/" + stem + ".cso";
 			std::filesystem::path outCso = shadersOutDir / (stem + ".cso");
-			const uint64_t shaderHash = cache ? CookCache::ComputeShaderHashWithIncludes(entry.path(), cache) : 0ULL;
+			const uint64_t shaderHash = cache ? CookCache::computeShaderHashWithIncludes(entry.path(), cache) : 0ULL;
 
 			if (cache && std::filesystem::exists(outCso) && shaderHash != 0 && cache->isKeyUpToDate(vkey, shaderHash))
 			{
@@ -161,7 +161,7 @@ namespace dfcook
 						if (idx >= jobs.size()) break;
 
 						ShaderJob& job = jobs[idx];
-						job.ok = CompileShader(job.hlslPath, "main", job.profile, job.outCso, job.outBytes, job.errMsg);
+						job.ok = compileShader(job.hlslPath, "main", job.profile, job.outCso, job.outBytes, job.errMsg);
 
 						std::lock_guard<std::mutex> lk(ioMutex);
 						if (job.ok)
@@ -193,7 +193,7 @@ namespace dfcook
 				cache->invalidatePathMemo(job.outCso);
 				cache->setKeyHash(job.vkey, job.expectedHash
 												? job.expectedHash
-												: CookCache::ComputeShaderHashWithIncludes(job.hlslPath, cache));
+												: CookCache::computeShaderHashWithIncludes(job.hlslPath, cache));
 			}
 		}
 

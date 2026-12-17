@@ -23,7 +23,7 @@ TEST_SUITE("Phase 2: Multi-Material FBX Importer & Submesh Pipeline")
 				 std::filesystem::exists("Templates/GraphicsTest3D/Assets/Models/Sponza/Sponza.fbx")));
 
 		// Load directly via LoadFbxMesh
-		MeshData mesh = LoadFbxMesh(sponzaPath);
+		MeshData mesh = loadFbxMesh(sponzaPath);
 
 		// 1. Check vertex, index, and merged submesh counts
 		// Submeshes merged by material: <= 35 (down from ~380 original pieces) while preserving vertices and indices
@@ -112,9 +112,9 @@ TEST_SUITE("Phase 2: Multi-Material FBX Importer & Submesh Pipeline")
 
 	TEST_CASE("Mesh LOD Generator: LOD Level Decimation & Distance Hierarchy")
 	{
-		MeshData sphere = CreateSphereMesh(1.0f, 32, 64);
+		MeshData sphere = createSphereMesh(1.0f, 32, 64);
 		REQUIRE(sphere.indices.size() > 300);
-		GenerateMeshLODs(sphere);
+		generateMeshLODs(sphere);
 
 		REQUIRE(sphere.lodLevels.size() == 3);
 		CHECK(sphere.lodLevels[0].indexCount == sphere.lodLevels[0].submeshes[0].indexCount);

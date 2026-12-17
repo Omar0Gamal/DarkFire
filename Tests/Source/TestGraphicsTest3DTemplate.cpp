@@ -115,7 +115,7 @@ TEST_SUITE("Phase 9: GraphicsTest3D Dual Showcase Benchmark Scenes")
 
 		// Extract to RenderScene and verify multi-light & mesh extraction
 		RenderScene renderScene;
-		ExtractRenderScene(scene, renderScene);
+		extractRenderScene(scene, renderScene);
 
 		CHECK(!renderScene.meshes.empty());
 		CHECK(renderScene.lights.size() >= 1); // 1 directional sun (fake arcade lights purged to match Unity reference)
@@ -186,11 +186,11 @@ TEST_SUITE("Phase 9: GraphicsTest3D Dual Showcase Benchmark Scenes")
 		CHECK(std::string(info.name) == "GraphicsTest3D");
 		CHECK(info.apiVersion == Core::DARKFIRE_API_VERSION);
 
-		pfnRegister(Core::EngineContext::Get());
-		pfnOnLoad(Core::EngineContext::Get());
+		pfnRegister(Core::EngineContext::get());
+		pfnOnLoad(Core::EngineContext::get());
 
 		{
-			auto benchScript = Core::ScriptRegistry::Get().instantiate("BenchmarkController");
+			auto benchScript = Core::ScriptRegistry::get().instantiate("BenchmarkController");
 			REQUIRE(benchScript != nullptr);
 
 			Scene scene;

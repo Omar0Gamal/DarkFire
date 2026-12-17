@@ -14,15 +14,15 @@
 
 namespace Physics
 {
-	bool TestConvexConvex(const Core::ColliderComponent& colA, const Core::TransformComponent& transA,
+	bool testConvexConvex(const Core::ColliderComponent& colA, const Core::TransformComponent& transA,
 		const Core::ColliderComponent& colB, const Core::TransformComponent& transB, Vector3& outNormal,
 		float& outPenetration)
 	{
 		if (!colA.collisionMesh || !colB.collisionMesh)
 		{
-			OBB obbA = MakeOBB(transA, colA);
-			OBB obbB = MakeOBB(transB, colB);
-			return TestOBBOBB(obbA, obbB, outNormal, outPenetration);
+			OBB obbA = makeOBB(transA, colA);
+			OBB obbB = makeOBB(transB, colB);
+			return testOBBOBB(obbA, obbB, outNormal, outPenetration);
 		}
 
 		const auto getVertices = [](const Core::ColliderComponent& col) -> std::vector<Vector3>
@@ -66,9 +66,9 @@ namespace Physics
 
 		if (localVertsA.empty() || localVertsB.empty())
 		{
-			OBB obbA = MakeOBB(transA, colA);
-			OBB obbB = MakeOBB(transB, colB);
-			return TestOBBOBB(obbA, obbB, outNormal, outPenetration);
+			OBB obbA = makeOBB(transA, colA);
+			OBB obbB = makeOBB(transB, colB);
+			return testOBBOBB(obbA, obbB, outNormal, outPenetration);
 		}
 
 		Matrix worldA = transA.getLocalMatrix();

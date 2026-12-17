@@ -35,7 +35,7 @@ namespace Runtime
 			const bool ok = m_sceneRenderer->saveScreenshot(shot.path, m_swapChain.get());
 			if (!ok)
 			{
-				Core::Log::Get().warn("Runtime", "Screenshot capture failed: {}", shot.path);
+				Core::Log::get().warn("Runtime", "Screenshot capture failed: {}", shot.path);
 			}
 			if (shot.onComplete)
 			{

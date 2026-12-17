@@ -23,19 +23,6 @@ namespace Core
 		std::pmr::memory_resource* resource() noexcept { return this; }
 		const std::pmr::memory_resource* resource() const noexcept { return this; }
 
-		// PascalCase aliases
-		void* Allocate(size_t bytes, size_t alignment = alignof(std::max_align_t))
-		{
-			return allocate(bytes, alignment);
-		}
-		void Deallocate(void* ptr, size_t bytes = 0, size_t alignment = alignof(std::max_align_t))
-		{
-			deallocate(ptr, bytes, alignment);
-		}
-		void Reset() { reset(); }
-		std::pmr::memory_resource* Resource() noexcept { return resource(); }
-		const std::pmr::memory_resource* Resource() const noexcept { return resource(); }
-
 	protected:
 		void* do_allocate(size_t bytes, size_t alignment) override { return allocate(bytes, alignment); }
 

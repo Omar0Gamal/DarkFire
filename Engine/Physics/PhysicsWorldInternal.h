@@ -25,7 +25,7 @@ namespace Physics
 	constexpr float kPenetrationSlop = 0.005f;
 	constexpr float kBaumgarteBeta = 0.25f;
 
-	inline uint64_t GetEntityCanonicalUUID(const entt::registry& reg, entt::entity e)
+	inline uint64_t getEntityCanonicalUUID(const entt::registry& reg, entt::entity e)
 	{
 		const auto* idComp = reg.try_get<Core::IdentityComponent>(e);
 		if (idComp && idComp->id.isValid())
@@ -35,7 +35,7 @@ namespace Physics
 		return static_cast<uint64_t>(e);
 	}
 
-	inline Core::Entity FindEntityByCanonicalUUID(Core::Scene& scene, uint64_t uuid)
+	inline Core::Entity findEntityByCanonicalUUID(Core::Scene& scene, uint64_t uuid)
 	{
 		Core::Entity ent = scene.findEntityByUUID(Core::UUID(uuid));
 		if (!ent.isValid())
@@ -49,7 +49,7 @@ namespace Physics
 		return ent;
 	}
 
-	inline Vector3 ComputeInverseInertiaLocal(const Core::ColliderComponent* col, float mass)
+	inline Vector3 computeInverseInertiaLocal(const Core::ColliderComponent* col, float mass)
 	{
 		if (mass <= 0.0f)
 		{
@@ -94,7 +94,7 @@ namespace Physics
 		}
 	}
 
-	inline Vector3 ApplyInverseInertia(const Vector3& v, const Core::Quaternion& rot, const Vector3& invInertiaLocal)
+	inline Vector3 applyInverseInertia(const Vector3& v, const Core::Quaternion& rot, const Vector3& invInertiaLocal)
 	{
 		if (invInertiaLocal.x == 0.0f && invInertiaLocal.y == 0.0f && invInertiaLocal.z == 0.0f)
 		{
@@ -107,7 +107,7 @@ namespace Physics
 		return Vector3::Transform(localScaled, rot);
 	}
 
-	inline Vector3 ComputeContactPoint(const Core::ColliderComponent& colA, const Core::TransformComponent& transA,
+	inline Vector3 computeContactPoint(const Core::ColliderComponent& colA, const Core::TransformComponent& transA,
 		bool dynamicA, const Core::ColliderComponent& colB, const Core::TransformComponent& transB, bool dynamicB,
 		const Vector3& normal, float penetration)
 	{
@@ -120,7 +120,7 @@ namespace Physics
 			}
 			else if (col.shape == Core::ColliderShape::Box)
 			{
-				OBB obb = MakeOBB(trans, col);
+				OBB obb = makeOBB(trans, col);
 				Core::Quaternion invRot;
 				trans.rotation.Inverse(invRot);
 				Vector3 localDir = Vector3::Transform(dir, invRot);

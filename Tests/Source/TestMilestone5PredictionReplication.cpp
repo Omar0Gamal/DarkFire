@@ -134,7 +134,7 @@ TEST_CASE("Milestone 5.3: 4-Timestamp Clock Sync & Client Prediction Rollback Un
 			applyInput(clientScene, input);
 			clientPhysics.step(clientScene, 1.0f / 60.0f);
 			clientScene.updateTransforms();
-			Core::EngineContext::Get().frameArena.reset();
+			Core::EngineContext::get().frameArena.reset();
 
 			clientEngine.recordPredictedTick(tick, input, clientPhysics.captureState(clientScene),
 				clientPhysics.computeStateHash(clientScene));
@@ -152,7 +152,7 @@ TEST_CASE("Milestone 5.3: 4-Timestamp Clock Sync & Client Prediction Rollback Un
 
 			serverPhysics.step(serverScene, 1.0f / 60.0f);
 			serverScene.updateTransforms();
-			Core::EngineContext::Get().frameArena.reset();
+			Core::EngineContext::get().frameArena.reset();
 
 			// 3. Server sends periodic authoritative snapshot (every 3 ticks)
 			if ((tick % 3) == 0)

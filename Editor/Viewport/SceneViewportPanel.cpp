@@ -45,17 +45,17 @@ namespace Editor
 		// 1. Draw 3D Ground Grid
 		if (m_showGrid)
 		{
-			ViewportOverlays::DrawGrid3D(viewProj, camera.getPosition(), m_viewportBounds[0].x, m_viewportBounds[0].y,
+			ViewportOverlays::drawGrid3D(viewProj, camera.getPosition(), m_viewportBounds[0].x, m_viewportBounds[0].y,
 				static_cast<float>(m_viewportWidth), static_cast<float>(m_viewportHeight));
 		}
 
 		// 2. Draw Viewport Icons (Camera, Lights)
-		ViewportOverlays::DrawViewportIcons(activeScene.get(), selectionContext, viewProj, m_viewportBounds[0].x,
+		ViewportOverlays::drawViewportIcons(activeScene.get(), selectionContext, viewProj, m_viewportBounds[0].x,
 			m_viewportBounds[0].y, static_cast<float>(m_viewportWidth), static_cast<float>(m_viewportHeight),
 			m_viewportHovered);
 
 		// 3. Draw Selection Wireframe
-		ViewportOverlays::DrawSelectionWireframes(selectionContext, viewProj, m_viewportBounds[0].x,
+		ViewportOverlays::drawSelectionWireframes(selectionContext, viewProj, m_viewportBounds[0].x,
 			m_viewportBounds[0].y, static_cast<float>(m_viewportWidth), static_cast<float>(m_viewportHeight));
 
 		// 4. Draw ImGuizmo
@@ -109,7 +109,7 @@ namespace Editor
 		ImGui::PopStyleColor();
 
 		// 6. Orientation Gizmo (top-right)
-		ViewportOverlays::DrawOrientationGizmo(camera.getViewMatrix(), m_viewportBounds[0],
+		ViewportOverlays::drawOrientationGizmo(camera.getViewMatrix(), m_viewportBounds[0],
 			Core::Vector2(viewportSize.x, viewportSize.y));
 
 		// 7. Camera PiP Preview (bottom-right) - only when a Camera entity is selected
@@ -134,7 +134,7 @@ namespace Editor
 			Core::Entity selectedEntity = selectionContext.getPrimary();
 			if (selectedEntity.isValid() && selectedEntity.hasComponent<Core::CameraComponent>())
 			{
-				ViewportOverlays::DrawCameraPiP(gameViewportTexture, m_viewportBounds[0],
+				ViewportOverlays::drawCameraPiP(gameViewportTexture, m_viewportBounds[0],
 					Core::Vector2(viewportSize.x, viewportSize.y));
 			}
 		}

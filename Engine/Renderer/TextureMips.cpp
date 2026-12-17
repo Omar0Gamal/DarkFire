@@ -11,7 +11,7 @@
 
 namespace Core::Renderer
 {
-	static void EnsureWICCOMInitialized()
+	static void ensureWICCOMInitialized()
 	{
 #ifdef _WIN32
 		CoInitializeEx(nullptr, COINIT_MULTITHREADED);
@@ -104,7 +104,7 @@ namespace Core::Renderer
 			else if (ext == ".tga") hr = DirectX::LoadFromTGAMemory(bytes.data(), bytes.size(), &meta, scratch);
 			else
 			{
-				EnsureWICCOMInitialized();
+				ensureWICCOMInitialized();
 				hr = DirectX::LoadFromWICMemory(bytes.data(), bytes.size(), DirectX::WIC_FLAGS_NONE, &meta, scratch);
 			}
 
@@ -320,7 +320,7 @@ namespace Core::Renderer
 		return nullptr;
 	}
 
-	static Math::Vector3 ComputeTextureAverageLinearAlbedo(const DirectX::ScratchImage& image, bool sRGB)
+	static Math::Vector3 computeTextureAverageLinearAlbedo(const DirectX::ScratchImage& image, bool sRGB)
 	{
 		const auto& meta = image.GetMetadata();
 		if (meta.mipLevels == 0)
@@ -410,7 +410,7 @@ namespace Core::Renderer
 		if (sRGB && scratchImage && m_textureAverageColorCache.find(texturePath) == m_textureAverageColorCache.end())
 		{
 			m_textureAverageColorCache[texturePath] =
-				ComputeTextureAverageLinearAlbedo(*static_cast<const DirectX::ScratchImage*>(scratchImage), true);
+				computeTextureAverageLinearAlbedo(*static_cast<const DirectX::ScratchImage*>(scratchImage), true);
 		}
 	}
 

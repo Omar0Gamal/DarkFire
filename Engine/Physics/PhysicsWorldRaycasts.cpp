@@ -46,7 +46,7 @@ namespace Physics
 
 			float hitT = 0.0f;
 			Vector3 hitNormal;
-			if (RaycastCollider(col, trans, origin, normalizedDir, outHit.distance, hitT, hitNormal))
+			if (raycastCollider(col, trans, origin, normalizedDir, outHit.distance, hitT, hitNormal))
 			{
 				bool isCloser = false;
 				if (!outHit.hasHit)
@@ -59,8 +59,8 @@ namespace Physics
 				}
 				else if (std::abs(hitT - outHit.distance) <= 1e-6f)
 				{
-					uint64_t newUuid = GetEntityCanonicalUUID(reg, entity);
-					uint64_t currentUuid = GetEntityCanonicalUUID(reg, outHit.entity.getHandle());
+					uint64_t newUuid = getEntityCanonicalUUID(reg, entity);
+					uint64_t currentUuid = getEntityCanonicalUUID(reg, outHit.entity.getHandle());
 					isCloser = (newUuid < currentUuid);
 				}
 
@@ -207,7 +207,7 @@ namespace Physics
 
 			float hitT = 0.0f;
 			Vector3 hitNormal;
-			if (RaycastCollider(col, trans, origin, normalizedDir, maxDist, hitT, hitNormal))
+			if (raycastCollider(col, trans, origin, normalizedDir, maxDist, hitT, hitNormal))
 			{
 				if (hitT <= maxDist)
 				{
@@ -328,8 +328,8 @@ namespace Physics
 				{
 					return a.distance < b.distance;
 				}
-				uint64_t uuidA = GetEntityCanonicalUUID(reg, a.entity.getHandle());
-				uint64_t uuidB = GetEntityCanonicalUUID(reg, b.entity.getHandle());
+				uint64_t uuidA = getEntityCanonicalUUID(reg, a.entity.getHandle());
+				uint64_t uuidB = getEntityCanonicalUUID(reg, b.entity.getHandle());
 				return uuidA < uuidB;
 			});
 

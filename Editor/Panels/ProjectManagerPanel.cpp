@@ -44,7 +44,7 @@ namespace Editor
 
 		scanDir("Templates");
 		scanDir("Projects");
-		scanDir(FileDialogs::GetDefaultProjectsDirectory());
+		scanDir(FileDialogs::getDefaultProjectsDirectory());
 
 		if (m_discoveredProjects.empty())
 		{
@@ -110,7 +110,7 @@ namespace Editor
 		ImGui::SameLine();
 		if (ImGui::Button("Import / Browse...", ImVec2(130.0f, 28.0f)))
 		{
-			std::string p = FileDialogs::OpenFile("DarkFire Project (*.dfproj)\0*.dfproj\0\0");
+			std::string p = FileDialogs::openFile("DarkFire Project (*.dfproj)\0*.dfproj\0\0");
 			if (!p.empty() && m_onOpenProject)
 			{
 				m_onOpenProject(p);
@@ -119,7 +119,7 @@ namespace Editor
 		ImGui::SameLine();
 		if (ImGui::Button("Refresh", ImVec2(80.0f, 28.0f)))
 		{
-			std::filesystem::path defPath = FileDialogs::GetDefaultProjectsDirectory() / m_newProjectName;
+			std::filesystem::path defPath = FileDialogs::getDefaultProjectsDirectory() / m_newProjectName;
 			strncpy_s(m_newProjectPath, defPath.string().c_str(), sizeof(m_newProjectPath) - 1);
 			discoverProjects();
 		}
@@ -269,7 +269,7 @@ namespace Editor
 				std::filesystem::path currentBase = std::filesystem::path(m_newProjectPath).parent_path();
 				if (currentBase.empty() || currentBase == "Projects")
 				{
-					currentBase = FileDialogs::GetDefaultProjectsDirectory();
+					currentBase = FileDialogs::getDefaultProjectsDirectory();
 				}
 				std::filesystem::path p = currentBase / m_newProjectName;
 				strncpy_s(m_newProjectPath, p.string().c_str(), sizeof(m_newProjectPath) - 1);
@@ -281,7 +281,7 @@ namespace Editor
 			ImGui::SameLine();
 			if (ImGui::Button("Browse..."))
 			{
-				std::string folder = FileDialogs::SelectFolder();
+				std::string folder = FileDialogs::selectFolder();
 				if (!folder.empty())
 				{
 					std::filesystem::path p = std::filesystem::path(folder) / m_newProjectName;
@@ -328,7 +328,7 @@ namespace Editor
 				m_showNewProjectModal = false;
 				ImGui::CloseCurrentPopup();
 
-				std::filesystem::path defPath = FileDialogs::GetDefaultProjectsDirectory() / m_newProjectName;
+				std::filesystem::path defPath = FileDialogs::getDefaultProjectsDirectory() / m_newProjectName;
 				strncpy_s(m_newProjectPath, defPath.string().c_str(), sizeof(m_newProjectPath) - 1);
 				discoverProjects();
 

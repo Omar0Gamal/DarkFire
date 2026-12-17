@@ -15,7 +15,7 @@
 
 namespace Core::Profiling
 {
-	FrameChurnResult MemoryBenchmark::RunFrameChurn(size_t frames, size_t allocsPerFrame)
+	FrameChurnResult MemoryBenchmark::runFrameChurn(size_t frames, size_t allocsPerFrame)
 	{
 		FrameChurnResult res{};
 		res.frameCount = frames;
@@ -68,7 +68,7 @@ namespace Core::Profiling
 		res.crtP99FrameMs = crtFrameTimes[std::min(p99Idx, frames - 1)];
 
 		// 2. Benchmark FrameArena bump allocation
-		size_t arenaCapacity = PlatformMemory::AlignUp(totalBytesPerFrame * 2, 64 * 1024);
+		size_t arenaCapacity = PlatformMemory::alignUp(totalBytesPerFrame * 2, 64 * 1024);
 		FrameArena arena(arenaCapacity);
 		res.arenaPeakMemoryKb = arenaCapacity / 1024;
 
@@ -100,7 +100,7 @@ namespace Core::Profiling
 		return res;
 	}
 
-	DynamicLifetimeResult MemoryBenchmark::RunDynamicLifetime(size_t waves, size_t entitiesPerWave)
+	DynamicLifetimeResult MemoryBenchmark::runDynamicLifetime(size_t waves, size_t entitiesPerWave)
 	{
 		DynamicLifetimeResult res{};
 		res.waveCount = waves;
@@ -211,12 +211,12 @@ namespace Core::Profiling
 		return res;
 	}
 
-	ValidationResult MemoryBenchmark::RunValidationChecks()
+	ValidationResult MemoryBenchmark::runValidationChecks()
 	{
 		ValidationResult res{};
 
 		// 1. Boundary overflow on TrackedAllocator
-		TrackedAllocator& tracked = MemorySystem::GetTrackedAllocator();
+		TrackedAllocator& tracked = MemorySystem::getTrackedAllocator();
 		tracked.setSuppressCorruptionAssert(true);
 		void* overflowPtr = tracked.allocateTracked(128, 16, MemoryTag::Default, __FILE__, __LINE__, false);
 		if (overflowPtr)
@@ -240,13 +240,13 @@ namespace Core::Profiling
 		{
 			FrameArena arena(64 * 1024);
 			void* guardAddress = arena.getGuardPageAddress();
-			res.guardPageFaultCaught = PlatformMemory::TestGuardPageFault(guardAddress);
+			res.guardPageFaultCaught = PlatformMemory::testGuardPageFault(guardAddress);
 		}
 
 		// 3. Intentional leak check
 		{
 			void* leakPtr = tracked.allocateTracked(256, 16, MemoryTag::Physics, __FILE__, __LINE__, true);
-			size_t leaks = MemorySystem::DumpLeaks();
+			size_t leaks = MemorySystem::dumpLeaks();
 			res.detectedLeakCount = leaks;
 			res.leakDetectedSuccessfully = (leaks >= 1);
 
@@ -260,17 +260,17 @@ namespace Core::Profiling
 		return res;
 	}
 
-	BenchmarkSummary MemoryBenchmark::RunAll(size_t frames, size_t allocsPerFrame, size_t waves, size_t entitiesPerWave)
+	BenchmarkSummary MemoryBenchmark::runAll(size_t frames, size_t allocsPerFrame, size_t waves, size_t entitiesPerWave)
 	{
 		BenchmarkSummary summary{};
-		summary.frameChurn = RunFrameChurn(frames, allocsPerFrame);
-		summary.dynamicLifetime = RunDynamicLifetime(waves, entitiesPerWave);
-		summary.validation = RunValidationChecks();
-		PrintReport(summary);
+		summary.frameChurn = runFrameChurn(frames, allocsPerFrame);
+		summary.dynamicLifetime = runDynamicLifetime(waves, entitiesPerWave);
+		summary.validation = runValidationChecks();
+		printReport(summary);
 		return summary;
 	}
 
-	void MemoryBenchmark::PrintReport(const BenchmarkSummary& summary)
+	void MemoryBenchmark::printReport(const BenchmarkSummary& summary)
 	{
 		std::cout << "\n";
 		std::cout
@@ -383,7 +383,7 @@ namespace Core::Profiling
 					 "===\n\n";
 
 		// Also log summary via Core::Log
-		Log::Get().info("MemoryBenchmark",
+		Log::get().info("MemoryBenchmark",
 			"Benchmark complete: FrameArena is {:.2f}x faster, PoolAllocator is {:.2f}x faster. Validation {}",
 			summary.frameChurn.speedup, summary.dynamicLifetime.speedup,
 			summary.validation.allPassed ? "PASSED" : "FAILED");

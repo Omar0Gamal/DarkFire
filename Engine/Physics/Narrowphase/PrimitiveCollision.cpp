@@ -12,7 +12,7 @@
 
 namespace Physics
 {
-	bool TestSphereSphere(const Core::ColliderComponent& colA, const Core::TransformComponent& transA,
+	bool testSphereSphere(const Core::ColliderComponent& colA, const Core::TransformComponent& transA,
 		const Core::ColliderComponent& colB, const Core::TransformComponent& transB, Vector3& outNormal,
 		float& outPenetration)
 	{
@@ -29,7 +29,7 @@ namespace Physics
 		return false;
 	}
 
-	bool TestBoxSphere(const Core::ColliderComponent& colBox, const Core::TransformComponent& transBox,
+	bool testBoxSphere(const Core::ColliderComponent& colBox, const Core::TransformComponent& transBox,
 		const Core::ColliderComponent& colSphere, const Core::TransformComponent& transSphere, Vector3& outNormal,
 		float& outPenetration)
 	{
@@ -105,7 +105,7 @@ namespace Physics
 		}
 	}
 
-	bool TestCapsuleSphere(const Core::ColliderComponent& colCap, const Core::TransformComponent& transCap,
+	bool testCapsuleSphere(const Core::ColliderComponent& colCap, const Core::TransformComponent& transCap,
 		const Core::ColliderComponent& colSphere, const Core::TransformComponent& transSphere, Vector3& outNormal,
 		float& outPenetration)
 	{
@@ -146,7 +146,7 @@ namespace Physics
 		return false;
 	}
 
-	void ClosestPtSegmentSegment(const Vector3& p0, const Vector3& p1, const Vector3& q0, const Vector3& q1, float& s,
+	void closestPtSegmentSegment(const Vector3& p0, const Vector3& p1, const Vector3& q0, const Vector3& q1, float& s,
 		float& t, Vector3& c1, Vector3& c2)
 	{
 		Vector3 u = p1 - p0;
@@ -205,7 +205,7 @@ namespace Physics
 		c2 = q0 + v * t;
 	}
 
-	bool TestCapsuleCapsule(const Core::ColliderComponent& colA, const Core::TransformComponent& transA,
+	bool testCapsuleCapsule(const Core::ColliderComponent& colA, const Core::TransformComponent& transA,
 		const Core::ColliderComponent& colB, const Core::TransformComponent& transB, Vector3& outNormal,
 		float& outPenetration)
 	{
@@ -224,7 +224,7 @@ namespace Physics
 		float s = 0.0f;
 		float t = 0.0f;
 		Vector3 cA, cB;
-		ClosestPtSegmentSegment(p0, p1, q0, q1, s, t, cA, cB);
+		closestPtSegmentSegment(p0, p1, q0, q1, s, t, cA, cB);
 
 		Vector3 delta = cB - cA;
 		float distSq = delta.LengthSquared();

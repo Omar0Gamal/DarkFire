@@ -8,7 +8,7 @@ namespace Core::Systems
 	class DF_API ParticleSystem
 	{
 	public:
-		static void Tick(Scene& scene, float dt);
-		static void Reset(Scene& scene);
+		static void tick(Scene& scene, float dt);
+		static void reset(Scene& scene);
 	};
 }

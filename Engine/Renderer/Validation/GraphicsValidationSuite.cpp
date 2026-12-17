@@ -77,24 +77,24 @@ namespace Core::Renderer::Validation
 			}
 		};
 
-		inline float Luminance709(const Math::Vector3& rgb) noexcept
+		inline float luminance709(const Math::Vector3& rgb) noexcept
 		{
 			return rgb.x * 0.2126f + rgb.y * 0.7152f + rgb.z * 0.0722f;
 		}
 
-		inline float Luminance709(const Math::Vector4& rgba) noexcept
+		inline float luminance709(const Math::Vector4& rgba) noexcept
 		{
 			return rgba.x * 0.2126f + rgba.y * 0.7152f + rgba.z * 0.0722f;
 		}
 
-		inline std::string FormatFloat(float v, int precision = 4)
+		inline std::string formatFloat(float v, int precision = 4)
 		{
 			std::ostringstream oss;
 			oss << std::fixed << std::setprecision(precision) << v;
 			return oss.str();
 		}
 
-		bool ReadbackFloatTexture(SceneRenderer& renderer, const std::shared_ptr<RHI::IGpuTexture>& tex,
+		bool readbackFloatTexture(SceneRenderer& renderer, const std::shared_ptr<RHI::IGpuTexture>& tex,
 			CpuTexture2D& outTex)
 		{
 			outTex = {};
@@ -192,7 +192,7 @@ namespace Core::Renderer::Validation
 			return true;
 		}
 
-		bool ReadbackUintTexture(SceneRenderer& renderer, const std::shared_ptr<RHI::IGpuTexture>& tex,
+		bool readbackUintTexture(SceneRenderer& renderer, const std::shared_ptr<RHI::IGpuTexture>& tex,
 			CpuUint2D& outTex)
 		{
 			outTex = {};
@@ -249,7 +249,7 @@ namespace Core::Renderer::Validation
 			return true;
 		}
 
-		std::shared_ptr<RHI::IGpuTexture> CreateMipmappedEquirectHDR(RHI::IRHIDevice& device, uint32_t baseWidth,
+		std::shared_ptr<RHI::IGpuTexture> createMipmappedEquirectHDR(RHI::IRHIDevice& device, uint32_t baseWidth,
 			uint32_t baseHeight, const std::vector<Math::Vector3>& mip0RGB, bool isUniform = false)
 		{
 			constexpr uint32_t kMipCount = 6;
@@ -471,15 +471,15 @@ namespace Core::Renderer::Validation
 			return res.isOk() ? *res : nullptr;
 		}
 
-		std::shared_ptr<RHI::IGpuTexture> CreateUniformWhiteHDRSky(RHI::IRHIDevice& device)
+		std::shared_ptr<RHI::IGpuTexture> createUniformWhiteHDRSky(RHI::IRHIDevice& device)
 		{
 			constexpr uint32_t kW = 256;
 			constexpr uint32_t kH = 128;
 			std::vector<Math::Vector3> pixels(static_cast<size_t>(kW) * kH, Math::Vector3(1.0f, 1.0f, 1.0f));
-			return CreateMipmappedEquirectHDR(device, kW, kH, pixels, true);
+			return createMipmappedEquirectHDR(device, kW, kH, pixels, true);
 		}
 
-		std::shared_ptr<RHI::IGpuTexture> CreateStudioHDRSky(RHI::IRHIDevice& device)
+		std::shared_ptr<RHI::IGpuTexture> createStudioHDRSky(RHI::IRHIDevice& device)
 		{
 			constexpr uint32_t kW = 1024;
 			constexpr uint32_t kH = 512;
@@ -525,10 +525,10 @@ namespace Core::Renderer::Validation
 					pixels[static_cast<size_t>(y) * kW + x] = col;
 				}
 			}
-			return CreateMipmappedEquirectHDR(device, kW, kH, pixels);
+			return createMipmappedEquirectHDR(device, kW, kH, pixels);
 		}
 
-		std::shared_ptr<RHI::IGpuTexture> CreateLookdevDaySky(RHI::IRHIDevice& device)
+		std::shared_ptr<RHI::IGpuTexture> createLookdevDaySky(RHI::IRHIDevice& device)
 		{
 			constexpr uint32_t kW = 1024;
 			constexpr uint32_t kH = 512;
@@ -590,10 +590,10 @@ namespace Core::Renderer::Validation
 					pixels[static_cast<size_t>(y) * kW + x] = col;
 				}
 			}
-			return CreateMipmappedEquirectHDR(device, kW, kH, pixels);
+			return createMipmappedEquirectHDR(device, kW, kH, pixels);
 		}
 
-		RenderCamera MakeCamera(const Math::Vector3& eye, const Math::Vector3& target, float fovDeg, uint32_t width,
+		RenderCamera makeCamera(const Math::Vector3& eye, const Math::Vector3& target, float fovDeg, uint32_t width,
 			uint32_t height, float nearZ = 0.1f, float farZ = 200.0f)
 		{
 			RenderCamera cam{};
@@ -606,7 +606,7 @@ namespace Core::Renderer::Validation
 			cam.aspect = (height > 0) ? (static_cast<float>(width) / static_cast<float>(height)) : (16.0f / 9.0f);
 			cam.isOrthographic = false;
 			cam.viewMatrix = Math::lookAtLH(eye, target, Math::Vector3(0.0f, 1.0f, 0.0f));
-			cam.projMatrix = Math::perspectiveFovLH_ReversedZ(cam.fov, cam.aspect, nearZ, farZ);
+			cam.projMatrix = Math::perspectiveFovLHReversedZ(cam.fov, cam.aspect, nearZ, farZ);
 			cam.viewProjMatrix = cam.viewMatrix * cam.projMatrix;
 			cam.invViewMatrix = cam.viewMatrix.Invert();
 			cam.invProjMatrix = cam.projMatrix.Invert();
@@ -614,7 +614,7 @@ namespace Core::Renderer::Validation
 			return cam;
 		}
 
-		bool ProjectWorldToPixel(const Math::Vector3& worldPos, const RenderCamera& cam, uint32_t width,
+		bool projectWorldToPixel(const Math::Vector3& worldPos, const RenderCamera& cam, uint32_t width,
 			uint32_t height, int& outX, int& outY) noexcept
 		{
 			Math::Vector4 clip =
@@ -632,7 +632,7 @@ namespace Core::Renderer::Validation
 			return true;
 		}
 
-		std::shared_ptr<Material> MakeSolidMaterial(const Math::Vector3& linearAlbedo, float roughness, float metallic)
+		std::shared_ptr<Material> makeSolidMaterial(const Math::Vector3& linearAlbedo, float roughness, float metallic)
 		{
 			auto mat = std::make_shared<Material>();
 			mat->setBaseColor(Math::Vector4(linearAlbedo.x, linearAlbedo.y, linearAlbedo.z, 1.0f));
@@ -642,7 +642,7 @@ namespace Core::Renderer::Validation
 			return mat;
 		}
 
-		void AddPrimitiveMesh(RenderScene& scene, const std::string& meshPath, const Math::Vector3& position,
+		void addPrimitiveMesh(RenderScene& scene, const std::string& meshPath, const Math::Vector3& position,
 			const Math::Vector3& rotationEulerDeg, const Math::Vector3& scale, const std::shared_ptr<Material>& mat,
 			uint32_t entityId, bool castShadows = true, bool receiveShadows = true)
 		{
@@ -660,7 +660,7 @@ namespace Core::Renderer::Validation
 			scene.meshes.push_back(std::move(inst));
 		}
 
-		void InitValidationEnvironment(RenderEnvironment& env)
+		void initValidationEnvironment(RenderEnvironment& env)
 		{
 			env = RenderEnvironment{};
 			env.renderPipeline = 1; // Deferred PBR
@@ -683,7 +683,7 @@ namespace Core::Renderer::Validation
 			env.debugView = 0;
 		}
 
-		void RenderWarmupFrames(SceneRenderer& renderer, const RenderScene& scene, const RenderView& view,
+		void renderWarmupFrames(SceneRenderer& renderer, const RenderScene& scene, const RenderView& view,
 			uint32_t count)
 		{
 			for (uint32_t i = 0; i < count; ++i)
@@ -692,7 +692,7 @@ namespace Core::Renderer::Validation
 			}
 		}
 
-		bool CapturePng(SceneRenderer& renderer, const std::string& filePath)
+		bool capturePng(SceneRenderer& renderer, const std::string& filePath)
 		{
 			std::error_code ec;
 			std::filesystem::path p(filePath);
@@ -710,18 +710,18 @@ namespace Core::Renderer::Validation
 				{56, 61, 150}, {70, 148, 73}, {175, 54, 60}, {231, 199, 31}, {187, 86, 149}, {8, 133, 161},
 				{243, 243, 242}, {200, 200, 200}, {160, 160, 160}, {122, 122, 121}, {85, 85, 85}, {52, 52, 52}}};
 
-		inline float SRGBByteToLinear(uint8_t b) noexcept
+		inline float srgbByteToLinear(uint8_t b) noexcept
 		{
 			float s = static_cast<float>(b) / 255.0f;
 			return (s <= 0.04045f) ? (s / 12.92f) : std::pow((s + 0.055f) / 1.055f, 2.4f);
 		}
 
-		void BuildTest1Scene(SceneRenderer& renderer, RenderScene& scene, uint32_t w, uint32_t h)
+		void buildTest1Scene(SceneRenderer& renderer, RenderScene& scene, uint32_t w, uint32_t h)
 		{
 			scene.clear();
-			InitValidationEnvironment(scene.environment);
+			initValidationEnvironment(scene.environment);
 			scene.environment.skyType = SkyType::SkyboxTexture;
-			scene.environment.skyboxTexture = CreateUniformWhiteHDRSky(renderer.getDevice());
+			scene.environment.skyboxTexture = createUniformWhiteHDRSky(renderer.getDevice());
 			scene.environment.skyIntensity = 1.0f;
 			scene.environment.enableShadows = false;
 			scene.environment.enableSSAO = false;
@@ -731,7 +731,7 @@ namespace Core::Renderer::Validation
 			scene.environment.tonemapper = TonemapperType::Linear;
 			scene.environment.gamma = 1.0f;
 
-			scene.camera = MakeCamera(Math::Vector3(0.0f, 0.0f, -14.0f), Math::Vector3(0.0f, 0.0f, 0.0f), 45.0f, w, h);
+			scene.camera = makeCamera(Math::Vector3(0.0f, 0.0f, -14.0f), Math::Vector3(0.0f, 0.0f, 0.0f), 45.0f, w, h);
 
 			uint32_t entityId = 100;
 			for (int row = 0; row < 2; ++row)
@@ -742,20 +742,20 @@ namespace Core::Renderer::Validation
 				{
 					float roughness = static_cast<float>(col) / 10.0f;
 					float x = (static_cast<float>(col) - 5.0f) * 1.5f;
-					auto mat = MakeSolidMaterial(Math::Vector3(1.0f, 1.0f, 1.0f), roughness, metallic);
-					AddPrimitiveMesh(scene, "builtin:sphere", Math::Vector3(x, y, 0.0f),
+					auto mat = makeSolidMaterial(Math::Vector3(1.0f, 1.0f, 1.0f), roughness, metallic);
+					addPrimitiveMesh(scene, "builtin:sphere", Math::Vector3(x, y, 0.0f),
 						Math::Vector3(0.0f, 0.0f, 0.0f), Math::Vector3(1.0f, 1.0f, 1.0f), mat, entityId++, false,
 						false);
 				}
 			}
 		}
 
-		void BuildTest2Scene(SceneRenderer& renderer, RenderScene& scene, uint32_t w, uint32_t h)
+		void buildTest2Scene(SceneRenderer& renderer, RenderScene& scene, uint32_t w, uint32_t h)
 		{
 			scene.clear();
-			InitValidationEnvironment(scene.environment);
+			initValidationEnvironment(scene.environment);
 			scene.environment.skyType = SkyType::SkyboxTexture;
-			scene.environment.skyboxTexture = CreateStudioHDRSky(renderer.getDevice());
+			scene.environment.skyboxTexture = createStudioHDRSky(renderer.getDevice());
 			scene.environment.skyIntensity = 0.55f;
 			scene.environment.enableShadows = false;
 			scene.environment.enableSSAO = false;
@@ -763,7 +763,7 @@ namespace Core::Renderer::Validation
 			scene.environment.tonemapper = TonemapperType::ACES;
 			scene.environment.gamma = 2.2f;
 
-			scene.camera = MakeCamera(Math::Vector3(0.0f, 0.0f, -19.5f), Math::Vector3(0.0f, 0.0f, 0.0f), 45.0f, w, h);
+			scene.camera = makeCamera(Math::Vector3(0.0f, 0.0f, -19.5f), Math::Vector3(0.0f, 0.0f, 0.0f), 45.0f, w, h);
 
 			RenderLight dir{};
 			dir.type = 0;
@@ -783,20 +783,20 @@ namespace Core::Renderer::Validation
 				{
 					float roughness = static_cast<float>(ix) / 10.0f;
 					float x = (static_cast<float>(ix) - 5.0f) * 1.25f;
-					auto mat = MakeSolidMaterial(Math::Vector3(0.8f, 0.8f, 0.8f), roughness, metallic);
-					AddPrimitiveMesh(scene, "builtin:sphere", Math::Vector3(x, y, 0.0f),
+					auto mat = makeSolidMaterial(Math::Vector3(0.8f, 0.8f, 0.8f), roughness, metallic);
+					addPrimitiveMesh(scene, "builtin:sphere", Math::Vector3(x, y, 0.0f),
 						Math::Vector3(0.0f, 0.0f, 0.0f), Math::Vector3(1.0f, 1.0f, 1.0f), mat, entityId++, false,
 						false);
 				}
 			}
 		}
 
-		void BuildTest3Scene(SceneRenderer& renderer, RenderScene& scene, uint32_t w, uint32_t h)
+		void buildTest3Scene(SceneRenderer& renderer, RenderScene& scene, uint32_t w, uint32_t h)
 		{
 			scene.clear();
-			InitValidationEnvironment(scene.environment);
+			initValidationEnvironment(scene.environment);
 			scene.environment.skyType = SkyType::SkyboxTexture;
-			scene.environment.skyboxTexture = CreateLookdevDaySky(renderer.getDevice());
+			scene.environment.skyboxTexture = createLookdevDaySky(renderer.getDevice());
 			scene.environment.skyIntensity = 0.27f;
 			scene.environment.enableShadows = true;
 			scene.environment.enableSSAO = false;
@@ -804,7 +804,7 @@ namespace Core::Renderer::Validation
 			scene.environment.tonemapper = TonemapperType::ACES;
 			scene.environment.gamma = 2.2f;
 
-			scene.camera = MakeCamera(Math::Vector3(0.0f, 0.85f, -8.4f), Math::Vector3(0.0f, 0.35f, 0.0f), 45.0f, w, h);
+			scene.camera = makeCamera(Math::Vector3(0.0f, 0.85f, -8.4f), Math::Vector3(0.0f, 0.35f, 0.0f), 45.0f, w, h);
 
 			RenderLight sun{};
 			sun.type = 0;
@@ -819,26 +819,26 @@ namespace Core::Renderer::Validation
 			scene.lights.push_back(sun);
 
 			// Real 3D checkerboard ground plane at y = -1.5 with derivative AA (receives cast shadows)
-			auto groundMat = MakeSolidMaterial(Math::Vector3(1.0f, 1.0f, 1.0f), 0.90f, 0.0f);
+			auto groundMat = makeSolidMaterial(Math::Vector3(1.0f, 1.0f, 1.0f), 0.90f, 0.0f);
 			groundMat->setProceduralChecker(true);
 			groundMat->setTiling(Math::Vector2(1.0f, 1.0f));
-			AddPrimitiveMesh(scene, "builtin:plane", Math::Vector3(0.0f, -1.5f, 0.0f), Math::Vector3(0, 0, 0),
+			addPrimitiveMesh(scene, "builtin:plane", Math::Vector3(0.0f, -1.5f, 0.0f), Math::Vector3(0, 0, 0),
 				Math::Vector3(80.0f, 1.0f, 80.0f), groundMat, 304, false, true);
 
 			// 3 Calibration spheres: 100% Chrome (M=1, R=0), 18% Middle Gray (R=1), 90% Matte White (R=1)
-			AddPrimitiveMesh(scene, "builtin:sphere", Math::Vector3(-1.5f, 1.78f, 0.0f), Math::Vector3(0, 0, 0),
-				Math::Vector3(1.0f, 1.0f, 1.0f), MakeSolidMaterial(Math::Vector3(1.0f, 1.0f, 1.0f), 0.0f, 1.0f), 300,
+			addPrimitiveMesh(scene, "builtin:sphere", Math::Vector3(-1.5f, 1.78f, 0.0f), Math::Vector3(0, 0, 0),
+				Math::Vector3(1.0f, 1.0f, 1.0f), makeSolidMaterial(Math::Vector3(1.0f, 1.0f, 1.0f), 0.0f, 1.0f), 300,
 				true, true);
-			AddPrimitiveMesh(scene, "builtin:sphere", Math::Vector3(0.0f, 1.78f, 0.0f), Math::Vector3(0, 0, 0),
-				Math::Vector3(1.0f, 1.0f, 1.0f), MakeSolidMaterial(Math::Vector3(0.18f, 0.18f, 0.18f), 1.0f, 0.0f), 301,
+			addPrimitiveMesh(scene, "builtin:sphere", Math::Vector3(0.0f, 1.78f, 0.0f), Math::Vector3(0, 0, 0),
+				Math::Vector3(1.0f, 1.0f, 1.0f), makeSolidMaterial(Math::Vector3(0.18f, 0.18f, 0.18f), 1.0f, 0.0f), 301,
 				true, true);
-			AddPrimitiveMesh(scene, "builtin:sphere", Math::Vector3(1.5f, 1.78f, 0.0f), Math::Vector3(0, 0, 0),
-				Math::Vector3(1.0f, 1.0f, 1.0f), MakeSolidMaterial(Math::Vector3(0.90f, 0.90f, 0.90f), 1.0f, 0.0f), 302,
+			addPrimitiveMesh(scene, "builtin:sphere", Math::Vector3(1.5f, 1.78f, 0.0f), Math::Vector3(0, 0, 0),
+				Math::Vector3(1.0f, 1.0f, 1.0f), makeSolidMaterial(Math::Vector3(0.90f, 0.90f, 0.90f), 1.0f, 0.0f), 302,
 				true, true);
 
 			// Dark matte backboard resting directly on the y = -1.5 ground plane
-			AddPrimitiveMesh(scene, "builtin:cube", Math::Vector3(0.0f, -0.27f, 0.12f), Math::Vector3(0, 0, 0),
-				Math::Vector3(3.55f, 2.45f, 0.10f), MakeSolidMaterial(Math::Vector3(0.04f, 0.04f, 0.04f), 0.95f, 0.0f),
+			addPrimitiveMesh(scene, "builtin:cube", Math::Vector3(0.0f, -0.27f, 0.12f), Math::Vector3(0, 0, 0),
+				Math::Vector3(3.55f, 2.45f, 0.10f), makeSolidMaterial(Math::Vector3(0.04f, 0.04f, 0.04f), 0.95f, 0.0f),
 				303, true, true);
 
 			// 24 Macbeth patches (6x4 grid)
@@ -850,18 +850,18 @@ namespace Core::Renderer::Validation
 				{
 					int idx = row * 6 + col;
 					float x = (static_cast<float>(col) - 2.5f) * 0.55f;
-					Math::Vector3 lin(SRGBByteToLinear(kMacbethSRGB[idx][0]), SRGBByteToLinear(kMacbethSRGB[idx][1]),
-						SRGBByteToLinear(kMacbethSRGB[idx][2]));
-					AddPrimitiveMesh(scene, "builtin:cube", Math::Vector3(x, y, 0.0f), Math::Vector3(0, 0, 0),
-						Math::Vector3(0.46f, 0.46f, 0.10f), MakeSolidMaterial(lin, 0.95f, 0.0f), patchId++, true, true);
+					Math::Vector3 lin(srgbByteToLinear(kMacbethSRGB[idx][0]), srgbByteToLinear(kMacbethSRGB[idx][1]),
+						srgbByteToLinear(kMacbethSRGB[idx][2]));
+					addPrimitiveMesh(scene, "builtin:cube", Math::Vector3(x, y, 0.0f), Math::Vector3(0, 0, 0),
+						Math::Vector3(0.46f, 0.46f, 0.10f), makeSolidMaterial(lin, 0.95f, 0.0f), patchId++, true, true);
 				}
 			}
 		}
 
-		void BuildTest4Scene(SceneRenderer&, RenderScene& scene, uint32_t w, uint32_t h)
+		void buildTest4Scene(SceneRenderer&, RenderScene& scene, uint32_t w, uint32_t h)
 		{
 			scene.clear();
-			InitValidationEnvironment(scene.environment);
+			initValidationEnvironment(scene.environment);
 			scene.environment.skyType = SkyType::CustomColor;
 			scene.environment.skyColor = Math::Vector4(0.0f, 0.0f, 0.0f, 1.0f);
 			scene.environment.horizonColor = Math::Vector4(0.0f, 0.0f, 0.0f, 1.0f);
@@ -886,7 +886,7 @@ namespace Core::Renderer::Validation
 			scene.environment.ddgiEnergyPreservation = 0.92f;
 
 			scene.camera =
-				MakeCamera(Math::Vector3(0.0f, 1.85f, -3.05f), Math::Vector3(0.0f, 1.45f, 0.55f), 68.0f, w, h);
+				makeCamera(Math::Vector3(0.0f, 1.85f, -3.05f), Math::Vector3(0.0f, 1.45f, 0.55f), 68.0f, w, h);
 
 			// Downward ceiling spotlight placed below ceiling (y = 3.90) with wide cone so upper red/green walls
 			// receive strong bounce energy
@@ -904,37 +904,37 @@ namespace Core::Renderer::Validation
 			spot.shadowNormalBias = 0.03f;
 			scene.lights.push_back(spot);
 
-			auto whiteMat = MakeSolidMaterial(Math::Vector3(0.8f, 0.8f, 0.8f), 0.95f, 0.0f);
-			auto redMat = MakeSolidMaterial(Math::Vector3(0.8f, 0.05f, 0.05f), 0.95f, 0.0f);
-			auto greenMat = MakeSolidMaterial(Math::Vector3(0.05f, 0.8f, 0.05f), 0.95f, 0.0f);
+			auto whiteMat = makeSolidMaterial(Math::Vector3(0.8f, 0.8f, 0.8f), 0.95f, 0.0f);
+			auto redMat = makeSolidMaterial(Math::Vector3(0.8f, 0.05f, 0.05f), 0.95f, 0.0f);
+			auto greenMat = makeSolidMaterial(Math::Vector3(0.05f, 0.8f, 0.05f), 0.95f, 0.0f);
 
 			// Closed Cornell Box (cavity X[-2.5,2.5], Y[0,4], Z[-2.5,2.5], 0.4m thick walls)
-			AddPrimitiveMesh(scene, "builtin:cube", Math::Vector3(0.0f, -0.2f, 0.0f), Math::Vector3(0, 0, 0),
+			addPrimitiveMesh(scene, "builtin:cube", Math::Vector3(0.0f, -0.2f, 0.0f), Math::Vector3(0, 0, 0),
 				Math::Vector3(5.8f, 0.4f, 6.8f), whiteMat, 400);
-			AddPrimitiveMesh(scene, "builtin:cube", Math::Vector3(0.0f, 4.2f, 0.0f), Math::Vector3(0, 0, 0),
+			addPrimitiveMesh(scene, "builtin:cube", Math::Vector3(0.0f, 4.2f, 0.0f), Math::Vector3(0, 0, 0),
 				Math::Vector3(5.8f, 0.4f, 6.8f), whiteMat, 401);
-			AddPrimitiveMesh(scene, "builtin:cube", Math::Vector3(0.0f, 2.0f, 2.7f), Math::Vector3(0, 0, 0),
+			addPrimitiveMesh(scene, "builtin:cube", Math::Vector3(0.0f, 2.0f, 2.7f), Math::Vector3(0, 0, 0),
 				Math::Vector3(5.8f, 4.8f, 0.4f), whiteMat, 402);
-			AddPrimitiveMesh(scene, "builtin:cube", Math::Vector3(0.0f, 2.0f, -3.4f), Math::Vector3(0, 0, 0),
+			addPrimitiveMesh(scene, "builtin:cube", Math::Vector3(0.0f, 2.0f, -3.4f), Math::Vector3(0, 0, 0),
 				Math::Vector3(5.8f, 4.8f, 0.4f), whiteMat, 403);
-			AddPrimitiveMesh(scene, "builtin:cube", Math::Vector3(-2.7f, 2.0f, 0.0f), Math::Vector3(0, 0, 0),
+			addPrimitiveMesh(scene, "builtin:cube", Math::Vector3(-2.7f, 2.0f, 0.0f), Math::Vector3(0, 0, 0),
 				Math::Vector3(0.4f, 4.8f, 6.8f), redMat, 404);
-			AddPrimitiveMesh(scene, "builtin:cube", Math::Vector3(2.7f, 2.0f, 0.0f), Math::Vector3(0, 0, 0),
+			addPrimitiveMesh(scene, "builtin:cube", Math::Vector3(2.7f, 2.0f, 0.0f), Math::Vector3(0, 0, 0),
 				Math::Vector3(0.4f, 4.8f, 6.8f), greenMat, 405);
 
 			// Two interior white boxes; floor contact bases & direct floor shadows kept inside camera frame
-			AddPrimitiveMesh(scene, "builtin:cube", Math::Vector3(-0.65f, 1.0f, 0.55f),
+			addPrimitiveMesh(scene, "builtin:cube", Math::Vector3(-0.65f, 1.0f, 0.55f),
 				Math::Vector3(0.0f, -32.0f, 0.0f), Math::Vector3(1.1f, 2.0f, 1.1f), whiteMat, 406);
-			AddPrimitiveMesh(scene, "builtin:cube", Math::Vector3(1.05f, 0.65f, 0.05f),
+			addPrimitiveMesh(scene, "builtin:cube", Math::Vector3(1.05f, 0.65f, 0.05f),
 				Math::Vector3(0.0f, 18.0f, 0.0f), Math::Vector3(1.0f, 1.3f, 1.0f), whiteMat, 407);
 		}
 
-		void BuildTest5Scene(SceneRenderer& renderer, RenderScene& scene, uint32_t w, uint32_t h)
+		void buildTest5Scene(SceneRenderer& renderer, RenderScene& scene, uint32_t w, uint32_t h)
 		{
 			scene.clear();
-			InitValidationEnvironment(scene.environment);
+			initValidationEnvironment(scene.environment);
 			scene.environment.skyType = SkyType::SkyboxTexture;
-			scene.environment.skyboxTexture = CreateLookdevDaySky(renderer.getDevice());
+			scene.environment.skyboxTexture = createLookdevDaySky(renderer.getDevice());
 			scene.environment.skyIntensity = 1.0f;
 			scene.environment.enableShadows = true;
 			scene.environment.enableSSAO = false;
@@ -952,7 +952,7 @@ namespace Core::Renderer::Validation
 			scene.environment.ddgiEnergyPreservation = 0.85f;
 
 			// Camera inside the sealed light-tight room
-			scene.camera = MakeCamera(Math::Vector3(0.0f, 1.8f, -1.75f), Math::Vector3(0.0f, 1.35f, 0.8f), 60.0f, w, h);
+			scene.camera = makeCamera(Math::Vector3(0.0f, 1.8f, -1.75f), Math::Vector3(0.0f, 1.35f, 0.8f), 60.0f, w, h);
 
 			// Extreme exterior directional sun (Intensity = 50.0)
 			RenderLight sun{};
@@ -967,37 +967,37 @@ namespace Core::Renderer::Validation
 			sun.shadowDistance = 40.0f;
 			scene.lights.push_back(sun);
 
-			auto wallMat = MakeSolidMaterial(Math::Vector3(0.8f, 0.8f, 0.8f), 0.9f, 0.0f);
-			auto extGroundMat = MakeSolidMaterial(Math::Vector3(0.7f, 0.7f, 0.7f), 0.95f, 0.0f);
+			auto wallMat = makeSolidMaterial(Math::Vector3(0.8f, 0.8f, 0.8f), 0.9f, 0.0f);
+			auto extGroundMat = makeSolidMaterial(Math::Vector3(0.7f, 0.7f, 0.7f), 0.95f, 0.0f);
 
 			// Sealed light-tight hollow room with 0.8m thick overlapping walls/floor/roof (cavity +-2.5 in XZ, 0..4 in
 			// Y)
-			AddPrimitiveMesh(scene, "builtin:cube", Math::Vector3(0.0f, -0.4f, 0.0f), Math::Vector3(0, 0, 0),
+			addPrimitiveMesh(scene, "builtin:cube", Math::Vector3(0.0f, -0.4f, 0.0f), Math::Vector3(0, 0, 0),
 				Math::Vector3(6.6f, 0.8f, 6.6f), wallMat, 500);
-			AddPrimitiveMesh(scene, "builtin:cube", Math::Vector3(0.0f, 4.4f, 0.0f), Math::Vector3(0, 0, 0),
+			addPrimitiveMesh(scene, "builtin:cube", Math::Vector3(0.0f, 4.4f, 0.0f), Math::Vector3(0, 0, 0),
 				Math::Vector3(6.6f, 0.8f, 6.6f), wallMat, 501);
-			AddPrimitiveMesh(scene, "builtin:cube", Math::Vector3(-2.9f, 2.0f, 0.0f), Math::Vector3(0, 0, 0),
+			addPrimitiveMesh(scene, "builtin:cube", Math::Vector3(-2.9f, 2.0f, 0.0f), Math::Vector3(0, 0, 0),
 				Math::Vector3(0.8f, 5.6f, 6.6f), wallMat, 502);
-			AddPrimitiveMesh(scene, "builtin:cube", Math::Vector3(2.9f, 2.0f, 0.0f), Math::Vector3(0, 0, 0),
+			addPrimitiveMesh(scene, "builtin:cube", Math::Vector3(2.9f, 2.0f, 0.0f), Math::Vector3(0, 0, 0),
 				Math::Vector3(0.8f, 5.6f, 6.6f), wallMat, 503);
-			AddPrimitiveMesh(scene, "builtin:cube", Math::Vector3(0.0f, 2.0f, 2.9f), Math::Vector3(0, 0, 0),
+			addPrimitiveMesh(scene, "builtin:cube", Math::Vector3(0.0f, 2.0f, 2.9f), Math::Vector3(0, 0, 0),
 				Math::Vector3(6.6f, 5.6f, 0.8f), wallMat, 504);
-			AddPrimitiveMesh(scene, "builtin:cube", Math::Vector3(0.0f, 2.0f, -2.9f), Math::Vector3(0, 0, 0),
+			addPrimitiveMesh(scene, "builtin:cube", Math::Vector3(0.0f, 2.0f, -2.9f), Math::Vector3(0, 0, 0),
 				Math::Vector3(6.6f, 5.6f, 0.8f), wallMat, 505);
 
 			// Interior reference box + exterior sunlit plane outside the sealed walls
-			AddPrimitiveMesh(scene, "builtin:cube", Math::Vector3(0.0f, 0.65f, 0.75f), Math::Vector3(0, 22.0f, 0),
+			addPrimitiveMesh(scene, "builtin:cube", Math::Vector3(0.0f, 0.65f, 0.75f), Math::Vector3(0, 22.0f, 0),
 				Math::Vector3(1.1f, 1.3f, 1.1f), wallMat, 506);
-			AddPrimitiveMesh(scene, "builtin:cube", Math::Vector3(0.0f, -0.95f, 0.0f), Math::Vector3(0, 0, 0),
+			addPrimitiveMesh(scene, "builtin:cube", Math::Vector3(0.0f, -0.95f, 0.0f), Math::Vector3(0, 0, 0),
 				Math::Vector3(24.0f, 0.2f, 24.0f), extGroundMat, 507);
 		}
 
-		void BuildTest6Scene(SceneRenderer& renderer, RenderScene& scene, uint32_t w, uint32_t h)
+		void buildTest6Scene(SceneRenderer& renderer, RenderScene& scene, uint32_t w, uint32_t h)
 		{
 			scene.clear();
-			InitValidationEnvironment(scene.environment);
+			initValidationEnvironment(scene.environment);
 			scene.environment.skyType = SkyType::SkyboxTexture;
-			scene.environment.skyboxTexture = CreateLookdevDaySky(renderer.getDevice());
+			scene.environment.skyboxTexture = createLookdevDaySky(renderer.getDevice());
 			scene.environment.skyIntensity = 0.35f;
 			scene.environment.enableShadows = true;
 			scene.environment.enableDDGI = false;
@@ -1012,7 +1012,7 @@ namespace Core::Renderer::Validation
 			// Clean ~20 deg camera overlooking open flat ground toward the 90-deg corner crease + shadow-casting
 			// floating sphere
 			scene.camera =
-				MakeCamera(Math::Vector3(0.0f, 2.10f, -2.20f), Math::Vector3(0.0f, 0.35f, 3.00f), 45.0f, w, h);
+				makeCamera(Math::Vector3(0.0f, 2.10f, -2.20f), Math::Vector3(0.0f, 0.35f, 3.00f), 45.0f, w, h);
 
 			RenderLight sun{};
 			sun.type = 0;
@@ -1026,41 +1026,41 @@ namespace Core::Renderer::Validation
 			sun.shadowDistance = 30.0f;
 			scene.lights.push_back(sun);
 
-			auto whiteMat = MakeSolidMaterial(Math::Vector3(0.85f, 0.85f, 0.85f), 0.90f, 0.0f);
+			auto whiteMat = makeSolidMaterial(Math::Vector3(0.85f, 0.85f, 0.85f), 0.90f, 0.0f);
 
 			// 1. Flat matte white ground plane (top face at y = 0.0)
-			AddPrimitiveMesh(scene, "builtin:cube", Math::Vector3(0.0f, -0.10f, 0.5f), Math::Vector3(0, 0, 0),
+			addPrimitiveMesh(scene, "builtin:cube", Math::Vector3(0.0f, -0.10f, 0.5f), Math::Vector3(0, 0, 0),
 				Math::Vector3(12.0f, 0.2f, 12.0f), whiteMat, 600, true, true);
 			// 2. Vertical back wall creating a 90-degree corner crease along z = +3.0, y = 0.0
-			AddPrimitiveMesh(scene, "builtin:cube", Math::Vector3(0.0f, 1.5f, 3.20f), Math::Vector3(0, 0, 0),
+			addPrimitiveMesh(scene, "builtin:cube", Math::Vector3(0.0f, 1.5f, 3.20f), Math::Vector3(0, 0, 0),
 				Math::Vector3(12.0f, 3.0f, 0.4f), whiteMat, 601, true, true);
 			// 3. Sphere floating 1.5m in front of the back wall (z = 1.5, wall front = 3.0)
-			AddPrimitiveMesh(scene, "builtin:sphere", Math::Vector3(-1.2f, 0.95f, 1.50f), Math::Vector3(0, 0, 0),
+			addPrimitiveMesh(scene, "builtin:sphere", Math::Vector3(-1.2f, 0.95f, 1.50f), Math::Vector3(0, 0, 0),
 				Math::Vector3(0.9f, 0.9f, 0.9f), whiteMat, 602, true, true);
 		}
 
-		ValidationTestResult RunTest1WhiteFurnace(SceneRenderer& renderer, const std::string& outputDir)
+		ValidationTestResult runTest1WhiteFurnace(SceneRenderer& renderer, const std::string& outputDir)
 		{
 			ValidationTestResult result{};
 			result.testId = 1;
-			result.testName = GraphicsValidationSuite::GetTestDisplayName(1);
+			result.testName = GraphicsValidationSuite::getTestDisplayName(1);
 
 			RenderScene scene{};
-			BuildTest1Scene(renderer, scene, GraphicsValidationSuite::kDefaultWidth,
+			buildTest1Scene(renderer, scene, GraphicsValidationSuite::kDefaultWidth,
 				GraphicsValidationSuite::kDefaultHeight);
 			RenderView view{};
 			view.width = GraphicsValidationSuite::kDefaultWidth;
 			view.height = GraphicsValidationSuite::kDefaultHeight;
 
-			RenderWarmupFrames(renderer, scene, view, 4);
+			renderWarmupFrames(renderer, scene, view, 4);
 
 			std::string pngLit = outputDir + "/test1_white_furnace.png";
-			if (CapturePng(renderer, pngLit)) result.screenshotPaths.push_back(pngLit);
+			if (capturePng(renderer, pngLit)) result.screenshotPaths.push_back(pngLit);
 
 			CpuTexture2D hdr{};
 			CpuUint2D ids{};
-			ReadbackFloatTexture(renderer, renderer.getHDRTexture(), hdr);
-			ReadbackUintTexture(renderer, renderer.getEntityIdTexture(), ids);
+			readbackFloatTexture(renderer, renderer.getHDRTexture(), hdr);
+			readbackUintTexture(renderer, renderer.getEntityIdTexture(), ids);
 
 			float minL = (std::numeric_limits<float>::max)();
 			float maxL = -(std::numeric_limits<float>::max)();
@@ -1082,20 +1082,20 @@ namespace Core::Renderer::Validation
 					float x = (static_cast<float>(col) - 5.0f) * 1.5f;
 					int cx = 0, cy = 0, gx = 0, gy = 0;
 					bool okCenter =
-						ProjectWorldToPixel(Math::Vector3(x, y, -0.5f), scene.camera, view.width, view.height, cx, cy);
-					bool okGrazing = ProjectWorldToPixel(Math::Vector3(x + 0.41f, y, -0.25f), scene.camera, view.width,
+						projectWorldToPixel(Math::Vector3(x, y, -0.5f), scene.camera, view.width, view.height, cx, cy);
+					bool okGrazing = projectWorldToPixel(Math::Vector3(x + 0.41f, y, -0.25f), scene.camera, view.width,
 						view.height, gx, gy);
 					if (okCenter && okGrazing && hdr.valid())
 					{
 						++validSpheres;
-						float lc = Luminance709(hdr.averageBox(cx, cy, 1));
+						float lc = luminance709(hdr.averageBox(cx, cy, 1));
 						// Prefer grazing pixel that strictly belongs to this sphere's entityId
 						int useGx = gx;
 						for (int step = 0; step < 6 && ids.valid() && ids.at(useGx, gy) != entityId; ++step)
 						{
 							useGx = (useGx > cx) ? (useGx - 1) : (useGx + 1);
 						}
-						float lg = Luminance709(hdr.at(useGx, gy));
+						float lg = luminance709(hdr.at(useGx, gy));
 
 						for (float lum : {lc, lg})
 						{
@@ -1124,47 +1124,47 @@ namespace Core::Renderer::Validation
 			scene.environment.debugView = 5;
 			renderer.render(scene, view);
 			std::string pngHeat = outputDir + "/test1_view5_furnace_heatmap.png";
-			if (CapturePng(renderer, pngHeat)) result.screenshotPaths.push_back(pngHeat);
+			if (capturePng(renderer, pngHeat)) result.screenshotPaths.push_back(pngHeat);
 
 			ValidationCheckResult chkRange{};
 			chkRange.name = "All 22 spheres center & grazing luminance in [0.98, 1.02]";
 			chkRange.passed = (validSpheres == 22) && allSpheresInRange;
-			chkRange.measuredValue = "[" + FormatFloat(minL, 4) + ", " + FormatFloat(maxL, 4) + "]";
+			chkRange.measuredValue = "[" + formatFloat(minL, 4) + ", " + formatFloat(maxL, 4) + "]";
 			chkRange.expectedRange = "[0.9800, 1.0200]";
-			chkRange.details = "Dielectric [" + FormatFloat(minDielectricL, 4) + ", " + FormatFloat(maxDielectricL, 4) +
-							   "], Conductor [" + FormatFloat(minConductorL, 4) + ", " + FormatFloat(maxConductorL, 4) +
+			chkRange.details = "Dielectric [" + formatFloat(minDielectricL, 4) + ", " + formatFloat(maxDielectricL, 4) +
+							   "], Conductor [" + formatFloat(minConductorL, 4) + ", " + formatFloat(maxConductorL, 4) +
 							   "]" + (anyRimGlow ? " [RIM GLOW > 1.02]" : "") +
 							   (anyRoughDark ? " [DARKENING < 0.95]" : "");
 			result.checks.push_back(chkRange);
 
 			result.passed = chkRange.passed;
-			result.summaryMetrics = "Luminance min=" + FormatFloat(minL, 4) + ", max=" + FormatFloat(maxL, 4) +
-									" (Dielectric [" + FormatFloat(minDielectricL, 4) + "," +
-									FormatFloat(maxDielectricL, 4) + "], Conductor [" + FormatFloat(minConductorL, 4) +
-									"," + FormatFloat(maxConductorL, 4) + "])";
+			result.summaryMetrics = "Luminance min=" + formatFloat(minL, 4) + ", max=" + formatFloat(maxL, 4) +
+									" (Dielectric [" + formatFloat(minDielectricL, 4) + "," +
+									formatFloat(maxDielectricL, 4) + "], Conductor [" + formatFloat(minConductorL, 4) +
+									"," + formatFloat(maxConductorL, 4) + "])";
 			return result;
 		}
 
-		ValidationTestResult RunTest2PBRMatrix(SceneRenderer& renderer, const std::string& outputDir)
+		ValidationTestResult runTest2PBRMatrix(SceneRenderer& renderer, const std::string& outputDir)
 		{
 			ValidationTestResult result{};
 			result.testId = 2;
-			result.testName = GraphicsValidationSuite::GetTestDisplayName(2);
+			result.testName = GraphicsValidationSuite::getTestDisplayName(2);
 
 			RenderScene scene{};
-			BuildTest2Scene(renderer, scene, GraphicsValidationSuite::kDefaultWidth,
+			buildTest2Scene(renderer, scene, GraphicsValidationSuite::kDefaultWidth,
 				GraphicsValidationSuite::kDefaultHeight);
 			RenderView view{};
 			view.width = GraphicsValidationSuite::kDefaultWidth;
 			view.height = GraphicsValidationSuite::kDefaultHeight;
 
-			RenderWarmupFrames(renderer, scene, view, 4);
+			renderWarmupFrames(renderer, scene, view, 4);
 
 			std::string pngMatrix = outputDir + "/validation_pbr_matrix.png";
 			std::string pngT2 = outputDir + "/test2_pbr_matrix.png";
-			if (CapturePng(renderer, pngMatrix)) result.screenshotPaths.push_back(pngMatrix);
-			if (CapturePng(renderer, pngT2)) result.screenshotPaths.push_back(pngT2);
-			CapturePng(renderer, "validation_pbr_matrix.png");
+			if (capturePng(renderer, pngMatrix)) result.screenshotPaths.push_back(pngMatrix);
+			if (capturePng(renderer, pngT2)) result.screenshotPaths.push_back(pngT2);
+			capturePng(renderer, "validation_pbr_matrix.png");
 
 			// Measure specular highlight spread using direct-light-only render (isolates analytical BRDF specular lobe
 			// & diffuse term)
@@ -1174,12 +1174,12 @@ namespace Core::Renderer::Validation
 			directOnly.environment.skyColor = Math::Vector4(0.0f, 0.0f, 0.0f, 1.0f);
 			directOnly.environment.horizonColor = Math::Vector4(0.0f, 0.0f, 0.0f, 1.0f);
 			directOnly.environment.groundColor = Math::Vector4(0.0f, 0.0f, 0.0f, 1.0f);
-			RenderWarmupFrames(renderer, directOnly, view, 2);
+			renderWarmupFrames(renderer, directOnly, view, 2);
 
 			CpuTexture2D hdr{};
 			CpuUint2D ids{};
-			ReadbackFloatTexture(renderer, renderer.getHDRTexture(), hdr);
-			ReadbackUintTexture(renderer, renderer.getEntityIdTexture(), ids);
+			readbackFloatTexture(renderer, renderer.getHDRTexture(), hdr);
+			readbackUintTexture(renderer, renderer.getEntityIdTexture(), ids);
 
 			// Measure effective specular width along X-axis on Conductor row (Metallic = 1.0 -> zero diffuse, pure
 			// specular!) Use spread metric: sum(L_px * dist_from_peak_px^2) / sum(L_px) inside each sphere's disk (or
@@ -1194,7 +1194,7 @@ namespace Core::Renderer::Validation
 					float xWorld = (static_cast<float>(ix) - 5.0f) * 1.25f;
 					float yWorld = (10.0f - 5.0f) * 1.25f;
 					int cx = 0, cy = 0;
-					if (!ProjectWorldToPixel(Math::Vector3(xWorld, yWorld, -0.5f), directOnly.camera, view.width,
+					if (!projectWorldToPixel(Math::Vector3(xWorld, yWorld, -0.5f), directOnly.camera, view.width,
 							view.height, cx, cy))
 						continue;
 
@@ -1207,7 +1207,7 @@ namespace Core::Renderer::Validation
 							int px = cx + dx;
 							int py = cy + dy;
 							if (ids.at(px, py) != sphereEntity) continue;
-							float l = Luminance709(hdr.at(px, py));
+							float l = luminance709(hdr.at(px, py));
 							if (l > peakL)
 							{
 								peakL = l;
@@ -1226,7 +1226,7 @@ namespace Core::Renderer::Validation
 							int px = cx + dx;
 							int py = cy + dy;
 							if (ids.at(px, py) != sphereEntity) continue;
-							float l = (std::max)(Luminance709(hdr.at(px, py)), 0.0f);
+							float l = (std::max)(luminance709(hdr.at(px, py)), 0.0f);
 							double r2 = static_cast<double>((px - peakX) * (px - peakX) + (py - peakY) * (py - peakY));
 							sumW += l;
 							sumWR2 += l * r2;
@@ -1253,70 +1253,70 @@ namespace Core::Renderer::Validation
 			float dielecOffPeakL = 0.0f;
 			{
 				int cxM = 0, cyM = 0;
-				ProjectWorldToPixel(Math::Vector3((0.0f - 5.0f) * 1.25f, (10.0f - 5.0f) * 1.25f, -0.5f),
+				projectWorldToPixel(Math::Vector3((0.0f - 5.0f) * 1.25f, (10.0f - 5.0f) * 1.25f, -0.5f),
 					directOnly.camera, view.width, view.height, cxM, cyM);
-				metalOffPeakL = Luminance709(hdr.averageBox(cxM - 6, cyM + 6, 1));
+				metalOffPeakL = luminance709(hdr.averageBox(cxM - 6, cyM + 6, 1));
 
 				int cxD = 0, cyD = 0;
-				ProjectWorldToPixel(Math::Vector3((0.0f - 5.0f) * 1.25f, (0.0f - 5.0f) * 1.25f, -0.5f),
+				projectWorldToPixel(Math::Vector3((0.0f - 5.0f) * 1.25f, (0.0f - 5.0f) * 1.25f, -0.5f),
 					directOnly.camera, view.width, view.height, cxD, cyD);
-				dielecOffPeakL = Luminance709(hdr.averageBox(cxD - 6, cyD + 6, 1));
+				dielecOffPeakL = luminance709(hdr.averageBox(cxD - 6, cyD + 6, 1));
 			}
 
 			ValidationCheckResult chkWidth{};
 			chkWidth.name = "Monotonic specular highlight width along Roughness X-axis";
 			chkWidth.passed = monotonicWidth;
-			chkWidth.measuredValue = "r[0.1..0.9] RMS px = " + FormatFloat(spreadPx[1], 2) + " < " +
-									 FormatFloat(spreadPx[3], 2) + " < " + FormatFloat(spreadPx[5], 2) + " < " +
-									 FormatFloat(spreadPx[7], 2) + " < " + FormatFloat(spreadPx[9], 2);
+			chkWidth.measuredValue = "r[0.1..0.9] RMS px = " + formatFloat(spreadPx[1], 2) + " < " +
+									 formatFloat(spreadPx[3], 2) + " < " + formatFloat(spreadPx[5], 2) + " < " +
+									 formatFloat(spreadPx[7], 2) + " < " + formatFloat(spreadPx[9], 2);
 			chkWidth.expectedRange = "Strictly increasing";
-			chkWidth.details = "Min step delta = " + FormatFloat(minSpreadDiff, 3) + " px";
+			chkWidth.details = "Min step delta = " + formatFloat(minSpreadDiff, 3) + " px";
 			result.checks.push_back(chkWidth);
 
 			ValidationCheckResult chkZeroDiff{};
 			chkZeroDiff.name = "Zero diffuse contribution at Metallic = 1.0 (off-peak Roughness=0.0)";
 			chkZeroDiff.passed = (metalOffPeakL < 0.002f) && (dielecOffPeakL > 0.10f);
 			chkZeroDiff.measuredValue =
-				"M=1: " + FormatFloat(metalOffPeakL, 5) + ", M=0: " + FormatFloat(dielecOffPeakL, 4);
+				"M=1: " + formatFloat(metalOffPeakL, 5) + ", M=0: " + formatFloat(dielecOffPeakL, 4);
 			chkZeroDiff.expectedRange = "M=1 < 0.00200, M=0 > 0.1000";
 			chkZeroDiff.details = "Off-specular lit face radiance under zero ambient";
 			result.checks.push_back(chkZeroDiff);
 
 			result.passed = chkWidth.passed && chkZeroDiff.passed;
-			result.summaryMetrics = "Highlight RMS px [0.1,0.5,0.9]=[" + FormatFloat(spreadPx[1], 2) + ", " +
-									FormatFloat(spreadPx[5], 2) + ", " + FormatFloat(spreadPx[9], 2) +
-									"], M=1 off-peak=" + FormatFloat(metalOffPeakL, 5);
+			result.summaryMetrics = "Highlight RMS px [0.1,0.5,0.9]=[" + formatFloat(spreadPx[1], 2) + ", " +
+									formatFloat(spreadPx[5], 2) + ", " + formatFloat(spreadPx[9], 2) +
+									"], M=1 off-peak=" + formatFloat(metalOffPeakL, 5);
 			return result;
 		}
 
-		ValidationTestResult RunTest3LookdevMacbeth(SceneRenderer& renderer, const std::string& outputDir)
+		ValidationTestResult runTest3LookdevMacbeth(SceneRenderer& renderer, const std::string& outputDir)
 		{
 			ValidationTestResult result{};
 			result.testId = 3;
-			result.testName = GraphicsValidationSuite::GetTestDisplayName(3);
+			result.testName = GraphicsValidationSuite::getTestDisplayName(3);
 
 			RenderScene scene{};
-			BuildTest3Scene(renderer, scene, GraphicsValidationSuite::kDefaultWidth,
+			buildTest3Scene(renderer, scene, GraphicsValidationSuite::kDefaultWidth,
 				GraphicsValidationSuite::kDefaultHeight);
 			RenderView view{};
 			view.width = GraphicsValidationSuite::kDefaultWidth;
 			view.height = GraphicsValidationSuite::kDefaultHeight;
 
-			RenderWarmupFrames(renderer, scene, view, 4);
+			renderWarmupFrames(renderer, scene, view, 4);
 
 			std::string pngPath = outputDir + "/test3_lookdev_macbeth.png";
-			if (CapturePng(renderer, pngPath)) result.screenshotPaths.push_back(pngPath);
+			if (capturePng(renderer, pngPath)) result.screenshotPaths.push_back(pngPath);
 
 			CpuTexture2D hdr{};
 			CpuTexture2D ldr{};
-			ReadbackFloatTexture(renderer, renderer.getHDRTexture(), hdr);
-			ReadbackFloatTexture(renderer, renderer.getFinalLDRTexture(), ldr);
+			readbackFloatTexture(renderer, renderer.getHDRTexture(), hdr);
+			readbackFloatTexture(renderer, renderer.getFinalLDRTexture(), ldr);
 
 			// Sample lit hemisphere of the 18% middle gray ball (entity 301 at (0, 1.78, 0), front-upper-right toward
 			// light)
 			int gx = 0, gy = 0;
-			ProjectWorldToPixel(Math::Vector3(0.07f, 1.90f, -0.48f), scene.camera, view.width, view.height, gx, gy);
-			float gray18HDR = hdr.valid() ? Luminance709(hdr.averageBox(gx, gy, 2)) : 0.0f;
+			projectWorldToPixel(Math::Vector3(0.07f, 1.90f, -0.48f), scene.camera, view.width, view.height, gx, gy);
+			float gray18HDR = hdr.valid() ? luminance709(hdr.averageBox(gx, gy, 2)) : 0.0f;
 
 			// Sample bottom 6 grayscale Macbeth swatches (entities 328..333) from post-tonemapped LDR buffer
 			std::array<float, 6> patchLuma{};
@@ -1327,8 +1327,8 @@ namespace Core::Renderer::Validation
 				float x = (static_cast<float>(col) - 2.5f) * 0.55f;
 				float y = 0.56f - 3.0f * 0.55f;
 				int px = 0, py = 0;
-				ProjectWorldToPixel(Math::Vector3(x, y, -0.05f), scene.camera, view.width, view.height, px, py);
-				float lum = ldr.valid() ? Luminance709(ldr.averageBox(px, py, 3)) : 0.0f;
+				projectWorldToPixel(Math::Vector3(x, y, -0.05f), scene.camera, view.width, view.height, px, py);
+				float lum = ldr.valid() ? luminance709(ldr.averageBox(px, py, 3)) : 0.0f;
 				patchLuma[col] = lum;
 				if (lum <= 0.01f || lum >= 0.99f) noClipping = false;
 				if (col > 0 && lum >= patchLuma[col - 1]) monotonic = false;
@@ -1337,7 +1337,7 @@ namespace Core::Renderer::Validation
 			ValidationCheckResult chk18{};
 			chk18.name = "Pre-tonemapped HDR luminance on 18% middle gray sphere near 0.18 * intensity";
 			chk18.passed = (gray18HDR >= 0.15f && gray18HDR <= 0.21f);
-			chk18.measuredValue = FormatFloat(gray18HDR, 4);
+			chk18.measuredValue = formatFloat(gray18HDR, 4);
 			chk18.expectedRange = "[0.1500, 0.2100] (target ~0.1800)";
 			chk18.details = "Lit hemisphere linear HDR luminance under 1.0 sun + daylight IBL";
 			result.checks.push_back(chk18);
@@ -1345,54 +1345,54 @@ namespace Core::Renderer::Validation
 			ValidationCheckResult chkMono{};
 			chkMono.name = "Post-tonemapped Macbeth bottom 6 grayscale swatches strictly monotonic & unclipped";
 			chkMono.passed = monotonic && noClipping;
-			chkMono.measuredValue = FormatFloat(patchLuma[0], 3) + " > " + FormatFloat(patchLuma[1], 3) + " > " +
-									FormatFloat(patchLuma[2], 3) + " > " + FormatFloat(patchLuma[3], 3) + " > " +
-									FormatFloat(patchLuma[4], 3) + " > " + FormatFloat(patchLuma[5], 3);
+			chkMono.measuredValue = formatFloat(patchLuma[0], 3) + " > " + formatFloat(patchLuma[1], 3) + " > " +
+									formatFloat(patchLuma[2], 3) + " > " + formatFloat(patchLuma[3], 3) + " > " +
+									formatFloat(patchLuma[4], 3) + " > " + formatFloat(patchLuma[5], 3);
 			chkMono.expectedRange = "Strictly decreasing, all in (0.01, 0.99)";
 			chkMono.details = noClipping ? "No 0.0 or 1.0 clipping detected" : "Clipping detected";
 			result.checks.push_back(chkMono);
 
 			result.passed = chk18.passed && chkMono.passed;
-			result.summaryMetrics = "18% Gray HDR=" + FormatFloat(gray18HDR, 4) + ", Macbeth Gray LDR=[" +
-									FormatFloat(patchLuma[0], 3) + ".." + FormatFloat(patchLuma[5], 3) + "]";
+			result.summaryMetrics = "18% Gray HDR=" + formatFloat(gray18HDR, 4) + ", Macbeth Gray LDR=[" +
+									formatFloat(patchLuma[0], 3) + ".." + formatFloat(patchLuma[5], 3) + "]";
 			return result;
 		}
 
-		ValidationTestResult RunTest4DDGICornell(SceneRenderer& renderer, const std::string& outputDir)
+		ValidationTestResult runTest4DDGICornell(SceneRenderer& renderer, const std::string& outputDir)
 		{
 			ValidationTestResult result{};
 			result.testId = 4;
-			result.testName = GraphicsValidationSuite::GetTestDisplayName(4);
+			result.testName = GraphicsValidationSuite::getTestDisplayName(4);
 
 			RenderScene scene{};
-			BuildTest4Scene(renderer, scene, GraphicsValidationSuite::kDefaultWidth,
+			buildTest4Scene(renderer, scene, GraphicsValidationSuite::kDefaultWidth,
 				GraphicsValidationSuite::kDefaultHeight);
 			RenderView view{};
 			view.width = GraphicsValidationSuite::kDefaultWidth;
 			view.height = GraphicsValidationSuite::kDefaultHeight;
 
 			renderer.resetDDGIHistory();
-			RenderWarmupFrames(renderer, scene, view, 120);
+			renderWarmupFrames(renderer, scene, view, 120);
 
 			std::string mainShot = outputDir + "/test4_ddgi_cornell.jpg";
-			if (CapturePng(renderer, mainShot)) result.screenshotPaths.push_back(mainShot);
+			if (capturePng(renderer, mainShot)) result.screenshotPaths.push_back(mainShot);
 
 			CpuTexture2D hdr{};
 			CpuTexture2D atlas{};
-			ReadbackFloatTexture(renderer, renderer.getHDRTexture(), hdr);
-			ReadbackFloatTexture(renderer, renderer.getDDGIRadianceAtlas(), atlas);
+			readbackFloatTexture(renderer, renderer.getHDRTexture(), hdr);
+			readbackFloatTexture(renderer, renderer.getDDGIRadianceAtlas(), atlas);
 
 			// 1. Ceiling pixel luminance (receives 0 direct light; solely multi-bounce DDGI)
 			int ceilX = 0, ceilY = 0;
-			const bool ceilProjected = ProjectWorldToPixel(Math::Vector3(0.0f, 3.99f, 2.2f), scene.camera, view.width,
+			const bool ceilProjected = projectWorldToPixel(Math::Vector3(0.0f, 3.99f, 2.2f), scene.camera, view.width,
 				view.height, ceilX, ceilY);
 			Math::Vector4 ceilColor =
 				(ceilProjected && hdr.valid()) ? hdr.averageBox(ceilX, ceilY, 2) : Math::Vector4(0, 0, 0, 0);
-			float ceilLum = Luminance709(ceilColor);
+			float ceilLum = luminance709(ceilColor);
 
 			// 2. Left white box face facing the red wall (-X rotated -32 deg -> center near (-1.08, 1.0, 0.25))
 			int boxX = 0, boxY = 0;
-			ProjectWorldToPixel(Math::Vector3(-1.05f, 1.0f, 0.20f), scene.camera, view.width, view.height, boxX, boxY);
+			projectWorldToPixel(Math::Vector3(-1.05f, 1.0f, 0.20f), scene.camera, view.width, view.height, boxX, boxY);
 			Math::Vector4 bleedColor = hdr.valid() ? hdr.averageBox(boxX, boxY, 2) : Math::Vector4(0, 0, 0, 0);
 			bool redBleedPass =
 				(bleedColor.x > bleedColor.y * 1.5f) && (bleedColor.x > bleedColor.z * 1.5f) && (bleedColor.x > 0.01f);
@@ -1482,74 +1482,74 @@ namespace Core::Renderer::Validation
 			// Capture Phase 3 debug views on Cornell Box (View 1 clay, View 3 raw DDGI, View 4 DDGI probe spheres)
 			scene.environment.debugView = 1;
 			renderer.render(scene, view);
-			if (CapturePng(renderer, outputDir + "/test4_view1_clay.jpg"))
+			if (capturePng(renderer, outputDir + "/test4_view1_clay.jpg"))
 				result.screenshotPaths.push_back(outputDir + "/test4_view1_clay.jpg");
 
 			scene.environment.debugView = 3;
 			renderer.render(scene, view);
-			if (CapturePng(renderer, outputDir + "/test4_view3_ddgi_irradiance.png"))
+			if (capturePng(renderer, outputDir + "/test4_view3_ddgi_irradiance.png"))
 				result.screenshotPaths.push_back(outputDir + "/test4_view3_ddgi_irradiance.png");
 
 			scene.environment.debugView = 4;
 			renderer.render(scene, view);
-			if (CapturePng(renderer, outputDir + "/test4_view4_ddgi_probes.jpg"))
+			if (capturePng(renderer, outputDir + "/test4_view4_ddgi_probes.jpg"))
 				result.screenshotPaths.push_back(outputDir + "/test4_view4_ddgi_probes.jpg");
 
 			ValidationCheckResult chkCeil{};
 			chkCeil.name = "Cornell Box indirect ceiling linear luminance > 0.02";
 			chkCeil.passed = (ceilLum > 0.02f);
-			chkCeil.measuredValue = FormatFloat(ceilLum, 4);
+			chkCeil.measuredValue = formatFloat(ceilLum, 4);
 			chkCeil.expectedRange = "> 0.0200";
-			chkCeil.details = "RGB = (" + FormatFloat(ceilColor.x, 4) + ", " + FormatFloat(ceilColor.y, 4) + ", " +
-							  FormatFloat(ceilColor.z, 4) + ")";
+			chkCeil.details = "RGB = (" + formatFloat(ceilColor.x, 4) + ", " + formatFloat(ceilColor.y, 4) + ", " +
+							  formatFloat(ceilColor.z, 4) + ")";
 			result.checks.push_back(chkCeil);
 
 			ValidationCheckResult chkBleed{};
 			chkBleed.name = "Left white box red color bleeding (R > 1.5*G and R > 1.5*B)";
 			chkBleed.passed = redBleedPass;
-			chkBleed.measuredValue = "R=" + FormatFloat(bleedColor.x, 4) + ", G=" + FormatFloat(bleedColor.y, 4) +
-									 ", B=" + FormatFloat(bleedColor.z, 4);
+			chkBleed.measuredValue = "R=" + formatFloat(bleedColor.x, 4) + ", G=" + formatFloat(bleedColor.y, 4) +
+									 ", B=" + formatFloat(bleedColor.z, 4);
 			chkBleed.expectedRange = "R/G > 1.50 and R/B > 1.50";
-			chkBleed.details = "Ratios R/G=" + FormatFloat(bleedColor.x / (std::max)(bleedColor.y, 1e-4f), 2) +
-							   ", R/B=" + FormatFloat(bleedColor.x / (std::max)(bleedColor.z, 1e-4f), 2);
+			chkBleed.details = "Ratios R/G=" + formatFloat(bleedColor.x / (std::max)(bleedColor.y, 1e-4f), 2) +
+							   ", R/B=" + formatFloat(bleedColor.x / (std::max)(bleedColor.z, 1e-4f), 2);
 			result.checks.push_back(chkBleed);
 
 			ValidationCheckResult chkBorder{};
 			chkBorder.name = "Octahedral probe border texels match wrapped opposite edges";
 			chkBorder.passed = borderMatch;
-			chkBorder.measuredValue = "Max border delta = " + FormatFloat(maxBorderErr, 6);
+			chkBorder.measuredValue = "Max border delta = " + formatFloat(maxBorderErr, 6);
 			chkBorder.expectedRange = "<= 0.001000";
 			chkBorder.details = "Verified all 180 DDGI probe 8x8 tiles";
 			result.checks.push_back(chkBorder);
 
 			result.passed = chkCeil.passed && chkBleed.passed && chkBorder.passed;
-			result.summaryMetrics = "Ceiling L=" + FormatFloat(ceilLum, 4) +
-									", BoxBleed R/G=" + FormatFloat(bleedColor.x / (std::max)(bleedColor.y, 1e-4f), 2) +
-									", BorderMaxErr=" + FormatFloat(maxBorderErr, 6);
+			result.summaryMetrics = "Ceiling L=" + formatFloat(ceilLum, 4) +
+									", BoxBleed R/G=" + formatFloat(bleedColor.x / (std::max)(bleedColor.y, 1e-4f), 2) +
+									", BorderMaxErr=" + formatFloat(maxBorderErr, 6);
 			return result;
 		}
 
-		ValidationTestResult RunTest5DDGIDarkRoom(SceneRenderer& renderer, const std::string& outputDir)
+		ValidationTestResult runTest5DDGIDarkRoom(SceneRenderer& renderer, const std::string& outputDir)
 		{
 			ValidationTestResult result{};
 			result.testId = 5;
-			result.testName = GraphicsValidationSuite::GetTestDisplayName(5);
+			result.testName = GraphicsValidationSuite::getTestDisplayName(5);
 
 			RenderScene scene{};
-			BuildTest5Scene(renderer, scene, GraphicsValidationSuite::kDefaultWidth,
+			buildTest5Scene(renderer, scene, GraphicsValidationSuite::kDefaultWidth,
 				GraphicsValidationSuite::kDefaultHeight);
 			RenderView view{};
 			view.width = GraphicsValidationSuite::kDefaultWidth;
 			view.height = GraphicsValidationSuite::kDefaultHeight;
 
 			renderer.resetDDGIHistory();
-			RenderWarmupFrames(renderer, scene, view, 120);
+			renderWarmupFrames(renderer, scene, view, 120);
 
 			std::string pngMain = outputDir + "/test5_ddgi_dark_room.png";
-			if (CapturePng(renderer, pngMain)) result.screenshotPaths.push_back(pngMain);
+			if (capturePng(renderer, pngMain)) result.screenshotPaths.push_back(pngMain);
 
 			CpuTexture2D hdr{};
-			ReadbackFloatTexture(renderer, renderer.getHDRTexture(), hdr);
+			readbackFloatTexture(renderer, renderer.getHDRTexture(), hdr);
 
 			float maxLum = 0.0f;
 			int maxX = 0, maxY = 0;
@@ -1559,7 +1559,7 @@ namespace Core::Renderer::Validation
 				{
 					for (uint32_t x = 0; x < hdr.width; ++x)
 					{
-						float lum = Luminance709(hdr.pixels[static_cast<size_t>(y) * hdr.width + x]);
+						float lum = luminance709(hdr.pixels[static_cast<size_t>(y) * hdr.width + x]);
 						if (lum > maxLum)
 						{
 							maxLum = lum;
@@ -1572,13 +1572,13 @@ namespace Core::Renderer::Validation
 
 			scene.environment.debugView = 4;
 			renderer.render(scene, view);
-			if (CapturePng(renderer, outputDir + "/test5_view4_ddgi_probes.png"))
+			if (capturePng(renderer, outputDir + "/test5_view4_ddgi_probes.png"))
 				result.screenshotPaths.push_back(outputDir + "/test5_view4_ddgi_probes.png");
 
 			ValidationCheckResult chkLeak{};
 			chkLeak.name = "Sealed dark room maximum HDR luminance < 0.001 under 50.0 exterior sun";
 			chkLeak.passed = hdr.valid() && (maxLum < 0.001f);
-			chkLeak.measuredValue = FormatFloat(maxLum, 6);
+			chkLeak.measuredValue = formatFloat(maxLum, 6);
 			chkLeak.expectedRange = "< 0.001000";
 			chkLeak.details = (maxLum >= 0.001f)
 								  ? ("FAIL at pixel (" + std::to_string(maxX) + "," + std::to_string(maxY) +
@@ -1589,41 +1589,41 @@ namespace Core::Renderer::Validation
 			result.checks.push_back(chkLeak);
 
 			result.passed = chkLeak.passed;
-			result.summaryMetrics = "Max interior luminance = " + FormatFloat(maxLum, 6);
+			result.summaryMetrics = "Max interior luminance = " + formatFloat(maxLum, 6);
 			return result;
 		}
 
-		ValidationTestResult RunTest6SSAOHaloCrevice(SceneRenderer& renderer, const std::string& outputDir)
+		ValidationTestResult runTest6SSAOHaloCrevice(SceneRenderer& renderer, const std::string& outputDir)
 		{
 			ValidationTestResult result{};
 			result.testId = 6;
-			result.testName = GraphicsValidationSuite::GetTestDisplayName(6);
+			result.testName = GraphicsValidationSuite::getTestDisplayName(6);
 
 			RenderScene scene{};
-			BuildTest6Scene(renderer, scene, GraphicsValidationSuite::kDefaultWidth,
+			buildTest6Scene(renderer, scene, GraphicsValidationSuite::kDefaultWidth,
 				GraphicsValidationSuite::kDefaultHeight);
 			RenderView view{};
 			view.width = GraphicsValidationSuite::kDefaultWidth;
 			view.height = GraphicsValidationSuite::kDefaultHeight;
 
-			RenderWarmupFrames(renderer, scene, view, 4);
+			renderWarmupFrames(renderer, scene, view, 4);
 
-			if (CapturePng(renderer, outputDir + "/test6_ssao_scene.jpg"))
+			if (capturePng(renderer, outputDir + "/test6_ssao_scene.jpg"))
 				result.screenshotPaths.push_back(outputDir + "/test6_ssao_scene.jpg");
-			CapturePng(renderer, outputDir + "/test6_ssao_scene.png");
+			capturePng(renderer, outputDir + "/test6_ssao_scene.png");
 
 			CpuTexture2D hdrWithSSAO{};
 			CpuTexture2D ssaoRaw{};
 			CpuTexture2D ssaoBlurred{};
 			CpuUint2D ids{};
-			ReadbackFloatTexture(renderer, renderer.getHDRTexture(), hdrWithSSAO);
-			ReadbackFloatTexture(renderer, renderer.getSSAORawTexture(), ssaoRaw);
-			ReadbackFloatTexture(renderer, renderer.getSSAOBlurredTexture(), ssaoBlurred);
-			ReadbackUintTexture(renderer, renderer.getEntityIdTexture(), ids);
+			readbackFloatTexture(renderer, renderer.getHDRTexture(), hdrWithSSAO);
+			readbackFloatTexture(renderer, renderer.getSSAORawTexture(), ssaoRaw);
+			readbackFloatTexture(renderer, renderer.getSSAOBlurredTexture(), ssaoBlurred);
+			readbackUintTexture(renderer, renderer.getEntityIdTexture(), ids);
 
 			// 1. Flat open ground plane check (mid-ground + foreground bottom strip inside camera frustum)
 			int flatX = 0, flatY = 0;
-			ProjectWorldToPixel(Math::Vector3(0.5f, 0.0f, 1.2f), scene.camera, view.width, view.height, flatX, flatY);
+			projectWorldToPixel(Math::Vector3(0.5f, 0.0f, 1.2f), scene.camera, view.width, view.height, flatX, flatY);
 			float midGrazingSSAO = ssaoRaw.valid() ? ssaoRaw.averageBox(flatX, flatY, 2).x : 0.0f;
 			float fgGrazingSSAO =
 				ssaoRaw.valid()
@@ -1633,7 +1633,7 @@ namespace Core::Renderer::Validation
 
 			// 2. 90-degree floor-wall corner crease check around (1.0f, 0.01f, 2.99f)
 			int creaseX = 0, creaseY = 0;
-			ProjectWorldToPixel(Math::Vector3(1.0f, 0.01f, 2.99f), scene.camera, view.width, view.height, creaseX,
+			projectWorldToPixel(Math::Vector3(1.0f, 0.01f, 2.99f), scene.camera, view.width, view.height, creaseX,
 				creaseY);
 			float minCreaseSSAO = 1.0f;
 			if (ssaoRaw.valid())
@@ -1654,10 +1654,10 @@ namespace Core::Renderer::Validation
 			if (ids.valid() && ssaoBlurred.valid())
 			{
 				int creaseTopX = 0, creaseTopY = creaseY;
-				ProjectWorldToPixel(Math::Vector3(1.0f, 0.25f, 2.99f), scene.camera, view.width, view.height,
+				projectWorldToPixel(Math::Vector3(1.0f, 0.25f, 2.99f), scene.camera, view.width, view.height,
 					creaseTopX, creaseTopY);
 				int spX = 0, spY = 0;
-				ProjectWorldToPixel(Math::Vector3(-1.2f, 0.95f, 1.50f), scene.camera, view.width, view.height, spX,
+				projectWorldToPixel(Math::Vector3(-1.2f, 0.95f, 1.50f), scene.camera, view.width, view.height, spX,
 					spY);
 				for (int y = std::max(4, spY - 90); y <= std::min(static_cast<int>(view.height) - 5, spY + 90); ++y)
 				{
@@ -1692,26 +1692,26 @@ namespace Core::Renderer::Validation
 			// 4. Direct light isolation check: toggle SSAO ON vs OFF on directly sunlit open flat plane (1.2, 0.0, 1.4)
 			RenderScene sceneNoSSAO = scene;
 			sceneNoSSAO.environment.enableSSAO = false;
-			RenderWarmupFrames(renderer, sceneNoSSAO, view, 2);
+			renderWarmupFrames(renderer, sceneNoSSAO, view, 2);
 			CpuTexture2D hdrNoSSAO{};
-			ReadbackFloatTexture(renderer, renderer.getHDRTexture(), hdrNoSSAO);
+			readbackFloatTexture(renderer, renderer.getHDRTexture(), hdrNoSSAO);
 
 			int sunX = 0, sunY = 0;
-			ProjectWorldToPixel(Math::Vector3(1.2f, 0.0f, 1.4f), scene.camera, view.width, view.height, sunX, sunY);
-			float lumSSAOOn = hdrWithSSAO.valid() ? Luminance709(hdrWithSSAO.averageBox(sunX, sunY, 2)) : 0.0f;
-			float lumSSAOOff = hdrNoSSAO.valid() ? Luminance709(hdrNoSSAO.averageBox(sunX, sunY, 2)) : 0.0f;
+			projectWorldToPixel(Math::Vector3(1.2f, 0.0f, 1.4f), scene.camera, view.width, view.height, sunX, sunY);
+			float lumSSAOOn = hdrWithSSAO.valid() ? luminance709(hdrWithSSAO.averageBox(sunX, sunY, 2)) : 0.0f;
+			float lumSSAOOff = hdrNoSSAO.valid() ? luminance709(hdrNoSSAO.averageBox(sunX, sunY, 2)) : 0.0f;
 			float relDelta = std::abs(lumSSAOOn - lumSSAOOff) / (std::max)(lumSSAOOff, 1e-4f);
 
 			// Capture Debug View 2 (Raw SSAO Buffer)
 			scene.environment.debugView = 2;
-			RenderWarmupFrames(renderer, scene, view, 2);
-			if (CapturePng(renderer, outputDir + "/test6_view2_ssao_raw.png"))
+			renderWarmupFrames(renderer, scene, view, 2);
+			if (capturePng(renderer, outputDir + "/test6_view2_ssao_raw.png"))
 				result.screenshotPaths.push_back(outputDir + "/test6_view2_ssao_raw.png");
 
 			ValidationCheckResult chkGrazing{};
 			chkGrazing.name = "Flat ground plane at 15 deg grazing angle raw SSAO >= 0.99";
 			chkGrazing.passed = (grazingSSAO >= 0.99f);
-			chkGrazing.measuredValue = FormatFloat(grazingSSAO, 4);
+			chkGrazing.measuredValue = formatFloat(grazingSSAO, 4);
 			chkGrazing.expectedRange = ">= 0.9900";
 			chkGrazing.details = "No self-occlusion acne or banding on grazing open surface";
 			result.checks.push_back(chkGrazing);
@@ -1719,7 +1719,7 @@ namespace Core::Renderer::Validation
 			ValidationCheckResult chkCrease{};
 			chkCrease.name = "90-degree corner crease raw SSAO < 0.65";
 			chkCrease.passed = (minCreaseSSAO < 0.65f);
-			chkCrease.measuredValue = FormatFloat(minCreaseSSAO, 4);
+			chkCrease.measuredValue = formatFloat(minCreaseSSAO, 4);
 			chkCrease.expectedRange = "< 0.6500";
 			chkCrease.details = "Strong contact occlusion inside floor-wall 90 deg crease";
 			result.checks.push_back(chkCrease);
@@ -1728,7 +1728,7 @@ namespace Core::Renderer::Validation
 			chkHalo.name = "Floating sphere back-wall silhouette border SSAO >= 0.98 (no dark halo)";
 			chkHalo.passed = (borderSampleCount > 0) && (minBorderWallSSAO >= 0.98f);
 			chkHalo.measuredValue =
-				FormatFloat(minBorderWallSSAO, 4) + " (" + std::to_string(borderSampleCount) + " px)";
+				formatFloat(minBorderWallSSAO, 4) + " (" + std::to_string(borderSampleCount) + " px)";
 			chkHalo.expectedRange = ">= 0.9800";
 			chkHalo.details = "Bilateral blur depth-stopping weight & range check around foreground sphere";
 			result.checks.push_back(chkHalo);
@@ -1736,21 +1736,21 @@ namespace Core::Renderer::Validation
 			ValidationCheckResult chkIsolation{};
 			chkIsolation.name = "Direct light isolation (SSAO ON vs OFF delta < 1% on sunlit plane)";
 			chkIsolation.passed = (relDelta < 0.01f);
-			chkIsolation.measuredValue = FormatFloat(relDelta * 100.0f, 3) + "%";
+			chkIsolation.measuredValue = formatFloat(relDelta * 100.0f, 3) + "%";
 			chkIsolation.expectedRange = "< 1.000%";
-			chkIsolation.details = "ON=" + FormatFloat(lumSSAOOn, 4) + ", OFF=" + FormatFloat(lumSSAOOff, 4);
+			chkIsolation.details = "ON=" + formatFloat(lumSSAOOn, 4) + ", OFF=" + formatFloat(lumSSAOOff, 4);
 			result.checks.push_back(chkIsolation);
 
 			result.passed = chkGrazing.passed && chkCrease.passed && chkHalo.passed && chkIsolation.passed;
-			result.summaryMetrics = "Grazing=" + FormatFloat(grazingSSAO, 4) +
-									", Crease=" + FormatFloat(minCreaseSSAO, 4) +
-									", HaloBorder=" + FormatFloat(minBorderWallSSAO, 4) +
-									", DirectDelta=" + FormatFloat(relDelta * 100.0f, 3) + "%";
+			result.summaryMetrics = "Grazing=" + formatFloat(grazingSSAO, 4) +
+									", Crease=" + formatFloat(minCreaseSSAO, 4) +
+									", HaloBorder=" + formatFloat(minBorderWallSSAO, 4) +
+									", DirectDelta=" + formatFloat(relDelta * 100.0f, 3) + "%";
 			return result;
 		}
 	}
 
-	std::string GraphicsValidationSuite::GetTestDisplayName(uint32_t testId)
+	std::string GraphicsValidationSuite::getTestDisplayName(uint32_t testId)
 	{
 		switch (testId)
 		{
@@ -1771,7 +1771,7 @@ namespace Core::Renderer::Validation
 		}
 	}
 
-	std::string GraphicsValidationSuite::GetDebugViewDisplayName(uint32_t debugView)
+	std::string GraphicsValidationSuite::getDebugViewDisplayName(uint32_t debugView)
 	{
 		switch (debugView)
 		{
@@ -1792,35 +1792,35 @@ namespace Core::Renderer::Validation
 		}
 	}
 
-	bool GraphicsValidationSuite::BuildTestScene(uint32_t testId, SceneRenderer& renderer, RenderScene& outScene,
+	bool GraphicsValidationSuite::buildTestScene(uint32_t testId, SceneRenderer& renderer, RenderScene& outScene,
 		uint32_t width, uint32_t height)
 	{
 		switch (testId)
 		{
 			case 1:
-				BuildTest1Scene(renderer, outScene, width, height);
+				buildTest1Scene(renderer, outScene, width, height);
 				return true;
 			case 2:
-				BuildTest2Scene(renderer, outScene, width, height);
+				buildTest2Scene(renderer, outScene, width, height);
 				return true;
 			case 3:
-				BuildTest3Scene(renderer, outScene, width, height);
+				buildTest3Scene(renderer, outScene, width, height);
 				return true;
 			case 4:
-				BuildTest4Scene(renderer, outScene, width, height);
+				buildTest4Scene(renderer, outScene, width, height);
 				return true;
 			case 5:
-				BuildTest5Scene(renderer, outScene, width, height);
+				buildTest5Scene(renderer, outScene, width, height);
 				return true;
 			case 6:
-				BuildTest6Scene(renderer, outScene, width, height);
+				buildTest6Scene(renderer, outScene, width, height);
 				return true;
 			default:
 				return false;
 		}
 	}
 
-	ValidationTestResult GraphicsValidationSuite::RunSingleTest(uint32_t testId, SceneRenderer& renderer,
+	ValidationTestResult GraphicsValidationSuite::runSingleTest(uint32_t testId, SceneRenderer& renderer,
 		const std::string& outputDir)
 	{
 		std::error_code ec;
@@ -1830,17 +1830,17 @@ namespace Core::Renderer::Validation
 		switch (testId)
 		{
 			case 1:
-				return RunTest1WhiteFurnace(renderer, outputDir);
+				return runTest1WhiteFurnace(renderer, outputDir);
 			case 2:
-				return RunTest2PBRMatrix(renderer, outputDir);
+				return runTest2PBRMatrix(renderer, outputDir);
 			case 3:
-				return RunTest3LookdevMacbeth(renderer, outputDir);
+				return runTest3LookdevMacbeth(renderer, outputDir);
 			case 4:
-				return RunTest4DDGICornell(renderer, outputDir);
+				return runTest4DDGICornell(renderer, outputDir);
 			case 5:
-				return RunTest5DDGIDarkRoom(renderer, outputDir);
+				return runTest5DDGIDarkRoom(renderer, outputDir);
 			case 6:
-				return RunTest6SSAOHaloCrevice(renderer, outputDir);
+				return runTest6SSAOHaloCrevice(renderer, outputDir);
 			default:
 			{
 				ValidationTestResult invalid{};
@@ -1852,13 +1852,13 @@ namespace Core::Renderer::Validation
 		}
 	}
 
-	ValidationSuiteReport GraphicsValidationSuite::RunAll(SceneRenderer& renderer, const std::string& outputDir)
+	ValidationSuiteReport GraphicsValidationSuite::runAll(SceneRenderer& renderer, const std::string& outputDir)
 	{
 		ValidationSuiteReport report{};
 		report.allPassed = true;
 		for (uint32_t id = 1; id <= 6; ++id)
 		{
-			ValidationTestResult tr = RunSingleTest(id, renderer, outputDir);
+			ValidationTestResult tr = runSingleTest(id, renderer, outputDir);
 			if (!tr.passed)
 			{
 				report.allPassed = false;
@@ -1873,13 +1873,13 @@ namespace Core::Renderer::Validation
 		}
 
 		std::string reportPath = outputDir + "/validation_report.md";
-		WriteReportMarkdown(report, reportPath);
-		WriteReportMarkdown(report, "validation_report.md");
+		writeReportMarkdown(report, reportPath);
+		writeReportMarkdown(report, "validation_report.md");
 		report.reportMarkdownPath = reportPath;
 		return report;
 	}
 
-	bool GraphicsValidationSuite::WriteReportMarkdown(const ValidationSuiteReport& report, const std::string& filePath)
+	bool GraphicsValidationSuite::writeReportMarkdown(const ValidationSuiteReport& report, const std::string& filePath)
 	{
 		std::error_code ec;
 		std::filesystem::path p(filePath);

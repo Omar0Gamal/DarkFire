@@ -34,10 +34,10 @@ TEST_SUITE("EditorPrefabs")
 		cam.fov = 75.0f;
 
 		// 1. Copy & Paste
-		Editor::Clipboard::Copy({origEnt}, &scene);
-		CHECK(Editor::Clipboard::HasClipboardData());
+		Editor::Clipboard::copy({origEnt}, &scene);
+		CHECK(Editor::Clipboard::hasClipboardData());
 
-		auto pasted = Editor::Clipboard::Paste(&scene, history);
+		auto pasted = Editor::Clipboard::paste(&scene, history);
 		REQUIRE(pasted.size() == 1);
 		auto pastedEnt = pasted[0];
 		CHECK(pastedEnt.isValid());
@@ -60,7 +60,7 @@ TEST_SUITE("EditorPrefabs")
 		CHECK(restoredPasted.isValid());
 
 		// 2. Duplicate
-		auto dups = Editor::Clipboard::Duplicate({origEnt}, &scene, history);
+		auto dups = Editor::Clipboard::duplicate({origEnt}, &scene, history);
 		REQUIRE(dups.size() == 1);
 		auto dupEnt = dups[0];
 		CHECK(dupEnt.isValid());
@@ -72,9 +72,9 @@ TEST_SUITE("EditorPrefabs")
 		CHECK(!dupEnt.isValid());
 
 		// 3. Cut
-		auto cutEntities = Editor::Clipboard::Cut({origEnt}, &scene, history);
+		auto cutEntities = Editor::Clipboard::cut({origEnt}, &scene, history);
 		CHECK(!origEnt.isValid()); // origEnt was deleted
-		CHECK(Editor::Clipboard::HasClipboardData());
+		CHECK(Editor::Clipboard::hasClipboardData());
 
 		// Undo cut restores origEnt
 		CHECK(history.undo());
@@ -100,7 +100,7 @@ TEST_SUITE("EditorPrefabs")
 			f << "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n";
 		}
 
-		auto& assetMgr = Core::AssetManager::Get();
+		auto& assetMgr = Core::AssetManager::get();
 		assetMgr.init(testDir);
 
 		CHECK(assetMgr.hasAsset(texFile));
@@ -160,7 +160,7 @@ TEST_SUITE("EditorPrefabs")
 		std::filesystem::path testDir = "Temp_ConcurrentAssets";
 		std::filesystem::create_directories(testDir);
 
-		auto& assetMgr = Core::AssetManager::Get();
+		auto& assetMgr = Core::AssetManager::get();
 		assetMgr.init(testDir);
 
 		std::vector<Core::AssetGuid> guids;

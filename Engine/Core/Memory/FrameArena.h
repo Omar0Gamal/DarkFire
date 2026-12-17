@@ -45,12 +45,6 @@ namespace Core
 			return ::new (mem) T(std::forward<Args>(args)...);
 		}
 
-		template<typename T, typename... Args>
-		T* Create(Args&&... args)
-		{
-			return create<T>(std::forward<Args>(args)...);
-		}
-
 		size_t getUsedBytes() const noexcept { return m_used; }
 		size_t getHighWaterMark() const noexcept { return m_highWaterMark; }
 		size_t getCapacity() const noexcept { return m_capacity; }
@@ -58,15 +52,6 @@ namespace Core
 		void* getGuardPageAddress() const noexcept { return m_guardPageAddress; }
 		uint8_t* getBuffer() noexcept { return m_buffer; }
 		const uint8_t* getBuffer() const noexcept { return m_buffer; }
-
-		// PascalCase aliases
-		size_t GetUsedBytes() const noexcept { return m_used; }
-		size_t GetHighWaterMark() const noexcept { return m_highWaterMark; }
-		size_t GetCapacity() const noexcept { return m_capacity; }
-		size_t GetCommittedBytes() const noexcept { return m_committedBytes; }
-		void* GetGuardPageAddress() const noexcept { return m_guardPageAddress; }
-		uint8_t* GetBuffer() noexcept { return m_buffer; }
-		const uint8_t* GetBuffer() const noexcept { return m_buffer; }
 
 	private:
 		uint8_t* m_buffer = nullptr;

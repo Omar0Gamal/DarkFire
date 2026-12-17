@@ -59,7 +59,7 @@ TEST_SUITE("SceneRendererPasses")
 			  << "f 6/1/6 1/2/6 4/3/6\n f 6/1/6 4/3/6 7/4/6\n";
 		}
 
-		auto mesh = Core::Renderer::LoadObjMesh(objPath);
+		auto mesh = Core::Renderer::loadObjMesh(objPath);
 		// Cube has 6 faces * 4 vertices = 24 welded vertices (down from 36 without welding)
 		CHECK(mesh.vertices.size() == 24);
 		CHECK(mesh.indices.size() == 36);
@@ -90,7 +90,7 @@ TEST_SUITE("SceneRendererPasses")
 		float nearZ = 0.1f;
 		float farZ = 1000.0f;
 
-		Matrix proj = Math::perspectiveFovLH_ReversedZ(fovY, aspect, nearZ, farZ);
+		Matrix proj = Math::perspectiveFovLHReversedZ(fovY, aspect, nearZ, farZ);
 		Matrix invProj = proj.Invert();
 
 		// Test view-space point at (1.0, 2.0, 5.0)
@@ -143,7 +143,7 @@ TEST_SUITE("SceneRendererPasses")
 		ppComp.debugView = 3; // Raw Shadow Map
 
 		RenderScene renderScene;
-		ExtractRenderScene(scene, renderScene, 16.0f / 9.0f);
+		extractRenderScene(scene, renderScene, 16.0f / 9.0f);
 
 		REQUIRE(!renderScene.lights.empty());
 		CHECK(renderScene.lights[0].castShadows == true);

@@ -104,7 +104,7 @@ TEST_SUITE("Phase 8: Audio, Debug Renderer & HUD Telemetry")
 		RenderScene renderScene;
 		renderScene.camera.aspect = 16.0f / 9.0f;
 		renderScene.camera.projMatrix =
-			Math::perspectiveFovLH_ReversedZ(Math::toRadians(60.0f), renderScene.camera.aspect, 0.1f, 1000.0f);
+			Math::perspectiveFovLHReversedZ(Math::toRadians(60.0f), renderScene.camera.aspect, 0.1f, 1000.0f);
 		renderScene.camera.viewMatrix = DirectX::XMMatrixIdentity();
 		renderScene.camera.viewProjMatrix = renderScene.camera.viewMatrix * renderScene.camera.projMatrix;
 
@@ -121,7 +121,7 @@ TEST_SUITE("Phase 8: Audio, Debug Renderer & HUD Telemetry")
 
 	TEST_CASE("Phase 8.3: HUDTelemetryComponent Reflection & Serialization")
 	{
-		ComponentRegistry::Get().registerBuiltinTypes();
+		ComponentRegistry::get().registerBuiltinTypes();
 
 		Scene scene;
 		auto entity = scene.createEntity("HUDOwner");

@@ -121,7 +121,7 @@ namespace Core::RHI
 			D3D11_INPUT_ELEMENT_DESC d{};
 			d.SemanticName = elem.semanticName.c_str();
 			d.SemanticIndex = elem.semanticIndex;
-			d.Format = ToDXGIFormat(elem.format);
+			d.Format = toDXGIFormat(elem.format);
 			d.InputSlot = elem.inputSlot;
 			d.AlignedByteOffset =
 				(elem.alignedByteOffset == 0xFFFFFFFF) ? D3D11_APPEND_ALIGNED_ELEMENT : elem.alignedByteOffset;
@@ -150,8 +150,8 @@ namespace Core::RHI
 			[&]() -> std::shared_ptr<IRasterizerState>
 			{
 				D3D11_RASTERIZER_DESC rDesc{};
-				rDesc.CullMode = ToD3D11CullMode(desc.cullMode);
-				rDesc.FillMode = ToD3D11FillMode(desc.fillMode);
+				rDesc.CullMode = toD3D11CullMode(desc.cullMode);
+				rDesc.FillMode = toD3D11FillMode(desc.fillMode);
 				rDesc.FrontCounterClockwise = desc.frontCounterClockwise ? TRUE : FALSE;
 				rDesc.DepthBias = desc.depthBias;
 				rDesc.SlopeScaledDepthBias = desc.slopeScaledDepthBias;
@@ -173,7 +173,7 @@ namespace Core::RHI
 				D3D11_DEPTH_STENCIL_DESC dDesc{};
 				dDesc.DepthEnable = desc.depthEnable ? TRUE : FALSE;
 				dDesc.DepthWriteMask = desc.depthWrite ? D3D11_DEPTH_WRITE_MASK_ALL : D3D11_DEPTH_WRITE_MASK_ZERO;
-				dDesc.DepthFunc = ToD3D11Comparison(desc.depthFunc);
+				dDesc.DepthFunc = toD3D11Comparison(desc.depthFunc);
 				dDesc.StencilEnable = desc.stencilEnable ? TRUE : FALSE;
 
 				ComPtr<ID3D11DepthStencilState> state;
@@ -190,12 +190,12 @@ namespace Core::RHI
 			{
 				D3D11_BLEND_DESC bDesc{};
 				bDesc.RenderTarget[0].BlendEnable = desc.blendEnable ? TRUE : FALSE;
-				bDesc.RenderTarget[0].SrcBlend = ToD3D11BlendFactor(desc.srcBlend);
-				bDesc.RenderTarget[0].DestBlend = ToD3D11BlendFactor(desc.destBlend);
-				bDesc.RenderTarget[0].BlendOp = ToD3D11BlendOp(desc.blendOp);
-				bDesc.RenderTarget[0].SrcBlendAlpha = ToD3D11BlendFactor(desc.srcBlendAlpha);
-				bDesc.RenderTarget[0].DestBlendAlpha = ToD3D11BlendFactor(desc.destBlendAlpha);
-				bDesc.RenderTarget[0].BlendOpAlpha = ToD3D11BlendOp(desc.blendOpAlpha);
+				bDesc.RenderTarget[0].SrcBlend = toD3D11BlendFactor(desc.srcBlend);
+				bDesc.RenderTarget[0].DestBlend = toD3D11BlendFactor(desc.destBlend);
+				bDesc.RenderTarget[0].BlendOp = toD3D11BlendOp(desc.blendOp);
+				bDesc.RenderTarget[0].SrcBlendAlpha = toD3D11BlendFactor(desc.srcBlendAlpha);
+				bDesc.RenderTarget[0].DestBlendAlpha = toD3D11BlendFactor(desc.destBlendAlpha);
+				bDesc.RenderTarget[0].BlendOpAlpha = toD3D11BlendOp(desc.blendOpAlpha);
 				bDesc.RenderTarget[0].RenderTargetWriteMask = desc.renderTargetWriteMask;
 
 				ComPtr<ID3D11BlendState> state;
@@ -212,11 +212,11 @@ namespace Core::RHI
 			{
 				D3D11_SAMPLER_DESC sDesc{};
 				bool isComparison = (desc.comparisonFunc != ComparisonFunc::Never);
-				sDesc.Filter = ToD3D11Filter(desc.filter, isComparison);
-				sDesc.AddressU = ToD3D11Address(desc.addressU);
-				sDesc.AddressV = ToD3D11Address(desc.addressV);
-				sDesc.AddressW = ToD3D11Address(desc.addressW);
-				sDesc.ComparisonFunc = ToD3D11Comparison(desc.comparisonFunc);
+				sDesc.Filter = toD3D11Filter(desc.filter, isComparison);
+				sDesc.AddressU = toD3D11Address(desc.addressU);
+				sDesc.AddressV = toD3D11Address(desc.addressV);
+				sDesc.AddressW = toD3D11Address(desc.addressW);
+				sDesc.ComparisonFunc = toD3D11Comparison(desc.comparisonFunc);
 				sDesc.MinLOD = desc.minLOD;
 				sDesc.MaxLOD = desc.maxLOD;
 				sDesc.BorderColor[0] = desc.borderColor[0];

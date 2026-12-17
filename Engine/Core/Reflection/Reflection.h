@@ -78,7 +78,7 @@ namespace Core
 	class DF_API ComponentRegistry
 	{
 	public:
-		static ComponentRegistry& Get();
+		static ComponentRegistry& get();
 
 		void registerComponent(ComponentDesc desc);
 		const std::vector<ComponentDesc>& getAll() const { return m_components; }
@@ -236,7 +236,7 @@ namespace Core
 			return *this;
 		}
 
-		void registerSelf() { ComponentRegistry::Get().registerComponent(std::move(m_desc)); }
+		void registerSelf() { ComponentRegistry::get().registerComponent(std::move(m_desc)); }
 
 	private:
 		ComponentDesc m_desc;

@@ -13,7 +13,7 @@ namespace Core
 	static size_t s_pageSize = 0;
 	static size_t s_allocGranularity = 0;
 
-	static void InitSystemInfo() noexcept
+	static void initSystemInfo() noexcept
 	{
 		if (s_pageSize == 0)
 		{
@@ -24,25 +24,25 @@ namespace Core
 		}
 	}
 
-	size_t PlatformMemory::GetPageSize() noexcept
+	size_t PlatformMemory::getPageSize() noexcept
 	{
 		if (s_pageSize == 0)
 		{
-			InitSystemInfo();
+			initSystemInfo();
 		}
 		return s_pageSize;
 	}
 
-	size_t PlatformMemory::GetAllocationGranularity() noexcept
+	size_t PlatformMemory::getAllocationGranularity() noexcept
 	{
 		if (s_allocGranularity == 0)
 		{
-			InitSystemInfo();
+			initSystemInfo();
 		}
 		return s_allocGranularity;
 	}
 
-	void* PlatformMemory::Reserve(size_t bytes) noexcept
+	void* PlatformMemory::reserve(size_t bytes) noexcept
 	{
 		if (bytes == 0)
 		{
@@ -51,7 +51,7 @@ namespace Core
 		return VirtualAlloc(nullptr, bytes, MEM_RESERVE, PAGE_READWRITE);
 	}
 
-	bool PlatformMemory::Commit(void* ptr, size_t bytes) noexcept
+	bool PlatformMemory::commit(void* ptr, size_t bytes) noexcept
 	{
 		if (!ptr || bytes == 0)
 		{
@@ -60,7 +60,7 @@ namespace Core
 		return VirtualAlloc(ptr, bytes, MEM_COMMIT, PAGE_READWRITE) != nullptr;
 	}
 
-	void PlatformMemory::Decommit(void* ptr, size_t bytes) noexcept
+	void PlatformMemory::decommit(void* ptr, size_t bytes) noexcept
 	{
 		if (!ptr || bytes == 0)
 		{
@@ -69,7 +69,7 @@ namespace Core
 		VirtualFree(ptr, bytes, MEM_DECOMMIT);
 	}
 
-	void PlatformMemory::Release(void* ptr) noexcept
+	void PlatformMemory::release(void* ptr) noexcept
 	{
 		if (!ptr)
 		{
@@ -78,14 +78,14 @@ namespace Core
 		VirtualFree(ptr, 0, MEM_RELEASE);
 	}
 
-	bool PlatformMemory::SetGuardPage(void* addressAfterBuffer) noexcept
+	bool PlatformMemory::setGuardPage(void* addressAfterBuffer) noexcept
 	{
 		if (!addressAfterBuffer)
 		{
 			return false;
 		}
 
-		size_t pageSize = GetPageSize();
+		size_t pageSize = getPageSize();
 		void* result = VirtualAlloc(addressAfterBuffer, pageSize, MEM_COMMIT, PAGE_NOACCESS);
 		if (!result)
 		{
@@ -95,7 +95,7 @@ namespace Core
 		return true;
 	}
 
-	bool PlatformMemory::TestGuardPageFault(void* guardPageAddress) noexcept
+	bool PlatformMemory::testGuardPageFault(void* guardPageAddress) noexcept
 	{
 		if (!guardPageAddress)
 		{

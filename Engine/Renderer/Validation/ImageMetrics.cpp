@@ -16,7 +16,7 @@ namespace Core::Renderer::Validation
 {
 	namespace
 	{
-		const std::array<float, 256>& SrgbToLinearLut()
+		const std::array<float, 256>& srgbToLinearLut()
 		{
 			static const std::array<float, 256> lut = []
 			{
@@ -31,7 +31,7 @@ namespace Core::Renderer::Validation
 			return lut;
 		}
 
-		double Percentile(std::vector<float>& values, double p)
+		double percentile(std::vector<float>& values, double p)
 		{
 			if (values.empty()) return 0.0;
 			const size_t idx = static_cast<size_t>(p / 100.0 * static_cast<double>(values.size() - 1));
@@ -39,29 +39,29 @@ namespace Core::Renderer::Validation
 			return values[idx];
 		}
 
-		double SafeRatio(double ours, double reference)
+		double safeRatio(double ours, double reference)
 		{
 			return reference > 1e-9 ? ours / reference : (ours > 1e-9 ? 1e9 : 1.0);
 		}
 
-		std::string Fmt(double v, int precision = 3)
+		std::string fmt(double v, int precision = 3)
 		{
 			char buf[64];
 			std::snprintf(buf, sizeof(buf), "%.*f", precision, v);
 			return buf;
 		}
 
-		ValidationCheckResult RangeCheck(const std::string& name, double value, double lo, double hi, int precision = 3)
+		ValidationCheckResult rangeCheck(const std::string& name, double value, double lo, double hi, int precision = 3)
 		{
 			ValidationCheckResult r;
 			r.name = name;
 			r.passed = value >= lo && value <= hi;
-			r.measuredValue = Fmt(value, precision);
-			r.expectedRange = "[" + Fmt(lo, precision) + ", " + Fmt(hi, precision) + "]";
+			r.measuredValue = fmt(value, precision);
+			r.expectedRange = "[" + fmt(lo, precision) + ", " + fmt(hi, precision) + "]";
 			return r;
 		}
 
-		void EnsureComInitialized()
+		void ensureComInitialized()
 		{
 #ifdef _WIN32
 			thread_local bool initialized = false;
@@ -74,7 +74,7 @@ namespace Core::Renderer::Validation
 		}
 	}
 
-	ImageStats ImageMetrics::Compute(const uint8_t* pixels, uint32_t width, uint32_t height, size_t rowPitch,
+	ImageStats ImageMetrics::compute(const uint8_t* pixels, uint32_t width, uint32_t height, size_t rowPitch,
 		const ImageStatsOptions& options)
 	{
 		ImageStats s;
@@ -88,7 +88,7 @@ namespace Core::Renderer::Validation
 			return s;
 		}
 
-		const auto& lut = SrgbToLinearLut();
+		const auto& lut = srgbToLinearLut();
 		std::vector<float> lum(static_cast<size_t>(width) * height);
 		std::vector<uint64_t> regionCount(s.regionLuminance.size(), 0);
 
@@ -152,19 +152,19 @@ namespace Core::Renderer::Validation
 			for (int c = 0; c < 3; ++c) s.skySrgb[c] = skyRgbSum[c] / static_cast<double>(skyCount);
 		}
 
-		s.p5 = Percentile(lum, 5.0);
-		s.p25 = Percentile(lum, 25.0);
-		s.p50 = Percentile(lum, 50.0);
-		s.p75 = Percentile(lum, 75.0);
-		s.p95 = Percentile(lum, 95.0);
+		s.p5 = percentile(lum, 5.0);
+		s.p25 = percentile(lum, 25.0);
+		s.p50 = percentile(lum, 50.0);
+		s.p75 = percentile(lum, 75.0);
+		s.p95 = percentile(lum, 95.0);
 		return s;
 	}
 
-	bool ImageMetrics::LoadRGBA8(const std::string& path, std::vector<uint8_t>& outPixels, uint32_t& outWidth,
+	bool ImageMetrics::loadRGBA8(const std::string& path, std::vector<uint8_t>& outPixels, uint32_t& outWidth,
 		uint32_t& outHeight)
 	{
 #ifdef _WIN32
-		EnsureComInitialized();
+		ensureComInitialized();
 		DirectX::ScratchImage loaded;
 		// IGNORE_SRGB: keep the stored 8-bit sRGB code values untouched (no colorspace conversion).
 		HRESULT hr = DirectX::LoadFromWICFile(std::filesystem::path(path).wstring().c_str(),
@@ -205,36 +205,36 @@ namespace Core::Renderer::Validation
 #endif
 	}
 
-	ImageComparison ImageMetrics::Compare(const ImageStats& ours, const ImageStats& reference)
+	ImageComparison ImageMetrics::compare(const ImageStats& ours, const ImageStats& reference)
 	{
 		ImageComparison c;
 		c.ours = ours;
 		c.reference = reference;
-		c.meanRatio = SafeRatio(ours.meanLuminance, reference.meanLuminance);
-		c.medianRatio = SafeRatio(ours.p50, reference.p50);
-		c.p25Ratio = SafeRatio(ours.p25, reference.p25);
-		c.p95Ratio = SafeRatio(ours.p95, reference.p95);
-		c.skyRatio = SafeRatio(ours.skyLuminance, reference.skyLuminance);
+		c.meanRatio = safeRatio(ours.meanLuminance, reference.meanLuminance);
+		c.medianRatio = safeRatio(ours.p50, reference.p50);
+		c.p25Ratio = safeRatio(ours.p25, reference.p25);
+		c.p95Ratio = safeRatio(ours.p95, reference.p95);
+		c.skyRatio = safeRatio(ours.skyLuminance, reference.skyLuminance);
 		const size_t cells = std::min(ours.regionLuminance.size(), reference.regionLuminance.size());
 		c.regionRatio.resize(cells);
 		for (size_t i = 0; i < cells; ++i)
 		{
-			c.regionRatio[i] = SafeRatio(ours.regionLuminance[i], reference.regionLuminance[i]);
+			c.regionRatio[i] = safeRatio(ours.regionLuminance[i], reference.regionLuminance[i]);
 		}
 		return c;
 	}
 
-	std::optional<ImageComparison> ImageMetrics::CompareFiles(const std::string& oursPath,
+	std::optional<ImageComparison> ImageMetrics::compareFiles(const std::string& oursPath,
 		const std::string& referencePath, std::string* error, const ImageStatsOptions& options)
 	{
 		std::vector<uint8_t> a, b;
 		uint32_t aw = 0, ah = 0, bw = 0, bh = 0;
-		if (!LoadRGBA8(oursPath, a, aw, ah))
+		if (!loadRGBA8(oursPath, a, aw, ah))
 		{
 			if (error) *error = "failed to load image: " + oursPath;
 			return std::nullopt;
 		}
-		if (!LoadRGBA8(referencePath, b, bw, bh))
+		if (!loadRGBA8(referencePath, b, bw, bh))
 		{
 			if (error) *error = "failed to load reference: " + referencePath;
 			return std::nullopt;
@@ -246,18 +246,18 @@ namespace Core::Renderer::Validation
 						 std::to_string(bw) + "x" + std::to_string(bh);
 			return std::nullopt;
 		}
-		return Compare(Compute(a.data(), aw, ah, static_cast<size_t>(aw) * 4, options),
-			Compute(b.data(), bw, bh, static_cast<size_t>(bw) * 4, options));
+		return compare(compute(a.data(), aw, ah, static_cast<size_t>(aw) * 4, options),
+			compute(b.data(), bw, bh, static_cast<size_t>(bw) * 4, options));
 	}
 
-	std::vector<ValidationCheckResult> ImageMetrics::Evaluate(const ImageComparison& c,
+	std::vector<ValidationCheckResult> ImageMetrics::evaluate(const ImageComparison& c,
 		const ReferenceMatchThresholds& t)
 	{
 		std::vector<ValidationCheckResult> checks;
-		checks.push_back(RangeCheck("Median luminance ratio", c.medianRatio, t.medianRatioMin, t.medianRatioMax));
-		checks.push_back(RangeCheck("P25 (shadow) luminance ratio", c.p25Ratio, t.p25RatioMin, t.p25RatioMax));
-		checks.push_back(RangeCheck("Near-black pixels %", c.ours.nearBlackPercent, 0.0, t.nearBlackPercentMax, 1));
-		checks.push_back(RangeCheck("Sky luminance ratio", c.skyRatio, t.skyRatioMin, t.skyRatioMax));
+		checks.push_back(rangeCheck("Median luminance ratio", c.medianRatio, t.medianRatioMin, t.medianRatioMax));
+		checks.push_back(rangeCheck("P25 (shadow) luminance ratio", c.p25Ratio, t.p25RatioMin, t.p25RatioMax));
+		checks.push_back(rangeCheck("Near-black pixels %", c.ours.nearBlackPercent, 0.0, t.nearBlackPercentMax, 1));
+		checks.push_back(rangeCheck("Sky luminance ratio", c.skyRatio, t.skyRatioMin, t.skyRatioMax));
 
 		double worst = 1.0;
 		size_t worstIdx = 0;
@@ -273,7 +273,7 @@ namespace Core::Renderer::Validation
 			}
 		}
 		ValidationCheckResult regions =
-			RangeCheck("Worst region luminance ratio", worst, t.regionRatioMin, t.regionRatioMax);
+			rangeCheck("Worst region luminance ratio", worst, t.regionRatioMin, t.regionRatioMax);
 		const uint32_t cols = std::max(c.ours.gridCols, 1u);
 		regions.details = std::to_string(outOfRange) + " of " + std::to_string(c.regionRatio.size()) +
 						  " regions out of range; worst at row " + std::to_string(worstIdx / cols) + ", col " +
@@ -282,7 +282,7 @@ namespace Core::Renderer::Validation
 		return checks;
 	}
 
-	std::string ImageMetrics::ToJson(const ImageComparison& c, const std::vector<ValidationCheckResult>& checks)
+	std::string ImageMetrics::toJson(const ImageComparison& c, const std::vector<ValidationCheckResult>& checks)
 	{
 		auto statsJson = [](const ImageStats& s)
 		{
@@ -311,29 +311,29 @@ namespace Core::Renderer::Validation
 		return j.dump(2);
 	}
 
-	std::string ImageMetrics::ToTextReport(const ImageComparison& c, const std::vector<ValidationCheckResult>& checks)
+	std::string ImageMetrics::toTextReport(const ImageComparison& c, const std::vector<ValidationCheckResult>& checks)
 	{
 		std::ostringstream o;
 		o << "Reference comparison (ratios are ours/reference; 1.00 = match)\n";
-		o << "  mean lum     ours " << Fmt(c.ours.meanLuminance, 4) << "  ref " << Fmt(c.reference.meanLuminance, 4)
-		  << "  ratio " << Fmt(c.meanRatio, 2) << "\n";
-		o << "  median lum   ours " << Fmt(c.ours.p50, 4) << "  ref " << Fmt(c.reference.p50, 4) << "  ratio "
-		  << Fmt(c.medianRatio, 2) << "\n";
-		o << "  p25 lum      ours " << Fmt(c.ours.p25, 4) << "  ref " << Fmt(c.reference.p25, 4) << "  ratio "
-		  << Fmt(c.p25Ratio, 2) << "\n";
-		o << "  p95 lum      ours " << Fmt(c.ours.p95, 4) << "  ref " << Fmt(c.reference.p95, 4) << "  ratio "
-		  << Fmt(c.p95Ratio, 2) << "\n";
-		o << "  near-black%  ours " << Fmt(c.ours.nearBlackPercent, 1) << "  ref "
-		  << Fmt(c.reference.nearBlackPercent, 1) << "\n";
-		o << "  saturation   ours " << Fmt(c.ours.meanSaturation, 3) << "  ref " << Fmt(c.reference.meanSaturation, 3)
+		o << "  mean lum     ours " << fmt(c.ours.meanLuminance, 4) << "  ref " << fmt(c.reference.meanLuminance, 4)
+		  << "  ratio " << fmt(c.meanRatio, 2) << "\n";
+		o << "  median lum   ours " << fmt(c.ours.p50, 4) << "  ref " << fmt(c.reference.p50, 4) << "  ratio "
+		  << fmt(c.medianRatio, 2) << "\n";
+		o << "  p25 lum      ours " << fmt(c.ours.p25, 4) << "  ref " << fmt(c.reference.p25, 4) << "  ratio "
+		  << fmt(c.p25Ratio, 2) << "\n";
+		o << "  p95 lum      ours " << fmt(c.ours.p95, 4) << "  ref " << fmt(c.reference.p95, 4) << "  ratio "
+		  << fmt(c.p95Ratio, 2) << "\n";
+		o << "  near-black%  ours " << fmt(c.ours.nearBlackPercent, 1) << "  ref "
+		  << fmt(c.reference.nearBlackPercent, 1) << "\n";
+		o << "  saturation   ours " << fmt(c.ours.meanSaturation, 3) << "  ref " << fmt(c.reference.meanSaturation, 3)
 		  << "\n";
-		o << "  sky lum      ours " << Fmt(c.ours.skyLuminance, 4) << "  ref " << Fmt(c.reference.skyLuminance, 4)
-		  << "  ratio " << Fmt(c.skyRatio, 2) << "\n";
+		o << "  sky lum      ours " << fmt(c.ours.skyLuminance, 4) << "  ref " << fmt(c.reference.skyLuminance, 4)
+		  << "  ratio " << fmt(c.skyRatio, 2) << "\n";
 		o << "  region ratios (" << c.ours.gridRows << "x" << c.ours.gridCols << "):\n";
 		const uint32_t cols = std::max(c.ours.gridCols, 1u);
 		for (size_t i = 0; i < c.regionRatio.size(); ++i)
 		{
-			o << (i % cols == 0 ? "    " : " ") << Fmt(c.regionRatio[i], 2);
+			o << (i % cols == 0 ? "    " : " ") << fmt(c.regionRatio[i], 2);
 			if (i % cols == cols - 1) o << "\n";
 		}
 		bool allPassed = true;

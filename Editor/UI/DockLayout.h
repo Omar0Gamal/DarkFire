@@ -32,7 +32,7 @@ namespace Editor::UI
 	class DockLayout
 	{
 	public:
-		static DockLayout& Get();
+		static DockLayout& get();
 
 		void init(const std::filesystem::path& projectDir = {});
 		void setProjectDirectory(const std::filesystem::path& projectDir);

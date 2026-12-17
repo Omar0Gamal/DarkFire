@@ -15,7 +15,7 @@ namespace Core
 	class DF_API AssetManager
 	{
 	public:
-		static AssetManager& Get();
+		static AssetManager& get();
 
 		AssetManager() = default;
 		~AssetManager() = default;

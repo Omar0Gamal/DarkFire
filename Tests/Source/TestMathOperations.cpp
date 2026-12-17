@@ -12,7 +12,7 @@ TEST_CASE("Math::ReversedZ - Left-Handed Reversed-Z Depth Mapping")
 	float nearZ = 0.1f;
 	float farZ = 1000.0f;
 
-	auto proj = Core::Math::perspectiveFovLH_ReversedZ(fovY, aspect, nearZ, farZ);
+	auto proj = Core::Math::perspectiveFovLHReversedZ(fovY, aspect, nearZ, farZ);
 
 	SUBCASE("Near plane maps to 1.0f")
 	{
@@ -57,7 +57,7 @@ TEST_CASE("Math::ReversedZ - Left-Handed Reversed-Z Depth Mapping")
 		float oNear = 0.5f;
 		float oFar = 50.0f;
 
-		auto ortho = Core::Math::orthographicLH_ReversedZ(width, height, oNear, oFar);
+		auto ortho = Core::Math::orthographicLHReversedZ(width, height, oNear, oFar);
 
 		DirectX::SimpleMath::Vector4 pNear(0.0f, 0.0f, oNear, 1.0f);
 		DirectX::SimpleMath::Vector4 pFar(0.0f, 0.0f, oFar, 1.0f);

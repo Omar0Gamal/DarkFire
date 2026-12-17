@@ -16,14 +16,6 @@ namespace Core
 		[[nodiscard]] static size_t getTotalAllocationCount() noexcept;
 		[[nodiscard]] static size_t getTotalFreedBytes() noexcept;
 		static size_t dumpLeaks();
-
-		// PascalCase aliases
-		[[nodiscard]] static size_t GetActiveAllocationCount() noexcept { return getActiveAllocationCount(); }
-		[[nodiscard]] static size_t GetActiveBytes() noexcept { return getActiveBytes(); }
-		[[nodiscard]] static size_t GetTotalAllocatedBytes() noexcept { return getTotalAllocatedBytes(); }
-		[[nodiscard]] static size_t GetTotalAllocationCount() noexcept { return getTotalAllocationCount(); }
-		[[nodiscard]] static size_t GetTotalFreedBytes() noexcept { return getTotalFreedBytes(); }
-		static size_t DumpLeaks() { return dumpLeaks(); }
 	};
 
 	class DF_API ScopedZeroHeapScope

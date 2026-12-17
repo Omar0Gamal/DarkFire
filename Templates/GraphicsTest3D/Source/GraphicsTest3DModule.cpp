@@ -60,8 +60,8 @@ extern "C"
 	DF_MODULE_API void DF_RegisterTypes(Core::EngineContext& ctx)
 	{
 		ctx.log.info("GraphicsTest3D", "Registering GraphicsTest3D benchmark scripts...");
-		Core::ScriptRegistry::Get().registerScript<GraphicsTest3D::AstrolabeRotator>("AstrolabeRotator");
-		Core::ScriptRegistry::Get().registerScript<GraphicsTest3D::BenchmarkController>("BenchmarkController");
+		Core::ScriptRegistry::get().registerScript<GraphicsTest3D::AstrolabeRotator>("AstrolabeRotator");
+		Core::ScriptRegistry::get().registerScript<GraphicsTest3D::BenchmarkController>("BenchmarkController");
 	}
 
 	DF_MODULE_API void DF_OnLoad(Core::EngineContext& ctx)
@@ -71,8 +71,8 @@ extern "C"
 
 	DF_MODULE_API void DF_OnUnload()
 	{
-		Core::ScriptRegistry::Get().clear();
-		Core::Log::Get().info("GraphicsTest3D", "GraphicsTest3D module unloaded.");
+		Core::ScriptRegistry::get().clear();
+		Core::Log::get().info("GraphicsTest3D", "GraphicsTest3D module unloaded.");
 	}
 
 	DF_MODULE_API void DF_RegisterEditorTools([[maybe_unused]] Core::EditorContext& ctx)

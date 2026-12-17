@@ -8,7 +8,7 @@ namespace Core
 
 	namespace
 	{
-		static uint64_t GenerateGuid64()
+		static uint64_t generateGuid64()
 		{
 			static thread_local std::random_device rd;
 			static thread_local std::mt19937_64 gen(rd());
@@ -18,7 +18,7 @@ namespace Core
 	}
 
 	AssetGuid::AssetGuid()
-		: m_value(GenerateGuid64())
+		: m_value(generateGuid64())
 	{
 		if (m_value == 0)
 		{

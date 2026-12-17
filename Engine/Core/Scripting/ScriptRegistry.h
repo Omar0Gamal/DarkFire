@@ -15,7 +15,7 @@ namespace Core
 	public:
 		using ScriptFactory = std::function<std::shared_ptr<ScriptableEntity>()>;
 
-		static ScriptRegistry& Get();
+		static ScriptRegistry& get();
 
 		template<typename T>
 		void registerScript(const std::string& name)

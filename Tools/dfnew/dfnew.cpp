@@ -8,7 +8,7 @@
 
 namespace fs = std::filesystem;
 
-static std::string ToLowerCopy(std::string_view text)
+static std::string toLowerCopy(std::string_view text)
 {
 	std::string result(text);
 	for (char& c : result)
@@ -18,24 +18,24 @@ static std::string ToLowerCopy(std::string_view text)
 	return result;
 }
 
-static bool IsExcludedTemplateDirectory(const fs::path& dirPath)
+static bool isExcludedTemplateDirectory(const fs::path& dirPath)
 {
-	const std::string name = ToLowerCopy(dirPath.filename().string());
+	const std::string name = toLowerCopy(dirPath.filename().string());
 	return name == "bin" || name == "bin-int" || name == "build" || name == "intermediate" || name == ".vs" ||
 		   name == ".git";
 }
 
-static bool IsNonProjectArtifactExtension(std::string_view ext)
+static bool isNonProjectArtifactExtension(std::string_view ext)
 {
 	return ext == ".vcxproj" || ext == ".filters" || ext == ".user" || ext == ".sln" || ext == ".slnx" ||
 		   ext == ".pdb" || ext == ".dll" || ext == ".exe" || ext == ".ilk" || ext == ".exp" || ext == ".log" ||
 		   ext == ".ini";
 }
 
-static bool ShouldSkipTemplateFile(const fs::path& filePath)
+static bool shouldSkipTemplateFile(const fs::path& filePath)
 {
-	const std::string ext = ToLowerCopy(filePath.extension().string());
-	if (IsNonProjectArtifactExtension(ext))
+	const std::string ext = toLowerCopy(filePath.extension().string());
+	if (isNonProjectArtifactExtension(ext))
 	{
 		return true;
 	}
@@ -43,8 +43,8 @@ static bool ShouldSkipTemplateFile(const fs::path& filePath)
 	if (ext == ".meta")
 	{
 		const fs::path underlying = filePath.stem();
-		const std::string underlyingExt = ToLowerCopy(underlying.extension().string());
-		if (IsNonProjectArtifactExtension(underlyingExt) || underlyingExt == ".dfproj" || underlyingExt == ".cpp" ||
+		const std::string underlyingExt = toLowerCopy(underlying.extension().string());
+		if (isNonProjectArtifactExtension(underlyingExt) || underlyingExt == ".dfproj" || underlyingExt == ".cpp" ||
 			underlyingExt == ".c" || underlyingExt == ".cc" || underlyingExt == ".h" || underlyingExt == ".hpp" ||
 			underlyingExt == ".inl")
 		{
@@ -55,7 +55,7 @@ static bool ShouldSkipTemplateFile(const fs::path& filePath)
 	return false;
 }
 
-static void ReplaceAllInFile(const fs::path& filePath, const std::string& from, const std::string& to)
+static void replaceAllInFile(const fs::path& filePath, const std::string& from, const std::string& to)
 {
 	if (!fs::is_regular_file(filePath))
 	{
@@ -149,7 +149,7 @@ int main(int argc, char** argv)
 		const auto& entry = *it;
 		if (entry.is_directory())
 		{
-			if (IsExcludedTemplateDirectory(entry.path()))
+			if (isExcludedTemplateDirectory(entry.path()))
 			{
 				it.disable_recursion_pending();
 				continue;
@@ -160,7 +160,7 @@ int main(int argc, char** argv)
 			continue;
 		}
 
-		if (entry.is_regular_file() && !ShouldSkipTemplateFile(entry.path()))
+		if (entry.is_regular_file() && !shouldSkipTemplateFile(entry.path()))
 		{
 			fs::path relPath = fs::relative(entry.path(), templateDir);
 			fs::path targetFilePath = destDir / relPath;
@@ -181,10 +181,10 @@ int main(int argc, char** argv)
 			}
 
 			// Replace template occurrences in text file contents
-			std::string ext = ToLowerCopy(targetFilePath.extension().string());
+			std::string ext = toLowerCopy(targetFilePath.extension().string());
 			if (ext == ".dfproj" || ext == ".cpp" || ext == ".h" || ext == ".lua" || ext == ".scene")
 			{
-				ReplaceAllInFile(targetFilePath, templateName, projectName);
+				replaceAllInFile(targetFilePath, templateName, projectName);
 			}
 		}
 	}

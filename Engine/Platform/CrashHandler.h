@@ -8,9 +8,9 @@ namespace Platform
 	class DF_API CrashHandler
 	{
 	public:
-		static void Install();
+		static void install();
 
 	private:
-		static LONG WINAPI ExceptionFilter(EXCEPTION_POINTERS* pExceptionPointers);
+		static LONG WINAPI exceptionFilter(EXCEPTION_POINTERS* pExceptionPointers);
 	};
 }

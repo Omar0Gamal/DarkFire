@@ -54,9 +54,9 @@ namespace GraphicsTest3D
 		m_renderGraph = std::make_unique<Core::Renderer::RenderGraph>(device);
 
 		// M8: CVar Registration & Profiler Plots
-		Core::CVarSystem::Get().registerCVar("benchmark.all_milestones", "All milestones active in benchmark", 1);
-		m_cvarAllMilestones = Core::CVarSystem::Get().findCVar("benchmark.all_milestones");
-		Core::Profiler::Plot("BenchmarkReady", 1);
+		Core::CVarSystem::get().registerCVar("benchmark.all_milestones", "All milestones active in benchmark", 1);
+		m_cvarAllMilestones = Core::CVarSystem::get().findCVar("benchmark.all_milestones");
+		Core::Profiler::plot("BenchmarkReady", 1);
 	}
 
 	void BenchmarkAllMilestones::updateMilestonesMid(Core::Scene& scene, float dt, const Core::Vector3& cameraPos)
@@ -106,16 +106,16 @@ namespace GraphicsTest3D
 			sp.linearStiffness = 25000.0f;
 			sp.bumpDamping = 3500.0f;
 			sp.reboundDamping = 4500.0f;
-			(void)Physics::ComputeSpringDamperForce(sp, 0.45f, 0.05f);
+			(void)Physics::computeSpringDamperForce(sp, 0.45f, 0.05f);
 
 			float lForce = 0.0f, rForce = 0.0f;
-			Physics::ComputeAntiRollForces(0.18f, 0.12f, 8000.0f, lForce, rForce);
+			Physics::computeAntiRollForces(0.18f, 0.12f, 8000.0f, lForce, rForce);
 
 			Physics::TireSlipParams tireParams{};
-			(void)Physics::ComputeCombinedTireForces(tireParams, 4000.0f, 0.08f, 0.02f, 1.0f);
+			(void)Physics::computeCombinedTireForces(tireParams, 4000.0f, 0.08f, 0.02f, 1.0f);
 
 			Physics::AerodynamicsParams aeroParams{};
-			(void)Physics::ComputeAerodynamicWrench(aeroParams, Core::Vector3(0.0f, 0.0f, 20.0f),
+			(void)Physics::computeAerodynamicWrench(aeroParams, Core::Vector3(0.0f, 0.0f, 20.0f),
 				Core::Quaternion(0.0f, 0.0f, 0.0f, 1.0f));
 		}
 

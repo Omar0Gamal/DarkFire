@@ -186,7 +186,7 @@ namespace Core::RHI
 
 	void D3D11DeviceContext::setPrimitiveTopology(PrimitiveTopology topology)
 	{
-		const D3D11_PRIMITIVE_TOPOLOGY d3dTopology = ToD3D11Topology(topology);
+		const D3D11_PRIMITIVE_TOPOLOGY d3dTopology = toD3D11Topology(topology);
 		if (m_tracker.currentTopology != d3dTopology)
 		{
 			m_context->IASetPrimitiveTopology(d3dTopology);
@@ -241,7 +241,7 @@ namespace Core::RHI
 		uint32_t offset)
 	{
 		ID3D11Buffer* d3dBuffer = buffer ? static_cast<D3D11Buffer*>(buffer.get())->getD3D11Buffer() : nullptr;
-		const DXGI_FORMAT dxgiFormat = ToDXGIFormat(format);
+		const DXGI_FORMAT dxgiFormat = toDXGIFormat(format);
 		if (m_tracker.currentIB != d3dBuffer || m_tracker.currentIBFormat != dxgiFormat ||
 			m_tracker.currentIBOffset != offset)
 		{

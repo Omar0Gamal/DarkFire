@@ -178,7 +178,7 @@ namespace Core::Renderer
 		submesh.name = "SplineExtruded";
 		mesh.submeshes.push_back(submesh);
 
-		ComputeLocalBounds(mesh);
+		computeLocalBounds(mesh);
 		return mesh;
 	}
 

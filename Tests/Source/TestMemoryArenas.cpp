@@ -30,12 +30,12 @@ TEST_SUITE("Memory Subsystem & Profiling Architecture")
 	{
 		SUBCASE("Page Size & Allocation Granularity Queries")
 		{
-			size_t pageSize = Core::PlatformMemory::GetPageSize();
+			size_t pageSize = Core::PlatformMemory::getPageSize();
 			CHECK(pageSize > 0);
 			CHECK((pageSize & (pageSize - 1)) == 0);
 			CHECK(pageSize == Core::PlatformMemory::getPageSize());
 
-			size_t allocGran = Core::PlatformMemory::GetAllocationGranularity();
+			size_t allocGran = Core::PlatformMemory::getAllocationGranularity();
 			CHECK(allocGran >= pageSize);
 			CHECK((allocGran & (allocGran - 1)) == 0);
 			CHECK(allocGran == Core::PlatformMemory::getAllocationGranularity());
@@ -43,30 +43,30 @@ TEST_SUITE("Memory Subsystem & Profiling Architecture")
 
 		SUBCASE("AlignUp Mathematical Correctness")
 		{
-			CHECK(Core::PlatformMemory::AlignUp(0, 16) == 0);
-			CHECK(Core::PlatformMemory::AlignUp(1, 16) == 16);
-			CHECK(Core::PlatformMemory::AlignUp(15, 16) == 16);
-			CHECK(Core::PlatformMemory::AlignUp(16, 16) == 16);
-			CHECK(Core::PlatformMemory::AlignUp(17, 16) == 32);
-			CHECK(Core::PlatformMemory::AlignUp(100, 64) == 128);
-			CHECK(Core::PlatformMemory::AlignUp(4095, 4096) == 4096);
-			CHECK(Core::PlatformMemory::AlignUp(4096, 4096) == 4096);
-			CHECK(Core::PlatformMemory::AlignUp(4097, 4096) == 8192);
+			CHECK(Core::PlatformMemory::alignUp(0, 16) == 0);
+			CHECK(Core::PlatformMemory::alignUp(1, 16) == 16);
+			CHECK(Core::PlatformMemory::alignUp(15, 16) == 16);
+			CHECK(Core::PlatformMemory::alignUp(16, 16) == 16);
+			CHECK(Core::PlatformMemory::alignUp(17, 16) == 32);
+			CHECK(Core::PlatformMemory::alignUp(100, 64) == 128);
+			CHECK(Core::PlatformMemory::alignUp(4095, 4096) == 4096);
+			CHECK(Core::PlatformMemory::alignUp(4096, 4096) == 4096);
+			CHECK(Core::PlatformMemory::alignUp(4097, 4096) == 8192);
 
 			CHECK(Core::PlatformMemory::alignUp(33, 32) == 64);
 		}
 
 		SUBCASE("Virtual Memory Reserve, Commit, Decommit, and Release")
 		{
-			size_t pageSize = Core::PlatformMemory::GetPageSize();
-			size_t allocGran = Core::PlatformMemory::GetAllocationGranularity();
-			size_t reserveBytes = Core::PlatformMemory::AlignUp(pageSize * 4, allocGran);
+			size_t pageSize = Core::PlatformMemory::getPageSize();
+			size_t allocGran = Core::PlatformMemory::getAllocationGranularity();
+			size_t reserveBytes = Core::PlatformMemory::alignUp(pageSize * 4, allocGran);
 
-			void* reserved = Core::PlatformMemory::Reserve(reserveBytes);
+			void* reserved = Core::PlatformMemory::reserve(reserveBytes);
 			REQUIRE(reserved != nullptr);
 
 			// Commit first page
-			bool commitOk = Core::PlatformMemory::Commit(reserved, pageSize);
+			bool commitOk = Core::PlatformMemory::commit(reserved, pageSize);
 			CHECK(commitOk);
 
 			// Verify read/write
@@ -77,33 +77,33 @@ TEST_SUITE("Memory Subsystem & Profiling Architecture")
 			CHECK(bytePtr[pageSize - 1] == 0x55);
 
 			// Decommit page
-			Core::PlatformMemory::Decommit(reserved, pageSize);
+			Core::PlatformMemory::decommit(reserved, pageSize);
 
 			// Release address space
-			Core::PlatformMemory::Release(reserved);
+			Core::PlatformMemory::release(reserved);
 		}
 
 		SUBCASE("Guard Page Allocation and Hardware STATUS_ACCESS_VIOLATION Fault Interception")
 		{
-			size_t pageSize = Core::PlatformMemory::GetPageSize();
-			size_t allocGran = Core::PlatformMemory::GetAllocationGranularity();
-			size_t totalBytes = Core::PlatformMemory::AlignUp(pageSize * 2, allocGran);
+			size_t pageSize = Core::PlatformMemory::getPageSize();
+			size_t allocGran = Core::PlatformMemory::getAllocationGranularity();
+			size_t totalBytes = Core::PlatformMemory::alignUp(pageSize * 2, allocGran);
 
-			void* block = Core::PlatformMemory::Reserve(totalBytes);
+			void* block = Core::PlatformMemory::reserve(totalBytes);
 			REQUIRE(block != nullptr);
 
 			// Commit page 0 as read/write
-			CHECK(Core::PlatformMemory::Commit(block, pageSize));
+			CHECK(Core::PlatformMemory::commit(block, pageSize));
 
 			// Guard page right after page 0
 			void* guardAddr = static_cast<uint8_t*>(block) + pageSize;
-			CHECK(Core::PlatformMemory::SetGuardPage(guardAddr));
+			CHECK(Core::PlatformMemory::setGuardPage(guardAddr));
 
 			// Intercept hardware SEH fault
-			bool faultCaught = Core::PlatformMemory::TestGuardPageFault(guardAddr);
+			bool faultCaught = Core::PlatformMemory::testGuardPageFault(guardAddr);
 			CHECK(faultCaught);
 
-			Core::PlatformMemory::Release(block);
+			Core::PlatformMemory::release(block);
 		}
 	}
 

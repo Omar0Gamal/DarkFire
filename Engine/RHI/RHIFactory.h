@@ -12,5 +12,5 @@ namespace Core::RHI
 		D3D11
 	};
 
-	DF_API std::shared_ptr<IRHIDevice> CreateRHIDevice(BackendType backend, bool enableDebug = false);
+	DF_API std::shared_ptr<IRHIDevice> createRHIDevice(BackendType backend, bool enableDebug = false);
 }

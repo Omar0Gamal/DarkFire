@@ -29,15 +29,15 @@ namespace GraphicsTest3D
 
 	void BenchmarkController::onStart()
 	{
-		Core::Log::Get().info("BenchmarkController", "BenchmarkController initialized on entity '{}'",
+		Core::Log::get().info("BenchmarkController", "BenchmarkController initialized on entity '{}'",
 			getEntity().getName());
 		m_lastBannerText.reserve(512);
 		if (m_scene)
 		{
 			Core::RHI::IRHIDevice* pDevice = nullptr;
-			if (Runtime::Application::HasInstance())
+			if (Runtime::Application::hasInstance())
 			{
-				pDevice = &Runtime::Application::Get().getDevice();
+				pDevice = &Runtime::Application::get().getDevice();
 			}
 			m_milestones.init(*m_scene, pDevice);
 		}
@@ -48,19 +48,19 @@ namespace GraphicsTest3D
 
 	void BenchmarkController::readDemoLaunchOptions()
 	{
-		if (!Runtime::Application::HasInstance()) return;
-		const auto& app = Runtime::Application::Get();
+		if (!Runtime::Application::hasInstance()) return;
+		const auto& app = Runtime::Application::get();
 		if (const auto pinned = app.getLaunchOption("demo.time"))
 		{
 			m_demoPinnedTime = std::strtof(pinned->c_str(), nullptr);
-			Core::Log::Get().info("BenchmarkController", "Demo camera pinned at t={:.2f}s of {:.1f}s.",
+			Core::Log::get().info("BenchmarkController", "Demo camera pinned at t={:.2f}s of {:.1f}s.",
 				*m_demoPinnedTime, m_demoPath.duration());
 		}
 		else if (const auto play = app.getLaunchOption("demo.play"); play && *play != "0")
 		{
 			m_demoPlaying = true;
 			m_demoTime = 0.0f;
-			Core::Log::Get().info("BenchmarkController", "Demo fly-through started ({:.1f}s loop). Press P to pause.",
+			Core::Log::get().info("BenchmarkController", "Demo fly-through started ({:.1f}s loop). Press P to pause.",
 				m_demoPath.duration());
 		}
 
@@ -140,7 +140,7 @@ namespace GraphicsTest3D
 		{
 			getEntity().getComponent<Core::CameraComponent>().fov = 51.0f;
 		}
-		Core::Log::Get().info("BenchmarkController", "Snapped camera to Classic Sponza screenshot pose.");
+		Core::Log::get().info("BenchmarkController", "Snapped camera to Classic Sponza screenshot pose.");
 	}
 
 	void BenchmarkController::onUpdate(float deltaTime)
@@ -336,14 +336,14 @@ namespace GraphicsTest3D
 
 	void BenchmarkController::loadSceneFile(const std::string& scenePath)
 	{
-		if (Runtime::Application::HasInstance())
+		if (Runtime::Application::hasInstance())
 		{
-			for (auto& layer : Runtime::Application::Get().getLayerStack())
+			for (auto& layer : Runtime::Application::get().getLayerStack())
 			{
 				auto sceneLayer = std::dynamic_pointer_cast<Runtime::SceneRuntimeLayer>(layer);
 				if (sceneLayer && sceneLayer->loadScene(scenePath))
 				{
-					Core::Log::Get().info("BenchmarkController", "Loaded scene via SceneRuntimeLayer: {}", scenePath);
+					Core::Log::get().info("BenchmarkController", "Loaded scene via SceneRuntimeLayer: {}", scenePath);
 					return;
 				}
 			}
@@ -378,9 +378,9 @@ namespace GraphicsTest3D
 				Core::SceneSerializer serializer(m_scene);
 				serializer.deserializeFromString(textRes.value());
 				Core::RHI::IRHIDevice* pDevice = nullptr;
-				if (Runtime::Application::HasInstance())
+				if (Runtime::Application::hasInstance())
 				{
-					pDevice = &Runtime::Application::Get().getDevice();
+					pDevice = &Runtime::Application::get().getDevice();
 				}
 				m_milestones.init(*m_scene, pDevice);
 			}

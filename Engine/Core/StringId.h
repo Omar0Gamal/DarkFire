@@ -13,7 +13,7 @@ namespace Core
 		static constexpr uint64_t FNV_OFFSET_BASIS = 14695981039346656037ull;
 		static constexpr uint64_t FNV_PRIME = 1099511628211ull;
 
-		static constexpr uint64_t Hash(std::string_view str) noexcept
+		static constexpr uint64_t hash(std::string_view str) noexcept
 		{
 			uint64_t hash = FNV_OFFSET_BASIS;
 			for (char c : str)
@@ -33,7 +33,7 @@ namespace Core
 		{
 		}
 		constexpr explicit StringId(std::string_view str) noexcept
-			: m_value(Hash(str))
+			: m_value(hash(str))
 		{
 		}
 

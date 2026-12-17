@@ -11,7 +11,7 @@ namespace Core
 	namespace
 	{
 		// Thread-safe random device + SplitMix64 generator for UUID initialization
-		static uint64_t GenerateSecureRandom64()
+		static uint64_t generateSecureRandom64()
 		{
 			static thread_local std::random_device rd;
 			static thread_local std::mt19937_64 gen(rd());
@@ -21,7 +21,7 @@ namespace Core
 	}
 
 	UUID::UUID()
-		: m_uuid(GenerateSecureRandom64())
+		: m_uuid(generateSecureRandom64())
 	{
 		if (m_uuid == 0)
 		{

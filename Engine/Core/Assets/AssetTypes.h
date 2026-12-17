@@ -22,7 +22,7 @@ namespace Core
 		Script
 	};
 
-	inline std::string_view AssetTypeToString(AssetType type) noexcept
+	inline std::string_view assetTypeToString(AssetType type) noexcept
 	{
 		switch (type)
 		{
@@ -49,7 +49,7 @@ namespace Core
 		}
 	}
 
-	inline AssetType AssetTypeFromString(std::string_view str) noexcept
+	inline AssetType assetTypeFromString(std::string_view str) noexcept
 	{
 		if (str == "Texture") return AssetType::Texture;
 		if (str == "Mesh") return AssetType::Mesh;
@@ -63,7 +63,7 @@ namespace Core
 		return AssetType::Unknown;
 	}
 
-	inline AssetType DetectAssetTypeFromExtension(const std::filesystem::path& path) noexcept
+	inline AssetType detectAssetTypeFromExtension(const std::filesystem::path& path) noexcept
 	{
 		std::string ext = path.extension().string();
 		for (auto& c : ext) c = static_cast<char>(::tolower(c));

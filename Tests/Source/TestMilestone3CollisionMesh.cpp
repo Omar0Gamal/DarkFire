@@ -344,7 +344,7 @@ TEST_CASE("Milestone 3.3: BVH vs Brute-Force Differential Raycasts, Binary Seria
 
 	Vector3 worldMin;
 	Vector3 worldMax;
-	ComputeColliderWorldAABB(meshCol, meshTrans, worldMin, worldMax);
+	computeColliderWorldAABB(meshCol, meshTrans, worldMin, worldMax);
 
 	CHECK(worldMin.x == doctest::Approx(2.0f));
 	CHECK(worldMax.x == doctest::Approx(18.0f));
@@ -363,7 +363,7 @@ TEST_CASE("Milestone 3.3: BVH vs Brute-Force Differential Raycasts, Binary Seria
 
 	Vector3 capNormal;
 	float capPen = 0.0f;
-	bool capCollided = TestColliderPair(capCol, capTrans, meshCol, meshTransIdentity, capNormal, capPen);
+	bool capCollided = testColliderPair(capCol, capTrans, meshCol, meshTransIdentity, capNormal, capPen);
 	CHECK(capCollided == true);
 	CHECK(capPen > 0.0f);
 
@@ -387,7 +387,7 @@ TEST_CASE("Milestone 3.3: BVH vs Brute-Force Differential Raycasts, Binary Seria
 
 	Vector3 convNormal;
 	float convPen = 0.0f;
-	bool convCollided = TestColliderPair(convA, transConvA, convB, transConvB, convNormal, convPen);
+	bool convCollided = testColliderPair(convA, transConvA, convB, transConvB, convNormal, convPen);
 	CHECK(convCollided == true);
 	CHECK(convPen > 0.0f);
 
@@ -397,6 +397,6 @@ TEST_CASE("Milestone 3.3: BVH vs Brute-Force Differential Raycasts, Binary Seria
 		Vector3(1.0f, 1.0f, 1.0f));
 	Vector3 triTriNormal;
 	float triTriPen = 0.0f;
-	bool triTriCollided = TestColliderPair(meshCol, meshTransIdentity, meshCol2, transMesh2, triTriNormal, triTriPen);
+	bool triTriCollided = testColliderPair(meshCol, meshTransIdentity, meshCol2, transMesh2, triTriNormal, triTriPen);
 	CHECK(triTriCollided == false);
 }

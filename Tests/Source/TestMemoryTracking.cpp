@@ -24,27 +24,27 @@ TEST_SUITE("MemoryTracking")
 	{
 		SUBCASE("ScopedMemoryTag Stack Push and Pop")
 		{
-			CHECK(Core::MemorySystem::GetActiveTag() == Core::MemoryTag::Default);
+			CHECK(Core::MemorySystem::getActiveTag() == Core::MemoryTag::Default);
 			{
 				DF_SCOPED_MEMORY_TAG(Core::MemoryTag::Renderer);
-				CHECK(Core::MemorySystem::GetActiveTag() == Core::MemoryTag::Renderer);
+				CHECK(Core::MemorySystem::getActiveTag() == Core::MemoryTag::Renderer);
 				{
 					DF_SCOPED_MEMORY_TAG(Core::MemoryTag::Physics);
-					CHECK(Core::MemorySystem::GetActiveTag() == Core::MemoryTag::Physics);
+					CHECK(Core::MemorySystem::getActiveTag() == Core::MemoryTag::Physics);
 					{
 						DF_SCOPED_MEMORY_TAG(Core::MemoryTag::UI);
-						CHECK(Core::MemorySystem::GetActiveTag() == Core::MemoryTag::UI);
+						CHECK(Core::MemorySystem::getActiveTag() == Core::MemoryTag::UI);
 					}
-					CHECK(Core::MemorySystem::GetActiveTag() == Core::MemoryTag::Physics);
+					CHECK(Core::MemorySystem::getActiveTag() == Core::MemoryTag::Physics);
 				}
-				CHECK(Core::MemorySystem::GetActiveTag() == Core::MemoryTag::Renderer);
+				CHECK(Core::MemorySystem::getActiveTag() == Core::MemoryTag::Renderer);
 			}
-			CHECK(Core::MemorySystem::GetActiveTag() == Core::MemoryTag::Default);
+			CHECK(Core::MemorySystem::getActiveTag() == Core::MemoryTag::Default);
 		}
 
 		SUBCASE("Canaries (0xCAFEBABE, 0xDEADBEEF) and Clean Memory Poison (0xCD)")
 		{
-			auto& tracked = Core::MemorySystem::GetTrackedAllocator();
+			auto& tracked = Core::MemorySystem::getTrackedAllocator();
 			const size_t allocBytes = 64;
 
 			void* ptr = tracked.allocateTracked(allocBytes, 16, Core::MemoryTag::Core, __FILE__, __LINE__, false);
@@ -83,7 +83,7 @@ TEST_SUITE("MemoryTracking")
 
 		SUBCASE("Tail Canary Overflow Detection, Suppress Assert, and Canary Repair")
 		{
-			auto& tracked = Core::MemorySystem::GetTrackedAllocator();
+			auto& tracked = Core::MemorySystem::getTrackedAllocator();
 			tracked.setSuppressCorruptionAssert(true);
 
 			const size_t allocBytes = 128;
@@ -117,11 +117,11 @@ TEST_SUITE("MemoryTracking")
 
 		SUBCASE("Intentional Leak Detection via MemorySystem::DumpLeaks()")
 		{
-			auto& tracked = Core::MemorySystem::GetTrackedAllocator();
+			auto& tracked = Core::MemorySystem::getTrackedAllocator();
 			void* leakPtr = tracked.allocateTracked(256, 16, Core::MemoryTag::ECS, __FILE__, __LINE__, true);
 			REQUIRE(leakPtr != nullptr);
 
-			size_t leaks = Core::MemorySystem::DumpLeaks();
+			size_t leaks = Core::MemorySystem::dumpLeaks();
 			CHECK(leaks >= 1);
 
 			// Deallocate leak block to restore zero leaks state
@@ -134,7 +134,7 @@ TEST_SUITE("MemoryTracking")
 		SUBCASE("RunAll Fast Benchmark Execution and Validation")
 		{
 			// Run with fast iteration count
-			auto summary = Core::Profiling::MemoryBenchmark::RunAll(50, 1000, 10, 500);
+			auto summary = Core::Profiling::MemoryBenchmark::runAll(50, 1000, 10, 500);
 
 			// Scenario 1: FrameArena bump churn vs CRT malloc/free
 			CHECK(summary.frameChurn.frameCount == 50);
@@ -161,7 +161,7 @@ TEST_SUITE("MemoryTracking")
 
 	TEST_CASE("CVarSystem - mem.stats, mem.dumpleaks, and mem.benchmark Commands")
 	{
-		auto& cvars = Core::CVarSystem::Get();
+		auto& cvars = Core::CVarSystem::get();
 
 		SUBCASE("mem.stats Execution")
 		{

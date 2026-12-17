@@ -46,11 +46,11 @@ namespace Core
 		Result<std::vector<uint8_t>> readBinaryFile(std::string_view virtualPath) const;
 		Result<std::string> readTextFile(std::string_view virtualPath) const;
 
-		static std::string NormalizeVirtualPath(std::string_view path);
-		static uint64_t HashPath(std::string_view path) noexcept;
+		static std::string normalizeVirtualPath(std::string_view path);
+		static uint64_t hashPath(std::string_view path) noexcept;
 
 		// Pak Archive Generator
-		static bool CreatePakArchive(const std::filesystem::path& pakPath,
+		static bool createPakArchive(const std::filesystem::path& pakPath,
 			const std::vector<std::pair<std::string, std::vector<uint8_t>>>& files);
 
 	private:

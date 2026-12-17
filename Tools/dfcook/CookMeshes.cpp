@@ -12,7 +12,7 @@
 
 namespace dfcook
 {
-	static bool WriteFileAtomically(const std::filesystem::path& outPath, const void* data, size_t size)
+	static bool writeFileAtomically(const std::filesystem::path& outPath, const void* data, size_t size)
 	{
 		std::error_code ec;
 		std::filesystem::create_directories(outPath.parent_path(), ec);
@@ -38,7 +38,7 @@ namespace dfcook
 		return true;
 	}
 
-	bool CookMeshes(const std::filesystem::path& inDir, const std::filesystem::path& outDir, CookCache* cache)
+	bool cookMeshes(const std::filesystem::path& inDir, const std::filesystem::path& outDir, CookCache* cache)
 	{
 		std::cout << "[dfcook] Cooking meshes from: " << inDir.string() << " to: " << outDir.string() << std::endl;
 		if (!std::filesystem::exists(inDir)) return false;
@@ -71,10 +71,10 @@ namespace dfcook
 
 				if (ext == ".dfmesh")
 				{
-					auto bytes = ReadDiskFile(entry.path());
+					auto bytes = readDiskFile(entry.path());
 					if (!bytes.empty())
 					{
-						WriteFileAtomically(outMeshPath, bytes.data(), bytes.size());
+						writeFileAtomically(outMeshPath, bytes.data(), bytes.size());
 						std::cout << "[dfcook] Cooked dfmesh: " << relPath.string() << " -> "
 								  << outMeshPath.filename().string() << std::endl;
 						if (cache) cache->update(entry.path(), vkey);
@@ -86,7 +86,7 @@ namespace dfcook
 					// cache
 					if (std::filesystem::exists(outMeshPath))
 					{
-						auto existingBytes = ReadDiskFile(outMeshPath);
+						auto existingBytes = readDiskFile(outMeshPath);
 						if (existingBytes.size() >= 56 && std::memcmp(existingBytes.data(), "DFMS", 4) == 0)
 						{
 							if (cache) cache->update(entry.path(), vkey);
@@ -99,10 +99,10 @@ namespace dfcook
 
 					if (std::filesystem::exists(companionPath))
 					{
-						auto bytes = ReadDiskFile(companionPath);
+						auto bytes = readDiskFile(companionPath);
 						if (!bytes.empty())
 						{
-							WriteFileAtomically(outMeshPath, bytes.data(), bytes.size());
+							writeFileAtomically(outMeshPath, bytes.data(), bytes.size());
 							std::cout << "[dfcook] Cooked companion dfmesh: " << companionPath.filename().string()
 									  << " -> " << outMeshPath.filename().string() << std::endl;
 							if (cache) cache->update(entry.path(), vkey);
@@ -111,7 +111,7 @@ namespace dfcook
 					else
 					{
 						std::string marker = "DFMESH_MARKER:" + entry.path().filename().string() + "\n";
-						WriteFileAtomically(outMeshPath, marker.data(), marker.size());
+						writeFileAtomically(outMeshPath, marker.data(), marker.size());
 						std::cout << "[dfcook] Cooked mesh marker: " << relPath.string() << " -> "
 								  << outMeshPath.filename().string() << std::endl;
 						if (cache) cache->update(entry.path(), vkey);

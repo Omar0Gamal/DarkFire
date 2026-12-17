@@ -37,7 +37,7 @@ namespace Runtime
 
 	bool Application::init()
 	{
-		Core::Log::Get().info("Runtime", "Initializing Application: '{}' (v{}) [Headless: {}]", m_config.name,
+		Core::Log::get().info("Runtime", "Initializing Application: '{}' (v{}) [Headless: {}]", m_config.name,
 			m_config.version, m_config.headless ? "true" : "false");
 
 		if (!m_config.headless)
@@ -53,7 +53,7 @@ namespace Runtime
 			m_window = std::make_unique<Platform::Window>();
 			if (!m_window->init(winDesc))
 			{
-				Core::Log::Get().fatal("Runtime", "Failed to initialize Application window!");
+				Core::Log::get().fatal("Runtime", "Failed to initialize Application window!");
 				return false;
 			}
 
@@ -67,11 +67,11 @@ namespace Runtime
 			debugRHI = true;
 #endif
 
-			m_device = Core::RHI::CreateRHIDevice(Core::RHI::BackendType::D3D11, debugRHI);
+			m_device = Core::RHI::createRHIDevice(Core::RHI::BackendType::D3D11, debugRHI);
 			if (!m_device)
 			{
-				Core::Log::Get().warn("Runtime", "D3D11 RHI Device failed to create! Falling back to Null RHI Device.");
-				m_device = Core::RHI::CreateRHIDevice(Core::RHI::BackendType::Null, false);
+				Core::Log::get().warn("Runtime", "D3D11 RHI Device failed to create! Falling back to Null RHI Device.");
+				m_device = Core::RHI::createRHIDevice(Core::RHI::BackendType::Null, false);
 			}
 
 			// 3. Create SwapChain
@@ -86,7 +86,7 @@ namespace Runtime
 				}
 				else
 				{
-					Core::Log::Get().warn("Runtime", "Failed to create swapchain: {}", scRes.error());
+					Core::Log::get().warn("Runtime", "Failed to create swapchain: {}", scRes.error());
 				}
 			}
 
@@ -106,7 +106,7 @@ namespace Runtime
 		}
 		else
 		{
-			m_device = Core::RHI::CreateRHIDevice(Core::RHI::BackendType::Null, false);
+			m_device = Core::RHI::createRHIDevice(Core::RHI::BackendType::Null, false);
 		}
 
 		// 5. Initialize Physics
@@ -121,7 +121,7 @@ namespace Runtime
 
 		updateLoadingProgress(0.64f, "Platform & RHI", "Physics initialized");
 		onInit();
-		Core::Log::Get().info("Runtime", "Application initialized successfully.");
+		Core::Log::get().info("Runtime", "Application initialized successfully.");
 		return true;
 	}
 
@@ -211,7 +211,7 @@ namespace Runtime
 
 			FrameLatencySample sample{};
 
-			auto& engCtx = Core::EngineContext::Get();
+			auto& engCtx = Core::EngineContext::get();
 			engCtx.frameArena.reset();
 			engCtx.doubleBufferedArena.swapAndReset();
 
@@ -331,7 +331,7 @@ namespace Runtime
 			DF_PROFILE_FRAME("MainFrame");
 		}
 
-		Core::Log::Get().info("Runtime", "Application loop terminated.");
+		Core::Log::get().info("Runtime", "Application loop terminated.");
 	}
 
 	void Application::initImGui()
@@ -420,13 +420,13 @@ namespace Runtime
 		void* userData = nullptr;
 		ImGui::GetAllocatorFunctions(&allocFunc, &freeFunc, &userData);
 
-		auto& edCtx = Core::EditorContext::Get();
+		auto& edCtx = Core::EditorContext::get();
 		edCtx.imGuiContext = ImGui::GetCurrentContext();
 		edCtx.allocFunc = allocFunc;
 		edCtx.freeFunc = freeFunc;
 		edCtx.userData = userData;
 
-		Core::Log::Get().info("Runtime", "ImGui & ImGuizmo initialized for Application.");
+		Core::Log::get().info("Runtime", "ImGui & ImGuizmo initialized for Application.");
 	}
 
 	void Application::shutdownImGui()
@@ -437,7 +437,7 @@ namespace Runtime
 			ImGui_ImplWin32_Shutdown();
 			ImGui::DestroyContext();
 			m_imguiInitialized = false;
-			Core::Log::Get().info("Runtime", "ImGui shut down.");
+			Core::Log::get().info("Runtime", "ImGui shut down.");
 		}
 	}
 

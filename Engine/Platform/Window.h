@@ -69,8 +69,8 @@ namespace Platform
 		void onMouseWheelMessage(float delta);
 
 	private:
-		static LRESULT CALLBACK StaticWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
-		LRESULT HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
+		static LRESULT CALLBACK staticWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
+		LRESULT handleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
 		HWND m_hwnd = nullptr;
 		HINSTANCE m_hinstance = nullptr;

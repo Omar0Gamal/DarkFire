@@ -13,7 +13,7 @@
 // Box-vs-capsule and oriented-box (OBB) collision tests.
 namespace Physics
 {
-	bool TestBoxCapsule(const Core::ColliderComponent& colBox, const Core::TransformComponent& transBox,
+	bool testBoxCapsule(const Core::ColliderComponent& colBox, const Core::TransformComponent& transBox,
 		const Core::ColliderComponent& colCap, const Core::TransformComponent& transCap, Vector3& outNormal,
 		float& outPenetration)
 	{
@@ -188,7 +188,7 @@ namespace Physics
 		return false;
 	}
 
-	OBB MakeOBB(const Core::TransformComponent& trans, const Core::ColliderComponent& col)
+	OBB makeOBB(const Core::TransformComponent& trans, const Core::ColliderComponent& col)
 	{
 		OBB obb{};
 		obb.center = trans.position;
@@ -199,7 +199,7 @@ namespace Physics
 		return obb;
 	}
 
-	bool TestOBBOBB(const OBB& a, const OBB& b, Vector3& outNormal, float& outPenetration)
+	bool testOBBOBB(const OBB& a, const OBB& b, Vector3& outNormal, float& outPenetration)
 	{
 		Vector3 D = b.center - a.center;
 

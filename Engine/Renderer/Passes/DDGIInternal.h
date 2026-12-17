@@ -9,7 +9,7 @@
 
 namespace Core::Renderer::Detail
 {
-	DF_API std::vector<Math::Vector4> ComputeDDGIProbeOffsets(const Math::Vector3& origin, uint32_t countX,
+	DF_API std::vector<Math::Vector4> computeDDGIProbeOffsets(const Math::Vector3& origin, uint32_t countX,
 		uint32_t countY, uint32_t countZ, float spacing, std::span<const DDGIScenePrimitive> primitives,
 		const std::vector<DDGIBVHNode>& bvhNodes, const std::vector<DDGITriangle>& bvhTris, uint32_t maxProbes);
 }

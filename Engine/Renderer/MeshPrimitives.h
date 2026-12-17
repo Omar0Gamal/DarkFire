@@ -52,18 +52,18 @@ namespace Core::Renderer
 		uint32_t shadowOpaqueIndexCount = 0;
 	};
 
-	DF_API void ComputeLocalBounds(MeshData& data);
-	DF_API void GenerateMeshLODs(MeshData& data);
-	DF_API MeshData CreateCubeMesh(float size = 1.0f);
-	DF_API MeshData CreateSphereMesh(float radius = 0.5f, uint32_t rings = 16, uint32_t slices = 32);
-	DF_API MeshData CreatePlaneMesh(float width = 1.0f, float depth = 1.0f);
-	DF_API MeshData CreateGrassBladeMesh(uint32_t segments = 5);
-	DF_API MeshData CreateSubdividedPlaneMesh(float size, uint32_t resolution);
-	DF_API MeshData LoadObjMesh(const std::string& filePath);
-	DF_API MeshData LoadFbxMesh(const std::string& filePath);
-	DF_API MeshData LoadMesh(const std::string& filePath);
+	DF_API void computeLocalBounds(MeshData& data);
+	DF_API void generateMeshLODs(MeshData& data);
+	DF_API MeshData createCubeMesh(float size = 1.0f);
+	DF_API MeshData createSphereMesh(float radius = 0.5f, uint32_t rings = 16, uint32_t slices = 32);
+	DF_API MeshData createPlaneMesh(float width = 1.0f, float depth = 1.0f);
+	DF_API MeshData createGrassBladeMesh(uint32_t segments = 5);
+	DF_API MeshData createSubdividedPlaneMesh(float size, uint32_t resolution);
+	DF_API MeshData loadObjMesh(const std::string& filePath);
+	DF_API MeshData loadFbxMesh(const std::string& filePath);
+	DF_API MeshData loadMesh(const std::string& filePath);
 
-	DF_API bool SaveBinaryMesh(const std::filesystem::path& filePath, const MeshData& meshData);
-	DF_API bool LoadBinaryMeshFromMemory(const uint8_t* data, size_t size, MeshData& outMeshData);
-	DF_API bool LoadBinaryMesh(const std::string& virtualOrDiskPath, MeshData& outMeshData);
+	DF_API bool saveBinaryMesh(const std::filesystem::path& filePath, const MeshData& meshData);
+	DF_API bool loadBinaryMeshFromMemory(const uint8_t* data, size_t size, MeshData& outMeshData);
+	DF_API bool loadBinaryMesh(const std::string& virtualOrDiskPath, MeshData& outMeshData);
 }

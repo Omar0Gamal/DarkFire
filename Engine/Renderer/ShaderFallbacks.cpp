@@ -200,7 +200,7 @@ namespace Core::Renderer
 		// 1. Packaged runtime fast path: prefer precompiled CSOs inside mounted Engine.pak VFS
 		//    so packaged games never crawl ../../../Engine/Shaders and recompile at runtime.
 		{
-			auto& vfs = Core::EngineContext::Get().vfs;
+			auto& vfs = Core::EngineContext::get().vfs;
 			auto vfsRes = vfs.readBinaryFile("/Shaders/" + baseStem + ".cso");
 			if (vfsRes.isOk() && !vfsRes.value().empty())
 			{

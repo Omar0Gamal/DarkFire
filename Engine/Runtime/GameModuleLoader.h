@@ -21,7 +21,7 @@ namespace Runtime
 		GameModuleLoader(GameModuleLoader&& other) noexcept;
 		GameModuleLoader& operator=(GameModuleLoader&& other) noexcept;
 
-		static Core::Result<GameModuleLoader, std::string> Load(const std::filesystem::path& modulePath,
+		static Core::Result<GameModuleLoader, std::string> load(const std::filesystem::path& modulePath,
 			Core::EngineContext& ctx);
 
 		void unload();

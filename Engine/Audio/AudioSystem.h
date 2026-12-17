@@ -50,7 +50,7 @@ namespace Audio
 		[[nodiscard]] Core::Vector3 getSourceVelocity(entt::entity entity) const noexcept;
 		[[nodiscard]] Core::Vector3 getListenerVelocity() const noexcept;
 
-		static AudioSystem& Get();
+		static AudioSystem& get();
 
 	private:
 		std::unique_ptr<AudioSystemImpl> m_impl;

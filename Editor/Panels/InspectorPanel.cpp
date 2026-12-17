@@ -164,11 +164,11 @@ namespace Editor
 				auto& tc = entity.getComponent<Core::TransformComponent>();
 				bool activated = false;
 				bool deactivated = false;
-				DrawVec3Control("Position", tc.position, 0.0f, 100.0f, &activated, &deactivated);
+				drawVec3Control("Position", tc.position, 0.0f, 100.0f, &activated, &deactivated);
 				Core::Vector3 euler = tc.eulerDegrees;
-				if (DrawVec3Control("Rotation", euler, 0.0f, 100.0f, &activated, &deactivated))
+				if (drawVec3Control("Rotation", euler, 0.0f, 100.0f, &activated, &deactivated))
 					tc.setEulerDegrees(euler);
-				DrawVec3Control("Scale", tc.scale, 1.0f, 100.0f, &activated, &deactivated, true, m_uniformScale);
+				drawVec3Control("Scale", tc.scale, 1.0f, 100.0f, &activated, &deactivated, true, m_uniformScale);
 				ImGui::Checkbox("Uniform Scale (🔗)", &m_uniformScale);
 
 				if (activated && !m_isDraggingTransform)
@@ -191,7 +191,7 @@ namespace Editor
 
 		// 3. Dynamic Reflection-Driven Components
 		std::string compToRemove;
-		const auto& registeredComps = Core::ComponentRegistry::Get().getAll();
+		const auto& registeredComps = Core::ComponentRegistry::get().getAll();
 
 		for (const auto& desc : registeredComps)
 		{
@@ -212,7 +212,7 @@ namespace Editor
 				}
 			}
 
-			std::string displayName = FormatDisplayName(desc.name);
+			std::string displayName = formatDisplayName(desc.name);
 			if (hasCompOverride)
 			{
 				displayName += " [Override]";
@@ -261,7 +261,7 @@ namespace Editor
 
 						if (!scr.instance && !scr.scriptName.empty())
 						{
-							scr.instance = Core::ScriptRegistry::Get().instantiate(scr.scriptName);
+							scr.instance = Core::ScriptRegistry::get().instantiate(scr.scriptName);
 							if (scr.instance)
 							{
 								scr.instance->bind(entity, entity.getScene());
@@ -371,7 +371,7 @@ namespace Editor
 
 					if (ImGui::BeginPopup("AddScriptPopup"))
 					{
-						const auto& registeredNames = Core::ScriptRegistry::Get().getRegisteredNames();
+						const auto& registeredNames = Core::ScriptRegistry::get().getRegisteredNames();
 						if (registeredNames.empty()) ImGui::TextDisabled("No scripts registered.");
 						else
 						{
@@ -389,7 +389,7 @@ namespace Editor
 						desc.getComponentRaw ? desc.getComponentRaw(*entity.getScene(), entity.getHandle()) : nullptr;
 					if (compData)
 					{
-						for (const auto& field : desc.fields) DrawField(field, compData);
+						for (const auto& field : desc.fields) drawField(field, compData);
 
 						// Component-specific editor helpers with AssetDragDropValidator
 						if (desc.name == "MeshRendererComponent")
@@ -414,7 +414,7 @@ namespace Editor
 							ImGui::Spacing();
 							if (ImGui::Button("Import PBR Texture Folder (Substance)..."))
 							{
-								std::string folder = FileDialogs::SelectFolder();
+								std::string folder = FileDialogs::selectFolder();
 								if (!folder.empty())
 								{
 									std::string matPath = folder + "/Material.mat";
@@ -456,7 +456,7 @@ namespace Editor
 
 		if (!compToRemove.empty())
 		{
-			if (const auto* toRemove = Core::ComponentRegistry::Get().findByName(compToRemove))
+			if (const auto* toRemove = Core::ComponentRegistry::get().findByName(compToRemove))
 			{
 				toRemove->removeComponent(*entity.getScene(), entity.getHandle());
 			}
@@ -475,7 +475,7 @@ namespace Editor
 				if (desc.name == "IdentityComponent" || desc.name == "TransformComponent") continue;
 				if (!desc.hasComponent(*entity.getScene(), entity.getHandle()))
 				{
-					std::string itemLabel = FormatDisplayName(desc.name);
+					std::string itemLabel = formatDisplayName(desc.name);
 					if (ImGui::MenuItem(itemLabel.c_str()))
 					{
 						desc.addDefaultComponent(*entity.getScene(), entity.getHandle());

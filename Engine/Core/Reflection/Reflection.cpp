@@ -8,7 +8,7 @@ namespace Core
 	void registerComponentTypes(TypeRegistry& registry);
 	void registerComponentSerializers(TypeRegistry& registry);
 
-	ComponentRegistry& ComponentRegistry::Get()
+	ComponentRegistry& ComponentRegistry::get()
 	{
 		static ComponentRegistry instance;
 		return instance;

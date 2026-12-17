@@ -4,7 +4,7 @@
 
 namespace Core
 {
-	EngineContext& EngineContext::Get()
+	EngineContext& EngineContext::get()
 	{
 		static VirtualFileSystem s_vfs;
 		static ThreadPool s_threadPool;
@@ -12,12 +12,12 @@ namespace Core
 		static FrameArena s_frameArena;
 		static DoubleBufferedArena s_doubleBufferedArena;
 
-		static EngineContext s_context{Log::Get(), s_vfs, s_threadPool, s_random, s_frameArena, s_doubleBufferedArena,
-			MemorySystem::Get()};
+		static EngineContext s_context{Log::get(), s_vfs, s_threadPool, s_random, s_frameArena, s_doubleBufferedArena,
+			MemorySystem::get()};
 		return s_context;
 	}
 
-	EditorContext& EditorContext::Get()
+	EditorContext& EditorContext::get()
 	{
 		static EditorContext s_editorContext;
 		return s_editorContext;

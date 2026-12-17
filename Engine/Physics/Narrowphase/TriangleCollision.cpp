@@ -14,7 +14,7 @@ namespace Physics
 {
 	namespace
 	{
-		inline bool RayTriangleMT(const Vector3& orig, const Vector3& dir, const Vector3& v0, const Vector3& v1,
+		inline bool rayTriangleMT(const Vector3& orig, const Vector3& dir, const Vector3& v0, const Vector3& v1,
 			const Vector3& v2, float& outT)
 		{
 			const float EPSILON = 1e-7f;
@@ -44,7 +44,7 @@ namespace Physics
 		}
 	}
 
-	Vector3 ClosestPointOnTriangle(const Vector3& p, const Vector3& a, const Vector3& b, const Vector3& c)
+	Vector3 closestPointOnTriangle(const Vector3& p, const Vector3& a, const Vector3& b, const Vector3& c)
 	{
 		Vector3 ab = b - a;
 		Vector3 ac = c - a;
@@ -91,10 +91,10 @@ namespace Physics
 		return a + ab * v + ac * w;
 	}
 
-	bool TestSphereTriangle(const Vector3& sphereCenter, float sphereRadius, const Vector3& a, const Vector3& b,
+	bool testSphereTriangle(const Vector3& sphereCenter, float sphereRadius, const Vector3& a, const Vector3& b,
 		const Vector3& c, Vector3& outNormal, float& outPenetration)
 	{
-		Vector3 closest = ClosestPointOnTriangle(sphereCenter, a, b, c);
+		Vector3 closest = closestPointOnTriangle(sphereCenter, a, b, c);
 		Vector3 diff = sphereCenter - closest;
 		float distSq = diff.LengthSquared();
 		if (distSq > sphereRadius * sphereRadius)
@@ -120,7 +120,7 @@ namespace Physics
 		return true;
 	}
 
-	bool TestOBBTriangle(const OBB& obb, const Vector3& a, const Vector3& b, const Vector3& c, Vector3& outNormal,
+	bool testOBBTriangle(const OBB& obb, const Vector3& a, const Vector3& b, const Vector3& c, Vector3& outNormal,
 		float& outPenetration)
 	{
 		Vector3 triNormal = (b - a).Cross(c - a);
@@ -194,7 +194,7 @@ namespace Physics
 		return true;
 	}
 
-	bool TestCapsuleTriangle(const Vector3& capP0, const Vector3& capP1, float capRadius, const Vector3& a,
+	bool testCapsuleTriangle(const Vector3& capP0, const Vector3& capP1, float capRadius, const Vector3& a,
 		const Vector3& b, const Vector3& c, Vector3& outNormal, float& outPenetration)
 	{
 		Vector3 bestSegPt = capP0;
@@ -207,7 +207,7 @@ namespace Physics
 		{
 			Vector3 segDirNorm = segDir / segLen;
 			float rayT = 0.0f;
-			if (RayTriangleMT(capP0, segDirNorm, a, b, c, rayT) && rayT >= 0.0f && rayT <= segLen)
+			if (rayTriangleMT(capP0, segDirNorm, a, b, c, rayT) && rayT >= 0.0f && rayT <= segLen)
 			{
 				bestSegPt = capP0 + segDirNorm * rayT;
 				minDistanceSq = 0.0f;
@@ -217,7 +217,7 @@ namespace Physics
 		if (minDistanceSq > 0.0f)
 		{
 			// Candidate 1: Segment endpoint capP0
-			Vector3 cp0 = ClosestPointOnTriangle(capP0, a, b, c);
+			Vector3 cp0 = closestPointOnTriangle(capP0, a, b, c);
 			float d0 = (capP0 - cp0).LengthSquared();
 			if (d0 < minDistanceSq)
 			{
@@ -226,7 +226,7 @@ namespace Physics
 			}
 
 			// Candidate 2: Segment endpoint capP1
-			Vector3 cp1 = ClosestPointOnTriangle(capP1, a, b, c);
+			Vector3 cp1 = closestPointOnTriangle(capP1, a, b, c);
 			float d1 = (capP1 - cp1).LengthSquared();
 			if (d1 < minDistanceSq)
 			{
@@ -259,7 +259,7 @@ namespace Physics
 					float t = 0.0f;
 					Vector3 c1(0.0f, 0.0f, 0.0f);
 					Vector3 c2(0.0f, 0.0f, 0.0f);
-					ClosestPtSegmentSegment(capP0, capP1, edges[i][0], edges[i][1], s, t, c1, c2);
+					closestPtSegmentSegment(capP0, capP1, edges[i][0], edges[i][1], s, t, c1, c2);
 					float d = (c1 - c2).LengthSquared();
 					if (d < minDistanceSq)
 					{
@@ -270,6 +270,6 @@ namespace Physics
 			}
 		}
 
-		return TestSphereTriangle(bestSegPt, capRadius, a, b, c, outNormal, outPenetration);
+		return testSphereTriangle(bestSegPt, capRadius, a, b, c, outNormal, outPenetration);
 	}
 }

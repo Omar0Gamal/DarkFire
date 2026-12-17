@@ -16,6 +16,7 @@ jobs:
         with:
           submodules: recursive
           lfs: true
+          fetch-depth: 0
 
       - name: Check Formatting
         run: |
@@ -27,6 +28,15 @@ jobs:
 
       - name: Generate Projects
         run: cmd /c Scripts\Setup.bat
+
+      - name: Check Naming (changed files)
+        shell: bash
+        run: |
+          pip install clang-tidy==21.1.6
+          python Scripts/gen_compile_commands.py
+          if [ "${{ github.event_name }}" = "pull_request" ]; then BASE="origin/${{ github.base_ref }}"; else BASE="${{ github.event.before }}"; fi
+          if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then BASE="HEAD~1"; fi
+          python Scripts/check_naming.py --changed "$BASE"
 
       - name: Build Debug
         run: cmd /c Scripts\Build.bat Debug

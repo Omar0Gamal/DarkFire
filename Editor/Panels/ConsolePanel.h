@@ -16,7 +16,7 @@ namespace Editor
 		void onImGuiRender(bool* p_open = nullptr);
 
 	private:
-		static int TextEditCallback(struct ImGuiInputTextCallbackData* data);
+		static int textEditCallback(struct ImGuiInputTextCallbackData* data);
 
 		bool m_showTrace = true;
 		bool m_showInfo = true;

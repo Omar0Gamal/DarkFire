@@ -45,18 +45,18 @@ namespace Core::Renderer::Validation
 		static constexpr uint32_t kDefaultWidth = 1280;
 		static constexpr uint32_t kDefaultHeight = 720;
 
-		static std::string GetTestDisplayName(uint32_t testId);
-		static std::string GetDebugViewDisplayName(uint32_t debugView);
+		static std::string getTestDisplayName(uint32_t testId);
+		static std::string getDebugViewDisplayName(uint32_t debugView);
 
-		static bool BuildTestScene(uint32_t testId, SceneRenderer& renderer, RenderScene& outScene,
+		static bool buildTestScene(uint32_t testId, SceneRenderer& renderer, RenderScene& outScene,
 			uint32_t width = kDefaultWidth, uint32_t height = kDefaultHeight);
 
-		static ValidationTestResult RunSingleTest(uint32_t testId, SceneRenderer& renderer,
+		static ValidationTestResult runSingleTest(uint32_t testId, SceneRenderer& renderer,
 			const std::string& outputDir = "artifacts/gfx_validation");
 
-		static ValidationSuiteReport RunAll(SceneRenderer& renderer,
+		static ValidationSuiteReport runAll(SceneRenderer& renderer,
 			const std::string& outputDir = "artifacts/gfx_validation");
 
-		static bool WriteReportMarkdown(const ValidationSuiteReport& report, const std::string& filePath);
+		static bool writeReportMarkdown(const ValidationSuiteReport& report, const std::string& filePath);
 	};
 }

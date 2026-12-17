@@ -121,7 +121,7 @@ namespace Core::Renderer
 		};
 	}
 
-	bool SaveBinaryMesh(const std::filesystem::path& filePath, const MeshData& meshData)
+	bool saveBinaryMesh(const std::filesystem::path& filePath, const MeshData& meshData)
 	{
 		BufferWriter writer;
 
@@ -186,7 +186,7 @@ namespace Core::Renderer
 		return out.good();
 	}
 
-	bool LoadBinaryMeshFromMemory(const uint8_t* data, size_t size, MeshData& outMeshData)
+	bool loadBinaryMeshFromMemory(const uint8_t* data, size_t size, MeshData& outMeshData)
 	{
 		if (!data || size < 52)
 		{
@@ -274,13 +274,13 @@ namespace Core::Renderer
 		return true;
 	}
 
-	bool LoadBinaryMesh(const std::string& virtualOrDiskPath, MeshData& outMeshData)
+	bool loadBinaryMesh(const std::string& virtualOrDiskPath, MeshData& outMeshData)
 	{
 		// 1. Try unified VFS -> Physical fallback via AssetPathResolver
 		auto binRes = Core::AssetPathResolver::readBinary(virtualOrDiskPath);
 		if (binRes.isOk() && !binRes.value().empty())
 		{
-			return LoadBinaryMeshFromMemory(binRes.value().data(), binRes.value().size(), outMeshData);
+			return loadBinaryMeshFromMemory(binRes.value().data(), binRes.value().size(), outMeshData);
 		}
 
 		// 2. Direct physical filesystem fallback
@@ -298,7 +298,7 @@ namespace Core::Renderer
 					std::vector<uint8_t> buffer(static_cast<size_t>(fileSize));
 					if (file.read(reinterpret_cast<char*>(buffer.data()), fileSize))
 					{
-						return LoadBinaryMeshFromMemory(buffer.data(), buffer.size(), outMeshData);
+						return loadBinaryMeshFromMemory(buffer.data(), buffer.size(), outMeshData);
 					}
 				}
 			}

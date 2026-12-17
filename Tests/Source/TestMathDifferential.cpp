@@ -186,7 +186,7 @@ namespace
 		};
 	};
 
-	inline void CheckMatrixEqual(const LegacyMat4x4& legacy, const DirectX::SimpleMath::Matrix& sm, float eps = 1e-4f)
+	inline void checkMatrixEqual(const LegacyMat4x4& legacy, const DirectX::SimpleMath::Matrix& sm, float eps = 1e-4f)
 	{
 		for (int r = 0; r < 4; ++r)
 		{
@@ -216,7 +216,7 @@ TEST_CASE("Math::Differential - LegacyMat4x4 vs SimpleMath across 1,000+ Inputs"
 			leg.setTranslation(Core::Vector3d(x, y, z));
 
 			DirectX::SimpleMath::Matrix sm = DirectX::SimpleMath::Matrix::CreateTranslation(x, y, z);
-			CheckMatrixEqual(leg, sm);
+			checkMatrixEqual(leg, sm);
 		}
 	}
 
@@ -232,7 +232,7 @@ TEST_CASE("Math::Differential - LegacyMat4x4 vs SimpleMath across 1,000+ Inputs"
 			leg.setScale(Core::Vector3d(sx, sy, sz));
 
 			DirectX::SimpleMath::Matrix sm = DirectX::SimpleMath::Matrix::CreateScale(sx, sy, sz);
-			CheckMatrixEqual(leg, sm);
+			checkMatrixEqual(leg, sm);
 		}
 	}
 
@@ -251,9 +251,9 @@ TEST_CASE("Math::Differential - LegacyMat4x4 vs SimpleMath across 1,000+ Inputs"
 			DirectX::SimpleMath::Matrix smY = DirectX::SimpleMath::Matrix::CreateRotationY(angle);
 			DirectX::SimpleMath::Matrix smZ = DirectX::SimpleMath::Matrix::CreateRotationZ(angle);
 
-			CheckMatrixEqual(legX, smX);
-			CheckMatrixEqual(legY, smY);
-			CheckMatrixEqual(legZ, smZ);
+			checkMatrixEqual(legX, smX);
+			checkMatrixEqual(legY, smY);
+			checkMatrixEqual(legZ, smZ);
 		}
 	}
 
@@ -278,7 +278,7 @@ TEST_CASE("Math::Differential - LegacyMat4x4 vs SimpleMath across 1,000+ Inputs"
 			DirectX::SimpleMath::Matrix smRy = DirectX::SimpleMath::Matrix::CreateRotationY(ay);
 			DirectX::SimpleMath::Matrix smProd = smT * smRx * smRy;
 
-			CheckMatrixEqual(legProd, smProd);
+			checkMatrixEqual(legProd, smProd);
 		}
 	}
 
@@ -295,7 +295,7 @@ TEST_CASE("Math::Differential - LegacyMat4x4 vs SimpleMath across 1,000+ Inputs"
 			leg.setPerspectiveFovLH(fov, aspect, nearZ, farZ);
 
 			DirectX::SimpleMath::Matrix sm = Core::Math::perspectiveFovLH(fov, aspect, nearZ, farZ);
-			CheckMatrixEqual(leg, sm);
+			checkMatrixEqual(leg, sm);
 		}
 	}
 
@@ -312,7 +312,7 @@ TEST_CASE("Math::Differential - LegacyMat4x4 vs SimpleMath across 1,000+ Inputs"
 			leg.setOrthoLH(w, h, nearZ, farZ);
 
 			DirectX::SimpleMath::Matrix sm = Core::Math::orthographicLH(w, h, nearZ, farZ);
-			CheckMatrixEqual(leg, sm);
+			checkMatrixEqual(leg, sm);
 		}
 	}
 
@@ -342,7 +342,7 @@ TEST_CASE("Math::Differential - LegacyMat4x4 vs SimpleMath across 1,000+ Inputs"
 
 			legMat.inverse();
 			DirectX::SimpleMath::Matrix smInv = smMat.Invert();
-			CheckMatrixEqual(legMat, smInv, 1e-3f);
+			checkMatrixEqual(legMat, smInv, 1e-3f);
 		}
 	}
 

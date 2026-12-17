@@ -6,21 +6,21 @@ namespace Core
 {
 	FrameArena::FrameArena(size_t capacity)
 	{
-		size_t pageSize = PlatformMemory::GetPageSize();
-		m_capacity = PlatformMemory::AlignUp(capacity, pageSize);
+		size_t pageSize = PlatformMemory::getPageSize();
+		m_capacity = PlatformMemory::alignUp(capacity, pageSize);
 		m_totalReserved = m_capacity + pageSize; // Extra page for hardware guard page
 
-		m_buffer = static_cast<uint8_t*>(PlatformMemory::Reserve(m_totalReserved));
+		m_buffer = static_cast<uint8_t*>(PlatformMemory::reserve(m_totalReserved));
 		DF_ASSERT(m_buffer != nullptr, "Failed to reserve virtual memory for FrameArena!");
 
 		if (m_buffer)
 		{
-			PlatformMemory::Commit(m_buffer, m_capacity);
+			PlatformMemory::commit(m_buffer, m_capacity);
 			m_committedBytes = m_capacity;
 			m_guardPageAddress = m_buffer + m_capacity;
 
 #if defined(DF_DEBUG) || defined(DF_PROFILE)
-			PlatformMemory::SetGuardPage(m_guardPageAddress);
+			PlatformMemory::setGuardPage(m_guardPageAddress);
 #endif
 		}
 	}
@@ -29,7 +29,7 @@ namespace Core
 	{
 		if (m_buffer)
 		{
-			PlatformMemory::Release(m_buffer);
+			PlatformMemory::release(m_buffer);
 			m_buffer = nullptr;
 		}
 		m_guardPageAddress = nullptr;
@@ -64,7 +64,7 @@ namespace Core
 		{
 			if (m_buffer)
 			{
-				PlatformMemory::Release(m_buffer);
+				PlatformMemory::release(m_buffer);
 			}
 
 			m_buffer = other.m_buffer;

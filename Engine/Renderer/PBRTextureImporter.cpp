@@ -6,14 +6,14 @@
 
 namespace Core::Renderer
 {
-	static std::string ToLower(std::string str)
+	static std::string toLower(std::string str)
 	{
 		std::transform(str.begin(), str.end(), str.begin(),
 			[](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 		return str;
 	}
 
-	static bool ContainsAny(const std::string& str, const std::vector<std::string>& patterns)
+	static bool containsAny(const std::string& str, const std::vector<std::string>& patterns)
 	{
 		for (const auto& p : patterns)
 		{
@@ -24,57 +24,57 @@ namespace Core::Renderer
 
 	PBRMapType PBRTextureImporter::deduceMapType(const std::filesystem::path& texturePath)
 	{
-		std::string stem = ToLower(texturePath.stem().string());
+		std::string stem = toLower(texturePath.stem().string());
 
 		// 1. Packed ORM / ARM
-		if (ContainsAny(stem, {"_orm", "-orm", "_arm", "-arm", "occlusionroughnessmetallic", "metallicroughness"}))
+		if (containsAny(stem, {"_orm", "-orm", "_arm", "-arm", "occlusionroughnessmetallic", "metallicroughness"}))
 		{
 			return PBRMapType::ORM;
 		}
 
 		// 2. Normal Map (check GL vs DX)
-		if (ContainsAny(stem,
+		if (containsAny(stem,
 				{"_normal_gl", "-normal_gl", "_norm_gl", "-norm_gl", "_normalgl", "normal_opengl", "_n_gl"}))
 		{
 			return PBRMapType::NormalGL;
 		}
-		if (ContainsAny(stem, {"normal", "norm", "nrm", "_nor"}))
+		if (containsAny(stem, {"normal", "norm", "nrm", "_nor"}))
 		{
 			return PBRMapType::Normal;
 		}
 
 		// 3. Base Color / Albedo
-		if (ContainsAny(stem, {"basecolor", "base_color", "albedo", "diffuse", "diff", "_color", "_col", "_bc", "_d"}))
+		if (containsAny(stem, {"basecolor", "base_color", "albedo", "diffuse", "diff", "_color", "_col", "_bc", "_d"}))
 		{
 			return PBRMapType::BaseColor;
 		}
 
 		// 4. Roughness
-		if (ContainsAny(stem, {"roughness", "rough", "_rgh", "_r"}))
+		if (containsAny(stem, {"roughness", "rough", "_rgh", "_r"}))
 		{
 			return PBRMapType::Roughness;
 		}
 
 		// 5. Metallic
-		if (ContainsAny(stem, {"metallic", "metalness", "metal", "_met", "_m"}))
+		if (containsAny(stem, {"metallic", "metalness", "metal", "_met", "_m"}))
 		{
 			return PBRMapType::Metallic;
 		}
 
 		// 6. Ambient Occlusion
-		if (ContainsAny(stem, {"ambientocclusion", "ambient_occlusion", "_ao", "-ao", "occlusion", "_occ"}))
+		if (containsAny(stem, {"ambientocclusion", "ambient_occlusion", "_ao", "-ao", "occlusion", "_occ"}))
 		{
 			return PBRMapType::AmbientOcclusion;
 		}
 
 		// 7. Emissive
-		if (ContainsAny(stem, {"emissive", "emission", "emit", "_e"}))
+		if (containsAny(stem, {"emissive", "emission", "emit", "_e"}))
 		{
 			return PBRMapType::Emissive;
 		}
 
 		// 8. Height / Displacement
-		if (ContainsAny(stem, {"height", "displacement", "disp"}))
+		if (containsAny(stem, {"height", "displacement", "disp"}))
 		{
 			return PBRMapType::Height;
 		}
@@ -99,7 +99,7 @@ namespace Core::Renderer
 		{
 			if (!entry.is_regular_file()) continue;
 
-			std::string ext = ToLower(entry.path().extension().string());
+			std::string ext = toLower(entry.path().extension().string());
 			if (std::find(validExts.begin(), validExts.end(), ext) == validExts.end()) continue;
 
 			PBRMapType type = deduceMapType(entry.path());

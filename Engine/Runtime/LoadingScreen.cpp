@@ -158,7 +158,7 @@ namespace Runtime
 			if (i > 0) breakdown += " | ";
 			breakdown += seg;
 		}
-		Core::Log::Get().info("Runtime", "Startup loading complete in {:.1f} ms ({})", getTotalElapsedMs(), breakdown);
+		Core::Log::get().info("Runtime", "Startup loading complete in {:.1f} ms ({})", getTotalElapsedMs(), breakdown);
 		m_active = false;
 	}
 

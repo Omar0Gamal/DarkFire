@@ -83,7 +83,7 @@ namespace Core::Renderer
 		Material* resolvedMaterial = nullptr;
 	};
 
-	inline void BatchDrawItems(std::span<const DrawItem> sortedItems, std::vector<InstanceData>& outInstances,
+	inline void batchDrawItems(std::span<const DrawItem> sortedItems, std::vector<InstanceData>& outInstances,
 		std::vector<BatchedDrawCall>& outBatches)
 	{
 		outBatches.clear();
@@ -141,11 +141,11 @@ namespace Core::Renderer
 		}
 	}
 
-	inline std::vector<BatchedDrawCall> BatchDrawItems(std::span<const DrawItem> sortedItems,
+	inline std::vector<BatchedDrawCall> batchDrawItems(std::span<const DrawItem> sortedItems,
 		std::vector<InstanceData>& outInstances)
 	{
 		std::vector<BatchedDrawCall> batches;
-		BatchDrawItems(sortedItems, outInstances, batches);
+		batchDrawItems(sortedItems, outInstances, batches);
 		return batches;
 	}
 }

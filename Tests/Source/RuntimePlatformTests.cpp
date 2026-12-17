@@ -121,10 +121,10 @@ TEST_SUITE("Milestone P5: Runtime, Scripting & Physics")
 		cfg.collisionMatrix[0] = 0x0001;
 
 		std::filesystem::path tempPath = "bin/TestProject.dfproj";
-		auto saveRes = cfg.Save(tempPath);
+		auto saveRes = cfg.save(tempPath);
 		REQUIRE(saveRes.isOk());
 
-		auto loadRes = Runtime::ProjectConfig::Load(tempPath);
+		auto loadRes = Runtime::ProjectConfig::load(tempPath);
 		REQUIRE(loadRes.isOk());
 
 		const auto& loaded = loadRes.value();

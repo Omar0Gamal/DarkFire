@@ -6,21 +6,21 @@
 namespace Core::Systems
 {
 	// Linear Congruential Generator for fast deterministic RNG
-	static float NextRandomFloat(uint32_t& seed)
+	static float nextRandomFloat(uint32_t& seed)
 	{
 		seed = seed * 1664525u + 1013904223u;
 		return static_cast<float>(seed & 0x00FFFFFF) / static_cast<float>(0x00FFFFFF);
 	}
 
-	static Vector3 NextRandomUnitVector(uint32_t& seed)
+	static Vector3 nextRandomUnitVector(uint32_t& seed)
 	{
-		float z = NextRandomFloat(seed) * 2.0f - 1.0f;
-		float a = NextRandomFloat(seed) * 6.2831853f;
+		float z = nextRandomFloat(seed) * 2.0f - 1.0f;
+		float a = nextRandomFloat(seed) * 6.2831853f;
 		float r = std::sqrt(std::max(0.0f, 1.0f - z * z));
 		return Vector3(r * std::cos(a), z, r * std::sin(a));
 	}
 
-	void ParticleSystem::Tick(Scene& scene, float dt)
+	void ParticleSystem::tick(Scene& scene, float dt)
 	{
 		if (dt <= 0.0f) return;
 
@@ -104,7 +104,7 @@ namespace Core::Systems
 					}
 
 					// Velocity with randomness
-					Vector3 randDir = NextRandomUnitVector(state.rngSeed);
+					Vector3 randDir = nextRandomUnitVector(state.rngSeed);
 					Vector3 vel = emitter.startVelocity + randDir * emitter.velocityRandomness;
 					newP.velocity = vel;
 
@@ -114,7 +114,7 @@ namespace Core::Systems
 		}
 	}
 
-	void ParticleSystem::Reset(Scene& scene)
+	void ParticleSystem::reset(Scene& scene)
 	{
 		auto& registry = scene.getRegistry();
 		auto view = registry.view<ParticleRuntimeState>();

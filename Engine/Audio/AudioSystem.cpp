@@ -23,7 +23,7 @@ namespace Audio
 		{
 			isInitialized = true;
 			noDevice = false;
-			Core::Log::Get().info("Audio", "AudioSystem initialized with hardware playback device.");
+			Core::Log::get().info("Audio", "AudioSystem initialized with hardware playback device.");
 		}
 		else
 		{
@@ -37,11 +37,11 @@ namespace Audio
 			{
 				isInitialized = true;
 				noDevice = true;
-				Core::Log::Get().info("Audio", "AudioSystem initialized with no-device fallback (headless/CI).");
+				Core::Log::get().info("Audio", "AudioSystem initialized with no-device fallback (headless/CI).");
 			}
 			else
 			{
-				Core::Log::Get().warn("Audio", "Failed to initialize miniaudio engine: code = {}",
+				Core::Log::get().warn("Audio", "Failed to initialize miniaudio engine: code = {}",
 					static_cast<int>(result));
 				isInitialized = false;
 				return false;
@@ -114,7 +114,7 @@ namespace Audio
 		hasPrevListenerPos = false;
 		prevListenerTeleportGen = 0;
 		currentListenerVelocity = Core::Vector3(0.0f, 0.0f, 0.0f);
-		Core::Log::Get().info("Audio", "AudioSystem shut down cleanly.");
+		Core::Log::get().info("Audio", "AudioSystem shut down cleanly.");
 	}
 
 	void AudioSystemImpl::update(Core::Scene& scene, float deltaTime)
@@ -289,7 +289,7 @@ namespace Audio
 		return m_impl->getSourcePitch(entity);
 	}
 
-	AudioSystem& AudioSystem::Get()
+	AudioSystem& AudioSystem::get()
 	{
 		static AudioSystem instance;
 		return instance;

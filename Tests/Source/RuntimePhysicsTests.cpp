@@ -76,13 +76,13 @@ TEST_SUITE("Milestone P5: Runtime, Scripting & Physics")
 {
 	TEST_CASE("P5.2 - Native Scripting & ScriptRegistry lifecycle")
 	{
-		Core::ScriptRegistry::Get().clear();
-		Core::ScriptRegistry::Get().registerScript<TestScriptA>("TestScriptA");
+		Core::ScriptRegistry::get().clear();
+		Core::ScriptRegistry::get().registerScript<TestScriptA>("TestScriptA");
 
-		CHECK(Core::ScriptRegistry::Get().isRegistered("TestScriptA"));
-		CHECK_FALSE(Core::ScriptRegistry::Get().isRegistered("NonExistentScript"));
+		CHECK(Core::ScriptRegistry::get().isRegistered("TestScriptA"));
+		CHECK_FALSE(Core::ScriptRegistry::get().isRegistered("NonExistentScript"));
 
-		auto scriptInst = Core::ScriptRegistry::Get().instantiate("TestScriptA");
+		auto scriptInst = Core::ScriptRegistry::get().instantiate("TestScriptA");
 		REQUIRE(scriptInst.get() != nullptr);
 
 		Core::Scene scene;
@@ -281,8 +281,8 @@ TEST_SUITE("Milestone P5: Runtime, Scripting & Physics")
 
 	TEST_CASE("P5.3 - Trigger detection dispatches enter/exit without physical response")
 	{
-		Core::ScriptRegistry::Get().clear();
-		Core::ScriptRegistry::Get().registerScript<TestScriptA>("TestScriptA");
+		Core::ScriptRegistry::get().clear();
+		Core::ScriptRegistry::get().registerScript<TestScriptA>("TestScriptA");
 
 		Physics::PhysicsWorld physics;
 		physics.init(Vector3(0.0f, 0.0f, 0.0f), 1.0f / 60.0f);
@@ -298,7 +298,7 @@ TEST_SUITE("Milestone P5: Runtime, Scripting & Physics")
 
 		auto& tSc = triggerEnt.addComponent<Core::ScriptsComponent>();
 		tSc.addScript("TestScriptA");
-		auto tScriptInst = Core::ScriptRegistry::Get().instantiate("TestScriptA");
+		auto tScriptInst = Core::ScriptRegistry::get().instantiate("TestScriptA");
 		tScriptInst->bind(triggerEnt, &scene);
 		tSc.scripts[0].instance = tScriptInst;
 		tSc.scripts[0].isStarted = true;

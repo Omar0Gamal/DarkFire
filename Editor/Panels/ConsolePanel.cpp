@@ -9,7 +9,7 @@ namespace Editor
 {
 	ConsolePanel::ConsolePanel() = default;
 
-	int ConsolePanel::TextEditCallback(ImGuiInputTextCallbackData* data)
+	int ConsolePanel::textEditCallback(ImGuiInputTextCallbackData* data)
 	{
 		auto* panel = static_cast<ConsolePanel*>(data->UserData);
 		if (!panel) return 0;
@@ -29,10 +29,10 @@ namespace Editor
 			std::string prefix(wordStart, static_cast<size_t>(wordEnd - wordStart));
 			if (!prefix.empty())
 			{
-				auto matches = Core::CVarSystem::Get().getCompletions(prefix);
+				auto matches = Core::CVarSystem::get().getCompletions(prefix);
 				if (matches.empty())
 				{
-					Core::Log::Get().info("CVar", "No match for \"{}\"", prefix);
+					Core::Log::get().info("CVar", "No match for \"{}\"", prefix);
 				}
 				else if (matches.size() == 1)
 				{
@@ -44,10 +44,10 @@ namespace Editor
 				else
 				{
 					// Multiple matches - log them all
-					Core::Log::Get().info("CVar", "Matches for \"{}\":", prefix);
+					Core::Log::get().info("CVar", "Matches for \"{}\":", prefix);
 					for (const auto& match : matches)
 					{
-						Core::Log::Get().info("CVar", "  {}", match);
+						Core::Log::get().info("CVar", "  {}", match);
 					}
 				}
 			}
@@ -107,14 +107,14 @@ namespace Editor
 		ImGui::SameLine();
 		if (ImGui::Button("Clear"))
 		{
-			Core::Log::Get().clear();
+			Core::Log::get().clear();
 			m_selectedIndex = -1;
 		}
 
 		ImGui::SameLine();
 		if (ImGui::Button("Copy All"))
 		{
-			auto msgs = Core::Log::Get().getRecentMessages(1000);
+			auto msgs = Core::Log::get().getRecentMessages(1000);
 			std::string allText;
 			for (const auto& m : msgs)
 			{
@@ -134,7 +134,7 @@ namespace Editor
 		ImGui::BeginChild("LogScrollingRegion", ImVec2(0, -footerHeightToReserve), false,
 			ImGuiWindowFlags_HorizontalScrollbar);
 
-		auto messages = Core::Log::Get().getRecentMessages(1000);
+		auto messages = Core::Log::get().getRecentMessages(1000);
 
 		for (size_t i = 0; i < messages.size(); ++i)
 		{
@@ -226,13 +226,13 @@ namespace Editor
 		ImGui::PushItemWidth(-1);
 		if (ImGui::InputTextWithHint("##ConsoleCommandLine",
 				"Enter command or CVar (e.g. 'stat fps', 'r.wireframe 1', 'help')...", m_inputBuffer,
-				sizeof(m_inputBuffer), inputFlags, &TextEditCallback, (void*)this))
+				sizeof(m_inputBuffer), inputFlags, &textEditCallback, (void*)this))
 		{
 			if (m_inputBuffer[0] != '\0')
 			{
 				std::string cmd(m_inputBuffer);
-				Core::Log::Get().info("Console", "> {}", cmd);
-				Core::CVarSystem::Get().execute(cmd);
+				Core::Log::get().info("Console", "> {}", cmd);
+				Core::CVarSystem::get().execute(cmd);
 
 				// Record history
 				m_history.push_back(cmd);

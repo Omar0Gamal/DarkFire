@@ -12,7 +12,7 @@
 
 namespace Physics
 {
-	bool RaycastCollider(const Core::ColliderComponent& col, const Core::TransformComponent& trans,
+	bool raycastCollider(const Core::ColliderComponent& col, const Core::TransformComponent& trans,
 		const Vector3& origin, const Vector3& normalizedDir, float maxDist, float& outT, Vector3& outNormal)
 	{
 		if (col.shape == Core::ColliderShape::Sphere)

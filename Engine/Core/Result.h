@@ -12,10 +12,8 @@ namespace Core
 	class Result
 	{
 	public:
-		static Result Ok(T val) { return Result(std::move(val)); }
-		static Result Err(E err) { return Result(std::move(err), ErrorTag{}); }
-		static Result ok(T val) { return Ok(std::move(val)); }
-		static Result error(E err) { return Err(std::move(err)); }
+		static Result ok(T val) { return Result(std::move(val)); }
+		static Result error(E err) { return Result(std::move(err), ErrorTag{}); }
 
 		explicit operator bool() const noexcept { return isOk(); }
 		const T& operator*() const { return value(); }
@@ -68,12 +66,9 @@ namespace Core
 	class Result<void, E>
 	{
 	public:
-		static Result Ok() { return Result(); }
+		static Result ok() { return Result(); }
 
-		static Result Err(E err) { return Result(std::move(err)); }
-
-		static Result ok() { return Ok(); }
-		static Result error(E err) { return Err(std::move(err)); }
+		static Result error(E err) { return Result(std::move(err)); }
 
 		explicit operator bool() const noexcept { return isOk(); }
 

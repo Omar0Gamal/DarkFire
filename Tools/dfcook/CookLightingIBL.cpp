@@ -25,7 +25,7 @@ namespace dfcook
 {
 	namespace
 	{
-		Vec3 EvaluateDefaultSkyEnv(const Vec3& dir)
+		Vec3 evaluateDefaultSkyEnv(const Vec3& dir)
 		{
 			static const float pitchRad = 66.0f * (PI / 180.0f);
 			static const float yawRad = -37.5f * (PI / 180.0f);
@@ -33,7 +33,7 @@ namespace dfcook
 			{
 				Vec3 d(std::cos(pitchRad) * std::cos(yawRad), std::sin(pitchRad),
 					std::cos(pitchRad) * std::sin(yawRad));
-				d.Normalize();
+				d.normalize();
 				return d;
 			}();
 
@@ -47,16 +47,16 @@ namespace dfcook
 			if (dir.y >= 0.0f)
 			{
 				float upFactor = std::clamp(dir.y, 0.0f, 1.0f);
-				envColor = Vec3::Lerp(skyHorizon, skyZenith, std::pow(upFactor, 0.65f));
+				envColor = Vec3::lerp(skyHorizon, skyZenith, std::pow(upFactor, 0.65f));
 			}
 			else
 			{
 				float downFactor = std::clamp(-dir.y, 0.0f, 1.0f);
-				envColor = Vec3::Lerp(skyHorizon, groundBounce, std::pow(downFactor, 0.75f));
+				envColor = Vec3::lerp(skyHorizon, groundBounce, std::pow(downFactor, 0.75f));
 				envColor += groundBounce * (sunColor5500K * 0.65f) * downFactor;
 			}
 
-			float sunDot = std::max(dir.Dot(sunDir), 0.0f);
+			float sunDot = std::max(dir.dot(sunDir), 0.0f);
 			if (sunDot > 0.0f)
 			{
 				float sunDisk = std::pow(sunDot, 256.0f) * 4.0f;
@@ -66,40 +66,40 @@ namespace dfcook
 			return envColor;
 		}
 
-		Vec3 PrefilterEnvMapGGX(const Vec3& N, float roughness, uint32_t numSamples = 64)
+		Vec3 prefilterEnvMapGGX(const Vec3& N, float roughness, uint32_t numSamples = 64)
 		{
-			if (roughness <= 0.001f) return EvaluateDefaultSkyEnv(N);
+			if (roughness <= 0.001f) return evaluateDefaultSkyEnv(N);
 			Vec3 V = N;
 			Vec3 prefilteredColor(0.0f, 0.0f, 0.0f);
 			float totalWeight = 0.0f;
 
 			for (uint32_t i = 0; i < numSamples; ++i)
 			{
-				Vec2 Xi = Hammersley(i, numSamples);
-				Vec3 H = ImportanceSampleGGX(Xi, N, roughness);
-				Vec3 L = H * (2.0f * V.Dot(H)) - V;
-				float NoL = std::max(N.Dot(L), 0.0f);
+				Vec2 Xi = hammersley(i, numSamples);
+				Vec3 H = importanceSampleGGX(Xi, N, roughness);
+				Vec3 L = H * (2.0f * V.dot(H)) - V;
+				float NoL = std::max(N.dot(L), 0.0f);
 				if (NoL > 0.0f)
 				{
-					prefilteredColor += EvaluateDefaultSkyEnv(L) * NoL;
+					prefilteredColor += evaluateDefaultSkyEnv(L) * NoL;
 					totalWeight += NoL;
 				}
 			}
-			return totalWeight > 0.0f ? (prefilteredColor * (1.0f / totalWeight)) : EvaluateDefaultSkyEnv(N);
+			return totalWeight > 0.0f ? (prefilteredColor * (1.0f / totalWeight)) : evaluateDefaultSkyEnv(N);
 		}
 	}
 
-	bool CookLightingIBL(const std::filesystem::path& outBakedDir, BakeQuality quality, CookCache* cache)
+	bool cookLightingIBL(const std::filesystem::path& outBakedDir, BakeQuality quality, CookCache* cache)
 	{
 		std::filesystem::create_directories(outBakedDir);
 
 		HRESULT hrCo = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
 		(void)hrCo;
 
-		const uint64_t brdfHash = CombineHashes(static_cast<uint64_t>(kCookerVersion), 0x42524446ULL);
-		const uint64_t colorHash = CombineHashes(static_cast<uint64_t>(kCookerVersion), 0x434F4C52ULL);
+		const uint64_t brdfHash = combineHashes(static_cast<uint64_t>(kCookerVersion), 0x42524446ULL);
+		const uint64_t colorHash = combineHashes(static_cast<uint64_t>(kCookerVersion), 0x434F4C52ULL);
 		const uint64_t envHash =
-			CombineHashes(static_cast<uint64_t>(kCookerVersion) ^ 0x454E5649ULL, static_cast<uint64_t>(quality));
+			combineHashes(static_cast<uint64_t>(kCookerVersion) ^ 0x454E5649ULL, static_cast<uint64_t>(quality));
 
 		const std::filesystem::path brdfPath = outBakedDir / "BrdfLut.dds";
 		const std::filesystem::path colorPath = outBakedDir / "ColorLut.dds";
@@ -120,7 +120,7 @@ namespace dfcook
 
 		if (!brdfCached)
 		{
-			if (!BakeBrdfLut(outBakedDir)) return false;
+			if (!bakeBrdfLut(outBakedDir)) return false;
 			if (cache)
 			{
 				cache->invalidatePathMemo(brdfPath);
@@ -130,7 +130,7 @@ namespace dfcook
 
 		if (!colorCached)
 		{
-			if (BakeColorLut(outBakedDir) && cache)
+			if (bakeColorLut(outBakedDir) && cache)
 			{
 				cache->invalidatePathMemo(colorPath);
 				cache->setKeyHash("/Content/Baked/ColorLut.dds#cook", colorHash);
@@ -200,12 +200,12 @@ namespace dfcook
 									float u = (static_cast<float>(x) + 0.5f) / static_cast<float>(w);
 									float phi = (u - 0.5f) * 2.0f * PI;
 									Vec3 N(cosTheta * std::cos(phi), sinTheta, cosTheta * std::sin(phi));
-									N.Normalize();
-									Vec3 col = PrefilterEnvMapGGX(N, roughness, ggxSamples);
-									row[x * 4 + 0] = FloatToHalf(col.x);
-									row[x * 4 + 1] = FloatToHalf(col.y);
-									row[x * 4 + 2] = FloatToHalf(col.z);
-									row[x * 4 + 3] = FloatToHalf(1.0f);
+									N.normalize();
+									Vec3 col = prefilterEnvMapGGX(N, roughness, ggxSamples);
+									row[x * 4 + 0] = floatToHalf(col.x);
+									row[x * 4 + 1] = floatToHalf(col.y);
+									row[x * 4 + 2] = floatToHalf(col.z);
+									row[x * 4 + 3] = floatToHalf(1.0f);
 								}
 							}
 						});

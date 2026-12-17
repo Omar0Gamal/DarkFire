@@ -230,7 +230,7 @@ namespace Core
 			}
 			else
 			{
-				const auto* desc = ComponentRegistry::Get().findByName(key.componentName);
+				const auto* desc = ComponentRegistry::get().findByName(key.componentName);
 				if (desc && desc->hasComponent(scene, target.getHandle()))
 				{
 					try
@@ -286,12 +286,12 @@ namespace Core
 		const std::filesystem::path& newPath)
 	{
 		(void)guid;
-		return AssetManager::Get().renameAsset(oldPath, newPath);
+		return AssetManager::get().renameAsset(oldPath, newPath);
 	}
 
 	std::filesystem::path NestedPrefabSystem::resolvePrefabPath(AssetGuid guid, std::string_view fallbackPath)
 	{
-		auto path = AssetManager::Get().getPathFromGuid(guid);
+		auto path = AssetManager::get().getPathFromGuid(guid);
 		if (!path.empty() && std::filesystem::exists(path))
 		{
 			return path;

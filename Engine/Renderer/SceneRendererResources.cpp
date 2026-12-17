@@ -112,8 +112,8 @@ namespace Core::Renderer
 			}
 		}
 
-		Detail::ExtractDDGITriangles(meshData, subMats, gpu.ddgiTriangles);
-		Detail::BuildDDGIBVH(gpu.ddgiTriangles, gpu.ddgiBvhNodes);
+		Detail::extractDDGITriangles(meshData, subMats, gpu.ddgiTriangles);
+		Detail::buildDDGIBVH(gpu.ddgiTriangles, gpu.ddgiBvhNodes);
 	}
 
 	const GpuMesh& SceneRenderer::getOrCreateMesh(const std::string& meshPath)
@@ -124,7 +124,7 @@ namespace Core::Renderer
 			return it->second;
 		}
 
-		MeshData meshData = LoadMesh(meshPath);
+		MeshData meshData = loadMesh(meshPath);
 		GpuMesh gpu = createGpuMesh(meshData);
 		if (!meshPath.starts_with("builtin:"))
 		{
@@ -446,7 +446,7 @@ namespace Core::Renderer
 			}
 
 			report("Meshes (.dfmesh)", fname);
-			MeshData meshData = LoadMesh(mp);
+			MeshData meshData = loadMesh(mp);
 			++completed;
 
 			report("Materials & Textures", fname);

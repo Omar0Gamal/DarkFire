@@ -217,7 +217,7 @@ namespace Core::Renderer
 					const uint32_t numChunks = (fi.component.bladeCount + chunkSize - 1) / chunkSize;
 					std::vector<std::vector<GrassInstanceData>> chunkInstances(numChunks);
 
-					Core::EngineContext::Get().threadPool.parallelFor(numChunks,
+					Core::EngineContext::get().threadPool.parallelFor(numChunks,
 						[&](size_t chunkIdx)
 						{
 							uint32_t startBlade = static_cast<uint32_t>(chunkIdx) * chunkSize;

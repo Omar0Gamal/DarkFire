@@ -24,17 +24,17 @@ namespace Platform
 		return *this;
 	}
 
-	Core::Result<DynamicLibrary> DynamicLibrary::Load(const std::filesystem::path& path)
+	Core::Result<DynamicLibrary> DynamicLibrary::load(const std::filesystem::path& path)
 	{
 		std::wstring wpath = path.wstring();
 		HMODULE handle = LoadLibraryW(wpath.c_str());
 		if (!handle)
 		{
 			DWORD err = GetLastError();
-			return Core::Result<DynamicLibrary>::Err(
+			return Core::Result<DynamicLibrary>::error(
 				"Failed to load dynamic library: " + path.string() + " (Error code: " + std::to_string(err) + ")");
 		}
-		return Core::Result<DynamicLibrary>::Ok(DynamicLibrary(handle));
+		return Core::Result<DynamicLibrary>::ok(DynamicLibrary(handle));
 	}
 
 	void DynamicLibrary::unload()

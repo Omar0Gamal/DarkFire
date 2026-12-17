@@ -167,7 +167,7 @@ TEST_SUITE("Phase 5, Phase 6 & Phase 7: Nature & Water System")
 
 	TEST_CASE("Phase 6.1: MeshPrimitives GrassBlade & SubdividedPlane")
 	{
-		MeshData blade = CreateGrassBladeMesh(5);
+		MeshData blade = createGrassBladeMesh(5);
 		CHECK(blade.vertices.size() == 12);
 		CHECK(blade.indices.size() == 60);
 		CHECK(!blade.submeshes.empty());
@@ -175,7 +175,7 @@ TEST_SUITE("Phase 5, Phase 6 & Phase 7: Nature & Water System")
 		CHECK(blade.vertices[0].position.y == doctest::Approx(0.0f));
 		CHECK(blade.vertices.back().position.y == doctest::Approx(1.0f));
 
-		MeshData plane = CreateSubdividedPlaneMesh(100.0f, 16);
+		MeshData plane = createSubdividedPlaneMesh(100.0f, 16);
 		CHECK(plane.vertices.size() == 17 * 17);
 		CHECK(plane.indices.size() == 16 * 16 * 6);
 		CHECK(!plane.submeshes.empty());
@@ -225,7 +225,7 @@ TEST_SUITE("Phase 5, Phase 6 & Phase 7: Nature & Water System")
 
 		// Extract to RenderScene
 		RenderScene renderScene;
-		ExtractRenderScene(scene, renderScene);
+		extractRenderScene(scene, renderScene);
 
 		CHECK(renderScene.terrains.size() == 1);
 		CHECK(renderScene.foliage.size() == 1);

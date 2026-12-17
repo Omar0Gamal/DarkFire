@@ -69,7 +69,7 @@ namespace Editor
 		{
 			if (m_history && m_selection)
 			{
-				auto duplicated = Clipboard::Duplicate({entity}, m_scene.get(), *m_history);
+				auto duplicated = Clipboard::duplicate({entity}, m_scene.get(), *m_history);
 				if (!duplicated.empty())
 				{
 					m_selection->select(duplicated[0], false);
@@ -121,7 +121,7 @@ namespace Editor
 		{
 			if (ImGui::MenuItem("Save as Prefab..."))
 			{
-				std::string savePath = FileDialogs::SaveFile("DarkFire Prefab (*.prefab)\0*.prefab\0\0");
+				std::string savePath = FileDialogs::saveFile("DarkFire Prefab (*.prefab)\0*.prefab\0\0");
 				if (!savePath.empty())
 				{
 					if (savePath.find(".prefab") == std::string::npos) savePath += ".prefab";

@@ -30,21 +30,21 @@ namespace Core::Renderer::Detail
 	};
 
 	/// Extracts simplified local-space ray-tracing triangles from the lowest-detail mesh LOD.
-	DF_API void ExtractDDGITriangles(const MeshData& meshData, const std::vector<DDGISubmeshMaterial>& submeshMats,
+	DF_API void extractDDGITriangles(const MeshData& meshData, const std::vector<DDGISubmeshMaterial>& submeshMats,
 		std::vector<DDGITriangle>& outTris);
 
 	/// Builds a binary AABB SAH BVH over `tris`, permuting `tris` in-place to match leaf spans.
-	DF_API void BuildDDGIBVH(std::vector<DDGITriangle>& tris, std::vector<DDGIBVHNode>& outNodes);
+	DF_API void buildDDGIBVH(std::vector<DDGITriangle>& tris, std::vector<DDGIBVHNode>& outNodes);
 
 	/// Computes a deterministic hash for scene BVH sources to detect transform/material/topology updates.
-	[[nodiscard]] uint64_t ComputeDDGIBVHSceneHash(const std::vector<DDGIBVHSourceMesh>& sources) noexcept;
+	[[nodiscard]] uint64_t computeDDGIBVHSceneHash(const std::vector<DDGIBVHSourceMesh>& sources) noexcept;
 
 	/// Builds or copies the world-space BVH across all imported BVH sources.
-	void AssembleWorldDDGIBVH(const std::vector<DDGIBVHSourceMesh>& sources, std::vector<DDGITriangle>& outTris,
+	void assembleWorldDDGIBVH(const std::vector<DDGIBVHSourceMesh>& sources, std::vector<DDGITriangle>& outTris,
 		std::vector<DDGIBVHNode>& outNodes);
 
 	/// Traces a single world/local-space ray against a built DDGI triangle BVH (used by probe relocation).
-	DF_API bool TraceDDGIBVHRay(const std::vector<DDGIBVHNode>& nodes, const std::vector<DDGITriangle>& tris,
+	DF_API bool traceDDGIBVHRay(const std::vector<DDGIBVHNode>& nodes, const std::vector<DDGITriangle>& tris,
 		const Math::Vector3& origin, const Math::Vector3& dir, float maxDist, float& outT, Math::Vector3& outNormal,
 		bool& outIsBackface);
 }

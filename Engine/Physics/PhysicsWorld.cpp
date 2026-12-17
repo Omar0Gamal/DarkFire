@@ -97,14 +97,14 @@ namespace Physics
 		}
 
 		// 1. Integrate dynamic rigidbodies (sorted deterministically by canonical UUID)
-		std::pmr::vector<entt::entity> rbEntities(Core::EngineContext::Get().frameArena.resource());
+		std::pmr::vector<entt::entity> rbEntities(Core::EngineContext::get().frameArena.resource());
 		auto rbView = reg.view<Core::RigidbodyComponent, Core::TransformComponent>();
 		for (auto entity : rbView)
 		{
 			rbEntities.push_back(entity);
 		}
 		std::sort(rbEntities.begin(), rbEntities.end(), [&](entt::entity a, entt::entity b)
-			{ return GetEntityCanonicalUUID(reg, a) < GetEntityCanonicalUUID(reg, b); });
+			{ return getEntityCanonicalUUID(reg, a) < getEntityCanonicalUUID(reg, b); });
 
 		uint32_t activeBodiesCount = 0;
 
@@ -219,8 +219,8 @@ namespace Physics
 			// Apply torque accumulator
 			if (state.torqueAccumulator.LengthSquared() > 1e-8f && invMass > 0.0f)
 			{
-				Vector3 invInertiaLocal = ComputeInverseInertiaLocal(col, rb.mass);
-				Vector3 angularAcc = ApplyInverseInertia(state.torqueAccumulator, transform.rotation, invInertiaLocal);
+				Vector3 invInertiaLocal = computeInverseInertiaLocal(col, rb.mass);
+				Vector3 angularAcc = applyInverseInertia(state.torqueAccumulator, transform.rotation, invInertiaLocal);
 				state.angularVelocity += angularAcc * fixedTimeStep;
 			}
 
@@ -271,7 +271,7 @@ namespace Physics
 						Vector3 norm;
 						float pen = 0.0f;
 
-						if (TestColliderPair(sweepCol, sweepTrans, obstacleCol, obstacleTrans, norm, pen))
+						if (testColliderPair(sweepCol, sweepTrans, obstacleCol, obstacleTrans, norm, pen))
 						{
 							float tLo = std::max(0.0f, currentT - stepSize);
 							float tHi = currentT;
@@ -281,7 +281,7 @@ namespace Physics
 								sweepTrans.position = transform.position + sweepDir * tMid;
 								Vector3 midNorm;
 								float midPen = 0.0f;
-								if (TestColliderPair(sweepCol, sweepTrans, obstacleCol, obstacleTrans, midNorm, midPen))
+								if (testColliderPair(sweepCol, sweepTrans, obstacleCol, obstacleTrans, midNorm, midPen))
 								{
 									tHi = tMid;
 									norm = midNorm;
@@ -328,7 +328,7 @@ namespace Physics
 		m_lastStepActiveBodies = activeBodiesCount;
 
 		// 2. Collision detection & resolution (Multi-iteration constraint solver with 3D Spatial-Hash Grid Broadphase)
-		auto* arenaResource = Core::EngineContext::Get().frameArena.resource();
+		auto* arenaResource = Core::EngineContext::get().frameArena.resource();
 		std::pmr::vector<entt::entity> colliderEntities(arenaResource);
 		std::pmr::vector<std::pair<size_t, size_t>> candidatePairs(arenaResource);
 

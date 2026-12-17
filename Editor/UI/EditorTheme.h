@@ -4,7 +4,7 @@
 
 namespace Editor::Theme
 {
-	inline void ApplyDarkFireEmberTheme(float dpiScale = 1.0f)
+	inline void applyDarkFireEmberTheme(float dpiScale = 1.0f)
 	{
 		ImGuiStyle& style = ImGui::GetStyle();
 		ImVec4* colors = style.Colors;

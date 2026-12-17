@@ -193,7 +193,7 @@ namespace Core::Network
 		if (m_hasError || numBits == 0 || numBits > 64 || (m_bitPosition + numBits > m_totalBits))
 		{
 			m_hasError = true;
-			return Core::Result<uint64_t, std::string>::Err("BitReader buffer underflow or invalid bit count");
+			return Core::Result<uint64_t, std::string>::error("BitReader buffer underflow or invalid bit count");
 		}
 
 		uint64_t val = 0;
@@ -206,35 +206,35 @@ namespace Core::Network
 			++m_bitPosition;
 		}
 
-		return Core::Result<uint64_t, std::string>::Ok(val);
+		return Core::Result<uint64_t, std::string>::ok(val);
 	}
 
 	Core::Result<bool, std::string> NetBitReader::readBool()
 	{
 		auto res = readBits(1);
-		if (!res.isOk()) return Core::Result<bool, std::string>::Err(res.error());
-		return Core::Result<bool, std::string>::Ok(res.value() != 0);
+		if (!res.isOk()) return Core::Result<bool, std::string>::error(res.error());
+		return Core::Result<bool, std::string>::ok(res.value() != 0);
 	}
 
 	Core::Result<uint8_t, std::string> NetBitReader::readUInt8()
 	{
 		auto res = readBits(8);
-		if (!res.isOk()) return Core::Result<uint8_t, std::string>::Err(res.error());
-		return Core::Result<uint8_t, std::string>::Ok(static_cast<uint8_t>(res.value()));
+		if (!res.isOk()) return Core::Result<uint8_t, std::string>::error(res.error());
+		return Core::Result<uint8_t, std::string>::ok(static_cast<uint8_t>(res.value()));
 	}
 
 	Core::Result<uint16_t, std::string> NetBitReader::readUInt16()
 	{
 		auto res = readBits(16);
-		if (!res.isOk()) return Core::Result<uint16_t, std::string>::Err(res.error());
-		return Core::Result<uint16_t, std::string>::Ok(static_cast<uint16_t>(res.value()));
+		if (!res.isOk()) return Core::Result<uint16_t, std::string>::error(res.error());
+		return Core::Result<uint16_t, std::string>::ok(static_cast<uint16_t>(res.value()));
 	}
 
 	Core::Result<uint32_t, std::string> NetBitReader::readUInt32()
 	{
 		auto res = readBits(32);
-		if (!res.isOk()) return Core::Result<uint32_t, std::string>::Err(res.error());
-		return Core::Result<uint32_t, std::string>::Ok(static_cast<uint32_t>(res.value()));
+		if (!res.isOk()) return Core::Result<uint32_t, std::string>::error(res.error());
+		return Core::Result<uint32_t, std::string>::ok(static_cast<uint32_t>(res.value()));
 	}
 
 	Core::Result<uint64_t, std::string> NetBitReader::readUInt64()
@@ -245,81 +245,81 @@ namespace Core::Network
 	Core::Result<int8_t, std::string> NetBitReader::readInt8()
 	{
 		auto res = readBits(8);
-		if (!res.isOk()) return Core::Result<int8_t, std::string>::Err(res.error());
-		return Core::Result<int8_t, std::string>::Ok(static_cast<int8_t>(res.value()));
+		if (!res.isOk()) return Core::Result<int8_t, std::string>::error(res.error());
+		return Core::Result<int8_t, std::string>::ok(static_cast<int8_t>(res.value()));
 	}
 
 	Core::Result<int16_t, std::string> NetBitReader::readInt16()
 	{
 		auto res = readBits(16);
-		if (!res.isOk()) return Core::Result<int16_t, std::string>::Err(res.error());
-		return Core::Result<int16_t, std::string>::Ok(static_cast<int16_t>(res.value()));
+		if (!res.isOk()) return Core::Result<int16_t, std::string>::error(res.error());
+		return Core::Result<int16_t, std::string>::ok(static_cast<int16_t>(res.value()));
 	}
 
 	Core::Result<int32_t, std::string> NetBitReader::readInt32()
 	{
 		auto res = readBits(32);
-		if (!res.isOk()) return Core::Result<int32_t, std::string>::Err(res.error());
-		return Core::Result<int32_t, std::string>::Ok(static_cast<int32_t>(res.value()));
+		if (!res.isOk()) return Core::Result<int32_t, std::string>::error(res.error());
+		return Core::Result<int32_t, std::string>::ok(static_cast<int32_t>(res.value()));
 	}
 
 	Core::Result<int64_t, std::string> NetBitReader::readInt64()
 	{
 		auto res = readBits(64);
-		if (!res.isOk()) return Core::Result<int64_t, std::string>::Err(res.error());
-		return Core::Result<int64_t, std::string>::Ok(static_cast<int64_t>(res.value()));
+		if (!res.isOk()) return Core::Result<int64_t, std::string>::error(res.error());
+		return Core::Result<int64_t, std::string>::ok(static_cast<int64_t>(res.value()));
 	}
 
 	Core::Result<float, std::string> NetBitReader::readFloat()
 	{
 		auto res = readBits(32);
-		if (!res.isOk()) return Core::Result<float, std::string>::Err(res.error());
+		if (!res.isOk()) return Core::Result<float, std::string>::error(res.error());
 		uint32_t raw = static_cast<uint32_t>(res.value());
 		float val = 0.0f;
 		std::memcpy(&val, &raw, sizeof(float));
-		return Core::Result<float, std::string>::Ok(val);
+		return Core::Result<float, std::string>::ok(val);
 	}
 
 	Core::Result<float, std::string> NetBitReader::readQuantizedFloat(float minVal, float maxVal, uint32_t numBits)
 	{
 		auto res = readBits(numBits);
-		if (!res.isOk()) return Core::Result<float, std::string>::Err(res.error());
+		if (!res.isOk()) return Core::Result<float, std::string>::error(res.error());
 		uint64_t maxInt = (numBits >= 64) ? 0xFFFFFFFFFFFFFFFFULL : ((1ULL << numBits) - 1ULL);
 		float norm = (maxInt > 0) ? (static_cast<float>(res.value()) / static_cast<float>(maxInt)) : 0.0f;
 		float val = minVal + norm * (maxVal - minVal);
-		return Core::Result<float, std::string>::Ok(val);
+		return Core::Result<float, std::string>::ok(val);
 	}
 
 	Core::Result<Vector3, std::string> NetBitReader::readVector3()
 	{
 		auto xRes = readFloat();
-		if (!xRes.isOk()) return Core::Result<Vector3, std::string>::Err(xRes.error());
+		if (!xRes.isOk()) return Core::Result<Vector3, std::string>::error(xRes.error());
 		auto yRes = readFloat();
-		if (!yRes.isOk()) return Core::Result<Vector3, std::string>::Err(yRes.error());
+		if (!yRes.isOk()) return Core::Result<Vector3, std::string>::error(yRes.error());
 		auto zRes = readFloat();
-		if (!zRes.isOk()) return Core::Result<Vector3, std::string>::Err(zRes.error());
-		return Core::Result<Vector3, std::string>::Ok(Vector3(xRes.value(), yRes.value(), zRes.value()));
+		if (!zRes.isOk()) return Core::Result<Vector3, std::string>::error(zRes.error());
+		return Core::Result<Vector3, std::string>::ok(Vector3(xRes.value(), yRes.value(), zRes.value()));
 	}
 
 	Core::Result<Vector3, std::string> NetBitReader::readQuantizedVector3(float minVal, float maxVal, uint32_t numBits)
 	{
 		auto xRes = readQuantizedFloat(minVal, maxVal, numBits);
-		if (!xRes.isOk()) return Core::Result<Vector3, std::string>::Err(xRes.error());
+		if (!xRes.isOk()) return Core::Result<Vector3, std::string>::error(xRes.error());
 		auto yRes = readQuantizedFloat(minVal, maxVal, numBits);
-		if (!yRes.isOk()) return Core::Result<Vector3, std::string>::Err(yRes.error());
+		if (!yRes.isOk()) return Core::Result<Vector3, std::string>::error(yRes.error());
 		auto zRes = readQuantizedFloat(minVal, maxVal, numBits);
-		if (!zRes.isOk()) return Core::Result<Vector3, std::string>::Err(zRes.error());
-		return Core::Result<Vector3, std::string>::Ok(Vector3(xRes.value(), yRes.value(), zRes.value()));
+		if (!zRes.isOk()) return Core::Result<Vector3, std::string>::error(zRes.error());
+		return Core::Result<Vector3, std::string>::ok(Vector3(xRes.value(), yRes.value(), zRes.value()));
 	}
 
 	Core::Result<Quaternion, std::string> NetBitReader::readQuaternion()
 	{
 		auto maxIdxRes = readBits(2);
-		if (!maxIdxRes.isOk()) return Core::Result<Quaternion, std::string>::Err("Failed to read quat maxIdx");
+		if (!maxIdxRes.isOk()) return Core::Result<Quaternion, std::string>::error("Failed to read quat maxIdx");
 		uint32_t maxIdx = static_cast<uint32_t>(maxIdxRes.value());
 
 		auto padRes = readBits(1);
-		if (!padRes.isOk()) return Core::Result<Quaternion, std::string>::Err("Failed to read quat pad");
+		if (!padRes.isOk()) return Core::Result<Quaternion, std::string>::error("Failed to read quat pad");
 
 		static constexpr float kInvSqrt2 = 0.7071067811865475f;
 		float comps[4] = {0.0f, 0.0f, 0.0f, 0.0f};
@@ -329,7 +329,7 @@ namespace Core::Network
 		{
 			if (i == maxIdx) continue;
 			auto compRes = readQuantizedFloat(-kInvSqrt2, kInvSqrt2, 15);
-			if (!compRes.isOk()) return Core::Result<Quaternion, std::string>::Err("Failed to read quat comp");
+			if (!compRes.isOk()) return Core::Result<Quaternion, std::string>::error("Failed to read quat comp");
 			comps[i] = compRes.value();
 			sumSq += comps[i] * comps[i];
 		}
@@ -340,25 +340,25 @@ namespace Core::Network
 		{
 			q.Normalize();
 		}
-		return Core::Result<Quaternion, std::string>::Ok(q);
+		return Core::Result<Quaternion, std::string>::ok(q);
 	}
 
 	Core::Result<std::string, std::string> NetBitReader::readString(uint32_t maxAllowedLen)
 	{
 		auto lenRes = readUInt16();
-		if (!lenRes.isOk()) return Core::Result<std::string, std::string>::Err("Failed to read string length");
+		if (!lenRes.isOk()) return Core::Result<std::string, std::string>::error("Failed to read string length");
 
 		uint16_t len = lenRes.value();
 		if (len > maxAllowedLen)
 		{
 			m_hasError = true;
-			return Core::Result<std::string, std::string>::Err("String length exceeds maximum allowed limit");
+			return Core::Result<std::string, std::string>::error("String length exceeds maximum allowed limit");
 		}
 
 		if (m_bitPosition + static_cast<size_t>(len) * 8 > m_totalBits)
 		{
 			m_hasError = true;
-			return Core::Result<std::string, std::string>::Err("Buffer underflow reading string payload");
+			return Core::Result<std::string, std::string>::error("Buffer underflow reading string payload");
 		}
 
 		std::string str;
@@ -366,10 +366,10 @@ namespace Core::Network
 		for (uint16_t i = 0; i < len; ++i)
 		{
 			auto bRes = readUInt8();
-			if (!bRes.isOk()) return Core::Result<std::string, std::string>::Err("Failed to read string character");
+			if (!bRes.isOk()) return Core::Result<std::string, std::string>::error("Failed to read string character");
 			str[i] = static_cast<char>(bRes.value());
 		}
-		return Core::Result<std::string, std::string>::Ok(std::move(str));
+		return Core::Result<std::string, std::string>::ok(std::move(str));
 	}
 
 	Core::Result<std::vector<uint8_t>, std::string> NetBitReader::readBytes(size_t numBytes)
@@ -377,17 +377,17 @@ namespace Core::Network
 		if (m_hasError || m_bitPosition + numBytes * 8 > m_totalBits)
 		{
 			m_hasError = true;
-			return Core::Result<std::vector<uint8_t>, std::string>::Err("Buffer underflow reading byte sequence");
+			return Core::Result<std::vector<uint8_t>, std::string>::error("Buffer underflow reading byte sequence");
 		}
 
 		std::vector<uint8_t> bytes(numBytes);
 		for (size_t i = 0; i < numBytes; ++i)
 		{
 			auto bRes = readUInt8();
-			if (!bRes.isOk()) return Core::Result<std::vector<uint8_t>, std::string>::Err(bRes.error());
+			if (!bRes.isOk()) return Core::Result<std::vector<uint8_t>, std::string>::error(bRes.error());
 			bytes[i] = bRes.value();
 		}
-		return Core::Result<std::vector<uint8_t>, std::string>::Ok(std::move(bytes));
+		return Core::Result<std::vector<uint8_t>, std::string>::ok(std::move(bytes));
 	}
 
 	bool NetBitReader::readBytes(void* outDest, size_t numBytes)

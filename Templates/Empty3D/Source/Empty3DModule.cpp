@@ -12,7 +12,7 @@ namespace Empty3D
 
 		void onStart() override
 		{
-			Core::Log::Get().info("Empty3D", "Rotator script started on entity '{}'", getEntity().getName());
+			Core::Log::get().info("Empty3D", "Rotator script started on entity '{}'", getEntity().getName());
 		}
 
 		void onUpdate(float deltaTime) override { rotateY(m_rotationSpeed * deltaTime); }
@@ -32,7 +32,7 @@ extern "C"
 	DF_MODULE_API void DF_RegisterTypes(Core::EngineContext& ctx)
 	{
 		ctx.log.info("Empty3D", "Empty3D module type registration.");
-		Core::ScriptRegistry::Get().registerScript<Empty3D::Rotator>("Rotator");
+		Core::ScriptRegistry::get().registerScript<Empty3D::Rotator>("Rotator");
 	}
 
 	DF_MODULE_API void DF_OnLoad(Core::EngineContext& ctx)
@@ -42,7 +42,7 @@ extern "C"
 
 	DF_MODULE_API void DF_OnUnload()
 	{
-		Core::Log::Get().info("Empty3D", "Empty3D module unloaded.");
+		Core::Log::get().info("Empty3D", "Empty3D module unloaded.");
 	}
 
 	DF_MODULE_API void DF_RegisterEditorTools(Core::EditorContext& ctx)

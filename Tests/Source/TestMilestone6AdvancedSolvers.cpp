@@ -28,8 +28,8 @@ TEST_CASE("Milestone 6.1: Nonlinear Spring-Damper & Anti-Roll Coupling")
 
 	// 1. Verify progressive cubic stiffness (k3 > 0) produces strictly greater restoring force at high compression
 	float currentLengthHighComp = 0.25f; // compression x = 0.5 - 0.25 = 0.25m
-	float fLinear = ComputeSpringDamperForce(paramsLinear, currentLengthHighComp, 0.0f);
-	float fNonlinear = ComputeSpringDamperForce(paramsNonlinear, currentLengthHighComp, 0.0f);
+	float fLinear = computeSpringDamperForce(paramsLinear, currentLengthHighComp, 0.0f);
+	float fNonlinear = computeSpringDamperForce(paramsNonlinear, currentLengthHighComp, 0.0f);
 
 	CHECK(fLinear == doctest::Approx(25000.0f * 0.25f));
 	CHECK(fNonlinear == doctest::Approx(25000.0f * 0.25f + 50000.0f * 0.25f * 0.25f * 0.25f));
@@ -37,30 +37,30 @@ TEST_CASE("Milestone 6.1: Nonlinear Spring-Damper & Anti-Roll Coupling")
 
 	// 2. Verify bump and rebound damping asymmetry
 	float currentLengthMid = 0.40f;                                                   // compression x = 0.10m
-	float fBump = ComputeSpringDamperForce(paramsLinear, currentLengthMid, 1.0f);     // compressing at 1 m/s
-	float fRebound = ComputeSpringDamperForce(paramsLinear, currentLengthMid, -0.5f); // extending at -0.5 m/s
+	float fBump = computeSpringDamperForce(paramsLinear, currentLengthMid, 1.0f);     // compressing at 1 m/s
+	float fRebound = computeSpringDamperForce(paramsLinear, currentLengthMid, -0.5f); // extending at -0.5 m/s
 
-	float fStatic = ComputeSpringDamperForce(paramsLinear, currentLengthMid, 0.0f);
+	float fStatic = computeSpringDamperForce(paramsLinear, currentLengthMid, 0.0f);
 	CHECK(fBump - fStatic == doctest::Approx(3500.0f * 1.0f));
 	CHECK(fStatic - fRebound == doctest::Approx(4500.0f * 0.5f));
 
 	// 3. Verify bump-stop engages below minLength
 	float currentLengthBumpStop = 0.10f; // minLength = 0.15f -> 0.05m into bump stop
-	float fWithBumpStop = ComputeSpringDamperForce(paramsLinear, currentLengthBumpStop, 0.0f);
+	float fWithBumpStop = computeSpringDamperForce(paramsLinear, currentLengthBumpStop, 0.0f);
 	float expectedBase = paramsLinear.linearStiffness * (paramsLinear.restLength - currentLengthBumpStop);
 	float expectedBumpStop = paramsLinear.bumpStopStiffness * (paramsLinear.minLength - currentLengthBumpStop);
 	CHECK(fWithBumpStop == doctest::Approx(expectedBase + expectedBumpStop));
 
 	// 4. Verify extension beyond rest length never pulls down (clamped to 0)
 	float currentLengthOverExtended = 0.60f; // x = -0.10m
-	float fExtended = ComputeSpringDamperForce(paramsLinear, currentLengthOverExtended, 0.0f);
+	float fExtended = computeSpringDamperForce(paramsLinear, currentLengthOverExtended, 0.0f);
 	CHECK(fExtended == 0.0f);
 
 	// 5. Verify Anti-Roll force transfer is equal and opposite
 	float leftDelta = 0.0f;
 	float rightDelta = 0.0f;
 	float antiRollK = 5000.0f;
-	ComputeAntiRollForces(0.20f, 0.10f, antiRollK, leftDelta, rightDelta);
+	computeAntiRollForces(0.20f, 0.10f, antiRollK, leftDelta, rightDelta);
 
 	CHECK(leftDelta == doctest::Approx((0.20f - 0.10f) * antiRollK));
 	CHECK(rightDelta == doctest::Approx(-(0.20f - 0.10f) * antiRollK));
@@ -81,32 +81,32 @@ TEST_CASE("Milestone 6.2: Semi-Empirical Tire Slip & Friction-Ellipse Combined G
 	float normalLoad = 4000.0f;
 
 	// 1. Slip Ratio & Slip Angle basic tests
-	float slipDriving = ComputeLongitudinalSlipRatio(22.0f, 20.0f);
+	float slipDriving = computeLongitudinalSlipRatio(22.0f, 20.0f);
 	CHECK(slipDriving == doctest::Approx(0.10f));
 
-	float slipBraking = ComputeLongitudinalSlipRatio(16.0f, 20.0f);
+	float slipBraking = computeLongitudinalSlipRatio(16.0f, 20.0f);
 	CHECK(slipBraking == doctest::Approx(-0.20f));
 
-	float slipAngle = ComputeLateralSlipAngle(20.0f, 2.0f);
+	float slipAngle = computeLateralSlipAngle(20.0f, 2.0f);
 	CHECK(slipAngle == doctest::Approx(std::atan2(2.0f, 20.0f)));
 
 	// 2. Pure Longitudinal Slip curve check
-	TireForceResult resLongZero = ComputeCombinedTireForces(params, normalLoad, 0.0f, 0.0f, 1.0f);
+	TireForceResult resLongZero = computeCombinedTireForces(params, normalLoad, 0.0f, 0.0f, 1.0f);
 	CHECK(resLongZero.longitudinalForce == doctest::Approx(0.0f));
 	CHECK(resLongZero.lateralForce == doctest::Approx(0.0f));
 
-	TireForceResult resLongPeak = ComputeCombinedTireForces(params, normalLoad, 0.15f, 0.0f, 1.0f);
+	TireForceResult resLongPeak = computeCombinedTireForces(params, normalLoad, 0.15f, 0.0f, 1.0f);
 	CHECK(resLongPeak.longitudinalForce > 0.0f);
 
-	TireForceResult resLongHigh = ComputeCombinedTireForces(params, normalLoad, 0.80f, 0.0f, 1.0f);
+	TireForceResult resLongHigh = computeCombinedTireForces(params, normalLoad, 0.80f, 0.0f, 1.0f);
 	CHECK(resLongHigh.longitudinalForce > 0.0f);
 	CHECK(resLongPeak.longitudinalForce >= resLongHigh.longitudinalForce * 0.95f);
 
 	// 3. Pure Lateral Slip curve check
-	TireForceResult resLatZero = ComputeCombinedTireForces(params, normalLoad, 0.0f, 0.0f, 1.0f);
+	TireForceResult resLatZero = computeCombinedTireForces(params, normalLoad, 0.0f, 0.0f, 1.0f);
 	CHECK(resLatZero.lateralForce == doctest::Approx(0.0f));
 
-	TireForceResult resLatPeak = ComputeCombinedTireForces(params, normalLoad, 0.0f, 0.18f, 1.0f);
+	TireForceResult resLatPeak = computeCombinedTireForces(params, normalLoad, 0.0f, 0.18f, 1.0f);
 	CHECK(resLatPeak.lateralForce > 0.0f);
 
 	// 4. Combined Braking + Cornering (friction ellipse constraint)
@@ -116,7 +116,7 @@ TEST_CASE("Milestone 6.2: Semi-Empirical Tire Slip & Friction-Ellipse Combined G
 	float surfaceFriction = 1.0f;
 
 	TireForceResult resCombined =
-		ComputeCombinedTireForces(params, combNormalLoad, combSlipRatio, combSlipAngle, surfaceFriction);
+		computeCombinedTireForces(params, combNormalLoad, combSlipRatio, combSlipAngle, surfaceFriction);
 
 	float totalCombinedForce = std::sqrt(resCombined.longitudinalForce * resCombined.longitudinalForce +
 										 resCombined.lateralForce * resCombined.lateralForce);
@@ -143,11 +143,11 @@ TEST_CASE("Milestone 6.3: Aerodynamic Drag, Downforce & Center-of-Pressure Pitch
 
 	// 1. Test speed 10 m/s
 	Vector3 vel1(0.0f, 0.0f, 10.0f);
-	AerodynamicWrench w1 = ComputeAerodynamicWrench(params, vel1, bodyRot);
+	AerodynamicWrench w1 = computeAerodynamicWrench(params, vel1, bodyRot);
 
 	// 2. Test speed 20 m/s
 	Vector3 vel2(0.0f, 0.0f, 20.0f);
-	AerodynamicWrench w2 = ComputeAerodynamicWrench(params, vel2, bodyRot);
+	AerodynamicWrench w2 = computeAerodynamicWrench(params, vel2, bodyRot);
 
 	// Verify quadratic scaling: doubling speed quadruples drag and downforce
 	CHECK(std::abs(w2.worldForce.z) == doctest::Approx(std::abs(w1.worldForce.z) * 4.0f).epsilon(0.001f));
@@ -228,9 +228,9 @@ TEST_CASE("Milestone 6.4: Multi-Point Ground-Contact & Surface-Alignment Rig")
 	constexpr float dt = 1.0f / 60.0f;
 	for (int tick = 0; tick < 180; ++tick)
 	{
-		SolveMultiPointGroundContacts(scene, physics, car, mounts, dt);
+		solveMultiPointGroundContacts(scene, physics, car, mounts, dt);
 		physics.step(scene, dt);
-		Core::EngineContext::Get().frameArena.reset();
+		Core::EngineContext::get().frameArena.reset();
 	}
 
 	// Verify the chassis settles stably near suspension equilibrium height without NaN or oscillation divergence
@@ -381,7 +381,7 @@ TEST_CASE("Milestone 6.5 & 6.6: Multi-Body Joints (Distance, BallSocket, Hinge, 
 	for (int tick = 0; tick < 50; ++tick)
 	{
 		physics.step(scene, dt);
-		Core::EngineContext::Get().frameArena.reset();
+		Core::EngineContext::get().frameArena.reset();
 	}
 
 	// Capture state snapshot at tick 50
@@ -393,7 +393,7 @@ TEST_CASE("Milestone 6.5 & 6.6: Multi-Body Joints (Distance, BallSocket, Hinge, 
 	for (int tick = 0; tick < 250; ++tick)
 	{
 		physics.step(scene, dt);
-		Core::EngineContext::Get().frameArena.reset();
+		Core::EngineContext::get().frameArena.reset();
 	}
 	uint64_t hashAt300_RunA = physics.computeStateHash(scene);
 
@@ -408,7 +408,7 @@ TEST_CASE("Milestone 6.5 & 6.6: Multi-Body Joints (Distance, BallSocket, Hinge, 
 	for (int tick = 0; tick < 250; ++tick)
 	{
 		physics.step(scene, dt);
-		Core::EngineContext::Get().frameArena.reset();
+		Core::EngineContext::get().frameArena.reset();
 	}
 	uint64_t hashAt300_RunB = physics.computeStateHash(scene);
 

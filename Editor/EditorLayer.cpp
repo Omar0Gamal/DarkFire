@@ -42,7 +42,7 @@ namespace Editor
 	void EditorLayer::onAttach()
 	{
 		setupImGuiStyle();
-		UI::DockLayout::Get().init(m_currentProjectPath.empty() ? "" : m_currentProjectPath.parent_path());
+		UI::DockLayout::get().init(m_currentProjectPath.empty() ? "" : m_currentProjectPath.parent_path());
 
 		m_hierarchyPanel.setContext(m_activeScene, &m_selectionContext, &m_commandHistory);
 		m_inspectorPanel.setHistory(&m_commandHistory);
@@ -65,7 +65,7 @@ namespace Editor
 		resizeGameViewport(m_gameViewportPanel.getWidth(), m_gameViewportPanel.getHeight());
 		updateWindowTitle();
 
-		Core::Log::Get().info("Editor", "DarkFire Editor attached with Godot 4 layout and theme.");
+		Core::Log::get().info("Editor", "DarkFire Editor attached with Godot 4 layout and theme.");
 	}
 
 	void EditorLayer::onDetach()
@@ -82,7 +82,7 @@ namespace Editor
 
 	void EditorLayer::setupImGuiStyle()
 	{
-		Theme::ApplyDarkFireEmberTheme(Runtime::Application::Get().getWindow().getDpiScale());
+		Theme::applyDarkFireEmberTheme(Runtime::Application::get().getWindow().getDpiScale());
 	}
 
 	void EditorLayer::onResize(uint32_t width, uint32_t height)
@@ -96,7 +96,7 @@ namespace Editor
 		if (width == 0 || height == 0) return;
 		m_sceneViewportPanel.setSize(width, height);
 
-		auto& rhi = Runtime::Application::Get().getDevice();
+		auto& rhi = Runtime::Application::get().getDevice();
 		Core::RHI::GpuTextureDesc desc{};
 		desc.width = width;
 		desc.height = height;
@@ -117,7 +117,7 @@ namespace Editor
 		if (width == 0 || height == 0) return;
 		m_gameViewportPanel.setSize(width, height);
 
-		auto& rhi = Runtime::Application::Get().getDevice();
+		auto& rhi = Runtime::Application::get().getDevice();
 		Core::RHI::GpuTextureDesc desc{};
 		desc.width = width;
 		desc.height = height;
@@ -212,8 +212,8 @@ namespace Editor
 		if (m_activeScene && m_viewportTexture)
 		{
 			m_activeScene->updateTransforms();
-			Core::Systems::ParticleSystem::Tick(*m_activeScene, deltaTime);
-			Core::ExtractRenderScene(*m_activeScene, m_renderScene);
+			Core::Systems::ParticleSystem::tick(*m_activeScene, deltaTime);
+			Core::extractRenderScene(*m_activeScene, m_renderScene);
 
 			// Override with Editor Camera
 			m_renderScene.camera.position = m_editorCamera.getPosition();
@@ -237,7 +237,7 @@ namespace Editor
 			view.overrides.overrideFXAA = true;
 			view.overrides.enableFXAA = m_sceneViewportPanel.isFXAAEnabled();
 
-			Runtime::Application::Get().getRenderer().render(m_renderScene, view);
+			Runtime::Application::get().getRenderer().render(m_renderScene, view);
 		}
 
 		// Render Game Viewport / Camera View
@@ -252,7 +252,7 @@ namespace Editor
 			uint32_t gh = m_gameViewportPanel.getHeight();
 			float gameAspect = (gh > 0) ? (static_cast<float>(gw) / static_cast<float>(gh)) : (16.0f / 9.0f);
 			Core::Renderer::RenderScene gameRenderScene;
-			Core::ExtractRenderScene(*m_activeScene, gameRenderScene, gameAspect);
+			Core::extractRenderScene(*m_activeScene, gameRenderScene, gameAspect);
 
 			if (!m_playSession.isPlaying())
 			{
@@ -266,7 +266,7 @@ namespace Editor
 			gameView.targetTexture = m_gameViewportTexture;
 			gameView.isEditorView = false;
 
-			Runtime::Application::Get().getRenderer().render(gameRenderScene, gameView);
+			Runtime::Application::get().getRenderer().render(gameRenderScene, gameView);
 		}
 	}
 }

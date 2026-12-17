@@ -8,11 +8,11 @@ namespace Editor
 	class FileDialogs
 	{
 	public:
-		static std::string OpenFile(const char* filter);
-		static std::string SaveFile(const char* filter);
-		static std::string SelectFolder();
+		static std::string openFile(const char* filter);
+		static std::string saveFile(const char* filter);
+		static std::string selectFolder();
 
-		static std::filesystem::path GetDocumentsPath();
-		static std::filesystem::path GetDefaultProjectsDirectory();
+		static std::filesystem::path getDocumentsPath();
+		static std::filesystem::path getDefaultProjectsDirectory();
 	};
 }

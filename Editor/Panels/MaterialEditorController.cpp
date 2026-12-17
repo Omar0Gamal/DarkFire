@@ -91,7 +91,7 @@ namespace Editor
 	void MaterialEditorController::setTargetMaterial(Core::AssetGuid materialGuid)
 	{
 		m_activeMaterialGuid = materialGuid;
-		auto path = Core::AssetManager::Get().getPathFromGuid(materialGuid);
+		auto path = Core::AssetManager::get().getPathFromGuid(materialGuid);
 		auto mat = std::make_shared<Core::Renderer::Material>("Material_" + materialGuid.toString());
 		if (!path.empty() && std::filesystem::exists(path))
 		{

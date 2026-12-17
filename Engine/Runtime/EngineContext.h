@@ -21,7 +21,7 @@ namespace Core
 		DoubleBufferedArena& doubleBufferedArena;
 		MemorySystem& memorySystem;
 
-		static EngineContext& Get();
+		static EngineContext& get();
 	};
 
 	struct DF_API EditorContext
@@ -31,6 +31,6 @@ namespace Core
 		void (*freeFunc)(void* ptr, void* user_data) = nullptr;
 		void* userData = nullptr;
 
-		static EditorContext& Get();
+		static EditorContext& get();
 	};
 }

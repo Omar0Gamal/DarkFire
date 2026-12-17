@@ -6,7 +6,7 @@ extern LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam
 
 namespace Platform
 {
-	static std::wstring Utf8ToWide(std::string_view utf8Str)
+	static std::wstring utf8ToWide(std::string_view utf8Str)
 	{
 		if (utf8Str.empty())
 		{
@@ -41,7 +41,7 @@ namespace Platform
 		WNDCLASSEXW wc{};
 		wc.cbSize = sizeof(WNDCLASSEXW);
 		wc.style = CS_HREDRAW | CS_VREDRAW | CS_OWNDC;
-		wc.lpfnWndProc = StaticWndProc;
+		wc.lpfnWndProc = staticWndProc;
 		wc.hInstance = m_hinstance;
 		wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
 		wc.hbrBackground = (HBRUSH)GetStockObject(BLACK_BRUSH);
@@ -74,14 +74,14 @@ namespace Platform
 			winH = static_cast<int>(m_height);
 		}
 
-		std::wstring wideTitle = Utf8ToWide(desc.title);
+		std::wstring wideTitle = utf8ToWide(desc.title);
 
 		m_hwnd = CreateWindowExW(0, className, wideTitle.c_str(), style, winX, winY, winW, winH, nullptr, nullptr,
 			m_hinstance, this);
 
 		if (!m_hwnd)
 		{
-			Core::Log::Get().fatal("Platform", "Failed to create Win32 window!");
+			Core::Log::get().fatal("Platform", "Failed to create Win32 window!");
 			return false;
 		}
 
@@ -96,7 +96,7 @@ namespace Platform
 		m_isFocused = true;
 		Input::init();
 
-		Core::Log::Get().info("Platform", "Window '{}' created ({}, {}) [DPI scale: {:.2f}]", desc.title, m_width,
+		Core::Log::get().info("Platform", "Window '{}' created ({}, {}) [DPI scale: {:.2f}]", desc.title, m_width,
 			m_height, m_dpiScale);
 		return true;
 	}
@@ -128,12 +128,12 @@ namespace Platform
 	{
 		if (m_hwnd)
 		{
-			std::wstring wideTitle = Utf8ToWide(title);
+			std::wstring wideTitle = utf8ToWide(title);
 			SetWindowTextW(m_hwnd, wideTitle.c_str());
 		}
 	}
 
-	LRESULT CALLBACK Window::StaticWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+	LRESULT CALLBACK Window::staticWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 	{
 		Window* window = reinterpret_cast<Window*>(GetWindowLongPtrW(hwnd, GWLP_USERDATA));
 		if (!window && msg == WM_CREATE)
@@ -145,13 +145,13 @@ namespace Platform
 
 		if (window)
 		{
-			return window->HandleMessage(hwnd, msg, wParam, lParam);
+			return window->handleMessage(hwnd, msg, wParam, lParam);
 		}
 
 		return DefWindowProcW(hwnd, msg, wParam, lParam);
 	}
 
-	LRESULT Window::HandleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+	LRESULT Window::handleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 	{
 		if (ImGui_ImplWin32_WndProcHandler(hwnd, msg, wParam, lParam))
 		{

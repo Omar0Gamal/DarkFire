@@ -76,24 +76,24 @@ namespace Core::Renderer::Validation
 	{
 	public:
 		// pixels: RGBA8 sRGB, rowPitch in bytes.
-		static ImageStats Compute(const uint8_t* pixels, uint32_t width, uint32_t height, size_t rowPitch,
+		static ImageStats compute(const uint8_t* pixels, uint32_t width, uint32_t height, size_t rowPitch,
 			const ImageStatsOptions& options = {});
 
 		// Loads any WIC-readable image (PNG/JPG) as tightly packed RGBA8.
-		static bool LoadRGBA8(const std::string& path, std::vector<uint8_t>& outPixels, uint32_t& outWidth,
+		static bool loadRGBA8(const std::string& path, std::vector<uint8_t>& outPixels, uint32_t& outWidth,
 			uint32_t& outHeight);
 
-		static ImageComparison Compare(const ImageStats& ours, const ImageStats& reference);
+		static ImageComparison compare(const ImageStats& ours, const ImageStats& reference);
 
 		// Loads both files, requires identical dimensions. Returns nullopt (and fills error) on failure.
-		static std::optional<ImageComparison> CompareFiles(const std::string& oursPath,
+		static std::optional<ImageComparison> compareFiles(const std::string& oursPath,
 			const std::string& referencePath, std::string* error = nullptr, const ImageStatsOptions& options = {});
 
-		static std::vector<ValidationCheckResult> Evaluate(const ImageComparison& comparison,
+		static std::vector<ValidationCheckResult> evaluate(const ImageComparison& comparison,
 			const ReferenceMatchThresholds& thresholds = {});
 
-		static std::string ToJson(const ImageComparison& comparison, const std::vector<ValidationCheckResult>& checks);
-		static std::string ToTextReport(const ImageComparison& comparison,
+		static std::string toJson(const ImageComparison& comparison, const std::vector<ValidationCheckResult>& checks);
+		static std::string toTextReport(const ImageComparison& comparison,
 			const std::vector<ValidationCheckResult>& checks);
 	};
 }

@@ -14,7 +14,7 @@
 
 namespace Core::Renderer
 {
-	static void EnsureWICCOMInitialized()
+	static void ensureWICCOMInitialized()
 	{
 #ifdef _WIN32
 		CoInitializeEx(nullptr, COINIT_MULTITHREADED);
@@ -109,7 +109,7 @@ namespace Core::Renderer
 		}
 		else
 		{
-			EnsureWICCOMInitialized();
+			ensureWICCOMInitialized();
 			DirectX::WIC_FLAGS wicFlags = sRGB ? DirectX::WIC_FLAGS_NONE : DirectX::WIC_FLAGS_IGNORE_SRGB;
 			hr = DirectX::LoadFromWICMemory(fileBytes.data(), fileBytes.size(), wicFlags, &metadata, scratchImage);
 		}
@@ -336,7 +336,7 @@ namespace Core::Renderer
 	bool SceneRenderer::saveScreenshot(const std::string& filePath, RHI::ISwapChain* swapChain) const
 	{
 #ifdef _WIN32
-		EnsureWICCOMInitialized();
+		ensureWICCOMInitialized();
 		auto* nativeDev = static_cast<ID3D11Device*>(m_device.getNativeDevice());
 		auto* nativeCtx = static_cast<ID3D11DeviceContext*>(m_device.getNativeContext());
 		if (!nativeDev || !nativeCtx)

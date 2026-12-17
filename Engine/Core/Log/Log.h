@@ -32,7 +32,7 @@ namespace Core
 	class DF_API Log
 	{
 	public:
-		static Log& Get();
+		static Log& get();
 
 		void setLogLevel(LogLevel level) { m_minLevel = level; }
 		LogLevel getLogLevel() const { return m_minLevel; }
@@ -110,34 +110,34 @@ namespace Core
 #define DF_LOG_TRACE(category, fmt, ...)                                                                               \
 	do                                                                                                                 \
 	{                                                                                                                  \
-		if (::Core::Log::Get().isLevelEnabled(::Core::LogLevel::Trace))                                                \
-			::Core::Log::Get().trace(category, fmt, ##__VA_ARGS__);                                                    \
+		if (::Core::Log::get().isLevelEnabled(::Core::LogLevel::Trace))                                                \
+			::Core::Log::get().trace(category, fmt, ##__VA_ARGS__);                                                    \
 	} while (0)
 
 #define DF_LOG_INFO(category, fmt, ...)                                                                                \
 	do                                                                                                                 \
 	{                                                                                                                  \
-		if (::Core::Log::Get().isLevelEnabled(::Core::LogLevel::Info))                                                 \
-			::Core::Log::Get().info(category, fmt, ##__VA_ARGS__);                                                     \
+		if (::Core::Log::get().isLevelEnabled(::Core::LogLevel::Info))                                                 \
+			::Core::Log::get().info(category, fmt, ##__VA_ARGS__);                                                     \
 	} while (0)
 
 #define DF_LOG_WARN(category, fmt, ...)                                                                                \
 	do                                                                                                                 \
 	{                                                                                                                  \
-		if (::Core::Log::Get().isLevelEnabled(::Core::LogLevel::Warn))                                                 \
-			::Core::Log::Get().warn(category, fmt, ##__VA_ARGS__);                                                     \
+		if (::Core::Log::get().isLevelEnabled(::Core::LogLevel::Warn))                                                 \
+			::Core::Log::get().warn(category, fmt, ##__VA_ARGS__);                                                     \
 	} while (0)
 
 #define DF_LOG_ERROR(category, fmt, ...)                                                                               \
 	do                                                                                                                 \
 	{                                                                                                                  \
-		if (::Core::Log::Get().isLevelEnabled(::Core::LogLevel::Error))                                                \
-			::Core::Log::Get().error(category, fmt, ##__VA_ARGS__);                                                    \
+		if (::Core::Log::get().isLevelEnabled(::Core::LogLevel::Error))                                                \
+			::Core::Log::get().error(category, fmt, ##__VA_ARGS__);                                                    \
 	} while (0)
 
 #define DF_LOG_FATAL(category, fmt, ...)                                                                               \
 	do                                                                                                                 \
 	{                                                                                                                  \
-		if (::Core::Log::Get().isLevelEnabled(::Core::LogLevel::Fatal))                                                \
-			::Core::Log::Get().fatal(category, fmt, ##__VA_ARGS__);                                                    \
+		if (::Core::Log::get().isLevelEnabled(::Core::LogLevel::Fatal))                                                \
+			::Core::Log::get().fatal(category, fmt, ##__VA_ARGS__);                                                    \
 	} while (0)

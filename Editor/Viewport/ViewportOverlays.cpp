@@ -8,7 +8,7 @@ namespace Editor
 {
 	namespace ViewportOverlays
 	{
-		bool ProjectClippedSegment(const Core::Vector3& p0, const Core::Vector3& p1, const Core::Matrix& viewProj,
+		bool projectClippedSegment(const Core::Vector3& p0, const Core::Vector3& p1, const Core::Matrix& viewProj,
 			float startX, float startY, float vpW, float vpH, ImVec2& out0, ImVec2& out1)
 		{
 			Core::Vector4 c0 = Core::Vector4::Transform(Core::Vector4(p0.x, p0.y, p0.z, 1.0f), viewProj);
@@ -57,7 +57,7 @@ namespace Editor
 			return true;
 		}
 
-		void DrawGrid3D(const Core::Matrix& viewProj, const Core::Vector3& camPos, float startX, float startY,
+		void drawGrid3D(const Core::Matrix& viewProj, const Core::Vector3& camPos, float startX, float startY,
 			float vpW, float vpH)
 		{
 			ImDrawList* drawList = ImGui::GetWindowDrawList();
@@ -77,7 +77,7 @@ namespace Editor
 				float zStart = centerSnapZ - range;
 				float zEnd = centerSnapZ + range;
 
-				if (ProjectClippedSegment(Core::Vector3(x, 0.0f, zStart), Core::Vector3(x, 0.0f, zEnd), viewProj,
+				if (projectClippedSegment(Core::Vector3(x, 0.0f, zStart), Core::Vector3(x, 0.0f, zEnd), viewProj,
 						startX, startY, vpW, vpH, p0, p1))
 				{
 					bool isOrigin = (std::abs(x) < 0.001f);
@@ -117,7 +117,7 @@ namespace Editor
 				float xStart = centerSnapX - range;
 				float xEnd = centerSnapX + range;
 
-				if (ProjectClippedSegment(Core::Vector3(xStart, 0.0f, z), Core::Vector3(xEnd, 0.0f, z), viewProj,
+				if (projectClippedSegment(Core::Vector3(xStart, 0.0f, z), Core::Vector3(xEnd, 0.0f, z), viewProj,
 						startX, startY, vpW, vpH, p0, p1))
 				{
 					bool isOrigin = (std::abs(z) < 0.001f);
@@ -151,7 +151,7 @@ namespace Editor
 			}
 		}
 
-		void DrawViewportIcons(Core::Scene* scene, SelectionContext& selection, const Core::Matrix& viewProj,
+		void drawViewportIcons(Core::Scene* scene, SelectionContext& selection, const Core::Matrix& viewProj,
 			float startX, float startY, float vpW, float vpH, bool viewportHovered)
 		{
 			if (!scene) return;
@@ -209,7 +209,7 @@ namespace Editor
 
 					Core::Vector3 fwd = tc.getForward();
 					ImVec2 arr0, arr1;
-					if (ProjectClippedSegment(tc.position, tc.position + fwd * 2.0f, viewProj, startX, startY, vpW, vpH,
+					if (projectClippedSegment(tc.position, tc.position + fwd * 2.0f, viewProj, startX, startY, vpW, vpH,
 							arr0, arr1))
 					{
 						drawList->AddLine(arr0, arr1, IM_COL32(255, 220, 80, 220), 2.0f);
@@ -245,7 +245,7 @@ namespace Editor
 							Core::Vector3 cp1 = tc.position + Core::Vector3(std::cos(a1) * light.range, 0.0f,
 																  std::sin(a1) * light.range);
 							ImVec2 sp0, sp1;
-							if (ProjectClippedSegment(cp0, cp1, viewProj, startX, startY, vpW, vpH, sp0, sp1))
+							if (projectClippedSegment(cp0, cp1, viewProj, startX, startY, vpW, vpH, sp0, sp1))
 							{
 								drawList->AddLine(sp0, sp1, IM_COL32(255, 210, 70, 140), 1.2f);
 							}
@@ -318,35 +318,35 @@ namespace Editor
 					ImVec2 p0, p1;
 					ImU32 frustumCol = IM_COL32(80, 200, 255, 200);
 
-					if (ProjectClippedSegment(c0, c1, viewProj, startX, startY, vpW, vpH, p0, p1))
+					if (projectClippedSegment(c0, c1, viewProj, startX, startY, vpW, vpH, p0, p1))
 						drawList->AddLine(p0, p1, frustumCol, 1.5f);
-					if (ProjectClippedSegment(c1, c2, viewProj, startX, startY, vpW, vpH, p0, p1))
+					if (projectClippedSegment(c1, c2, viewProj, startX, startY, vpW, vpH, p0, p1))
 						drawList->AddLine(p0, p1, frustumCol, 1.5f);
-					if (ProjectClippedSegment(c2, c3, viewProj, startX, startY, vpW, vpH, p0, p1))
+					if (projectClippedSegment(c2, c3, viewProj, startX, startY, vpW, vpH, p0, p1))
 						drawList->AddLine(p0, p1, frustumCol, 1.5f);
-					if (ProjectClippedSegment(c3, c0, viewProj, startX, startY, vpW, vpH, p0, p1))
+					if (projectClippedSegment(c3, c0, viewProj, startX, startY, vpW, vpH, p0, p1))
 						drawList->AddLine(p0, p1, frustumCol, 1.5f);
 
-					if (ProjectClippedSegment(tc.position, c0, viewProj, startX, startY, vpW, vpH, p0, p1))
+					if (projectClippedSegment(tc.position, c0, viewProj, startX, startY, vpW, vpH, p0, p1))
 						drawList->AddLine(p0, p1, frustumCol, 1.2f);
-					if (ProjectClippedSegment(tc.position, c1, viewProj, startX, startY, vpW, vpH, p0, p1))
+					if (projectClippedSegment(tc.position, c1, viewProj, startX, startY, vpW, vpH, p0, p1))
 						drawList->AddLine(p0, p1, frustumCol, 1.2f);
-					if (ProjectClippedSegment(tc.position, c2, viewProj, startX, startY, vpW, vpH, p0, p1))
+					if (projectClippedSegment(tc.position, c2, viewProj, startX, startY, vpW, vpH, p0, p1))
 						drawList->AddLine(p0, p1, frustumCol, 1.2f);
-					if (ProjectClippedSegment(tc.position, c3, viewProj, startX, startY, vpW, vpH, p0, p1))
+					if (projectClippedSegment(tc.position, c3, viewProj, startX, startY, vpW, vpH, p0, p1))
 						drawList->AddLine(p0, p1, frustumCol, 1.2f);
 
 					Core::Vector3 topMid = (c2 + c3) * 0.5f;
 					Core::Vector3 topApex = topMid + up * (h * 0.25f);
-					if (ProjectClippedSegment(c3, topApex, viewProj, startX, startY, vpW, vpH, p0, p1))
+					if (projectClippedSegment(c3, topApex, viewProj, startX, startY, vpW, vpH, p0, p1))
 						drawList->AddLine(p0, p1, frustumCol, 1.2f);
-					if (ProjectClippedSegment(c2, topApex, viewProj, startX, startY, vpW, vpH, p0, p1))
+					if (projectClippedSegment(c2, topApex, viewProj, startX, startY, vpW, vpH, p0, p1))
 						drawList->AddLine(p0, p1, frustumCol, 1.2f);
 				}
 			}
 		}
 
-		void DrawSelectionWireframes(const SelectionContext& selection, const Core::Matrix& viewProj, float startX,
+		void drawSelectionWireframes(const SelectionContext& selection, const Core::Matrix& viewProj, float startX,
 			float startY, float vpW, float vpH)
 		{
 			if (!selection.hasSelection()) return;
@@ -373,7 +373,7 @@ namespace Editor
 				for (int e = 0; e < 12; ++e)
 				{
 					ImVec2 ptA, ptB;
-					if (ProjectClippedSegment(corners[edges[e][0]], corners[edges[e][1]], viewProj, startX, startY, vpW,
+					if (projectClippedSegment(corners[edges[e][0]], corners[edges[e][1]], viewProj, startX, startY, vpW,
 							vpH, ptA, ptB))
 					{
 						drawList->AddLine(ptA, ptB, colCoral, 1.5f);
@@ -382,7 +382,7 @@ namespace Editor
 			}
 		}
 
-		void DrawOrientationGizmo(const Core::Matrix& viewMat, const Core::Vector2& viewportPos,
+		void drawOrientationGizmo(const Core::Matrix& viewMat, const Core::Vector2& viewportPos,
 			const Core::Vector2& viewportSize)
 		{
 			ImDrawList* drawList = ImGui::GetWindowDrawList();
@@ -416,7 +416,7 @@ namespace Editor
 			drawList->AddCircleFilled(ptZ, 6.0f, IM_COL32(60, 120, 230, 255));
 		}
 
-		void DrawCameraPiP(std::shared_ptr<Core::RHI::IGpuTexture> gameViewportTexture,
+		void drawCameraPiP(std::shared_ptr<Core::RHI::IGpuTexture> gameViewportTexture,
 			const Core::Vector2& viewportPos, const Core::Vector2& viewportSize)
 		{
 			if (!gameViewportTexture || !gameViewportTexture->getShaderResourceView()) return;

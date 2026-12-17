@@ -80,7 +80,7 @@ TEST_SUITE("EditorCommandHistory")
 		CHECK(history.getMemoryUsage() == 0);
 	}
 
-	static bool IsEntityDescendantOf(Core::Entity parent, Core::Entity candidate)
+	static bool isEntityDescendantOf(Core::Entity parent, Core::Entity candidate)
 	{
 		if (!parent.isValid() || !candidate.isValid()) return false;
 		Core::Entity curr = candidate.getParent();
@@ -92,13 +92,13 @@ TEST_SUITE("EditorCommandHistory")
 		return false;
 	}
 
-	static void CollectSubtreeUuids(Core::Entity root, std::vector<Core::UUID> & outUuids)
+	static void collectSubtreeUuids(Core::Entity root, std::vector<Core::UUID> & outUuids)
 	{
 		if (!root.isValid()) return;
 		outUuids.push_back(root.getUUID());
 		for (auto child : root.getChildren())
 		{
-			CollectSubtreeUuids(child, outUuids);
+			collectSubtreeUuids(child, outUuids);
 		}
 	}
 
@@ -191,7 +191,7 @@ TEST_SUITE("EditorCommandHistory")
 				auto parentEnt = scene.findEntityByUUID(parentUuid);
 
 				if (childEnt.isValid() && parentEnt.isValid() && childUuid != parentUuid &&
-					!IsEntityDescendantOf(childEnt, parentEnt))
+					!isEntityDescendantOf(childEnt, parentEnt))
 				{
 					Core::UUID oldParentUuid =
 						childEnt.getParent().isValid() ? childEnt.getParent().getUUID() : Core::UUID(0);
@@ -224,7 +224,7 @@ TEST_SUITE("EditorCommandHistory")
 				{
 					// Collect all descendant UUIDs that will also be destroyed
 					std::vector<Core::UUID> destroyedUuids;
-					CollectSubtreeUuids(ent, destroyedUuids);
+					collectSubtreeUuids(ent, destroyedUuids);
 					for (auto du : destroyedUuids)
 					{
 						auto it = std::find(activeUuids.begin(), activeUuids.end(), du);
@@ -295,7 +295,7 @@ TEST_SUITE("EditorCommandHistory")
 
 	TEST_CASE("Editor - Play Mode Snapshot & Byte-Identical Restoration")
 	{
-		Core::ScriptRegistry::Get().registerScript<TestMoverScript>("TestMoverScript");
+		Core::ScriptRegistry::get().registerScript<TestMoverScript>("TestMoverScript");
 
 		Core::Scene editScene;
 		Core::SceneSerializer serializer(&editScene);
@@ -338,7 +338,7 @@ TEST_SUITE("EditorCommandHistory")
 			auto& comp = view.get<Core::ScriptsComponent>(handle);
 			for (auto& s : comp.scripts)
 			{
-				s.instance = Core::ScriptRegistry::Get().instantiate(s.scriptName);
+				s.instance = Core::ScriptRegistry::get().instantiate(s.scriptName);
 				if (s.instance)
 				{
 					s.instance->bind(ent, activePlayScene.get());

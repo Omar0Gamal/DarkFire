@@ -48,13 +48,13 @@ namespace dfcook
 			return *this;
 		}
 
-		float Dot(const Vec3& o) const { return x * o.x + y * o.y + z * o.z; }
-		Vec3 Cross(const Vec3& o) const { return {y * o.z - z * o.y, z * o.x - x * o.z, x * o.y - y * o.x}; }
-		float LengthSquared() const { return x * x + y * y + z * z; }
-		float Length() const { return std::sqrt(LengthSquared()); }
-		void Normalize()
+		float dot(const Vec3& o) const { return x * o.x + y * o.y + z * o.z; }
+		Vec3 cross(const Vec3& o) const { return {y * o.z - z * o.y, z * o.x - x * o.z, x * o.y - y * o.x}; }
+		float lengthSquared() const { return x * x + y * y + z * z; }
+		float length() const { return std::sqrt(lengthSquared()); }
+		void normalize()
 		{
-			float len = Length();
+			float len = length();
 			if (len > 1e-6f)
 			{
 				float inv = 1.0f / len;
@@ -64,13 +64,13 @@ namespace dfcook
 			}
 		}
 
-		static Vec3 Lerp(const Vec3& a, const Vec3& b, float t)
+		static Vec3 lerp(const Vec3& a, const Vec3& b, float t)
 		{
 			return {a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t};
 		}
 	};
 
-	inline float RadicalInverse_VdC(uint32_t bits)
+	inline float radicalInverseVdC(uint32_t bits)
 	{
 		bits = (bits << 16u) | (bits >> 16u);
 		bits = ((bits & 0x55555555u) << 1u) | ((bits & 0xAAAAAAAAu) >> 1u);
@@ -80,12 +80,12 @@ namespace dfcook
 		return static_cast<float>(bits) * 2.3283064365386963e-10f;
 	}
 
-	inline Vec2 Hammersley(uint32_t i, uint32_t N)
+	inline Vec2 hammersley(uint32_t i, uint32_t N)
 	{
-		return {static_cast<float>(i) / static_cast<float>(N), RadicalInverse_VdC(i)};
+		return {static_cast<float>(i) / static_cast<float>(N), radicalInverseVdC(i)};
 	}
 
-	inline Vec3 ImportanceSampleGGX(Vec2 Xi, Vec3 N, float roughness)
+	inline Vec3 importanceSampleGGX(Vec2 Xi, Vec3 N, float roughness)
 	{
 		float a = roughness * roughness;
 		float phi = 2.0f * PI * Xi.x;
@@ -94,14 +94,14 @@ namespace dfcook
 
 		Vec3 H(std::cos(phi) * sinTheta, std::sin(phi) * sinTheta, cosTheta);
 		Vec3 up = std::abs(N.z) < 0.999f ? Vec3(0.0f, 0.0f, 1.0f) : Vec3(1.0f, 0.0f, 0.0f);
-		Vec3 tangent = up.Cross(N);
-		tangent.Normalize();
-		Vec3 bitangent = N.Cross(tangent);
+		Vec3 tangent = up.cross(N);
+		tangent.normalize();
+		Vec3 bitangent = N.cross(tangent);
 
 		return tangent * H.x + bitangent * H.y + N * H.z;
 	}
 
-	inline uint16_t FloatToHalf(float f)
+	inline uint16_t floatToHalf(float f)
 	{
 		uint32_t x = 0;
 		std::memcpy(&x, &f, sizeof(float));

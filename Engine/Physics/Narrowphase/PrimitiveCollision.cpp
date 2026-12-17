@@ -10,10 +10,10 @@
 #undef max
 #endif
 
-namespace Physics
+namespace df::physics
 {
-	bool testSphereSphere(const Core::ColliderComponent& colA, const Core::TransformComponent& transA,
-		const Core::ColliderComponent& colB, const Core::TransformComponent& transB, Vector3& outNormal,
+	bool testSphereSphere(const df::ColliderComponent& colA, const df::TransformComponent& transA,
+		const df::ColliderComponent& colB, const df::TransformComponent& transB, Vector3& outNormal,
 		float& outPenetration)
 	{
 		Vector3 delta = transB.position - transA.position;
@@ -29,8 +29,8 @@ namespace Physics
 		return false;
 	}
 
-	bool testBoxSphere(const Core::ColliderComponent& colBox, const Core::TransformComponent& transBox,
-		const Core::ColliderComponent& colSphere, const Core::TransformComponent& transSphere, Vector3& outNormal,
+	bool testBoxSphere(const df::ColliderComponent& colBox, const df::TransformComponent& transBox,
+		const df::ColliderComponent& colSphere, const df::TransformComponent& transSphere, Vector3& outNormal,
 		float& outPenetration)
 	{
 		Vector3 halfBox = colBox.size * 0.5f;
@@ -105,8 +105,8 @@ namespace Physics
 		}
 	}
 
-	bool testCapsuleSphere(const Core::ColliderComponent& colCap, const Core::TransformComponent& transCap,
-		const Core::ColliderComponent& colSphere, const Core::TransformComponent& transSphere, Vector3& outNormal,
+	bool testCapsuleSphere(const df::ColliderComponent& colCap, const df::TransformComponent& transCap,
+		const df::ColliderComponent& colSphere, const df::TransformComponent& transSphere, Vector3& outNormal,
 		float& outPenetration)
 	{
 		float halfSeg = std::max(0.0f, colCap.height * 0.5f - colCap.radius);
@@ -205,8 +205,8 @@ namespace Physics
 		c2 = q0 + v * t;
 	}
 
-	bool testCapsuleCapsule(const Core::ColliderComponent& colA, const Core::TransformComponent& transA,
-		const Core::ColliderComponent& colB, const Core::TransformComponent& transB, Vector3& outNormal,
+	bool testCapsuleCapsule(const df::ColliderComponent& colA, const df::TransformComponent& transA,
+		const df::ColliderComponent& colB, const df::TransformComponent& transB, Vector3& outNormal,
 		float& outPenetration)
 	{
 		float halfSegA = std::max(0.0f, colA.height * 0.5f - colA.radius);

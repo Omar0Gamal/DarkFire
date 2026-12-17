@@ -8,7 +8,7 @@
 #include <vector>
 #include <algorithm>
 
-namespace Core
+namespace df
 {
 	SceneSerializer::SceneSerializer(Scene* scene)
 		: m_scene(scene)

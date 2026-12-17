@@ -19,7 +19,7 @@
 #include <vector>
 #include <cstdint>
 
-namespace Runtime
+namespace df::runtime
 {
 	struct FrameLatencySample
 	{
@@ -103,26 +103,26 @@ namespace Runtime
 		void pushLayer(std::shared_ptr<Layer> layer);
 		void pushOverlay(std::shared_ptr<Layer> overlay);
 
-		Platform::Window* getWindowPtr() noexcept { return m_window.get(); }
-		const Platform::Window* getWindowPtr() const noexcept { return m_window.get(); }
+		df::platform::Window* getWindowPtr() noexcept { return m_window.get(); }
+		const df::platform::Window* getWindowPtr() const noexcept { return m_window.get(); }
 		bool hasWindow() const noexcept { return m_window != nullptr; }
-		Platform::Window& getWindow() noexcept { return *m_window; }
-		const Platform::Window& getWindow() const noexcept { return *m_window; }
+		df::platform::Window& getWindow() noexcept { return *m_window; }
+		const df::platform::Window& getWindow() const noexcept { return *m_window; }
 
-		Core::RHI::IRHIDevice& getDevice() noexcept { return *m_device; }
-		const Core::RHI::IRHIDevice& getDevice() const noexcept { return *m_device; }
-		[[nodiscard]] Core::RHI::LowLatencyCapabilities getLowLatencyCapabilities() const noexcept
+		df::rhi::IRHIDevice& getDevice() noexcept { return *m_device; }
+		const df::rhi::IRHIDevice& getDevice() const noexcept { return *m_device; }
+		[[nodiscard]] df::rhi::LowLatencyCapabilities getLowLatencyCapabilities() const noexcept
 		{
-			return m_device ? m_device->getLowLatencyCapabilities() : Core::RHI::LowLatencyCapabilities{};
+			return m_device ? m_device->getLowLatencyCapabilities() : df::rhi::LowLatencyCapabilities{};
 		}
-		bool setLowLatencyMode(Core::RHI::LowLatencyMode mode, uint32_t minimumIntervalUs = 0) noexcept
+		bool setLowLatencyMode(df::rhi::LowLatencyMode mode, uint32_t minimumIntervalUs = 0) noexcept
 		{
 			return m_device ? m_device->setLowLatencyMode(mode, minimumIntervalUs) : false;
 		}
-		Core::RHI::ISwapChain* getSwapChain() noexcept { return m_swapChain.get(); }
-		std::shared_ptr<Core::RHI::ISwapChain> getSwapChainShared() const noexcept { return m_swapChain; }
-		Core::Renderer::SceneRenderer& getRenderer() noexcept { return *m_sceneRenderer; }
-		Physics::IPhysicsWorld& getPhysicsWorld() noexcept { return *m_physicsWorld; }
+		df::rhi::ISwapChain* getSwapChain() noexcept { return m_swapChain.get(); }
+		std::shared_ptr<df::rhi::ISwapChain> getSwapChainShared() const noexcept { return m_swapChain; }
+		df::renderer::SceneRenderer& getRenderer() noexcept { return *m_sceneRenderer; }
+		df::physics::IPhysicsWorld& getPhysicsWorld() noexcept { return *m_physicsWorld; }
 		const ProjectConfig& getConfig() const noexcept { return m_config; }
 		void setVSync(bool vsync) noexcept { m_config.vsync = vsync; }
 		[[nodiscard]] bool isVSync() const noexcept { return m_config.vsync; }
@@ -159,11 +159,11 @@ namespace Runtime
 		bool m_running = false;
 		float m_frameAlpha = 1.0f;
 
-		std::unique_ptr<Platform::Window> m_window;
-		std::shared_ptr<Core::RHI::IRHIDevice> m_device;
-		std::shared_ptr<Core::RHI::ISwapChain> m_swapChain;
-		std::unique_ptr<Core::Renderer::SceneRenderer> m_sceneRenderer;
-		std::unique_ptr<Physics::IPhysicsWorld> m_physicsWorld;
+		std::unique_ptr<df::platform::Window> m_window;
+		std::shared_ptr<df::rhi::IRHIDevice> m_device;
+		std::shared_ptr<df::rhi::ISwapChain> m_swapChain;
+		std::unique_ptr<df::renderer::SceneRenderer> m_sceneRenderer;
+		std::unique_ptr<df::physics::IPhysicsWorld> m_physicsWorld;
 		LayerStack m_layerStack;
 		LatencyTelemetry m_latencyTelemetry;
 		LoadingScreen m_loadingScreen;

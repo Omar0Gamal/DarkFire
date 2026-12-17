@@ -5,14 +5,14 @@
 #include <memory>
 #include <cstdint>
 
-namespace Editor
+namespace df::editor
 {
 	class GameViewportPanel
 	{
 	public:
 		GameViewportPanel() = default;
 
-		void onImGuiRender(std::shared_ptr<Core::RHI::IGpuTexture> gameTexture, bool* p_open = nullptr);
+		void onImGuiRender(std::shared_ptr<df::rhi::IGpuTexture> gameTexture, bool* p_open = nullptr);
 
 		uint32_t getWidth() const noexcept { return m_width; }
 		uint32_t getHeight() const noexcept { return m_height; }

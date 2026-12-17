@@ -46,14 +46,14 @@ namespace
 			m[3][3] = 1.0f;
 		}
 
-		void setTranslation(const Core::Vector3d& v)
+		void setTranslation(const df::Vector3d& v)
 		{
 			m[3][0] = v.x;
 			m[3][1] = v.y;
 			m[3][2] = v.z;
 		}
 
-		void setScale(const Core::Vector3d& v)
+		void setScale(const df::Vector3d& v)
 		{
 			m[0][0] = v.x;
 			m[1][1] = v.y;
@@ -125,19 +125,19 @@ namespace
 
 		void setMatrix(const LegacyMat4x4& matrix) { std::memcpy(m, matrix.m, sizeof(float) * 16); }
 
-		Core::Vector3d getRightwardDirection() const { return Core::Vector3d(m[0][0], m[0][1], m[0][2]); }
-		Core::Vector3d getUpDirection() const { return Core::Vector3d(m[1][0], m[1][1], m[1][2]); }
-		Core::Vector3d getForwardDirection() const { return Core::Vector3d(m[2][0], m[2][1], m[2][2]); }
-		Core::Vector3d getTranslation() const { return Core::Vector3d(m[3][0], m[3][1], m[3][2]); }
+		df::Vector3d getRightwardDirection() const { return df::Vector3d(m[0][0], m[0][1], m[0][2]); }
+		df::Vector3d getUpDirection() const { return df::Vector3d(m[1][0], m[1][1], m[1][2]); }
+		df::Vector3d getForwardDirection() const { return df::Vector3d(m[2][0], m[2][1], m[2][2]); }
+		df::Vector3d getTranslation() const { return df::Vector3d(m[3][0], m[3][1], m[3][2]); }
 
 		float getDeterminant() const
 		{
-			Core::Vector4d minor, v1, v2, v3;
+			df::Vector4d minor, v1, v2, v3;
 			float det;
 
-			v1 = Core::Vector4d(this->m[0][0], this->m[1][0], this->m[2][0], this->m[3][0]);
-			v2 = Core::Vector4d(this->m[0][1], this->m[1][1], this->m[2][1], this->m[3][1]);
-			v3 = Core::Vector4d(this->m[0][2], this->m[1][2], this->m[2][2], this->m[3][2]);
+			v1 = df::Vector4d(this->m[0][0], this->m[1][0], this->m[2][0], this->m[3][0]);
+			v2 = df::Vector4d(this->m[0][1], this->m[1][1], this->m[2][1], this->m[3][1]);
+			v3 = df::Vector4d(this->m[0][2], this->m[1][2], this->m[2][2], this->m[3][2]);
 
 			minor.cross(v1, v2, v3);
 			det = -(
@@ -149,7 +149,7 @@ namespace
 		{
 			int a, i, j;
 			LegacyMat4x4 out;
-			Core::Vector4d v, vec[3];
+			df::Vector4d v, vec[3];
 			float det = this->getDeterminant();
 			if (std::abs(det) < 1e-8f) return;
 
@@ -200,9 +200,9 @@ namespace
 	}
 }
 
-TEST_CASE("Math::Differential - LegacyMat4x4 vs SimpleMath across 1,000+ Inputs")
+TEST_CASE("math::Differential - LegacyMat4x4 vs SimpleMath across 1,000+ Inputs")
 {
-	Core::Random rng(133742);
+	df::Random rng(133742);
 
 	SUBCASE("1,000 Randomized Translation Matrices")
 	{
@@ -213,7 +213,7 @@ TEST_CASE("Math::Differential - LegacyMat4x4 vs SimpleMath across 1,000+ Inputs"
 			float z = rng.nextFloatRange(-1000.0f, 1000.0f);
 
 			LegacyMat4x4 leg;
-			leg.setTranslation(Core::Vector3d(x, y, z));
+			leg.setTranslation(df::Vector3d(x, y, z));
 
 			DirectX::SimpleMath::Matrix sm = DirectX::SimpleMath::Matrix::CreateTranslation(x, y, z);
 			checkMatrixEqual(leg, sm);
@@ -229,7 +229,7 @@ TEST_CASE("Math::Differential - LegacyMat4x4 vs SimpleMath across 1,000+ Inputs"
 			float sz = rng.nextFloatRange(0.01f, 100.0f);
 
 			LegacyMat4x4 leg;
-			leg.setScale(Core::Vector3d(sx, sy, sz));
+			leg.setScale(df::Vector3d(sx, sy, sz));
 
 			DirectX::SimpleMath::Matrix sm = DirectX::SimpleMath::Matrix::CreateScale(sx, sy, sz);
 			checkMatrixEqual(leg, sm);
@@ -240,7 +240,7 @@ TEST_CASE("Math::Differential - LegacyMat4x4 vs SimpleMath across 1,000+ Inputs"
 	{
 		for (int i = 0; i < 1000; ++i)
 		{
-			float angle = rng.nextFloatRange(-Core::Math::TWO_PI, Core::Math::TWO_PI);
+			float angle = rng.nextFloatRange(-df::math::TWO_PI, df::math::TWO_PI);
 
 			LegacyMat4x4 legX, legY, legZ;
 			legX.setRotationX(angle);
@@ -264,11 +264,11 @@ TEST_CASE("Math::Differential - LegacyMat4x4 vs SimpleMath across 1,000+ Inputs"
 			float x1 = rng.nextFloatRange(-10.0f, 10.0f);
 			float y1 = rng.nextFloatRange(-10.0f, 10.0f);
 			float z1 = rng.nextFloatRange(-10.0f, 10.0f);
-			float ax = rng.nextFloatRange(-Core::Math::PI, Core::Math::PI);
-			float ay = rng.nextFloatRange(-Core::Math::PI, Core::Math::PI);
+			float ax = rng.nextFloatRange(-df::math::PI, df::math::PI);
+			float ay = rng.nextFloatRange(-df::math::PI, df::math::PI);
 
 			LegacyMat4x4 legT, legRx, legRy;
-			legT.setTranslation(Core::Vector3d(x1, y1, z1));
+			legT.setTranslation(df::Vector3d(x1, y1, z1));
 			legRx.setRotationX(ax);
 			legRy.setRotationY(ay);
 			LegacyMat4x4 legProd = legT * legRx * legRy;
@@ -294,7 +294,7 @@ TEST_CASE("Math::Differential - LegacyMat4x4 vs SimpleMath across 1,000+ Inputs"
 			LegacyMat4x4 leg;
 			leg.setPerspectiveFovLH(fov, aspect, nearZ, farZ);
 
-			DirectX::SimpleMath::Matrix sm = Core::Math::perspectiveFovLH(fov, aspect, nearZ, farZ);
+			DirectX::SimpleMath::Matrix sm = df::math::perspectiveFovLH(fov, aspect, nearZ, farZ);
 			checkMatrixEqual(leg, sm);
 		}
 	}
@@ -311,7 +311,7 @@ TEST_CASE("Math::Differential - LegacyMat4x4 vs SimpleMath across 1,000+ Inputs"
 			LegacyMat4x4 leg;
 			leg.setOrthoLH(w, h, nearZ, farZ);
 
-			DirectX::SimpleMath::Matrix sm = Core::Math::orthographicLH(w, h, nearZ, farZ);
+			DirectX::SimpleMath::Matrix sm = df::math::orthographicLH(w, h, nearZ, farZ);
 			checkMatrixEqual(leg, sm);
 		}
 	}
@@ -323,13 +323,13 @@ TEST_CASE("Math::Differential - LegacyMat4x4 vs SimpleMath across 1,000+ Inputs"
 			float tx = rng.nextFloatRange(-50.0f, 50.0f);
 			float ty = rng.nextFloatRange(-50.0f, 50.0f);
 			float tz = rng.nextFloatRange(-50.0f, 50.0f);
-			float rotAngle = rng.nextFloatRange(-Core::Math::PI, Core::Math::PI);
+			float rotAngle = rng.nextFloatRange(-df::math::PI, df::math::PI);
 			float s = rng.nextFloatRange(0.5f, 5.0f);
 
 			LegacyMat4x4 legT, legR, legS;
-			legT.setTranslation(Core::Vector3d(tx, ty, tz));
+			legT.setTranslation(df::Vector3d(tx, ty, tz));
 			legR.setRotationY(rotAngle);
-			legS.setScale(Core::Vector3d(s, s, s));
+			legS.setScale(df::Vector3d(s, s, s));
 			LegacyMat4x4 legMat = legS * legR * legT;
 
 			DirectX::SimpleMath::Matrix smMat = DirectX::SimpleMath::Matrix::CreateScale(s, s, s) *
@@ -350,26 +350,26 @@ TEST_CASE("Math::Differential - LegacyMat4x4 vs SimpleMath across 1,000+ Inputs"
 	{
 		for (int i = 0; i < 100; ++i)
 		{
-			float angle = rng.nextFloatRange(-Core::Math::PI, Core::Math::PI);
+			float angle = rng.nextFloatRange(-df::math::PI, df::math::PI);
 			LegacyMat4x4 leg;
 			leg.setRotationY(angle);
 
 			DirectX::SimpleMath::Matrix sm = DirectX::SimpleMath::Matrix::CreateRotationY(angle);
 
-			Core::Vector3d legFwd = leg.getForwardDirection();
-			Core::Vector3 smFwd = Core::Math::getForward(sm);
+			df::Vector3d legFwd = leg.getForwardDirection();
+			df::Vector3 smFwd = df::math::getForward(sm);
 			CHECK(legFwd.x == doctest::Approx(smFwd.x).epsilon(1e-4f));
 			CHECK(legFwd.y == doctest::Approx(smFwd.y).epsilon(1e-4f));
 			CHECK(legFwd.z == doctest::Approx(smFwd.z).epsilon(1e-4f));
 
-			Core::Vector3d legUp = leg.getUpDirection();
-			Core::Vector3 smUp = Core::Math::getUp(sm);
+			df::Vector3d legUp = leg.getUpDirection();
+			df::Vector3 smUp = df::math::getUp(sm);
 			CHECK(legUp.x == doctest::Approx(smUp.x).epsilon(1e-4f));
 			CHECK(legUp.y == doctest::Approx(smUp.y).epsilon(1e-4f));
 			CHECK(legUp.z == doctest::Approx(smUp.z).epsilon(1e-4f));
 
-			Core::Vector3d legRight = leg.getRightwardDirection();
-			Core::Vector3 smRight = Core::Math::getRight(sm);
+			df::Vector3d legRight = leg.getRightwardDirection();
+			df::Vector3 smRight = df::math::getRight(sm);
 			CHECK(legRight.x == doctest::Approx(smRight.x).epsilon(1e-4f));
 			CHECK(legRight.y == doctest::Approx(smRight.y).epsilon(1e-4f));
 			CHECK(legRight.z == doctest::Approx(smRight.z).epsilon(1e-4f));

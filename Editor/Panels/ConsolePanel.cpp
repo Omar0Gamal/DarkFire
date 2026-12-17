@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cstring>
 
-namespace Editor
+namespace df::editor
 {
 	ConsolePanel::ConsolePanel() = default;
 
@@ -29,10 +29,10 @@ namespace Editor
 			std::string prefix(wordStart, static_cast<size_t>(wordEnd - wordStart));
 			if (!prefix.empty())
 			{
-				auto matches = Core::CVarSystem::get().getCompletions(prefix);
+				auto matches = df::CVarSystem::get().getCompletions(prefix);
 				if (matches.empty())
 				{
-					Core::Log::get().info("CVar", "No match for \"{}\"", prefix);
+					df::Log::get().info("CVar", "No match for \"{}\"", prefix);
 				}
 				else if (matches.size() == 1)
 				{
@@ -44,10 +44,10 @@ namespace Editor
 				else
 				{
 					// Multiple matches - log them all
-					Core::Log::get().info("CVar", "Matches for \"{}\":", prefix);
+					df::Log::get().info("CVar", "Matches for \"{}\":", prefix);
 					for (const auto& match : matches)
 					{
-						Core::Log::get().info("CVar", "  {}", match);
+						df::Log::get().info("CVar", "  {}", match);
 					}
 				}
 			}
@@ -86,7 +86,7 @@ namespace Editor
 
 	void ConsolePanel::onImGuiRender(bool* p_open)
 	{
-		ImGui::Begin(UI::PanelNames::Console, p_open);
+		ImGui::Begin(ui::PanelNames::Console, p_open);
 
 		// Filter Buttons
 		ImGui::Checkbox("Trace", &m_showTrace);
@@ -107,14 +107,14 @@ namespace Editor
 		ImGui::SameLine();
 		if (ImGui::Button("Clear"))
 		{
-			Core::Log::get().clear();
+			df::Log::get().clear();
 			m_selectedIndex = -1;
 		}
 
 		ImGui::SameLine();
 		if (ImGui::Button("Copy All"))
 		{
-			auto msgs = Core::Log::get().getRecentMessages(1000);
+			auto msgs = df::Log::get().getRecentMessages(1000);
 			std::string allText;
 			for (const auto& m : msgs)
 			{
@@ -134,18 +134,18 @@ namespace Editor
 		ImGui::BeginChild("LogScrollingRegion", ImVec2(0, -footerHeightToReserve), false,
 			ImGuiWindowFlags_HorizontalScrollbar);
 
-		auto messages = Core::Log::get().getRecentMessages(1000);
+		auto messages = df::Log::get().getRecentMessages(1000);
 
 		for (size_t i = 0; i < messages.size(); ++i)
 		{
 			const auto& msg = messages[i];
 
 			// Severity visibility
-			if (msg.level == Core::LogLevel::Trace && !m_showTrace) continue;
-			if (msg.level == Core::LogLevel::Info && !m_showInfo) continue;
-			if (msg.level == Core::LogLevel::Warn && !m_showWarn) continue;
-			if (msg.level == Core::LogLevel::Error && !m_showError) continue;
-			if (msg.level == Core::LogLevel::Fatal && !m_showFatal) continue;
+			if (msg.level == df::LogLevel::Trace && !m_showTrace) continue;
+			if (msg.level == df::LogLevel::Info && !m_showInfo) continue;
+			if (msg.level == df::LogLevel::Warn && !m_showWarn) continue;
+			if (msg.level == df::LogLevel::Error && !m_showError) continue;
+			if (msg.level == df::LogLevel::Fatal && !m_showFatal) continue;
 
 			// Text filter
 			if (m_filterBuffer[0] != '\0')
@@ -167,19 +167,19 @@ namespace Editor
 			ImVec4 color{1.0f, 1.0f, 1.0f, 1.0f};
 			switch (msg.level)
 			{
-				case Core::LogLevel::Trace:
+				case df::LogLevel::Trace:
 					color = ImVec4{0.6f, 0.6f, 0.6f, 1.0f};
 					break;
-				case Core::LogLevel::Info:
+				case df::LogLevel::Info:
 					color = ImVec4{0.9f, 0.9f, 0.9f, 1.0f};
 					break;
-				case Core::LogLevel::Warn:
+				case df::LogLevel::Warn:
 					color = ImVec4{1.0f, 0.85f, 0.2f, 1.0f};
 					break;
-				case Core::LogLevel::Error:
+				case df::LogLevel::Error:
 					color = ImVec4{0.95f, 0.25f, 0.25f, 1.0f};
 					break;
-				case Core::LogLevel::Fatal:
+				case df::LogLevel::Fatal:
 					color = ImVec4{1.0f, 0.1f, 0.5f, 1.0f};
 					break;
 				default:
@@ -231,8 +231,8 @@ namespace Editor
 			if (m_inputBuffer[0] != '\0')
 			{
 				std::string cmd(m_inputBuffer);
-				Core::Log::get().info("Console", "> {}", cmd);
-				Core::CVarSystem::get().execute(cmd);
+				df::Log::get().info("Console", "> {}", cmd);
+				df::CVarSystem::get().execute(cmd);
 
 				// Record history
 				m_history.push_back(cmd);

@@ -10,16 +10,16 @@
 #include <fstream>
 #include <sstream>
 
-namespace Core::Renderer
+namespace df::renderer
 {
-	Result<std::shared_ptr<RHI::IVertexShader>, std::string> ShaderLibrary::getOrCreateVertexShader(
+	Result<std::shared_ptr<rhi::IVertexShader>, std::string> ShaderLibrary::getOrCreateVertexShader(
 		const std::string& shaderName, const std::string& entryPoint, const std::vector<std::string>& keywords)
 	{
 		const std::string key = buildKey(shaderName, entryPoint, keywords);
 		auto it = m_vertexShaders.find(key);
 		if (it != m_vertexShaders.end())
 		{
-			return Result<std::shared_ptr<RHI::IVertexShader>, std::string>::ok(it->second);
+			return Result<std::shared_ptr<rhi::IVertexShader>, std::string>::ok(it->second);
 		}
 
 		std::vector<uint8_t> precompiledBytecode =
@@ -42,7 +42,7 @@ namespace Core::Renderer
 		{
 			m_lastError = "Shader file not found: " + filePath.string();
 			DF_LOG_ERROR("Shader", "{}", m_lastError);
-			return Result<std::shared_ptr<RHI::IVertexShader>, std::string>::error(m_lastError);
+			return Result<std::shared_ptr<rhi::IVertexShader>, std::string>::error(m_lastError);
 		}
 
 		std::stringstream ss;
@@ -54,7 +54,7 @@ namespace Core::Renderer
 		{
 			m_lastError = compileRes.error();
 			DF_LOG_ERROR("Shader", "Vertex Shader compilation error in {}: {}", shaderName, m_lastError);
-			return Result<std::shared_ptr<RHI::IVertexShader>, std::string>::error(m_lastError);
+			return Result<std::shared_ptr<rhi::IVertexShader>, std::string>::error(m_lastError);
 		}
 
 		auto vsRes = m_device.createVertexShader(*compileRes);
@@ -62,7 +62,7 @@ namespace Core::Renderer
 		{
 			m_lastError = vsRes.error();
 			DF_LOG_ERROR("Shader", "Failed to create Vertex Shader GPU resource for {}: {}", shaderName, m_lastError);
-			return Result<std::shared_ptr<RHI::IVertexShader>, std::string>::error(m_lastError);
+			return Result<std::shared_ptr<rhi::IVertexShader>, std::string>::error(m_lastError);
 		}
 
 		m_vertexShaders[key] = *vsRes;
@@ -70,14 +70,14 @@ namespace Core::Renderer
 		return vsRes;
 	}
 
-	Result<std::shared_ptr<RHI::IPixelShader>, std::string> ShaderLibrary::getOrCreatePixelShader(
+	Result<std::shared_ptr<rhi::IPixelShader>, std::string> ShaderLibrary::getOrCreatePixelShader(
 		const std::string& shaderName, const std::string& entryPoint, const std::vector<std::string>& keywords)
 	{
 		const std::string key = buildKey(shaderName, entryPoint, keywords);
 		auto it = m_pixelShaders.find(key);
 		if (it != m_pixelShaders.end())
 		{
-			return Result<std::shared_ptr<RHI::IPixelShader>, std::string>::ok(it->second);
+			return Result<std::shared_ptr<rhi::IPixelShader>, std::string>::ok(it->second);
 		}
 
 		std::vector<uint8_t> precompiledBytecode =
@@ -99,7 +99,7 @@ namespace Core::Renderer
 		{
 			m_lastError = "Shader file not found: " + filePath.string();
 			DF_LOG_ERROR("Shader", "{}. Returning magenta fallback.", m_lastError);
-			return Result<std::shared_ptr<RHI::IPixelShader>, std::string>::ok(m_fallbackPixelShader);
+			return Result<std::shared_ptr<rhi::IPixelShader>, std::string>::ok(m_fallbackPixelShader);
 		}
 
 		std::stringstream ss;
@@ -112,7 +112,7 @@ namespace Core::Renderer
 			m_lastError = compileRes.error();
 			DF_LOG_ERROR("Shader", "Pixel Shader compilation error in {}: {}. Returning magenta fallback.", shaderName,
 				m_lastError);
-			return Result<std::shared_ptr<RHI::IPixelShader>, std::string>::ok(m_fallbackPixelShader);
+			return Result<std::shared_ptr<rhi::IPixelShader>, std::string>::ok(m_fallbackPixelShader);
 		}
 
 		auto psRes = m_device.createPixelShader(*compileRes);
@@ -121,7 +121,7 @@ namespace Core::Renderer
 			m_lastError = psRes.error();
 			DF_LOG_ERROR("Shader", "Failed to create Pixel Shader GPU resource for {}: {}. Returning magenta fallback.",
 				shaderName, m_lastError);
-			return Result<std::shared_ptr<RHI::IPixelShader>, std::string>::ok(m_fallbackPixelShader);
+			return Result<std::shared_ptr<rhi::IPixelShader>, std::string>::ok(m_fallbackPixelShader);
 		}
 
 		m_pixelShaders[key] = *psRes;
@@ -129,14 +129,14 @@ namespace Core::Renderer
 		return psRes;
 	}
 
-	Result<std::shared_ptr<RHI::IHullShader>, std::string> ShaderLibrary::getOrCreateHullShader(
+	Result<std::shared_ptr<rhi::IHullShader>, std::string> ShaderLibrary::getOrCreateHullShader(
 		const std::string& shaderName, const std::string& entryPoint, const std::vector<std::string>& keywords)
 	{
 		const std::string key = buildKey(shaderName, entryPoint, keywords);
 		auto it = m_hullShaders.find(key);
 		if (it != m_hullShaders.end())
 		{
-			return Result<std::shared_ptr<RHI::IHullShader>, std::string>::ok(it->second);
+			return Result<std::shared_ptr<rhi::IHullShader>, std::string>::ok(it->second);
 		}
 
 		std::vector<uint8_t> precompiledBytecode =
@@ -157,7 +157,7 @@ namespace Core::Renderer
 		if (!file.is_open())
 		{
 			m_lastError = "Shader file not found: " + filePath.string();
-			return Result<std::shared_ptr<RHI::IHullShader>, std::string>::error(m_lastError);
+			return Result<std::shared_ptr<rhi::IHullShader>, std::string>::error(m_lastError);
 		}
 		std::stringstream ss;
 		ss << file.rdbuf();
@@ -165,27 +165,27 @@ namespace Core::Renderer
 		if (!compileRes)
 		{
 			m_lastError = compileRes.error();
-			return Result<std::shared_ptr<RHI::IHullShader>, std::string>::error(m_lastError);
+			return Result<std::shared_ptr<rhi::IHullShader>, std::string>::error(m_lastError);
 		}
 		auto hsRes = m_device.createHullShader(*compileRes);
 		if (!hsRes)
 		{
 			m_lastError = hsRes.error();
-			return Result<std::shared_ptr<RHI::IHullShader>, std::string>::error(m_lastError);
+			return Result<std::shared_ptr<rhi::IHullShader>, std::string>::error(m_lastError);
 		}
 		m_hullShaders[key] = *hsRes;
 		m_bytecodeCache[key] = *compileRes;
 		return hsRes;
 	}
 
-	Result<std::shared_ptr<RHI::IDomainShader>, std::string> ShaderLibrary::getOrCreateDomainShader(
+	Result<std::shared_ptr<rhi::IDomainShader>, std::string> ShaderLibrary::getOrCreateDomainShader(
 		const std::string& shaderName, const std::string& entryPoint, const std::vector<std::string>& keywords)
 	{
 		const std::string key = buildKey(shaderName, entryPoint, keywords);
 		auto it = m_domainShaders.find(key);
 		if (it != m_domainShaders.end())
 		{
-			return Result<std::shared_ptr<RHI::IDomainShader>, std::string>::ok(it->second);
+			return Result<std::shared_ptr<rhi::IDomainShader>, std::string>::ok(it->second);
 		}
 
 		std::vector<uint8_t> precompiledBytecode =
@@ -206,7 +206,7 @@ namespace Core::Renderer
 		if (!file.is_open())
 		{
 			m_lastError = "Shader file not found: " + filePath.string();
-			return Result<std::shared_ptr<RHI::IDomainShader>, std::string>::error(m_lastError);
+			return Result<std::shared_ptr<rhi::IDomainShader>, std::string>::error(m_lastError);
 		}
 		std::stringstream ss;
 		ss << file.rdbuf();
@@ -214,26 +214,26 @@ namespace Core::Renderer
 		if (!compileRes)
 		{
 			m_lastError = compileRes.error();
-			return Result<std::shared_ptr<RHI::IDomainShader>, std::string>::error(m_lastError);
+			return Result<std::shared_ptr<rhi::IDomainShader>, std::string>::error(m_lastError);
 		}
 		auto dsRes = m_device.createDomainShader(*compileRes);
 		if (!dsRes)
 		{
 			m_lastError = dsRes.error();
-			return Result<std::shared_ptr<RHI::IDomainShader>, std::string>::error(m_lastError);
+			return Result<std::shared_ptr<rhi::IDomainShader>, std::string>::error(m_lastError);
 		}
 		m_domainShaders[key] = *dsRes;
 		m_bytecodeCache[key] = *compileRes;
 		return dsRes;
 	}
 
-	Result<std::shared_ptr<RHI::IComputeShader>, std::string> ShaderLibrary::loadComputeShader(const std::string& name,
+	Result<std::shared_ptr<rhi::IComputeShader>, std::string> ShaderLibrary::loadComputeShader(const std::string& name,
 		const std::filesystem::path& path, const std::string& entryPoint)
 	{
 		auto it = m_computeShaders.find(name);
 		if (it != m_computeShaders.end())
 		{
-			return Result<std::shared_ptr<RHI::IComputeShader>, std::string>::ok(it->second);
+			return Result<std::shared_ptr<rhi::IComputeShader>, std::string>::ok(it->second);
 		}
 
 		std::vector<uint8_t> precompiledBytecode = tryLoadPrecompiledCSO(m_shaderDir, path.string());
@@ -271,7 +271,7 @@ namespace Core::Renderer
 		{
 			m_lastError = "Compute shader file not found: " + path.string();
 			DF_LOG_ERROR("Shader", "{}", m_lastError);
-			return Result<std::shared_ptr<RHI::IComputeShader>, std::string>::error(m_lastError);
+			return Result<std::shared_ptr<rhi::IComputeShader>, std::string>::error(m_lastError);
 		}
 
 		std::stringstream ss;
@@ -283,7 +283,7 @@ namespace Core::Renderer
 		{
 			m_lastError = compileRes.error();
 			DF_LOG_ERROR("Shader", "Compute Shader compilation error in {}: {}", path.string(), m_lastError);
-			return Result<std::shared_ptr<RHI::IComputeShader>, std::string>::error(m_lastError);
+			return Result<std::shared_ptr<rhi::IComputeShader>, std::string>::error(m_lastError);
 		}
 
 		auto csRes = m_device.createComputeShader(*compileRes);
@@ -292,7 +292,7 @@ namespace Core::Renderer
 			m_lastError = csRes.error();
 			DF_LOG_ERROR("Shader", "Failed to create Compute Shader GPU resource for {}: {}", path.string(),
 				m_lastError);
-			return Result<std::shared_ptr<RHI::IComputeShader>, std::string>::error(m_lastError);
+			return Result<std::shared_ptr<rhi::IComputeShader>, std::string>::error(m_lastError);
 		}
 
 		m_computeShaders[name] = *csRes;
@@ -300,7 +300,7 @@ namespace Core::Renderer
 		return csRes;
 	}
 
-	std::shared_ptr<RHI::IComputeShader> ShaderLibrary::getComputeShader(const std::string& name) const
+	std::shared_ptr<rhi::IComputeShader> ShaderLibrary::getComputeShader(const std::string& name) const
 	{
 		auto it = m_computeShaders.find(name);
 		if (it != m_computeShaders.end())
@@ -310,14 +310,14 @@ namespace Core::Renderer
 		return nullptr;
 	}
 
-	Result<std::shared_ptr<RHI::IComputeShader>, std::string> ShaderLibrary::getOrCreateComputeShader(
+	Result<std::shared_ptr<rhi::IComputeShader>, std::string> ShaderLibrary::getOrCreateComputeShader(
 		const std::string& shaderName, const std::string& entryPoint, const std::vector<std::string>& keywords)
 	{
 		const std::string key = buildKey(shaderName, entryPoint, keywords);
 		auto it = m_computeShaders.find(key);
 		if (it != m_computeShaders.end())
 		{
-			return Result<std::shared_ptr<RHI::IComputeShader>, std::string>::ok(it->second);
+			return Result<std::shared_ptr<rhi::IComputeShader>, std::string>::ok(it->second);
 		}
 		return loadComputeShader(key, shaderName, entryPoint);
 	}

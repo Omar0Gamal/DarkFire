@@ -1,7 +1,7 @@
 #pragma once
 #include <SimpleMath.h>
 
-namespace Core
+namespace df
 {
 	class Vector2d
 	{

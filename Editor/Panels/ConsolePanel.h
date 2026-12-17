@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace Editor
+namespace df::editor
 {
 	class ConsolePanel
 	{

@@ -8,8 +8,8 @@
 #include <vector>
 #include <algorithm>
 
-using namespace Core;
-using namespace Core::Renderer;
+using namespace df;
+using namespace df::renderer;
 
 TEST_SUITE("Milestone 2: Atmospheric Lighting, Volumetrics & Camera VFX")
 {
@@ -19,22 +19,22 @@ TEST_SUITE("Milestone 2: Atmospheric Lighting, Volumetrics & Camera VFX")
 		constexpr uint32_t kTileDim = 20;
 		constexpr uint32_t kPixelsPerTile = kTileDim * kTileDim;
 
-		std::vector<Math::Vector2> tileVelocities(kPixelsPerTile, Math::Vector2(0.0f, 0.0f));
+		std::vector<math::Vector2> tileVelocities(kPixelsPerTile, math::Vector2(0.0f, 0.0f));
 
 		// Set random subpixel velocities (< 0.5 px)
 		for (size_t i = 0; i < kPixelsPerTile; ++i)
 		{
 			float fx = static_cast<float>(i % 20) * 0.01f;
 			float fy = static_cast<float>(i / 20) * 0.01f;
-			tileVelocities[i] = Math::Vector2(fx, fy);
+			tileVelocities[i] = math::Vector2(fx, fy);
 		}
 
 		// Inject dominant velocity vector at pixel (7, 13) = index 267
-		const Math::Vector2 dominantVelocity(-14.5f, 22.0f); // Length = ~26.35 px
+		const math::Vector2 dominantVelocity(-14.5f, 22.0f); // Length = ~26.35 px
 		tileVelocities[13 * kTileDim + 7] = dominantVelocity;
 
 		// Perform simulated parallel tree reduction (identical to TileMaxCS.hlsl)
-		std::vector<Math::Vector2> s_vel = tileVelocities;
+		std::vector<math::Vector2> s_vel = tileVelocities;
 		std::vector<float> s_mag(kPixelsPerTile);
 		for (size_t i = 0; i < kPixelsPerTile; ++i)
 		{
@@ -63,16 +63,16 @@ TEST_SUITE("Milestone 2: Atmospheric Lighting, Volumetrics & Camera VFX")
 		// 2. Simulate 3x3 NeighborMax filter across tile grid (NeighborMaxCS.hlsl)
 		const uint32_t gridW = 5;
 		const uint32_t gridH = 5;
-		std::vector<Math::Vector2> tileGrid(gridW * gridH, Math::Vector2(0.1f, 0.1f));
+		std::vector<math::Vector2> tileGrid(gridW * gridH, math::Vector2(0.1f, 0.1f));
 
 		// Place high velocity at tile (2, 2)
-		const Math::Vector2 centerMax(30.0f, -10.0f);
+		const math::Vector2 centerMax(30.0f, -10.0f);
 		tileGrid[2 * gridW + 2] = centerMax;
 
 		// Boundary invariant check: Corner tile (0, 0) sees tiles in [0..1] x [0..1]
-		auto evaluateNeighborMax = [&](int tx, int ty) -> Math::Vector2
+		auto evaluateNeighborMax = [&](int tx, int ty) -> math::Vector2
 		{
-			Math::Vector2 maxV(0.0f, 0.0f);
+			math::Vector2 maxV(0.0f, 0.0f);
 			float maxMagSq = 0.0f;
 			for (int dy = -1; dy <= 1; ++dy)
 			{
@@ -80,7 +80,7 @@ TEST_SUITE("Milestone 2: Atmospheric Lighting, Volumetrics & Camera VFX")
 				{
 					int cx = std::clamp(tx + dx, 0, static_cast<int>(gridW) - 1);
 					int cy = std::clamp(ty + dy, 0, static_cast<int>(gridH) - 1);
-					Math::Vector2 v = tileGrid[cy * gridW + cx];
+					math::Vector2 v = tileGrid[cy * gridW + cx];
 					float magSq = v.LengthSquared();
 					if (magSq > maxMagSq)
 					{
@@ -93,16 +93,16 @@ TEST_SUITE("Milestone 2: Atmospheric Lighting, Volumetrics & Camera VFX")
 		};
 
 		// Corner tile (0, 0) should not see tile (2, 2)
-		Math::Vector2 cornerMax = evaluateNeighborMax(0, 0);
+		math::Vector2 cornerMax = evaluateNeighborMax(0, 0);
 		CHECK_NE(cornerMax.x, centerMax.x);
 
 		// Adjacent tile (1, 2) MUST see tile (2, 2)
-		Math::Vector2 adjMax = evaluateNeighborMax(1, 2);
+		math::Vector2 adjMax = evaluateNeighborMax(1, 2);
 		CHECK(adjMax.x == doctest::Approx(centerMax.x));
 		CHECK(adjMax.y == doctest::Approx(centerMax.y));
 
 		// Diagonal neighbor (1, 1) MUST see tile (2, 2)
-		Math::Vector2 diagMax = evaluateNeighborMax(1, 1);
+		math::Vector2 diagMax = evaluateNeighborMax(1, 1);
 		CHECK(diagMax.x == doctest::Approx(centerMax.x));
 		CHECK(diagMax.y == doctest::Approx(centerMax.y));
 	}
@@ -137,11 +137,11 @@ TEST_SUITE("Milestone 2: Atmospheric Lighting, Volumetrics & Camera VFX")
 
 		// 2. Numerical integration of Beer-Lambert law along froxel ray
 		float accumTransmittance = 1.0f;
-		Math::Vector3 accumRadiance(0.0f, 0.0f, 0.0f);
+		math::Vector3 accumRadiance(0.0f, 0.0f, 0.0f);
 		float prevSliceZ = nearZ;
 
 		const float extinctionCoeff = 0.05f; // medium fog density
-		const Math::Vector3 inScatterRadiance(0.4f, 0.5f, 0.6f);
+		const math::Vector3 inScatterRadiance(0.4f, 0.5f, 0.6f);
 
 		for (uint32_t z = 0; z < kSlices; ++z)
 		{
@@ -150,7 +150,7 @@ TEST_SUITE("Milestone 2: Atmospheric Lighting, Volumetrics & Camera VFX")
 			prevSliceZ = curSliceZ;
 
 			float stepTransmittance = std::exp(-extinctionCoeff * stepDist);
-			Math::Vector3 stepIntegrated = inScatterRadiance * ((1.0f - stepTransmittance) / extinctionCoeff);
+			math::Vector3 stepIntegrated = inScatterRadiance * ((1.0f - stepTransmittance) / extinctionCoeff);
 
 			accumRadiance += stepIntegrated * accumTransmittance;
 			accumTransmittance *= stepTransmittance;
@@ -178,7 +178,7 @@ TEST_SUITE("Milestone 2: Atmospheric Lighting, Volumetrics & Camera VFX")
 
 		// Allocate a 512x512 slot for Spot Light 1
 		uint32_t x1 = 0, y1 = 0, size1 = 0;
-		Math::Vector4 uv1;
+		math::Vector4 uv1;
 		bool ok1 = allocator.allocate(1, 512, x1, y1, size1, uv1);
 		CHECK(ok1);
 		CHECK_EQ(size1, 512);
@@ -195,7 +195,7 @@ TEST_SUITE("Milestone 2: Atmospheric Lighting, Volumetrics & Camera VFX")
 
 		// Allocate multiple slots of different sizes
 		uint32_t x2 = 0, y2 = 0, size2 = 0;
-		Math::Vector4 uv2;
+		math::Vector4 uv2;
 		bool ok2 = allocator.allocate(2, 256, x2, y2, size2, uv2);
 		CHECK(ok2);
 		CHECK_EQ(size2, 256);
@@ -211,7 +211,7 @@ TEST_SUITE("Milestone 2: Atmospheric Lighting, Volumetrics & Camera VFX")
 		// Verify Reset clears allocations and allows re-allocation at starting nodes
 		allocator.reset();
 		uint32_t xReset = 0, yReset = 0, sizeReset = 0;
-		Math::Vector4 uvReset;
+		math::Vector4 uvReset;
 		bool okReset = allocator.allocate(1, 512, xReset, yReset, sizeReset, uvReset);
 		CHECK(okReset);
 		CHECK_EQ(xReset, x1);
@@ -221,28 +221,28 @@ TEST_SUITE("Milestone 2: Atmospheric Lighting, Volumetrics & Camera VFX")
 	TEST_CASE("2.4: Dual-Paraboloid Omni-Directional Projective Coordinates & Depth Encoding")
 	{
 		// Test dual-paraboloid hemisphere projection formula
-		auto projectParaboloid = [](const Math::Vector3& dir, float zSign) -> Math::Vector2
+		auto projectParaboloid = [](const math::Vector3& dir, float zSign) -> math::Vector2
 		{
-			Math::Vector3 P = dir;
+			math::Vector3 P = dir;
 			P.z *= zSign;
-			return Math::Vector2(P.x / (P.z + 1.0f), P.y / (P.z + 1.0f));
+			return math::Vector2(P.x / (P.z + 1.0f), P.y / (P.z + 1.0f));
 		};
 
 		// Forward ray in front hemisphere: (0, 0, 1) with zSign = +1.0
-		Math::Vector3 forward(0.0f, 0.0f, 1.0f);
-		Math::Vector2 projFwd = projectParaboloid(forward, 1.0f);
+		math::Vector3 forward(0.0f, 0.0f, 1.0f);
+		math::Vector2 projFwd = projectParaboloid(forward, 1.0f);
 		CHECK(projFwd.x == doctest::Approx(0.0f).epsilon(1e-4f));
 		CHECK(projFwd.y == doctest::Approx(0.0f).epsilon(1e-4f));
 
 		// Backward ray in back hemisphere: (0, 0, -1) with zSign = -1.0
-		Math::Vector3 backward(0.0f, 0.0f, -1.0f);
-		Math::Vector2 projBwd = projectParaboloid(backward, -1.0f);
+		math::Vector3 backward(0.0f, 0.0f, -1.0f);
+		math::Vector2 projBwd = projectParaboloid(backward, -1.0f);
 		CHECK(projBwd.x == doctest::Approx(0.0f).epsilon(1e-4f));
 		CHECK(projBwd.y == doctest::Approx(0.0f).epsilon(1e-4f));
 
 		// Lateral rays at 90 degrees (equator): (1, 0, 0)
-		Math::Vector3 lateral(1.0f, 0.0f, 0.0f);
-		Math::Vector2 projLat = projectParaboloid(lateral, 1.0f);
+		math::Vector3 lateral(1.0f, 0.0f, 0.0f);
+		math::Vector2 projLat = projectParaboloid(lateral, 1.0f);
 		CHECK(projLat.x == doctest::Approx(1.0f).epsilon(1e-4f));
 		CHECK(projLat.y == doctest::Approx(0.0f).epsilon(1e-4f));
 
@@ -250,8 +250,8 @@ TEST_SUITE("Milestone 2: Atmospheric Lighting, Volumetrics & Camera VFX")
 		for (int angleDeg = 0; angleDeg < 360; angleDeg += 15)
 		{
 			float rad = static_cast<float>(angleDeg) * 3.14159265f / 180.0f;
-			Math::Vector3 ray(std::cos(rad) * 0.7071f, std::sin(rad) * 0.7071f, 0.7071f);
-			Math::Vector2 proj = projectParaboloid(ray, 1.0f);
+			math::Vector3 ray(std::cos(rad) * 0.7071f, std::sin(rad) * 0.7071f, 0.7071f);
+			math::Vector2 proj = projectParaboloid(ray, 1.0f);
 			CHECK_LE(proj.Length(), 1.0f);
 		}
 
@@ -341,23 +341,23 @@ TEST_SUITE("Milestone 2: Atmospheric Lighting, Volumetrics & Camera VFX")
 		CHECK(adaptedLuma == doctest::Approx(1.146f).epsilon(0.05f));
 
 		// 4. Reinhard-Jodie Tonemapping Math
-		auto tonemapReinhardJodie = [](const Math::Vector3& hdr) -> Math::Vector3
+		auto tonemapReinhardJodie = [](const math::Vector3& hdr) -> math::Vector3
 		{
 			float luma = hdr.x * 0.2126f + hdr.y * 0.7152f + hdr.z * 0.0722f;
-			Math::Vector3 tv = Math::Vector3(hdr.x / (1.0f + hdr.x), hdr.y / (1.0f + hdr.y), hdr.z / (1.0f + hdr.z));
-			Math::Vector3 reinhard = hdr / (1.0f + luma);
-			return Math::Vector3(std::lerp(reinhard.x, tv.x, tv.x), std::lerp(reinhard.y, tv.y, tv.y),
+			math::Vector3 tv = math::Vector3(hdr.x / (1.0f + hdr.x), hdr.y / (1.0f + hdr.y), hdr.z / (1.0f + hdr.z));
+			math::Vector3 reinhard = hdr / (1.0f + luma);
+			return math::Vector3(std::lerp(reinhard.x, tv.x, tv.x), std::lerp(reinhard.y, tv.y, tv.y),
 				std::lerp(reinhard.z, tv.z, tv.z));
 		};
 
-		Math::Vector3 daylight(2.0f, 1.5f, 1.0f);
-		Math::Vector3 resultDaylight = tonemapReinhardJodie(daylight);
+		math::Vector3 daylight(2.0f, 1.5f, 1.0f);
+		math::Vector3 resultDaylight = tonemapReinhardJodie(daylight);
 		CHECK_LE(resultDaylight.x, 1.0f);
 		CHECK_LE(resultDaylight.y, 1.0f);
 		CHECK_LE(resultDaylight.z, 1.0f);
 
-		Math::Vector3 saturatedRed(10.0f, 0.1f, 0.1f);
-		Math::Vector3 resultRed = tonemapReinhardJodie(saturatedRed);
+		math::Vector3 saturatedRed(10.0f, 0.1f, 0.1f);
+		math::Vector3 resultRed = tonemapReinhardJodie(saturatedRed);
 		CHECK_GT(resultRed.x, resultRed.y); // Hue preservation: red channel remains dominant
 	}
 
@@ -366,7 +366,7 @@ TEST_SUITE("Milestone 2: Atmospheric Lighting, Volumetrics & Camera VFX")
 		// 1. Dual-cascade 8-wave Gerstner parameters
 		struct GerstnerWave
 		{
-			Math::Vector2 dir;
+			math::Vector2 dir;
 			float amplitude;
 			float frequency;
 			float speed;
@@ -375,18 +375,18 @@ TEST_SUITE("Milestone 2: Atmospheric Lighting, Volumetrics & Camera VFX")
 
 		// 4 Swell waves + 4 Chop waves
 		std::vector<GerstnerWave> waves = {// Cascade 0: Primary swell
-			{Math::Vector2(1.0f, 0.0f), 0.60f, 0.08f, 1.2f, 0.45f},
-			{Math::Vector2(0.92f, 0.38f), 0.35f, 0.14f, 1.5f, 0.40f},
-			{Math::Vector2(0.86f, -0.50f), 0.25f, 0.22f, 1.8f, 0.35f},
-			{Math::Vector2(0.70f, 0.71f), 0.15f, 0.35f, 2.2f, 0.30f},
+			{math::Vector2(1.0f, 0.0f), 0.60f, 0.08f, 1.2f, 0.45f},
+			{math::Vector2(0.92f, 0.38f), 0.35f, 0.14f, 1.5f, 0.40f},
+			{math::Vector2(0.86f, -0.50f), 0.25f, 0.22f, 1.8f, 0.35f},
+			{math::Vector2(0.70f, 0.71f), 0.15f, 0.35f, 2.2f, 0.30f},
 			// Cascade 1: High-frequency wind chop
-			{Math::Vector2(0.98f, 0.17f), 0.08f, 0.70f, 3.2f, 0.25f},
-			{Math::Vector2(0.81f, -0.58f), 0.05f, 1.20f, 4.0f, 0.20f},
-			{Math::Vector2(0.50f, 0.86f), 0.03f, 2.10f, 5.5f, 0.15f},
-			{Math::Vector2(-0.25f, 0.96f), 0.02f, 3.50f, 7.0f, 0.10f}};
+			{math::Vector2(0.98f, 0.17f), 0.08f, 0.70f, 3.2f, 0.25f},
+			{math::Vector2(0.81f, -0.58f), 0.05f, 1.20f, 4.0f, 0.20f},
+			{math::Vector2(0.50f, 0.86f), 0.03f, 2.10f, 5.5f, 0.15f},
+			{math::Vector2(-0.25f, 0.96f), 0.02f, 3.50f, 7.0f, 0.10f}};
 
 		// Evaluate wave displacement & horizontal derivatives for Jacobian at crest
-		Math::Vector2 pos(0.0f, 0.0f);
+		math::Vector2 pos(0.0f, 0.0f);
 		float time = 0.0f;
 
 		float dDxdx = 0.0f;

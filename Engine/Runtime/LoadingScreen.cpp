@@ -8,10 +8,10 @@
 #include <algorithm>
 #include <cstdio>
 
-namespace Runtime
+namespace df::runtime
 {
-	void LoadingScreen::begin(const std::string& projectName, Platform::Window* window, Core::RHI::IRHIDevice* device,
-		Core::RHI::ISwapChain* swapChain, bool imguiReady, bool visualEnabled)
+	void LoadingScreen::begin(const std::string& projectName, df::platform::Window* window, df::rhi::IRHIDevice* device,
+		df::rhi::ISwapChain* swapChain, bool imguiReady, bool visualEnabled)
 	{
 		if (m_active)
 		{
@@ -158,7 +158,7 @@ namespace Runtime
 			if (i > 0) breakdown += " | ";
 			breakdown += seg;
 		}
-		Core::Log::get().info("Runtime", "Startup loading complete in {:.1f} ms ({})", getTotalElapsedMs(), breakdown);
+		df::Log::get().info("Runtime", "Startup loading complete in {:.1f} ms ({})", getTotalElapsedMs(), breakdown);
 		m_active = false;
 	}
 
@@ -176,9 +176,9 @@ namespace Runtime
 		}
 
 		auto ctx = m_device->getImmediate();
-		std::shared_ptr<Core::RHI::IGpuTexture> rtvs[] = {backBuffer};
+		std::shared_ptr<df::rhi::IGpuTexture> rtvs[] = {backBuffer};
 		ctx->setRenderTargets(rtvs, nullptr);
-		ctx->clearRenderTarget(backBuffer, Core::Color(0.055f, 0.062f, 0.082f, 1.0f));
+		ctx->clearRenderTarget(backBuffer, df::Color(0.055f, 0.062f, 0.082f, 1.0f));
 
 		ImGui_ImplDX11_NewFrame();
 		ImGui_ImplWin32_NewFrame();

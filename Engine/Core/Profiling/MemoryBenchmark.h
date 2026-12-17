@@ -4,7 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace Core::Profiling
+namespace df::profiling
 {
 	struct BenchmarkEntity
 	{
@@ -82,7 +82,7 @@ namespace Core::Profiling
 	};
 }
 
-namespace Core
+namespace df
 {
-	using MemoryBenchmark = Profiling::MemoryBenchmark;
+	using MemoryBenchmark = profiling::MemoryBenchmark;
 }

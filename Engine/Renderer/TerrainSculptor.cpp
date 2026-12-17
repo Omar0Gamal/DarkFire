@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	float TerrainSculptor::computeBrushFactor(float dist, float radius, float falloff) noexcept
 	{

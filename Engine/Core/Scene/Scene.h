@@ -9,7 +9,7 @@
 #include <memory>
 #include <vector>
 
-namespace Core
+namespace df
 {
 	class DF_API Scene
 	{

@@ -1,6 +1,6 @@
 #include "Engine/Core/Timer.h"
 
-namespace Core
+namespace df
 {
 	Timer::Timer()
 	{

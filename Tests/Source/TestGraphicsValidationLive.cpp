@@ -21,15 +21,15 @@
 #endif
 #include "doctest/doctest.h"
 
-using namespace Core;
-using namespace Core::RHI;
-using namespace Core::Renderer;
+using namespace df;
+using namespace df::rhi;
+using namespace df::renderer;
 
 TEST_SUITE("Phase 3 & Phase 4: G-Buffer, Deferred PBR, Environment IBL, Forward+, Tessellation & Fog")
 {
 	TEST_CASE("Phase 5: Graphics Validation Suite (PBR, IBL, SSAO, DDGI)" * doctest::skip())
 	{
-		auto rhi = Core::RHI::createRHIDevice(Core::RHI::BackendType::D3D11, false);
+		auto rhi = df::rhi::createRHIDevice(df::rhi::BackendType::D3D11, false);
 		if (!rhi)
 		{
 			WARN("D3D11 RHI device unavailable in test environment; skipping GPU readback validation suite.");
@@ -37,7 +37,7 @@ TEST_SUITE("Phase 3 & Phase 4: G-Buffer, Deferred PBR, Environment IBL, Forward+
 		}
 
 		SceneRenderer renderer(*rhi);
-		auto report = Core::Renderer::Validation::GraphicsValidationSuite::runAll(renderer, "artifacts/gfx_validation");
+		auto report = df::renderer::validation::GraphicsValidationSuite::runAll(renderer, "artifacts/gfx_validation");
 		CHECK(report.results.size() == 6);
 		for (const auto& res : report.results)
 		{
@@ -54,7 +54,7 @@ TEST_SUITE("Phase 3 & Phase 4: G-Buffer, Deferred PBR, Environment IBL, Forward+
 
 	TEST_CASE("Phase 5b: Live D3D11 Sponza DDGI Probe Activity & Timing" * doctest::skip())
 	{
-		auto rhi = Core::RHI::createRHIDevice(Core::RHI::BackendType::D3D11, false);
+		auto rhi = df::rhi::createRHIDevice(df::rhi::BackendType::D3D11, false);
 		if (!rhi)
 		{
 			WARN("D3D11 unavailable");

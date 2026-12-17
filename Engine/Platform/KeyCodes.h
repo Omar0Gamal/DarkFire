@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace Platform
+namespace df::platform
 {
 	enum class KeyCode : uint16_t
 	{

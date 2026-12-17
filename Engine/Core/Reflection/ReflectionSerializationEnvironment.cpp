@@ -4,9 +4,9 @@
 #include "Engine/Core/Scene/Components.h"
 #include <nlohmann/json.hpp>
 
-namespace Core
+namespace df
 {
-	using namespace ReflectionJson;
+	using namespace reflection;
 
 	// Terrain, foliage, water, probes, splines and DDGI volumes. Called from registerWorldComponentSerializers.
 	void registerEnvironmentComponentSerializers(ComponentRegistry& registry)

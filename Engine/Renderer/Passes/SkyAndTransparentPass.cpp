@@ -3,17 +3,17 @@
 #include <algorithm>
 #include <cmath>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	void SceneRenderer::passSkybox(const RenderScene& scene)
 	{
 		DF_PROFILE_SCOPE("passSkybox");
 		if (!m_vsFullscreen || !m_psSky || !m_hdrTexture || !m_depthTexture) return;
 
-		std::shared_ptr<RHI::IGpuTexture> rtvs[] = {m_hdrTexture, m_entityIdTexture};
+		std::shared_ptr<rhi::IGpuTexture> rtvs[] = {m_hdrTexture, m_entityIdTexture};
 		m_context->setRenderTargets(std::span(rtvs), m_depthTexture);
 
-		m_context->setPrimitiveTopology(RHI::PrimitiveTopology::TriangleList);
+		m_context->setPrimitiveTopology(rhi::PrimitiveTopology::TriangleList);
 		m_context->setInputLayout(nullptr);
 		m_context->setVertexShader(m_vsFullscreen);
 		m_context->setPixelShader(m_psSky);
@@ -32,7 +32,7 @@ namespace Core::Renderer
 
 		if (scene.environment.skyType == SkyType::SkyboxTexture)
 		{
-			std::shared_ptr<RHI::IGpuTexture> skyTex = scene.environment.skyboxTexture;
+			std::shared_ptr<rhi::IGpuTexture> skyTex = scene.environment.skyboxTexture;
 			if (!skyTex && !scene.environment.skyboxTexturePath.empty())
 			{
 				skyTex = getOrCreateTexture(scene.environment.skyboxTexturePath);
@@ -53,19 +53,19 @@ namespace Core::Renderer
 		{
 			if (l.type == 0) // Directional
 			{
-				Math::Vector3 sunDir(-l.direction.x, -l.direction.y, -l.direction.z);
-				if (sunDir.LengthSquared() < 1e-6f) sunDir = Math::Vector3(0.0f, 1.0f, 0.0f);
+				math::Vector3 sunDir(-l.direction.x, -l.direction.y, -l.direction.z);
+				if (sunDir.LengthSquared() < 1e-6f) sunDir = math::Vector3(0.0f, 1.0f, 0.0f);
 				else sunDir.Normalize();
-				envData.sunDirection = Math::Vector4(sunDir.x, sunDir.y, sunDir.z, 1.0f);
-				envData.sunColor = Math::Vector4(l.color.x, l.color.y, l.color.z, 0.9995f);
+				envData.sunDirection = math::Vector4(sunDir.x, sunDir.y, sunDir.z, 1.0f);
+				envData.sunColor = math::Vector4(l.color.x, l.color.y, l.color.z, 0.9995f);
 				foundDir = true;
 				break;
 			}
 		}
 		if (!foundDir)
 		{
-			envData.sunDirection = Math::Vector4(0.0f, 1.0f, 0.0f, 0.0f);
-			envData.sunColor = Math::Vector4(1.0f, 1.0f, 1.0f, 0.9995f);
+			envData.sunDirection = math::Vector4(0.0f, 1.0f, 0.0f, 0.0f);
+			envData.sunColor = math::Vector4(1.0f, 1.0f, 1.0f, 0.9995f);
 		}
 
 		if (m_cbEnvironment)
@@ -107,10 +107,10 @@ namespace Core::Renderer
 			[](const RenderMeshInstance* a, const RenderMeshInstance* b)
 			{ return a->distanceToCamera > b->distanceToCamera; });
 
-		std::shared_ptr<RHI::IGpuTexture> rtvs[] = {m_hdrTexture, m_entityIdTexture};
+		std::shared_ptr<rhi::IGpuTexture> rtvs[] = {m_hdrTexture, m_entityIdTexture};
 		m_context->setRenderTargets(std::span(rtvs), m_depthTexture);
 
-		m_context->setPrimitiveTopology(RHI::PrimitiveTopology::TriangleList);
+		m_context->setPrimitiveTopology(rhi::PrimitiveTopology::TriangleList);
 		if (m_inputLayout) m_context->setInputLayout(m_inputLayout);
 		if (m_vsStandard) m_context->setVertexShader(m_vsStandard);
 		if (m_psStandard) m_context->setPixelShader(m_psStandard);
@@ -125,7 +125,7 @@ namespace Core::Renderer
 		if (m_samplerShadow) m_context->setSamplerPS(DF_SLOT_SMP_SHADOW, m_samplerShadow);
 
 		// Bind Sky / Specular IBL Texture (slot 12)
-		std::shared_ptr<RHI::IGpuTexture> skyTex = scene.environment.skyboxTexture;
+		std::shared_ptr<rhi::IGpuTexture> skyTex = scene.environment.skyboxTexture;
 		if (!skyTex && !scene.environment.skyboxTexturePath.empty())
 		{
 			skyTex = getOrCreateTexture(scene.environment.skyboxTexturePath);
@@ -208,7 +208,7 @@ namespace Core::Renderer
 			}
 
 			m_context->setVertexBuffer(0, gpuMesh.vertexBuffer, sizeof(VertexMesh), 0);
-			m_context->setIndexBuffer(gpuMesh.indexBuffer, RHI::PixelFormat::R32_UINT, 0);
+			m_context->setIndexBuffer(gpuMesh.indexBuffer, rhi::PixelFormat::R32_UINT, 0);
 
 			CBPerObject obj{};
 			obj.worldMatrix = mesh.world;
@@ -229,18 +229,18 @@ namespace Core::Renderer
 		// Render Camera-Facing Billboard Particles
 		if (!scene.particles.empty() && m_billboardQuadMesh.vertexBuffer)
 		{
-			Math::Vector3 camR(scene.camera.invViewMatrix._11, scene.camera.invViewMatrix._12,
+			math::Vector3 camR(scene.camera.invViewMatrix._11, scene.camera.invViewMatrix._12,
 				scene.camera.invViewMatrix._13);
-			Math::Vector3 camU(scene.camera.invViewMatrix._21, scene.camera.invViewMatrix._22,
+			math::Vector3 camU(scene.camera.invViewMatrix._21, scene.camera.invViewMatrix._22,
 				scene.camera.invViewMatrix._23);
-			Math::Vector3 camF(scene.camera.invViewMatrix._31, scene.camera.invViewMatrix._32,
+			math::Vector3 camF(scene.camera.invViewMatrix._31, scene.camera.invViewMatrix._32,
 				scene.camera.invViewMatrix._33);
 			if (camR.LengthSquared() > 1e-6f) camR.Normalize();
 			if (camU.LengthSquared() > 1e-6f) camU.Normalize();
 			if (camF.LengthSquared() > 1e-6f) camF.Normalize();
 
 			m_context->setVertexBuffer(0, m_billboardQuadMesh.vertexBuffer, sizeof(VertexMesh), 0);
-			m_context->setIndexBuffer(m_billboardQuadMesh.indexBuffer, RHI::PixelFormat::R32_UINT, 0);
+			m_context->setIndexBuffer(m_billboardQuadMesh.indexBuffer, rhi::PixelFormat::R32_UINT, 0);
 
 			for (const auto& p : scene.particles)
 			{
@@ -260,8 +260,8 @@ namespace Core::Renderer
 				pMat.baseColorFactor = p.color;
 				pMat.roughnessFactor = 1.0f;
 				pMat.metallicFactor = 0.0f;
-				pMat.tilingOffset = Math::Vector4(1.0f, 1.0f, 0.0f, 0.0f);
-				pMat.emissiveFactor = Math::Vector4(p.color.x * 2.0f, p.color.y * 2.0f, p.color.z * 2.0f, 0.0f);
+				pMat.tilingOffset = math::Vector4(1.0f, 1.0f, 0.0f, 0.0f);
+				pMat.emissiveFactor = math::Vector4(p.color.x * 2.0f, p.color.y * 2.0f, p.color.z * 2.0f, 0.0f);
 				if (m_cbMaterial)
 				{
 					m_context->updateSubresource(m_cbMaterial, &pMat, sizeof(pMat));
@@ -269,7 +269,7 @@ namespace Core::Renderer
 					m_context->setConstantBufferVS(DF_SLOT_CB_PER_MATERIAL, m_cbMaterial);
 				}
 
-				Math::Matrix world = Math::Matrix::Identity;
+				math::Matrix world = math::Matrix::Identity;
 				world._11 = camR.x * p.size;
 				world._12 = camR.y * p.size;
 				world._13 = camR.z * p.size;

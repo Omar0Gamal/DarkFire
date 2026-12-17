@@ -3,9 +3,9 @@
 #include "Engine/Core/Defines.h"
 #include "Engine/Runtime/Application.h"
 
-namespace Core::Profiling
+namespace df::profiling
 {
-	using FramePacingTelemetry = Runtime::LatencyTelemetry;
-	using FramePacingStats = Runtime::FrameLatencyStats;
-	using FramePacingSample = Runtime::FrameLatencySample;
+	using FramePacingTelemetry = df::runtime::LatencyTelemetry;
+	using FramePacingStats = df::runtime::FrameLatencyStats;
+	using FramePacingSample = df::runtime::FrameLatencySample;
 }

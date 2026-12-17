@@ -2,32 +2,32 @@
 #include <mutex>
 #include <cmath>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	static std::vector<DebugVertex> s_vertices;
 	static std::mutex s_mutex;
 
-	void DebugRenderer::drawLine(const Math::Vector3& p0, const Math::Vector3& p1, const Math::Vector4& color)
+	void DebugRenderer::drawLine(const math::Vector3& p0, const math::Vector3& p1, const math::Vector4& color)
 	{
 		std::lock_guard<std::mutex> lock(s_mutex);
 		s_vertices.push_back({p0, color});
 		s_vertices.push_back({p1, color});
 	}
 
-	void DebugRenderer::drawBox(const Math::Vector3& center, const Math::Vector3& size,
-		const Math::Quaternion& rotation, const Math::Vector4& color)
+	void DebugRenderer::drawBox(const math::Vector3& center, const math::Vector3& size,
+		const math::Quaternion& rotation, const math::Vector4& color)
 	{
-		Math::Vector3 h = size * 0.5f;
+		math::Vector3 h = size * 0.5f;
 
 		// 8 local corners
-		Math::Vector3 corners[8] = {Math::Vector3(-h.x, -h.y, -h.z), Math::Vector3(h.x, -h.y, -h.z),
-			Math::Vector3(h.x, -h.y, h.z), Math::Vector3(-h.x, -h.y, h.z), Math::Vector3(-h.x, h.y, -h.z),
-			Math::Vector3(h.x, h.y, -h.z), Math::Vector3(h.x, h.y, h.z), Math::Vector3(-h.x, h.y, h.z)};
+		math::Vector3 corners[8] = {math::Vector3(-h.x, -h.y, -h.z), math::Vector3(h.x, -h.y, -h.z),
+			math::Vector3(h.x, -h.y, h.z), math::Vector3(-h.x, -h.y, h.z), math::Vector3(-h.x, h.y, -h.z),
+			math::Vector3(h.x, h.y, -h.z), math::Vector3(h.x, h.y, h.z), math::Vector3(-h.x, h.y, h.z)};
 
 		// Transform corners to world space
 		for (int i = 0; i < 8; ++i)
 		{
-			corners[i] = center + Math::Vector3::Transform(corners[i], rotation);
+			corners[i] = center + math::Vector3::Transform(corners[i], rotation);
 		}
 
 		std::lock_guard<std::mutex> lock(s_mutex);
@@ -54,7 +54,7 @@ namespace Core::Renderer
 		addEdge(3, 7);
 	}
 
-	void DebugRenderer::drawSphere(const Math::Vector3& center, float radius, const Math::Vector4& color,
+	void DebugRenderer::drawSphere(const math::Vector3& center, float radius, const math::Vector4& color,
 		uint32_t segments)
 	{
 		if (segments < 4) segments = 4;
@@ -67,8 +67,8 @@ namespace Core::Renderer
 		{
 			float a0 = static_cast<float>(i) * step;
 			float a1 = static_cast<float>(i + 1) * step;
-			Math::Vector3 p0 = center + Math::Vector3(std::cos(a0) * radius, std::sin(a0) * radius, 0.0f);
-			Math::Vector3 p1 = center + Math::Vector3(std::cos(a1) * radius, std::sin(a1) * radius, 0.0f);
+			math::Vector3 p0 = center + math::Vector3(std::cos(a0) * radius, std::sin(a0) * radius, 0.0f);
+			math::Vector3 p1 = center + math::Vector3(std::cos(a1) * radius, std::sin(a1) * radius, 0.0f);
 			s_vertices.push_back({p0, color});
 			s_vertices.push_back({p1, color});
 		}
@@ -78,8 +78,8 @@ namespace Core::Renderer
 		{
 			float a0 = static_cast<float>(i) * step;
 			float a1 = static_cast<float>(i + 1) * step;
-			Math::Vector3 p0 = center + Math::Vector3(std::cos(a0) * radius, 0.0f, std::sin(a0) * radius);
-			Math::Vector3 p1 = center + Math::Vector3(std::cos(a1) * radius, 0.0f, std::sin(a1) * radius);
+			math::Vector3 p0 = center + math::Vector3(std::cos(a0) * radius, 0.0f, std::sin(a0) * radius);
+			math::Vector3 p1 = center + math::Vector3(std::cos(a1) * radius, 0.0f, std::sin(a1) * radius);
 			s_vertices.push_back({p0, color});
 			s_vertices.push_back({p1, color});
 		}
@@ -89,8 +89,8 @@ namespace Core::Renderer
 		{
 			float a0 = static_cast<float>(i) * step;
 			float a1 = static_cast<float>(i + 1) * step;
-			Math::Vector3 p0 = center + Math::Vector3(0.0f, std::cos(a0) * radius, std::sin(a0) * radius);
-			Math::Vector3 p1 = center + Math::Vector3(0.0f, std::cos(a1) * radius, std::sin(a1) * radius);
+			math::Vector3 p0 = center + math::Vector3(0.0f, std::cos(a0) * radius, std::sin(a0) * radius);
+			math::Vector3 p1 = center + math::Vector3(0.0f, std::cos(a1) * radius, std::sin(a1) * radius);
 			s_vertices.push_back({p0, color});
 			s_vertices.push_back({p1, color});
 		}

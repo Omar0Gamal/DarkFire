@@ -11,7 +11,7 @@
 #include <atomic>
 #include <cstdint>
 
-namespace Core
+namespace df
 {
 	class DF_API ThreadPool
 	{

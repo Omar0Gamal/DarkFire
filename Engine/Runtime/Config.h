@@ -7,9 +7,9 @@
 #include <array>
 #include <filesystem>
 
-namespace Runtime
+namespace df::runtime
 {
-	using Core::Vector3;
+	using df::Vector3;
 
 	struct DF_API ProjectConfig
 	{
@@ -38,8 +38,8 @@ namespace Runtime
 
 		ProjectConfig();
 
-		static Core::Result<ProjectConfig, std::string> load(const std::filesystem::path& path);
-		static Core::Result<ProjectConfig, std::string> loadFromString(const std::string& jsonContent);
-		Core::Result<void, std::string> save(const std::filesystem::path& path) const;
+		static df::Result<ProjectConfig, std::string> load(const std::filesystem::path& path);
+		static df::Result<ProjectConfig, std::string> loadFromString(const std::string& jsonContent);
+		df::Result<void, std::string> save(const std::filesystem::path& path) const;
 	};
 }

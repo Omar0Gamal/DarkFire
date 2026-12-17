@@ -17,7 +17,7 @@
 #undef max
 #endif
 
-namespace Physics
+namespace df::physics
 {
 	constexpr float kSleepLinearVelSq = 0.01f;
 	constexpr float kSleepAngularVelSq = 0.01f;
@@ -27,7 +27,7 @@ namespace Physics
 
 	inline uint64_t getEntityCanonicalUUID(const entt::registry& reg, entt::entity e)
 	{
-		const auto* idComp = reg.try_get<Core::IdentityComponent>(e);
+		const auto* idComp = reg.try_get<df::IdentityComponent>(e);
 		if (idComp && idComp->id.isValid())
 		{
 			return idComp->id.value();
@@ -35,21 +35,21 @@ namespace Physics
 		return static_cast<uint64_t>(e);
 	}
 
-	inline Core::Entity findEntityByCanonicalUUID(Core::Scene& scene, uint64_t uuid)
+	inline df::Entity findEntityByCanonicalUUID(df::Scene& scene, uint64_t uuid)
 	{
-		Core::Entity ent = scene.findEntityByUUID(Core::UUID(uuid));
+		df::Entity ent = scene.findEntityByUUID(df::UUID(uuid));
 		if (!ent.isValid())
 		{
 			entt::entity raw = static_cast<entt::entity>(uuid);
 			if (scene.getRegistry().valid(raw))
 			{
-				ent = Core::Entity(raw, &scene);
+				ent = df::Entity(raw, &scene);
 			}
 		}
 		return ent;
 	}
 
-	inline Vector3 computeInverseInertiaLocal(const Core::ColliderComponent* col, float mass)
+	inline Vector3 computeInverseInertiaLocal(const df::ColliderComponent* col, float mass)
 	{
 		if (mass <= 0.0f)
 		{
@@ -62,13 +62,13 @@ namespace Physics
 			return Vector3(inv, inv, inv);
 		}
 
-		if (col->shape == Core::ColliderShape::Sphere)
+		if (col->shape == df::ColliderShape::Sphere)
 		{
 			float r = std::max(0.001f, col->radius);
 			float invI = 2.5f / (mass * r * r);
 			return Vector3(invI, invI, invI);
 		}
-		else if (col->shape == Core::ColliderShape::Box)
+		else if (col->shape == df::ColliderShape::Box)
 		{
 			float w = std::max(0.001f, col->size.x);
 			float h = std::max(0.001f, col->size.y);
@@ -76,7 +76,7 @@ namespace Physics
 			return Vector3(12.0f / (mass * (h * h + d * d)), 12.0f / (mass * (w * w + d * d)),
 				12.0f / (mass * (w * w + h * h)));
 		}
-		else if (col->shape == Core::ColliderShape::Capsule)
+		else if (col->shape == df::ColliderShape::Capsule)
 		{
 			float r = std::max(0.001f, col->radius);
 			float h = std::max(0.001f, col->height);
@@ -94,34 +94,34 @@ namespace Physics
 		}
 	}
 
-	inline Vector3 applyInverseInertia(const Vector3& v, const Core::Quaternion& rot, const Vector3& invInertiaLocal)
+	inline Vector3 applyInverseInertia(const Vector3& v, const df::Quaternion& rot, const Vector3& invInertiaLocal)
 	{
 		if (invInertiaLocal.x == 0.0f && invInertiaLocal.y == 0.0f && invInertiaLocal.z == 0.0f)
 		{
 			return Vector3(0.0f, 0.0f, 0.0f);
 		}
-		Core::Quaternion invRot;
+		df::Quaternion invRot;
 		rot.Inverse(invRot);
 		Vector3 localV = Vector3::Transform(v, invRot);
 		Vector3 localScaled(localV.x * invInertiaLocal.x, localV.y * invInertiaLocal.y, localV.z * invInertiaLocal.z);
 		return Vector3::Transform(localScaled, rot);
 	}
 
-	inline Vector3 computeContactPoint(const Core::ColliderComponent& colA, const Core::TransformComponent& transA,
-		bool dynamicA, const Core::ColliderComponent& colB, const Core::TransformComponent& transB, bool dynamicB,
+	inline Vector3 computeContactPoint(const df::ColliderComponent& colA, const df::TransformComponent& transA,
+		bool dynamicA, const df::ColliderComponent& colB, const df::TransformComponent& transB, bool dynamicB,
 		const Vector3& normal, float penetration)
 	{
-		auto getSurfacePoint = [](const Core::ColliderComponent& col, const Core::TransformComponent& trans,
+		auto getSurfacePoint = [](const df::ColliderComponent& col, const df::TransformComponent& trans,
 								   const Vector3& dir) -> Vector3
 		{
-			if (col.shape == Core::ColliderShape::Sphere)
+			if (col.shape == df::ColliderShape::Sphere)
 			{
 				return trans.position + dir * col.radius;
 			}
-			else if (col.shape == Core::ColliderShape::Box)
+			else if (col.shape == df::ColliderShape::Box)
 			{
 				OBB obb = makeOBB(trans, col);
-				Core::Quaternion invRot;
+				df::Quaternion invRot;
 				trans.rotation.Inverse(invRot);
 				Vector3 localDir = Vector3::Transform(dir, invRot);
 				float tX = std::abs(localDir.x) > 1e-5f ? (obb.extents.x / std::abs(localDir.x)) : 1e9f;
@@ -131,7 +131,7 @@ namespace Physics
 				Vector3 localPt = localDir * tMin;
 				return trans.position + Vector3::Transform(localPt, trans.rotation);
 			}
-			else if (col.shape == Core::ColliderShape::Capsule)
+			else if (col.shape == df::ColliderShape::Capsule)
 			{
 				float halfSeg = std::max(0.0f, col.height * 0.5f - col.radius);
 				Vector3 up = trans.getUp();

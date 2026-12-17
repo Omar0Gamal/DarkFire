@@ -2,12 +2,12 @@
 #include "Editor/UI/DockLayout.h"
 #include <imgui.h>
 
-namespace Editor
+namespace df::editor
 {
-	void GameViewportPanel::onImGuiRender(std::shared_ptr<Core::RHI::IGpuTexture> gameTexture, bool* p_open)
+	void GameViewportPanel::onImGuiRender(std::shared_ptr<df::rhi::IGpuTexture> gameTexture, bool* p_open)
 	{
 		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{0, 0});
-		ImGui::Begin(UI::PanelNames::GameViewport, p_open);
+		ImGui::Begin(ui::PanelNames::GameViewport, p_open);
 
 		ImVec2 avail = ImGui::GetContentRegionAvail();
 		uint32_t newW = static_cast<uint32_t>(avail.x);

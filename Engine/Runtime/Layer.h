@@ -4,7 +4,7 @@
 #include <string>
 #include <cstdint>
 
-namespace Runtime
+namespace df::runtime
 {
 	class DF_API Layer
 	{

@@ -6,7 +6,7 @@
 #include <optional>
 #include <utility>
 
-namespace Core
+namespace df
 {
 	template<typename T, typename E = std::string>
 	class Result

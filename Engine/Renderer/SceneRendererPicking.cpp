@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <d3d11.h>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	uint32_t SceneRenderer::readEntityId(uint32_t x, uint32_t y) const
 	{
@@ -64,26 +64,26 @@ namespace Core::Renderer
 		return id;
 	}
 
-	Math::Ray SceneRenderer::unprojectRayReversedZ(float screenX, float screenY, float viewportWidth,
-		float viewportHeight, const Math::Matrix& invViewProj) noexcept
+	math::Ray SceneRenderer::unprojectRayReversedZ(float screenX, float screenY, float viewportWidth,
+		float viewportHeight, const math::Matrix& invViewProj) noexcept
 	{
 		// Reversed-Z NDC: Near plane is at Z = 1.0f, Far plane is at Z = 0.0f
 		const float ndcX = (2.0f * screenX) / viewportWidth - 1.0f;
 		const float ndcY = 1.0f - (2.0f * screenY) / viewportHeight;
 
-		Math::Vector4 nearCS(ndcX, ndcY, 1.0f, 1.0f);
-		Math::Vector4 farCS(ndcX, ndcY, 0.0f, 1.0f);
+		math::Vector4 nearCS(ndcX, ndcY, 1.0f, 1.0f);
+		math::Vector4 farCS(ndcX, ndcY, 0.0f, 1.0f);
 
-		Math::Vector4 nearWS = Math::Vector4::Transform(nearCS, invViewProj);
-		Math::Vector4 farWS = Math::Vector4::Transform(farCS, invViewProj);
+		math::Vector4 nearWS = math::Vector4::Transform(nearCS, invViewProj);
+		math::Vector4 farWS = math::Vector4::Transform(farCS, invViewProj);
 
 		if (std::abs(nearWS.w) > 0.00001f) nearWS /= nearWS.w;
 		if (std::abs(farWS.w) > 0.00001f) farWS /= farWS.w;
 
-		Math::Vector3 rayOrigin(nearWS.x, nearWS.y, nearWS.z);
-		Math::Vector3 rayDir = Math::Vector3(farWS.x - nearWS.x, farWS.y - nearWS.y, farWS.z - nearWS.z);
+		math::Vector3 rayOrigin(nearWS.x, nearWS.y, nearWS.z);
+		math::Vector3 rayDir = math::Vector3(farWS.x - nearWS.x, farWS.y - nearWS.y, farWS.z - nearWS.z);
 		rayDir.Normalize();
 
-		return Math::Ray(rayOrigin, rayDir);
+		return math::Ray(rayOrigin, rayDir);
 	}
 }

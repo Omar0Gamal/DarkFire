@@ -2,7 +2,7 @@
 
 #include <imgui.h>
 
-namespace Editor::Theme
+namespace df::editor::theme
 {
 	inline void applyDarkFireEmberTheme(float dpiScale = 1.0f)
 	{

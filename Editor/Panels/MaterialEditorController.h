@@ -9,18 +9,18 @@
 #include <memory>
 #include <string>
 
-namespace Core::RHI
+namespace df::rhi
 {
 	class IRHIDevice;
 	class IGpuTexture;
 }
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	class SceneRenderer;
 }
 
-namespace Editor
+namespace df::editor
 {
 	class CommandHistory;
 	class MaterialEditorController;
@@ -49,8 +49,8 @@ namespace Editor
 	struct MaterialPreviewState
 	{
 		PreviewGeometryType geometry = PreviewGeometryType::Sphere;
-		Core::Vector3 lightDirection{-0.577f, -0.577f, -0.577f};
-		Core::Color lightColor{1.0f, 1.0f, 1.0f, 1.0f};
+		df::Vector3 lightDirection{-0.577f, -0.577f, -0.577f};
+		df::Color lightColor{1.0f, 1.0f, 1.0f, 1.0f};
 		float lightIntensity = 2.5f;
 		float cameraDistance = 2.5f;
 		float cameraYaw = 45.0f;
@@ -61,15 +61,15 @@ namespace Editor
 
 	struct MaterialPropertySnapshot
 	{
-		Core::Vector4 baseColor{1.0f, 1.0f, 1.0f, 1.0f};
+		df::Vector4 baseColor{1.0f, 1.0f, 1.0f, 1.0f};
 		float roughness = 0.5f;
 		float metallic = 0.0f;
 		float normalStrength = 1.0f;
-		Core::Vector3 emissiveColor{0.0f, 0.0f, 0.0f};
+		df::Vector3 emissiveColor{0.0f, 0.0f, 0.0f};
 		float emissiveIntensity = 1.0f;
 		float alphaCutoff = 0.5f;
 		float aoMultiplier = 1.0f;
-		Core::Renderer::ShaderPermutationFlags permutationFlags = Core::Renderer::ShaderPermutationFlags::None;
+		df::renderer::ShaderPermutationFlags permutationFlags = df::renderer::ShaderPermutationFlags::None;
 	};
 
 	class ModifyMaterialPropertyCommand : public ICommand
@@ -95,21 +95,21 @@ namespace Editor
 	class MaterialEditorController
 	{
 	public:
-		MaterialEditorController(Core::RHI::IRHIDevice* device = nullptr,
-			Core::Renderer::ShaderLibrary* shaderLib = nullptr, CommandHistory* history = nullptr);
-		MaterialEditorController(Core::RHI::IRHIDevice& device, Core::Renderer::ShaderLibrary& shaderLib);
+		MaterialEditorController(df::rhi::IRHIDevice* device = nullptr,
+			df::renderer::ShaderLibrary* shaderLib = nullptr, CommandHistory* history = nullptr);
+		MaterialEditorController(df::rhi::IRHIDevice& device, df::renderer::ShaderLibrary& shaderLib);
 		~MaterialEditorController();
 
 		void setCommandHistory(CommandHistory* history) noexcept { m_history = history; }
-		void setTargetMaterial(Core::AssetGuid materialGuid);
-		void setTargetMaterial(std::shared_ptr<Core::Renderer::Material> material);
-		std::shared_ptr<Core::Renderer::Material> getTargetMaterial() const noexcept { return m_activeMaterial; }
-		Core::AssetGuid getActiveMaterialGuid() const noexcept { return m_activeMaterialGuid; }
+		void setTargetMaterial(df::AssetGuid materialGuid);
+		void setTargetMaterial(std::shared_ptr<df::renderer::Material> material);
+		std::shared_ptr<df::renderer::Material> getTargetMaterial() const noexcept { return m_activeMaterial; }
+		df::AssetGuid getActiveMaterialGuid() const noexcept { return m_activeMaterialGuid; }
 
 		void onImGuiRender(bool* p_open = nullptr);
 		void updatePreview(float dt);
 
-		[[nodiscard]] std::shared_ptr<Core::RHI::IGpuTexture> getPreviewTexture() const noexcept { return m_previewRT; }
+		[[nodiscard]] std::shared_ptr<df::rhi::IGpuTexture> getPreviewTexture() const noexcept { return m_previewRT; }
 		[[nodiscard]] bool isDirty() const noexcept { return m_isDirty; }
 		void setDirty(bool dirty) noexcept { m_isDirty = dirty; }
 
@@ -117,25 +117,25 @@ namespace Editor
 		void revertChanges();
 
 		// Property mutations (with undo history if configured)
-		void setBaseColor(const Core::Vector4& color);
+		void setBaseColor(const df::Vector4& color);
 		void setRoughness(float roughness);
 		void setMetallic(float metallic);
 		void setNormalStrength(float strength);
-		void setEmissiveColor(const Core::Vector3& color);
+		void setEmissiveColor(const df::Vector3& color);
 		void setEmissiveIntensity(float intensity);
 		void setAlphaCutoff(float cutoff);
 		void setAoMultiplier(float ao);
-		void setPermutationFlags(Core::Renderer::ShaderPermutationFlags flags);
+		void setPermutationFlags(df::renderer::ShaderPermutationFlags flags);
 
-		[[nodiscard]] Core::Vector4 getBaseColor() const noexcept;
+		[[nodiscard]] df::Vector4 getBaseColor() const noexcept;
 		[[nodiscard]] float getRoughness() const noexcept;
 		[[nodiscard]] float getMetallic() const noexcept;
 		[[nodiscard]] float getNormalStrength() const noexcept;
-		[[nodiscard]] Core::Vector3 getEmissiveColor() const noexcept;
+		[[nodiscard]] df::Vector3 getEmissiveColor() const noexcept;
 		[[nodiscard]] float getEmissiveIntensity() const noexcept;
 		[[nodiscard]] float getAlphaCutoff() const noexcept;
 		[[nodiscard]] float getAoMultiplier() const noexcept;
-		[[nodiscard]] Core::Renderer::ShaderPermutationFlags getPermutationFlags() const noexcept
+		[[nodiscard]] df::renderer::ShaderPermutationFlags getPermutationFlags() const noexcept
 		{
 			return m_permutationFlags;
 		}
@@ -152,17 +152,17 @@ namespace Editor
 		void pushPropertyCommand(MaterialPropertyId propertyId, const MaterialPropertySnapshot& oldSnapshot,
 			const MaterialPropertySnapshot& newSnapshot);
 
-		Core::RHI::IRHIDevice* m_device = nullptr;
-		Core::Renderer::ShaderLibrary* m_shaderLib = nullptr;
+		df::rhi::IRHIDevice* m_device = nullptr;
+		df::renderer::ShaderLibrary* m_shaderLib = nullptr;
 		CommandHistory* m_history = nullptr;
 
-		std::unique_ptr<Core::Renderer::SceneRenderer> m_previewRenderer;
-		std::shared_ptr<Core::RHI::IGpuTexture> m_previewRT;
+		std::unique_ptr<df::renderer::SceneRenderer> m_previewRenderer;
+		std::shared_ptr<df::rhi::IGpuTexture> m_previewRT;
 
-		Core::AssetGuid m_activeMaterialGuid{};
-		std::shared_ptr<Core::Renderer::Material> m_activeMaterial;
+		df::AssetGuid m_activeMaterialGuid{};
+		std::shared_ptr<df::renderer::Material> m_activeMaterial;
 		MaterialPropertySnapshot m_savedSnapshot{};
-		Core::Renderer::ShaderPermutationFlags m_permutationFlags = Core::Renderer::ShaderPermutationFlags::None;
+		df::renderer::ShaderPermutationFlags m_permutationFlags = df::renderer::ShaderPermutationFlags::None;
 		MaterialPreviewState m_previewState{};
 		bool m_isDirty = false;
 	};

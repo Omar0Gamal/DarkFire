@@ -7,7 +7,7 @@
 #include <string>
 #include <unordered_set>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	GpuMesh SceneRenderer::createGpuMesh(const MeshData& meshData)
 	{
@@ -19,18 +19,18 @@ namespace Core::Renderer
 		}
 
 		// Vertex Buffer
-		RHI::GpuBufferDesc vbDesc{};
+		rhi::GpuBufferDesc vbDesc{};
 		vbDesc.size = meshData.vertices.size() * sizeof(VertexMesh);
-		vbDesc.usage = RHI::BufferUsage::Default;
-		vbDesc.bindFlags = RHI::BufferBindFlags::VertexBuffer;
+		vbDesc.usage = rhi::BufferUsage::Default;
+		vbDesc.bindFlags = rhi::BufferBindFlags::VertexBuffer;
 		auto vbRes = m_device.createBuffer(vbDesc, meshData.vertices.data());
 		if (vbRes.isOk()) mesh.vertexBuffer = *vbRes;
 
 		// Index Buffer
-		RHI::GpuBufferDesc ibDesc{};
+		rhi::GpuBufferDesc ibDesc{};
 		ibDesc.size = meshData.indices.size() * sizeof(uint32_t);
-		ibDesc.usage = RHI::BufferUsage::Default;
-		ibDesc.bindFlags = RHI::BufferBindFlags::IndexBuffer;
+		ibDesc.usage = rhi::BufferUsage::Default;
+		ibDesc.bindFlags = rhi::BufferBindFlags::IndexBuffer;
 		auto ibRes = m_device.createBuffer(ibDesc, meshData.indices.data());
 		if (ibRes.isOk()) mesh.indexBuffer = *ibRes;
 
@@ -75,18 +75,18 @@ namespace Core::Renderer
 												  ? gpu.lodLevels.front().submeshes
 												  : gpu.submeshes);
 
-		std::vector<Detail::DDGISubmeshMaterial> subMats;
+		std::vector<detail::DDGISubmeshMaterial> subMats;
 		subMats.reserve(std::max<size_t>(srcSubmeshes.size(), 1u));
 
 		if (srcSubmeshes.empty())
 		{
-			subMats.push_back(Detail::DDGISubmeshMaterial{});
+			subMats.push_back(detail::DDGISubmeshMaterial{});
 		}
 		else
 		{
 			for (const Submesh& sub : srcSubmeshes)
 			{
-				Detail::DDGISubmeshMaterial sm{};
+				detail::DDGISubmeshMaterial sm{};
 				const Material* mat = sub.resolvedDefaultMaterial;
 				if (!mat && !sub.defaultMaterialPath.empty())
 				{
@@ -94,9 +94,9 @@ namespace Core::Renderer
 				}
 				if (mat)
 				{
-					const Math::Vector4 base = mat->getBaseColor();
-					const Math::Vector3 avgTex = getTextureAverageAlbedo(mat->getAlbedoTexturePath());
-					sm.albedo = Math::Vector3(base.x * avgTex.x, base.y * avgTex.y, base.z * avgTex.z);
+					const math::Vector4 base = mat->getBaseColor();
+					const math::Vector3 avgTex = getTextureAverageAlbedo(mat->getAlbedoTexturePath());
+					sm.albedo = math::Vector3(base.x * avgTex.x, base.y * avgTex.y, base.z * avgTex.z);
 					sm.emissive = mat->getEmissiveColor() * mat->getEmissiveIntensity();
 					sm.metallic = mat->getMetallic();
 					sm.twoSided = sub.isTwoSided || sub.isAlphaCutout || mat->isTwoSided() || mat->isCloth() ||
@@ -112,8 +112,8 @@ namespace Core::Renderer
 			}
 		}
 
-		Detail::extractDDGITriangles(meshData, subMats, gpu.ddgiTriangles);
-		Detail::buildDDGIBVH(gpu.ddgiTriangles, gpu.ddgiBvhNodes);
+		detail::extractDDGITriangles(meshData, subMats, gpu.ddgiTriangles);
+		detail::buildDDGIBVH(gpu.ddgiTriangles, gpu.ddgiBvhNodes);
 	}
 
 	const GpuMesh& SceneRenderer::getOrCreateMesh(const std::string& meshPath)
@@ -238,7 +238,7 @@ namespace Core::Renderer
 			{
 				mat->setEmissivePath(emissivePath);
 				mat->setEmissiveTexture(getOrCreateTexture(emissivePath, true));
-				mat->setEmissiveColor(Math::Vector3(1.0f, 1.0f, 1.0f));
+				mat->setEmissiveColor(math::Vector3(1.0f, 1.0f, 1.0f));
 				mat->setEmissiveIntensity(1.0f);
 			}
 
@@ -247,22 +247,22 @@ namespace Core::Renderer
 				mat->setBlendMode(BlendMode::Masked);
 				mat->setAlphaCutoff(0.45f);
 				mat->setTwoSided(true);
-				mat->setCullMode(RHI::CullMode::None);
+				mat->setCullMode(rhi::CullMode::None);
 			}
 
 			if (transmissionStr == "1")
 			{
 				mat->setTwoSided(true);
-				mat->setCullMode(RHI::CullMode::None);
+				mat->setCullMode(rhi::CullMode::None);
 				mat->setTransmission(true);
 				mat->setTransmissionFactor(0.65f);
-				mat->setTransmissionColor(Math::Vector3(0.42f, 0.82f, 0.28f));
+				mat->setTransmissionColor(math::Vector3(0.42f, 0.82f, 0.28f));
 			}
 
 			if (clothStr == "1")
 			{
 				mat->setTwoSided(true);
-				mat->setCullMode(RHI::CullMode::None);
+				mat->setCullMode(rhi::CullMode::None);
 				mat->setCloth(true);
 				mat->setSheenFactor(0.18f);
 				mat->setRoughness(0.80f);
@@ -322,7 +322,7 @@ namespace Core::Renderer
 					lowerMat.find("vasehanging") != std::string::npos || lowerMat.find("chain") != std::string::npos)
 				{
 					// Dark wrought-iron / blackened bronze look for hanging braziers and chains
-					mat->setBaseColor(Math::Vector4(0.16f, 0.15f, 0.14f, 1.0f));
+					mat->setBaseColor(math::Vector4(0.16f, 0.15f, 0.14f, 1.0f));
 					mat->setMetallic(0.85f);
 					mat->setRoughness(0.55f);
 				}
@@ -333,7 +333,7 @@ namespace Core::Renderer
 		}
 
 		auto mat = std::make_shared<Material>(materialPath);
-		auto textRes = Core::AssetPathResolver::readText(materialPath);
+		auto textRes = df::AssetPathResolver::readText(materialPath);
 		if (textRes.isOk() && !textRes.value().empty())
 		{
 			if (!mat->loadFromJson(textRes.value()))

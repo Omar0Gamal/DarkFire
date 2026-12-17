@@ -2,7 +2,7 @@
 #include "Null/NullRHI.h"
 #include "D3D11/D3D11RHI.h"
 
-namespace Core::RHI
+namespace df::rhi
 {
 	std::shared_ptr<IRHIDevice> createRHIDevice(BackendType backend, bool enableDebug)
 	{

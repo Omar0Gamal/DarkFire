@@ -13,16 +13,16 @@
 #include <filesystem>
 #include <functional>
 
-namespace Editor
+namespace df::editor
 {
 	class SceneViewportPanel
 	{
 	public:
 		SceneViewportPanel() = default;
 
-		void onImGuiRender(std::shared_ptr<Core::Scene>& activeScene,
-			std::shared_ptr<Core::RHI::IGpuTexture> viewportTexture,
-			std::shared_ptr<Core::RHI::IGpuTexture> gameViewportTexture, EditorCamera& camera,
+		void onImGuiRender(std::shared_ptr<df::Scene>& activeScene,
+			std::shared_ptr<df::rhi::IGpuTexture> viewportTexture,
+			std::shared_ptr<df::rhi::IGpuTexture> gameViewportTexture, EditorCamera& camera,
 			SelectionContext& selectionContext, CommandHistory& commandHistory, bool* p_open = nullptr);
 
 		uint32_t getWidth() const noexcept { return m_viewportWidth; }
@@ -53,24 +53,24 @@ namespace Editor
 		void setFXAAEnabled(bool enabled) noexcept { m_enableFXAA = enabled; }
 
 		// Framing & PIE Eject
-		static Core::Vector3 computeSelectionFramingPosition(const Core::Vector3& boundsCenter,
-			const Core::Vector3& boundsExtents, float fovDegrees, const Core::Vector3& cameraForward)
+		static df::Vector3 computeSelectionFramingPosition(const df::Vector3& boundsCenter,
+			const df::Vector3& boundsExtents, float fovDegrees, const df::Vector3& cameraForward)
 		{
 			float radius = boundsExtents.Length();
 			if (radius < 0.1f) radius = 1.0f;
 
-			float fovRad = Core::Math::toRadians(std::clamp(fovDegrees, 10.0f, 150.0f));
+			float fovRad = df::math::toRadians(std::clamp(fovDegrees, 10.0f, 150.0f));
 			float halfFov = fovRad * 0.5f;
 			float sinHalfFov = std::sin(halfFov);
 			if (sinHalfFov < 0.001f) sinHalfFov = 0.001f;
 
 			float distance = (radius / sinHalfFov) * 1.2f;
 
-			Core::Vector3 fwd = cameraForward;
+			df::Vector3 fwd = cameraForward;
 			float lenSq = fwd.LengthSquared();
 			if (lenSq < 0.0001f)
 			{
-				fwd = Core::Vector3(0.0f, 0.0f, 1.0f);
+				fwd = df::Vector3(0.0f, 0.0f, 1.0f);
 			}
 			else
 			{
@@ -89,7 +89,7 @@ namespace Editor
 		void setOnSceneModified(std::function<void()> cb) { m_onSceneModified = std::move(cb); }
 
 	private:
-		void drawGizmo(std::shared_ptr<Core::Scene>& activeScene, EditorCamera& camera,
+		void drawGizmo(std::shared_ptr<df::Scene>& activeScene, EditorCamera& camera,
 			SelectionContext& selectionContext, CommandHistory& commandHistory);
 
 		uint32_t m_viewportWidth = 1280;
@@ -98,7 +98,7 @@ namespace Editor
 		uint32_t m_pendingViewportHeight = 0;
 		bool m_viewportHovered = false;
 		bool m_viewportFocused = false;
-		Core::Vector2 m_viewportBounds[2]{};
+		df::Vector2 m_viewportBounds[2]{};
 
 		// Gizmo
 		int m_gizmoType = 0; // 0: Translate, 1: Rotate, 2: Scale, -1: None
@@ -108,7 +108,7 @@ namespace Editor
 		float m_snapRotation = 15.0f;
 		float m_snapScale = 0.5f;
 
-		Core::TransformComponent m_gizmoInitialTransform{};
+		df::TransformComponent m_gizmoInitialTransform{};
 		bool m_gizmoWasUsing = false;
 
 		// Overlays

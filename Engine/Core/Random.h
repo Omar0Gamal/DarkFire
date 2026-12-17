@@ -3,7 +3,7 @@
 #include "Engine/Core/Defines.h"
 #include <cstdint>
 
-namespace Core
+namespace df
 {
 	class DF_API Random
 	{

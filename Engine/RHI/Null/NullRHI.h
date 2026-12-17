@@ -6,7 +6,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace Core::RHI
+namespace df::rhi
 {
 	// Hashed State Cache with Hash Collision Handling via Bucket Chaining
 	template<typename DescType, typename StateType>

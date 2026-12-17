@@ -28,7 +28,7 @@
 #include <memory>
 #include <vector>
 
-namespace Core
+namespace df
 {
 	struct CVar;
 }
@@ -41,24 +41,24 @@ namespace GraphicsTest3D
 		BenchmarkAllMilestones();
 		~BenchmarkAllMilestones() = default;
 
-		void init(Core::Scene& scene, Core::RHI::IRHIDevice* device);
-		void update(Core::Scene& scene, float dt, const Core::Vector3& cameraPos);
-		void renderUI(Core::RHI::IDeviceContext* ctx, uint32_t screenWidth, uint32_t screenHeight);
+		void init(df::Scene& scene, df::rhi::IRHIDevice* device);
+		void update(df::Scene& scene, float dt, const df::Vector3& cameraPos);
+		void renderUI(df::rhi::IDeviceContext* ctx, uint32_t screenWidth, uint32_t screenHeight);
 
 		// Milestone Subsystem Initialization & Updates
-		void initMilestonesEarly(Core::Scene& scene, Core::RHI::IRHIDevice& device);
-		void updateMilestonesEarly(Core::Scene& scene, float dt, const Core::Vector3& cameraPos);
+		void initMilestonesEarly(df::Scene& scene, df::rhi::IRHIDevice& device);
+		void updateMilestonesEarly(df::Scene& scene, float dt, const df::Vector3& cameraPos);
 
-		void initMilestonesMid(Core::Scene& scene, Core::RHI::IRHIDevice& device);
-		void updateMilestonesMid(Core::Scene& scene, float dt, const Core::Vector3& cameraPos);
+		void initMilestonesMid(df::Scene& scene, df::rhi::IRHIDevice& device);
+		void updateMilestonesMid(df::Scene& scene, float dt, const df::Vector3& cameraPos);
 
-		void initMilestonesLate(Core::Scene& scene, Core::RHI::IRHIDevice& device);
-		void updateMilestonesLate(Core::Scene& scene, float dt, const Core::Vector3& cameraPos);
-		void renderMilestonesUI(Core::RHI::IDeviceContext* ctx, uint32_t screenWidth, uint32_t screenHeight);
+		void initMilestonesLate(df::Scene& scene, df::rhi::IRHIDevice& device);
+		void updateMilestonesLate(df::Scene& scene, float dt, const df::Vector3& cameraPos);
+		void renderMilestonesUI(df::rhi::IDeviceContext* ctx, uint32_t screenWidth, uint32_t screenHeight);
 
-		[[nodiscard]] Platform::InputActionMap& getInputMap() noexcept { return m_inputMap; }
-		[[nodiscard]] const Platform::InputActionMap& getInputMap() const noexcept { return m_inputMap; }
-		[[nodiscard]] Core::UI::LocalizationTable& getLocalization() noexcept { return m_localization; }
+		[[nodiscard]] df::platform::InputActionMap& getInputMap() noexcept { return m_inputMap; }
+		[[nodiscard]] const df::platform::InputActionMap& getInputMap() const noexcept { return m_inputMap; }
+		[[nodiscard]] df::ui::LocalizationTable& getLocalization() noexcept { return m_localization; }
 
 		[[nodiscard]] bool isCharacterGrounded() const noexcept { return m_characterController.isGrounded(); }
 		[[nodiscard]] uint32_t getActiveParticleCount() const noexcept
@@ -73,59 +73,59 @@ namespace GraphicsTest3D
 
 	private:
 		// M0-M2: Rendering, Shadows & Atmospherics
-		std::unique_ptr<Core::Renderer::ShadowAtlasAllocator> m_shadowAtlas;
+		std::unique_ptr<df::renderer::ShadowAtlasAllocator> m_shadowAtlas;
 
 		// M3: Physics Core, BVH & State Hash
-		Physics::PhysicsWorld m_physicsWorld;
-		std::shared_ptr<Physics::BVH> m_testBvh;
+		df::physics::PhysicsWorld m_physicsWorld;
+		std::shared_ptr<df::physics::BVH> m_testBvh;
 		uint64_t m_lastPhysicsStateHash = 0;
-		Core::Entity m_physicsSphereEntity;
+		df::Entity m_physicsSphereEntity;
 
 		// M4: Frame Pacing Telemetry & Audio
-		Core::Profiling::FramePacingTelemetry m_pacingTelemetry;
+		df::profiling::FramePacingTelemetry m_pacingTelemetry;
 
 		// M5: Authoritative Networking & Prediction
-		Core::Network::ReplayWindow m_replayWindow;
-		Core::Network::NetworkClockSync m_clockSync;
-		Core::Network::ClientPredictionEngine m_predictionEngine;
-		Core::Network::InterestManager m_interestMgr;
-		Core::Network::RemoteEntityInterpolator m_remoteInterpolator;
-		Core::Network::SessionKey256 m_sessionKeyObj{};
+		df::net::ReplayWindow m_replayWindow;
+		df::net::NetworkClockSync m_clockSync;
+		df::net::ClientPredictionEngine m_predictionEngine;
+		df::net::InterestManager m_interestMgr;
+		df::net::RemoteEntityInterpolator m_remoteInterpolator;
+		df::net::SessionKey256 m_sessionKeyObj{};
 		std::vector<uint8_t> m_cipherBuffer;
 		std::array<uint8_t, 16> m_cipherTag{};
-		std::vector<Core::Network::EntityReplicationState> m_replicatedEntities;
-		Core::Network::NetBitWriter m_bitWriter;
-		Core::Network::NetBitWriter m_snapshotBitWriter;
+		std::vector<df::net::EntityReplicationState> m_replicatedEntities;
+		df::net::NetBitWriter m_bitWriter;
+		df::net::NetBitWriter m_snapshotBitWriter;
 
 		// M7: RenderGraph & Permutations
-		std::unique_ptr<Core::Renderer::ShaderLibrary> m_shaderLib;
-		std::unique_ptr<Core::Renderer::RenderGraph> m_renderGraph;
-		Core::CVar* m_cvarAllMilestones = nullptr;
+		std::unique_ptr<df::renderer::ShaderLibrary> m_shaderLib;
+		std::unique_ptr<df::renderer::RenderGraph> m_renderGraph;
+		df::CVar* m_cvarAllMilestones = nullptr;
 
 		// M9: Nested Prefabs & Input
-		Platform::InputActionMap m_inputMap;
-		Core::Entity m_prefabInstance;
+		df::platform::InputActionMap m_inputMap;
+		df::Entity m_prefabInstance;
 
 		// M10: Streaming, Animation, KCC & Particles
-		std::unique_ptr<Core::Renderer::TextureStreamer> m_textureStreamer;
-		Core::Renderer::Skeleton m_skeleton;
-		Core::Renderer::AnimationStateMachine m_animStateMachine;
-		std::vector<Core::Matrix4x4> m_bonePalette;
-		Physics::KinematicCharacterController m_characterController;
-		Core::Entity m_characterEntity;
-		std::unique_ptr<Core::Renderer::GpuParticleSimulator> m_gpuParticles;
-		Core::Renderer::GpuParticleParams m_particleParams;
-		std::vector<Core::Renderer::RibbonVertex> m_ribbonVertices;
+		std::unique_ptr<df::renderer::TextureStreamer> m_textureStreamer;
+		df::renderer::Skeleton m_skeleton;
+		df::renderer::AnimationStateMachine m_animStateMachine;
+		std::vector<df::Matrix4x4> m_bonePalette;
+		df::physics::KinematicCharacterController m_characterController;
+		df::Entity m_characterEntity;
+		std::unique_ptr<df::renderer::GpuParticleSimulator> m_gpuParticles;
+		df::renderer::GpuParticleParams m_particleParams;
+		std::vector<df::renderer::RibbonVertex> m_ribbonVertices;
 		std::vector<uint32_t> m_ribbonIndices;
-		std::vector<Core::Vector3> m_trailPoints;
+		std::vector<df::Vector3> m_trailPoints;
 
 		// M11: UI Canvas, Batcher & Typography
-		Core::UI::UICanvas m_uiCanvas;
-		std::unique_ptr<Core::UI::UIBatcher> m_uiBatcher;
-		std::shared_ptr<Core::RHI::IGpuTexture> m_dummyTexture;
-		std::shared_ptr<Core::UI::MsdfFont> m_msdfFont;
-		Core::UI::LocalizationTable m_localization;
-		Core::UI::UIFocusNavigator m_focusNavigator;
+		df::ui::UICanvas m_uiCanvas;
+		std::unique_ptr<df::ui::UIBatcher> m_uiBatcher;
+		std::shared_ptr<df::rhi::IGpuTexture> m_dummyTexture;
+		std::shared_ptr<df::ui::MsdfFont> m_msdfFont;
+		df::ui::LocalizationTable m_localization;
+		df::ui::UIFocusNavigator m_focusNavigator;
 		std::vector<uint32_t> m_cachedCodepoints;
 
 		bool m_initialized = false;

@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <cstring>
 
-namespace dfcook
+namespace df::cook
 {
 	constexpr float PI = 3.14159265358979323846f;
 

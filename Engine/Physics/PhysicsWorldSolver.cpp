@@ -12,9 +12,9 @@
 #undef max
 #endif
 
-namespace Physics
+namespace df::physics
 {
-	void PhysicsWorld::solveConstraints(Core::Scene& scene, float fixedTimeStep, int iter,
+	void PhysicsWorld::solveConstraints(df::Scene& scene, float fixedTimeStep, int iter,
 		std::span<const entt::entity> colliderEntities, std::span<const std::pair<size_t, size_t>> candidatePairs,
 		std::pmr::vector<std::pair<uint64_t, uint64_t>>& currentCollisions,
 		std::pmr::vector<std::pair<uint64_t, uint64_t>>& currentTriggers)
@@ -25,10 +25,10 @@ namespace Physics
 		{
 			auto entA = colliderEntities[i];
 			auto entB = colliderEntities[j];
-			const auto& colA = reg.get<Core::ColliderComponent>(entA);
-			auto& transA = reg.get<Core::TransformComponent>(entA);
-			const auto& colB = reg.get<Core::ColliderComponent>(entB);
-			auto& transB = reg.get<Core::TransformComponent>(entB);
+			const auto& colA = reg.get<df::ColliderComponent>(entA);
+			auto& transA = reg.get<df::TransformComponent>(entA);
+			const auto& colB = reg.get<df::ColliderComponent>(entB);
+			auto& transB = reg.get<df::TransformComponent>(entB);
 
 			Vector3 normal(0.0f, 1.0f, 0.0f);
 			float penetration = 0.0f;
@@ -53,10 +53,10 @@ namespace Physics
 						currentCollisions.push_back(pairKey);
 					}
 
-					auto* rbA = reg.try_get<Core::RigidbodyComponent>(entA);
-					auto* rbB = reg.try_get<Core::RigidbodyComponent>(entB);
-					auto* stateA = reg.try_get<Core::RigidbodyRuntimeState>(entA);
-					auto* stateB = reg.try_get<Core::RigidbodyRuntimeState>(entB);
+					auto* rbA = reg.try_get<df::RigidbodyComponent>(entA);
+					auto* rbB = reg.try_get<df::RigidbodyComponent>(entB);
+					auto* stateA = reg.try_get<df::RigidbodyRuntimeState>(entA);
+					auto* stateB = reg.try_get<df::RigidbodyRuntimeState>(entB);
 
 					bool dynamicA = (rbA && !rbA->isKinematic && rbA->mass > 0.0f);
 					bool dynamicB = (rbB && !rbB->isKinematic && rbB->mass > 0.0f);
@@ -267,33 +267,33 @@ namespace Physics
 		}
 
 		// Heightfield Terrain Collision
-		auto terrainView = reg.view<Core::TerrainComponent, Core::TransformComponent>();
+		auto terrainView = reg.view<df::TerrainComponent, df::TransformComponent>();
 		for (auto rbEntity : colliderEntities)
 		{
-			auto* rb = reg.try_get<Core::RigidbodyComponent>(rbEntity);
+			auto* rb = reg.try_get<df::RigidbodyComponent>(rbEntity);
 			if (!rb || rb->isKinematic) continue;
 
-			const auto& col = reg.get<Core::ColliderComponent>(rbEntity);
-			auto& trans = reg.get<Core::TransformComponent>(rbEntity);
-			auto& state = reg.get_or_emplace<Core::RigidbodyRuntimeState>(rbEntity);
+			const auto& col = reg.get<df::ColliderComponent>(rbEntity);
+			auto& trans = reg.get<df::TransformComponent>(rbEntity);
+			auto& state = reg.get_or_emplace<df::RigidbodyRuntimeState>(rbEntity);
 
 			float bottomOffset = col.radius;
-			if (col.shape == Core::ColliderShape::Box) bottomOffset = col.size.y * 0.5f;
-			else if (col.shape == Core::ColliderShape::Capsule) bottomOffset = col.height * 0.5f;
+			if (col.shape == df::ColliderShape::Box) bottomOffset = col.size.y * 0.5f;
+			else if (col.shape == df::ColliderShape::Capsule) bottomOffset = col.height * 0.5f;
 
 			float bottomY = trans.position.y - bottomOffset;
 
 			for (auto terrainEntity : terrainView)
 			{
-				const auto& terrainComp = terrainView.get<Core::TerrainComponent>(terrainEntity);
-				const auto& terrainTrans = terrainView.get<Core::TransformComponent>(terrainEntity);
+				const auto& terrainComp = terrainView.get<df::TerrainComponent>(terrainEntity);
+				const auto& terrainTrans = terrainView.get<df::TransformComponent>(terrainEntity);
 
 				float localX = trans.position.x - terrainTrans.position.x;
 				float localZ = trans.position.z - terrainTrans.position.z;
 
-				float terrainHeight = Core::Renderer::TerrainGenerator::sampleHeight(terrainComp, localX, localZ) +
+				float terrainHeight = df::renderer::TerrainGenerator::sampleHeight(terrainComp, localX, localZ) +
 									  terrainTrans.position.y;
-				Vector3 terrainNormal = Core::Renderer::TerrainGenerator::sampleNormal(terrainComp, localX, localZ);
+				Vector3 terrainNormal = df::renderer::TerrainGenerator::sampleNormal(terrainComp, localX, localZ);
 
 				if (bottomY < terrainHeight)
 				{

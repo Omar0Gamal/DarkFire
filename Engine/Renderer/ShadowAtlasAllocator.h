@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	struct AtlasSlot
 	{
@@ -27,7 +27,7 @@ namespace Core::Renderer
 		void reset();
 
 		bool allocate(uint32_t lightIndex, uint32_t requestedSize, uint32_t& outX, uint32_t& outY, uint32_t& outSize,
-			Math::Vector4& outSubRectUV);
+			math::Vector4& outSubRectUV);
 
 		[[nodiscard]] uint32_t getAtlasWidth() const noexcept { return m_atlasWidth; }
 		[[nodiscard]] uint32_t getAtlasHeight() const noexcept { return m_atlasHeight; }

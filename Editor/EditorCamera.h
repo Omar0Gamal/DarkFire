@@ -3,12 +3,12 @@
 #include "Engine/Core/Defines.h"
 #include "Engine/Core/Math/Math.h"
 
-namespace Editor
+namespace df::editor
 {
-	using Core::Matrix;
-	using Core::Quaternion;
-	using Core::Vector2;
-	using Core::Vector3;
+	using df::Matrix;
+	using df::Quaternion;
+	using df::Vector2;
+	using df::Vector3;
 
 	class EditorCamera
 	{

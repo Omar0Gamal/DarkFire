@@ -12,7 +12,7 @@
 #include <memory>
 #include <array>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	struct DF_API AnimState
 	{

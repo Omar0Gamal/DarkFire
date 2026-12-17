@@ -11,7 +11,7 @@
 #include <unordered_set>
 #include <filesystem>
 
-namespace Core
+namespace df
 {
 	struct PropertyOverrideKey
 	{
@@ -30,11 +30,11 @@ namespace Core
 namespace std
 {
 	template<>
-	struct hash<Core::PropertyOverrideKey>
+	struct hash<df::PropertyOverrideKey>
 	{
-		size_t operator()(const Core::PropertyOverrideKey& k) const noexcept
+		size_t operator()(const df::PropertyOverrideKey& k) const noexcept
 		{
-			size_t h1 = std::hash<Core::UUID>{}(k.targetEntityUuid);
+			size_t h1 = std::hash<df::UUID>{}(k.targetEntityUuid);
 			size_t h2 = std::hash<std::string>{}(k.componentName);
 			size_t h3 = std::hash<std::string>{}(k.propertyName);
 			return h1 ^ (h2 << 1) ^ (h3 << 2);
@@ -42,7 +42,7 @@ namespace std
 	};
 }
 
-namespace Core
+namespace df
 {
 	struct PropertyOverrideValue
 	{

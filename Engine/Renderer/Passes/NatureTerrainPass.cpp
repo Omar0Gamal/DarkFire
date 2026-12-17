@@ -7,9 +7,9 @@
 #include <cmath>
 #include <d3d11.h>
 
-namespace Core::Renderer
+namespace df::renderer
 {
-	const GpuMesh& SceneRenderer::getOrCreateTerrainMesh(const Core::TerrainComponent& tc)
+	const GpuMesh& SceneRenderer::getOrCreateTerrainMesh(const df::TerrainComponent& tc)
 	{
 		uint64_t key = (static_cast<uint64_t>(tc.seed) << 32) ^ (static_cast<uint64_t>(tc.resolution) << 16) ^
 					   static_cast<uint64_t>(std::bit_cast<uint32_t>(tc.worldSize)) ^
@@ -36,10 +36,10 @@ namespace Core::Renderer
 			return;
 		}
 
-		std::shared_ptr<RHI::IGpuTexture> rtvs[] = {m_hdrTexture, m_entityIdTexture};
+		std::shared_ptr<rhi::IGpuTexture> rtvs[] = {m_hdrTexture, m_entityIdTexture};
 		m_context->setRenderTargets(std::span(rtvs), m_depthTexture);
 
-		m_context->setPrimitiveTopology(RHI::PrimitiveTopology::TriangleList);
+		m_context->setPrimitiveTopology(rhi::PrimitiveTopology::TriangleList);
 		if (m_inputLayout) m_context->setInputLayout(m_inputLayout);
 		m_context->setVertexShader(m_vsTerrain);
 		m_context->setPixelShader(m_psTerrain);
@@ -58,7 +58,7 @@ namespace Core::Renderer
 			m_context->setShaderResourcePS(DF_SLOT_TEX_VOLUMETRIC_FOG, m_volumetricFogIntegrated);
 
 		// Bind Sky / Specular IBL Texture (slot 12)
-		std::shared_ptr<RHI::IGpuTexture> skyTex = scene.environment.skyboxTexture;
+		std::shared_ptr<rhi::IGpuTexture> skyTex = scene.environment.skyboxTexture;
 		if (!skyTex && !scene.environment.skyboxTexturePath.empty())
 		{
 			skyTex = getOrCreateTexture(scene.environment.skyboxTexturePath);
@@ -86,9 +86,9 @@ namespace Core::Renderer
 			if (!gpuMesh.vertexBuffer || !gpuMesh.indexBuffer || gpuMesh.indexCount == 0) continue;
 
 			CBTerrain cbTerrainData{};
-			cbTerrainData.heightParams = Math::Vector4(ti.component.sandHeight, ti.component.cliffSlopeThreshold,
+			cbTerrainData.heightParams = math::Vector4(ti.component.sandHeight, ti.component.cliffSlopeThreshold,
 				ti.component.snowHeight, ti.component.maxHeight);
-			cbTerrainData.worldParams = Math::Vector4(ti.component.worldSize, ti.component.seaFloorDepth, 1.0f, 0.0f);
+			cbTerrainData.worldParams = math::Vector4(ti.component.worldSize, ti.component.seaFloorDepth, 1.0f, 0.0f);
 			if (m_cbTerrain)
 			{
 				m_context->updateSubresource(m_cbTerrain, &cbTerrainData, sizeof(cbTerrainData));
@@ -97,7 +97,7 @@ namespace Core::Renderer
 			}
 
 			m_context->setVertexBuffer(0, gpuMesh.vertexBuffer, sizeof(VertexMesh), 0);
-			m_context->setIndexBuffer(gpuMesh.indexBuffer, RHI::PixelFormat::R32_UINT, 0);
+			m_context->setIndexBuffer(gpuMesh.indexBuffer, rhi::PixelFormat::R32_UINT, 0);
 
 			CBPerObject obj{};
 			obj.worldMatrix = ti.world;
@@ -140,10 +140,10 @@ namespace Core::Renderer
 			return;
 		}
 
-		std::shared_ptr<RHI::IGpuTexture> rtvs[] = {m_hdrTexture, m_entityIdTexture};
+		std::shared_ptr<rhi::IGpuTexture> rtvs[] = {m_hdrTexture, m_entityIdTexture};
 		m_context->setRenderTargets(std::span(rtvs), m_depthTexture);
 
-		m_context->setPrimitiveTopology(RHI::PrimitiveTopology::TriangleList);
+		m_context->setPrimitiveTopology(rhi::PrimitiveTopology::TriangleList);
 		if (m_inputLayout) m_context->setInputLayout(m_inputLayout);
 		m_context->setVertexShader(m_vsGrass);
 		m_context->setPixelShader(m_psGrass);
@@ -162,7 +162,7 @@ namespace Core::Renderer
 			m_context->setShaderResourcePS(DF_SLOT_TEX_VOLUMETRIC_FOG, m_volumetricFogIntegrated);
 
 		// Bind Sky / Specular IBL Texture (slot 12) & Reflection / DDGI GI
-		std::shared_ptr<RHI::IGpuTexture> skyTex = scene.environment.skyboxTexture;
+		std::shared_ptr<rhi::IGpuTexture> skyTex = scene.environment.skyboxTexture;
 		if (!skyTex && !scene.environment.skyboxTexturePath.empty())
 		{
 			skyTex = getOrCreateTexture(scene.environment.skyboxTexturePath);
@@ -207,7 +207,7 @@ namespace Core::Renderer
 			if (it == m_foliageBufferCache.end())
 			{
 				std::vector<GrassInstanceData> instances;
-				Math::Vector3 foliageCenter = Math::getTranslation(fi.world);
+				math::Vector3 foliageCenter = math::getTranslation(fi.world);
 				float halfDimX = fi.component.patchDimensions.x * 0.5f;
 				float halfDimZ = fi.component.patchDimensions.y * 0.5f;
 
@@ -217,7 +217,7 @@ namespace Core::Renderer
 					const uint32_t numChunks = (fi.component.bladeCount + chunkSize - 1) / chunkSize;
 					std::vector<std::vector<GrassInstanceData>> chunkInstances(numChunks);
 
-					Core::EngineContext::get().threadPool.parallelFor(numChunks,
+					df::EngineContext::get().threadPool.parallelFor(numChunks,
 						[&](size_t chunkIdx)
 						{
 							uint32_t startBlade = static_cast<uint32_t>(chunkIdx) * chunkSize;
@@ -238,18 +238,18 @@ namespace Core::Renderer
 							{
 								float rx = (lcgRand() * 2.0f - 1.0f) * halfDimX;
 								float rz = (lcgRand() * 2.0f - 1.0f) * halfDimZ;
-								Math::Vector3 worldPos = foliageCenter + Math::Vector3(rx, 0.0f, rz);
+								math::Vector3 worldPos = foliageCenter + math::Vector3(rx, 0.0f, rz);
 
 								if (fi.component.snapToTerrain && terrain)
 								{
-									Math::Vector3 terrainCenter = Math::getTranslation(terrain->world);
+									math::Vector3 terrainCenter = math::getTranslation(terrain->world);
 									float localTerrainX = worldPos.x - terrainCenter.x;
 									float localTerrainZ = worldPos.z - terrainCenter.z;
 
 									float h = TerrainGenerator::sampleHeight(terrain->component, localTerrainX,
 												  localTerrainZ) +
 											  terrainCenter.y;
-									Math::Vector3 normal = TerrainGenerator::sampleNormal(terrain->component,
+									math::Vector3 normal = TerrainGenerator::sampleNormal(terrain->component,
 										localTerrainX, localTerrainZ);
 									float slope = 1.0f - normal.y;
 
@@ -267,9 +267,9 @@ namespace Core::Renderer
 								float colorVar = lcgRand();
 
 								GrassInstanceData gid{};
-								gid.positionScale = Math::Vector4(worldPos.x, worldPos.y, worldPos.z, hScale);
+								gid.positionScale = math::Vector4(worldPos.x, worldPos.y, worldPos.z, hScale);
 								gid.rotationColor =
-									Math::Vector4(std::sin(yaw), std::cos(yaw), fi.component.bladeWidth, colorVar);
+									math::Vector4(std::sin(yaw), std::cos(yaw), fi.component.bladeWidth, colorVar);
 								localInstances.push_back(gid);
 							}
 						});
@@ -301,17 +301,17 @@ namespace Core::Renderer
 					{
 						float rx = (lcgRand() * 2.0f - 1.0f) * halfDimX;
 						float rz = (lcgRand() * 2.0f - 1.0f) * halfDimZ;
-						Math::Vector3 worldPos = foliageCenter + Math::Vector3(rx, 0.0f, rz);
+						math::Vector3 worldPos = foliageCenter + math::Vector3(rx, 0.0f, rz);
 
 						if (fi.component.snapToTerrain && terrain)
 						{
-							Math::Vector3 terrainCenter = Math::getTranslation(terrain->world);
+							math::Vector3 terrainCenter = math::getTranslation(terrain->world);
 							float localTerrainX = worldPos.x - terrainCenter.x;
 							float localTerrainZ = worldPos.z - terrainCenter.z;
 
 							float h = TerrainGenerator::sampleHeight(terrain->component, localTerrainX, localTerrainZ) +
 									  terrainCenter.y;
-							Math::Vector3 normal =
+							math::Vector3 normal =
 								TerrainGenerator::sampleNormal(terrain->component, localTerrainX, localTerrainZ);
 							float slope = 1.0f - normal.y;
 
@@ -328,9 +328,9 @@ namespace Core::Renderer
 						float colorVar = lcgRand();
 
 						GrassInstanceData gid{};
-						gid.positionScale = Math::Vector4(worldPos.x, worldPos.y, worldPos.z, hScale);
+						gid.positionScale = math::Vector4(worldPos.x, worldPos.y, worldPos.z, hScale);
 						gid.rotationColor =
-							Math::Vector4(std::sin(yaw), std::cos(yaw), fi.component.bladeWidth, colorVar);
+							math::Vector4(std::sin(yaw), std::cos(yaw), fi.component.bladeWidth, colorVar);
 						instances.push_back(gid);
 					}
 				}
@@ -338,15 +338,15 @@ namespace Core::Renderer
 				if (instances.empty())
 				{
 					GrassInstanceData dummy{};
-					dummy.positionScale = Math::Vector4(0.0f, -9999.0f, 0.0f, 0.0f);
-					dummy.rotationColor = Math::Vector4(0.0f, 1.0f, 0.0f, 0.0f);
+					dummy.positionScale = math::Vector4(0.0f, -9999.0f, 0.0f, 0.0f);
+					dummy.rotationColor = math::Vector4(0.0f, 1.0f, 0.0f, 0.0f);
 					instances.push_back(dummy);
 				}
 
-				RHI::GpuBufferDesc instBufDesc{};
+				rhi::GpuBufferDesc instBufDesc{};
 				instBufDesc.size = static_cast<uint32_t>(instances.size() * sizeof(GrassInstanceData));
-				instBufDesc.usage = RHI::BufferUsage::Immutable;
-				instBufDesc.bindFlags = RHI::BufferBindFlags::ShaderResource;
+				instBufDesc.usage = rhi::BufferUsage::Immutable;
+				instBufDesc.bindFlags = rhi::BufferBindFlags::ShaderResource;
 				instBufDesc.structureByteStride = sizeof(GrassInstanceData);
 				auto bufRes = m_device.createBuffer(instBufDesc, instances.data());
 				if (bufRes.isOk())
@@ -364,11 +364,11 @@ namespace Core::Renderer
 			if (count == 0) continue;
 
 			CBFoliage cb{};
-			cb.windParams = Math::Vector4(fi.component.windSpeed, fi.component.windStrength, fi.component.windFrequency,
+			cb.windParams = math::Vector4(fi.component.windSpeed, fi.component.windStrength, fi.component.windFrequency,
 				fi.component.maxDrawDistance);
-			cb.rootColor = Math::Vector4(fi.component.rootColor.R(), fi.component.rootColor.G(),
+			cb.rootColor = math::Vector4(fi.component.rootColor.R(), fi.component.rootColor.G(),
 				fi.component.rootColor.B(), fi.component.rootColor.A());
-			cb.tipColor = Math::Vector4(fi.component.tipColor.R(), fi.component.tipColor.G(), fi.component.tipColor.B(),
+			cb.tipColor = math::Vector4(fi.component.tipColor.R(), fi.component.tipColor.G(), fi.component.tipColor.B(),
 				fi.component.tipColor.A());
 			if (m_cbFoliage)
 			{
@@ -390,7 +390,7 @@ namespace Core::Renderer
 			}
 
 			m_context->setVertexBuffer(0, m_grassBladeMesh.vertexBuffer, sizeof(VertexMesh), 0);
-			m_context->setIndexBuffer(m_grassBladeMesh.indexBuffer, RHI::PixelFormat::R32_UINT, 0);
+			m_context->setIndexBuffer(m_grassBladeMesh.indexBuffer, rhi::PixelFormat::R32_UINT, 0);
 
 			m_context->setShaderResourceBufferVS(0, m_foliageBufferCache[fi.entityId]);
 			m_context->drawIndexedInstanced(m_grassBladeMesh.indexCount, count, 0, 0, 0);

@@ -11,10 +11,10 @@
 #endif
 
 // Box-vs-capsule and oriented-box (OBB) collision tests.
-namespace Physics
+namespace df::physics
 {
-	bool testBoxCapsule(const Core::ColliderComponent& colBox, const Core::TransformComponent& transBox,
-		const Core::ColliderComponent& colCap, const Core::TransformComponent& transCap, Vector3& outNormal,
+	bool testBoxCapsule(const df::ColliderComponent& colBox, const df::TransformComponent& transBox,
+		const df::ColliderComponent& colCap, const df::TransformComponent& transCap, Vector3& outNormal,
 		float& outPenetration)
 	{
 		Vector3 halfBox = colBox.size * 0.5f;
@@ -188,7 +188,7 @@ namespace Physics
 		return false;
 	}
 
-	OBB makeOBB(const Core::TransformComponent& trans, const Core::ColliderComponent& col)
+	OBB makeOBB(const df::TransformComponent& trans, const df::ColliderComponent& col)
 	{
 		OBB obb{};
 		obb.center = trans.position;

@@ -2,7 +2,7 @@
 #include "Engine/Core/Log/Log.h"
 #include "Engine/Core/Scripting/ScriptRegistry.h"
 
-namespace Runtime
+namespace df::runtime
 {
 	GameModuleLoader::~GameModuleLoader()
 	{
@@ -14,7 +14,7 @@ namespace Runtime
 		, m_info(other.m_info)
 		, m_pfnOnUnload(other.m_pfnOnUnload)
 	{
-		other.m_info = Core::ModuleInfo{};
+		other.m_info = df::ModuleInfo{};
 		other.m_pfnOnUnload = nullptr;
 	}
 
@@ -27,19 +27,19 @@ namespace Runtime
 			m_info = other.m_info;
 			m_pfnOnUnload = other.m_pfnOnUnload;
 
-			other.m_info = Core::ModuleInfo{};
+			other.m_info = df::ModuleInfo{};
 			other.m_pfnOnUnload = nullptr;
 		}
 		return *this;
 	}
 
-	Core::Result<GameModuleLoader, std::string> GameModuleLoader::load(const std::filesystem::path& modulePath,
-		Core::EngineContext& ctx)
+	df::Result<GameModuleLoader, std::string> GameModuleLoader::load(const std::filesystem::path& modulePath,
+		df::EngineContext& ctx)
 	{
-		auto libRes = Platform::DynamicLibrary::load(modulePath);
+		auto libRes = df::platform::DynamicLibrary::load(modulePath);
 		if (libRes.isErr())
 		{
-			return Core::Result<GameModuleLoader, std::string>::error(libRes.error());
+			return df::Result<GameModuleLoader, std::string>::error(libRes.error());
 		}
 
 		auto library = std::move(libRes.value());
@@ -51,15 +51,15 @@ namespace Runtime
 
 		if (!pfnGetInfo || !pfnOnLoad)
 		{
-			return Core::Result<GameModuleLoader, std::string>::error(
+			return df::Result<GameModuleLoader, std::string>::error(
 				"Game module is missing required entry points (DF_GetModuleInfo, DF_OnLoad)");
 		}
 
-		Core::ModuleInfo info = pfnGetInfo();
-		if (info.apiVersion != Core::DARKFIRE_API_VERSION)
+		df::ModuleInfo info = pfnGetInfo();
+		if (info.apiVersion != df::DARKFIRE_API_VERSION)
 		{
-			return Core::Result<GameModuleLoader, std::string>::error("Game module API version mismatch! Expected " +
-																	  std::to_string(Core::DARKFIRE_API_VERSION) +
+			return df::Result<GameModuleLoader, std::string>::error("Game module API version mismatch! Expected " +
+																	  std::to_string(df::DARKFIRE_API_VERSION) +
 																	  ", got " + std::to_string(info.apiVersion));
 		}
 
@@ -75,7 +75,7 @@ namespace Runtime
 		loader.m_info = info;
 		loader.m_pfnOnUnload = pfnOnUnload;
 
-		return Core::Result<GameModuleLoader, std::string>::ok(std::move(loader));
+		return df::Result<GameModuleLoader, std::string>::ok(std::move(loader));
 	}
 
 	void GameModuleLoader::unload()
@@ -87,9 +87,9 @@ namespace Runtime
 				m_pfnOnUnload();
 				m_pfnOnUnload = nullptr;
 			}
-			Core::ScriptRegistry::get().clear();
+			df::ScriptRegistry::get().clear();
 			m_library.unload();
 		}
-		m_info = Core::ModuleInfo{};
+		m_info = df::ModuleInfo{};
 	}
 }

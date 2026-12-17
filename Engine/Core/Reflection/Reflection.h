@@ -10,7 +10,7 @@
 #include <cstdint>
 #include <entt/entt.hpp>
 
-namespace Core
+namespace df
 {
 	enum class FieldType : uint8_t
 	{
@@ -142,22 +142,22 @@ namespace Core
 		static constexpr FieldType type = FieldType::String;
 	};
 	template<>
-	struct FieldTypeTraits<Math::Vector2>
+	struct FieldTypeTraits<math::Vector2>
 	{
 		static constexpr FieldType type = FieldType::Vec2;
 	};
 	template<>
-	struct FieldTypeTraits<Math::Vector3>
+	struct FieldTypeTraits<math::Vector3>
 	{
 		static constexpr FieldType type = FieldType::Vec3;
 	};
 	template<>
-	struct FieldTypeTraits<Math::Vector4>
+	struct FieldTypeTraits<math::Vector4>
 	{
 		static constexpr FieldType type = FieldType::Vec4;
 	};
 	template<>
-	struct FieldTypeTraits<Math::Quaternion>
+	struct FieldTypeTraits<math::Quaternion>
 	{
 		static constexpr FieldType type = FieldType::Quat;
 	};

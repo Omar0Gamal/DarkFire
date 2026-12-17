@@ -4,24 +4,24 @@
 #include <cmath>
 #include <d3d11.h>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	void SceneRenderer::passTonemap(const RenderScene& scene, const RenderView& view,
-		const std::shared_ptr<RHI::IGpuTexture>& destination)
+		const std::shared_ptr<rhi::IGpuTexture>& destination)
 	{
 		if (!destination) return;
 		passLocalExposure(scene);
 
-		std::shared_ptr<RHI::IGpuTexture> rtvs[] = {destination};
+		std::shared_ptr<rhi::IGpuTexture> rtvs[] = {destination};
 		m_context->setRenderTargets(std::span(rtvs), nullptr);
 
-		RHI::Viewport vp{0.0f, 0.0f, static_cast<float>(view.width), static_cast<float>(view.height), 0.0f, 1.0f};
+		rhi::Viewport vp{0.0f, 0.0f, static_cast<float>(view.width), static_cast<float>(view.height), 0.0f, 1.0f};
 		m_context->setViewport(vp);
 
 		auto psToUse = m_psTonemap;
 		if (m_vsFullscreen && psToUse)
 		{
-			m_context->setPrimitiveTopology(RHI::PrimitiveTopology::TriangleList);
+			m_context->setPrimitiveTopology(rhi::PrimitiveTopology::TriangleList);
 			m_context->setInputLayout(nullptr);
 			m_context->setVertexShader(m_vsFullscreen);
 			m_context->setPixelShader(psToUse);
@@ -39,7 +39,7 @@ namespace Core::Renderer
 			if (bloomTex) m_context->setShaderResourcePS(DF_SLOT_TEX_BLOOM, bloomTex);
 
 			// Bind SSAO Texture on slot 11 (Raw R8 for View 2, blurred otherwise)
-			std::shared_ptr<RHI::IGpuTexture> ssaoTex = m_whiteTexture;
+			std::shared_ptr<rhi::IGpuTexture> ssaoTex = m_whiteTexture;
 			if (scene.environment.debugView == 2)
 			{
 				ssaoTex = m_ssaoBlurredTexture ? m_ssaoBlurredTexture
@@ -100,14 +100,14 @@ namespace Core::Renderer
 			cbPP.debugView = static_cast<uint32_t>(scene.environment.debugView);
 
 			float temp = std::clamp(scene.environment.colorTemperature, -1.0f, 1.0f);
-			cbPP.colorFilter = Math::Vector4(1.0f + temp * 0.14f, 1.0f + temp * 0.02f, 1.0f - temp * 0.16f, 1.0f);
-			cbPP.bloomTint = Math::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
-			cbPP.texelSize = Math::Vector2(1.0f / (view.width > 0 ? static_cast<float>(view.width) : 1.0f),
+			cbPP.colorFilter = math::Vector4(1.0f + temp * 0.14f, 1.0f + temp * 0.02f, 1.0f - temp * 0.16f, 1.0f);
+			cbPP.bloomTint = math::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
+			cbPP.texelSize = math::Vector2(1.0f / (view.width > 0 ? static_cast<float>(view.width) : 1.0f),
 				1.0f / (view.height > 0 ? static_cast<float>(view.height) : 1.0f));
 			cbPP.gamma = scene.environment.gamma > 0.1f ? scene.environment.gamma : 2.2f;
 			cbPP.pad0 = useGpuAutoExposure ? 1.0f : 0.0f;
 			cbPP.localExposure =
-				Math::Vector4(useLocalExposure ? std::clamp(scene.environment.localExposure, 0.0f, 1.0f) : 0.0f, 3.0f,
+				math::Vector4(useLocalExposure ? std::clamp(scene.environment.localExposure, 0.0f, 1.0f) : 0.0f, 3.0f,
 					0.0f, 0.0f); // y: stops above surroundings at which shadow lift stops (halo guard)
 
 			if (m_cbPostProcess)
@@ -161,13 +161,13 @@ namespace Core::Renderer
 
 		if (!currentTarget || !prevHistory) return;
 
-		std::shared_ptr<RHI::IGpuTexture> rtvs[] = {currentTarget};
+		std::shared_ptr<rhi::IGpuTexture> rtvs[] = {currentTarget};
 		m_context->setRenderTargets(std::span(rtvs), nullptr);
 
-		RHI::Viewport vp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
+		rhi::Viewport vp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
 		m_context->setViewport(vp);
 
-		m_context->setPrimitiveTopology(RHI::PrimitiveTopology::TriangleList);
+		m_context->setPrimitiveTopology(rhi::PrimitiveTopology::TriangleList);
 		m_context->setInputLayout(nullptr);
 		m_context->setVertexShader(m_vsFullscreen);
 		m_context->setPixelShader(m_psTAA);
@@ -188,8 +188,8 @@ namespace Core::Renderer
 		if (m_samplerPointClamp) m_context->setSamplerPS(1, m_samplerPointClamp);
 
 		CBTAA cbTAA{};
-		cbTAA.jitterAndBlend = Math::Vector4(m_jitterOffset.x, m_jitterOffset.y, 0.85f, m_isCameraMoving ? 1.0f : 0.0f);
-		cbTAA.resolution = Math::Vector4(static_cast<float>(m_width), static_cast<float>(m_height),
+		cbTAA.jitterAndBlend = math::Vector4(m_jitterOffset.x, m_jitterOffset.y, 0.85f, m_isCameraMoving ? 1.0f : 0.0f);
+		cbTAA.resolution = math::Vector4(static_cast<float>(m_width), static_cast<float>(m_height),
 			1.0f / (m_width > 0 ? static_cast<float>(m_width) : 1.0f),
 			1.0f / (m_height > 0 ? static_cast<float>(m_height) : 1.0f));
 
@@ -230,19 +230,19 @@ namespace Core::Renderer
 		}
 	}
 
-	void SceneRenderer::passFXAA(const RenderScene& scene, const std::shared_ptr<RHI::IGpuTexture>& source,
-		const std::shared_ptr<RHI::IGpuTexture>& destination)
+	void SceneRenderer::passFXAA(const RenderScene& scene, const std::shared_ptr<rhi::IGpuTexture>& source,
+		const std::shared_ptr<rhi::IGpuTexture>& destination)
 	{
 		DF_PROFILE_SCOPE("passFXAA");
 		if (!source || !destination || !m_vsFullscreen || !m_psFXAA) return;
 
-		std::shared_ptr<RHI::IGpuTexture> rtvs[] = {destination};
+		std::shared_ptr<rhi::IGpuTexture> rtvs[] = {destination};
 		m_context->setRenderTargets(std::span(rtvs), nullptr);
 
-		RHI::Viewport vp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
+		rhi::Viewport vp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
 		m_context->setViewport(vp);
 
-		m_context->setPrimitiveTopology(RHI::PrimitiveTopology::TriangleList);
+		m_context->setPrimitiveTopology(rhi::PrimitiveTopology::TriangleList);
 		m_context->setInputLayout(nullptr);
 		m_context->setVertexShader(m_vsFullscreen);
 		m_context->setPixelShader(m_psFXAA);
@@ -254,13 +254,13 @@ namespace Core::Renderer
 		if (m_samplerLinearClamp) m_context->setSamplerPS(DF_SLOT_SMP_LINEAR_CLAMP, m_samplerLinearClamp);
 
 		CBFXAA cbFXAA{};
-		cbFXAA.texelSize = Math::Vector2(1.0f / m_width, 1.0f / m_height);
+		cbFXAA.texelSize = math::Vector2(1.0f / m_width, 1.0f / m_height);
 		cbFXAA.subpix = scene.environment.fxaaSubpix > 0.001f ? scene.environment.fxaaSubpix : 0.75f;
 		cbFXAA.edgeThreshold =
 			scene.environment.fxaaEdgeThreshold > 0.001f ? scene.environment.fxaaEdgeThreshold : 0.166f;
 		cbFXAA.edgeThresholdMin =
 			scene.environment.fxaaEdgeThresholdMin > 0.001f ? scene.environment.fxaaEdgeThresholdMin : 0.0833f;
-		cbFXAA.pad = Math::Vector3(scene.environment.casSharpening, 0.0f, 0.0f);
+		cbFXAA.pad = math::Vector3(scene.environment.casSharpening, 0.0f, 0.0f);
 		if (m_cbFXAA)
 		{
 			m_context->updateSubresource(m_cbFXAA, &cbFXAA, sizeof(cbFXAA));
@@ -277,7 +277,7 @@ namespace Core::Renderer
 	void SceneRenderer::passPostProcess(const RenderScene& scene, const RenderView& view)
 	{
 		DF_PROFILE_SCOPE("passPostProcess");
-		std::shared_ptr<RHI::IGpuTexture> finalTarget = m_finalLdrTexture;
+		std::shared_ptr<rhi::IGpuTexture> finalTarget = m_finalLdrTexture;
 		if (view.targetTexture)
 		{
 			finalTarget = view.targetTexture;
@@ -369,10 +369,10 @@ namespace Core::Renderer
 		// 3. Motion blur reconstruction pixel shader pass
 		m_context->setRenderTargets({m_motionBlurTexture}, nullptr);
 
-		RHI::Viewport vp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
+		rhi::Viewport vp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
 		m_context->setViewport(vp);
 
-		m_context->setPrimitiveTopology(RHI::PrimitiveTopology::TriangleList);
+		m_context->setPrimitiveTopology(rhi::PrimitiveTopology::TriangleList);
 		m_context->setInputLayout(nullptr);
 		m_context->setVertexShader(m_vsFullscreen);
 		m_context->setPixelShader(m_psMotionBlur);
@@ -390,8 +390,8 @@ namespace Core::Renderer
 
 		CBMotionBlur cbMB{};
 		cbMB.screenResolution =
-			Math::Vector4(static_cast<float>(m_width), static_cast<float>(m_height), 1.0f / m_width, 1.0f / m_height);
-		cbMB.motionBlurParams = Math::Vector4(
+			math::Vector4(static_cast<float>(m_width), static_cast<float>(m_height), 1.0f / m_width, 1.0f / m_height);
+		cbMB.motionBlurParams = math::Vector4(
 			scene.environment.motionBlurShutterAngle > 0.001f ? scene.environment.motionBlurShutterAngle : 0.5f,
 			scene.environment.motionBlurMaxRadius > 1.0f ? scene.environment.motionBlurMaxRadius : 32.0f, 0.0f, 1.0f);
 
@@ -441,7 +441,7 @@ namespace Core::Renderer
 		float minEV = scene.environment.autoExposureMinEV;
 		float maxEV = scene.environment.autoExposureMaxEV;
 		if (maxEV - minEV < 0.1f) maxEV = minEV + 1.0f;
-		cbHist.evRange = Math::Vector4(minEV, maxEV, 1.0f / (maxEV - minEV), 0.0f);
+		cbHist.evRange = math::Vector4(minEV, maxEV, 1.0f / (maxEV - minEV), 0.0f);
 
 		m_csLuminanceHistogram.setConstants(*m_context, cbHist);
 		m_csLuminanceHistogram.setInput(*m_context, 0, m_hdrTexture);
@@ -455,13 +455,13 @@ namespace Core::Renderer
 		CBLuminanceAverage cbAvg{};
 		const float minExp = (scene.environment.minExposure > 0.001f) ? scene.environment.minExposure : 0.05f;
 		const float maxExp = std::max(scene.environment.maxExposure, minExp);
-		cbAvg.evRange = Math::Vector4(minEV, maxEV, minExp, maxExp);
+		cbAvg.evRange = math::Vector4(minEV, maxEV, minExp, maxExp);
 		float dt = 0.01666f;
 		float speedUp = scene.environment.autoExposureSpeedUp > 0.01f ? scene.environment.autoExposureSpeedUp : 3.0f;
 		float speedDown =
 			scene.environment.autoExposureSpeedDown > 0.01f ? scene.environment.autoExposureSpeedDown : 1.0f;
 		float middleGrey = 0.18f;
-		cbAvg.adaptationParams = Math::Vector4(dt, speedUp, speedDown, middleGrey);
+		cbAvg.adaptationParams = math::Vector4(dt, speedUp, speedDown, middleGrey);
 		cbAvg.pixelCount = {m_width * m_height, 0, 0, 0};
 
 		m_csLuminanceAverage.setConstants(*m_context, cbAvg);

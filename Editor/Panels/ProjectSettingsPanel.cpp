@@ -7,7 +7,7 @@
 #include <nlohmann/json.hpp>
 #include <fstream>
 
-namespace Editor
+namespace df::editor
 {
 	ProjectSettingsPanel::ProjectSettingsPanel()
 	{
@@ -95,7 +95,7 @@ namespace Editor
 		}
 		catch (const std::exception& e)
 		{
-			Core::Log::get().error("ProjectSettings", "Failed to parse {}: {}", path.string(), e.what());
+			df::Log::get().error("ProjectSettings", "Failed to parse {}: {}", path.string(), e.what());
 			return false;
 		}
 	}
@@ -122,26 +122,26 @@ namespace Editor
 		std::ofstream outFile(path);
 		if (!outFile.is_open())
 		{
-			Core::Log::get().error("ProjectSettings", "Failed to write project settings: {}", path.string());
+			df::Log::get().error("ProjectSettings", "Failed to write project settings: {}", path.string());
 			return false;
 		}
 
 		outFile << j.dump(2) << std::endl;
-		Core::Log::get().info("ProjectSettings", "Saved project settings to {}", path.string());
+		df::Log::get().info("ProjectSettings", "Saved project settings to {}", path.string());
 
 		// Apply immediately to active engine systems
-		Runtime::Application::get().getPhysicsWorld().setGravity(
-			Core::Vector3(m_gravity[0], m_gravity[1], m_gravity[2]));
-		Runtime::Application::get().getPhysicsWorld().setCollisionMatrix(m_collisionMatrix);
-		Audio::AudioSystem::get().setBusVolume(Core::AudioBus::Master, m_masterVolume);
-		Audio::AudioSystem::get().setBusVolume(Core::AudioBus::SFX, m_sfxVolume);
-		Audio::AudioSystem::get().setBusVolume(Core::AudioBus::Music, m_musicVolume);
+		df::runtime::Application::get().getPhysicsWorld().setGravity(
+			df::Vector3(m_gravity[0], m_gravity[1], m_gravity[2]));
+		df::runtime::Application::get().getPhysicsWorld().setCollisionMatrix(m_collisionMatrix);
+		df::audio::AudioSystem::get().setBusVolume(df::AudioBus::Master, m_masterVolume);
+		df::audio::AudioSystem::get().setBusVolume(df::AudioBus::SFX, m_sfxVolume);
+		df::audio::AudioSystem::get().setBusVolume(df::AudioBus::Music, m_musicVolume);
 
-		if (auto* cvarLatency = Core::CVarSystem::get().findCVar("net.sim.latency"))
+		if (auto* cvarLatency = df::CVarSystem::get().findCVar("net.sim.latency"))
 		{
 			cvarLatency->set(m_simulatedLatency);
 		}
-		if (auto* cvarLoss = Core::CVarSystem::get().findCVar("net.sim.packetloss"))
+		if (auto* cvarLoss = df::CVarSystem::get().findCVar("net.sim.packetloss"))
 		{
 			cvarLoss->set(m_simulatedLoss);
 		}

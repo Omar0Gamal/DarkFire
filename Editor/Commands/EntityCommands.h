@@ -9,50 +9,50 @@
 #include <vector>
 #include <memory>
 
-namespace Editor
+namespace df::editor
 {
 	class CreateEntityCommand : public ICommand
 	{
 	public:
-		CreateEntityCommand(Core::Scene* scene, Core::Entity entity);
-		CreateEntityCommand(Core::Scene* scene, Core::UUID uuid, std::string snapshotJson);
+		CreateEntityCommand(df::Scene* scene, df::Entity entity);
+		CreateEntityCommand(df::Scene* scene, df::UUID uuid, std::string snapshotJson);
 
 		void execute() override;
 		void undo() override;
 		size_t getMemorySize() const override;
 		std::string_view getName() const override { return "Create Entity"; }
 
-		Core::UUID getEntityUUID() const noexcept { return m_uuid; }
+		df::UUID getEntityUUID() const noexcept { return m_uuid; }
 
 	private:
-		Core::Scene* m_scene = nullptr;
-		Core::UUID m_uuid;
+		df::Scene* m_scene = nullptr;
+		df::UUID m_uuid;
 		std::string m_snapshotJson;
 	};
 
 	class DeleteEntityCommand : public ICommand
 	{
 	public:
-		DeleteEntityCommand(Core::Scene* scene, Core::Entity entity);
+		DeleteEntityCommand(df::Scene* scene, df::Entity entity);
 
 		void execute() override;
 		void undo() override;
 		size_t getMemorySize() const override;
 		std::string_view getName() const override { return "Delete Entity"; }
 
-		Core::UUID getEntityUUID() const noexcept { return m_uuid; }
+		df::UUID getEntityUUID() const noexcept { return m_uuid; }
 
 	private:
-		Core::Scene* m_scene = nullptr;
-		Core::UUID m_uuid;
+		df::Scene* m_scene = nullptr;
+		df::UUID m_uuid;
 		std::string m_snapshotJson;
 	};
 
 	class ModifyTransformCommand : public ICommand
 	{
 	public:
-		ModifyTransformCommand(Core::Scene* scene, Core::UUID uuid, const Core::TransformComponent& oldTransform,
-			const Core::TransformComponent& newTransform, bool isContinuousDrag = false);
+		ModifyTransformCommand(df::Scene* scene, df::UUID uuid, const df::TransformComponent& oldTransform,
+			const df::TransformComponent& newTransform, bool isContinuousDrag = false);
 
 		void execute() override;
 		void undo() override;
@@ -62,17 +62,17 @@ namespace Editor
 		bool mergeWith(const ICommand& other) override;
 
 	private:
-		Core::Scene* m_scene = nullptr;
-		Core::UUID m_uuid;
-		Core::TransformComponent m_oldTransform;
-		Core::TransformComponent m_newTransform;
+		df::Scene* m_scene = nullptr;
+		df::UUID m_uuid;
+		df::TransformComponent m_oldTransform;
+		df::TransformComponent m_newTransform;
 		bool m_isContinuousDrag = false;
 	};
 
 	class ReparentCommand : public ICommand
 	{
 	public:
-		ReparentCommand(Core::Scene* scene, Core::UUID entityUuid, Core::UUID oldParentUuid, Core::UUID newParentUuid);
+		ReparentCommand(df::Scene* scene, df::UUID entityUuid, df::UUID oldParentUuid, df::UUID newParentUuid);
 
 		void execute() override;
 		void undo() override;
@@ -80,12 +80,12 @@ namespace Editor
 		std::string_view getName() const override { return "Reparent Entity"; }
 
 	private:
-		Core::Scene* m_scene = nullptr;
-		Core::UUID m_entityUuid;
-		Core::UUID m_oldParentUuid;
-		Core::UUID m_newParentUuid;
-		Core::TransformComponent m_oldTransform;
-		Core::TransformComponent m_newTransform;
+		df::Scene* m_scene = nullptr;
+		df::UUID m_entityUuid;
+		df::UUID m_oldParentUuid;
+		df::UUID m_newParentUuid;
+		df::TransformComponent m_oldTransform;
+		df::TransformComponent m_newTransform;
 	};
 
 	class TransactionCommand : public ICommand
@@ -110,7 +110,7 @@ namespace Editor
 	class GroupEntitiesCommand : public ICommand
 	{
 	public:
-		GroupEntitiesCommand(Core::Scene* scene, const std::vector<Core::Entity>& entitiesToGroup,
+		GroupEntitiesCommand(df::Scene* scene, const std::vector<df::Entity>& entitiesToGroup,
 			std::string groupName = "Group");
 
 		void execute() override;
@@ -118,14 +118,14 @@ namespace Editor
 		size_t getMemorySize() const override;
 		std::string_view getName() const override { return "Group Entities"; }
 
-		Core::Entity getGroupEntity() const noexcept { return m_groupEntity; }
+		df::Entity getGroupEntity() const noexcept { return m_groupEntity; }
 
 	private:
-		Core::Scene* m_scene = nullptr;
-		std::vector<Core::Entity> m_entities;
+		df::Scene* m_scene = nullptr;
+		std::vector<df::Entity> m_entities;
 		std::string m_groupName;
-		Core::Entity m_groupEntity{};
-		std::vector<Core::Entity> m_previousParents;
-		std::vector<Core::TransformComponent> m_previousTransforms;
+		df::Entity m_groupEntity{};
+		std::vector<df::Entity> m_previousParents;
+		std::vector<df::TransformComponent> m_previousTransforms;
 	};
 }

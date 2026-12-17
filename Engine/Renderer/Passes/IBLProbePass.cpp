@@ -5,7 +5,7 @@
 #include <cmath>
 #include <vector>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	namespace
 	{
@@ -55,7 +55,7 @@ namespace Core::Renderer
 					ddsPath += ".dds";
 				}
 
-				if (Core::AssetPathResolver::readBinary(ddsPath).isOk())
+				if (df::AssetPathResolver::readBinary(ddsPath).isOk())
 				{
 					auto bakedTex = getOrCreateTexture(ddsPath, false);
 					if (bakedTex)
@@ -63,7 +63,7 @@ namespace Core::Renderer
 						m_specularIBLTexture = bakedTex;
 					}
 				}
-				else if (Core::AssetPathResolver::readBinary(bakedPath).isOk())
+				else if (df::AssetPathResolver::readBinary(bakedPath).isOk())
 				{
 					auto bakedTex = getOrCreateTexture(bakedPath, false);
 					if (bakedTex)
@@ -77,7 +77,7 @@ namespace Core::Renderer
 				{
 					irradPath = bakedPath.substr(0, dotPos) + "_Irradiance.dds";
 				}
-				if (Core::AssetPathResolver::readBinary(irradPath).isOk())
+				if (df::AssetPathResolver::readBinary(irradPath).isOk())
 				{
 					auto irradTex = getOrCreateTexture(irradPath, false);
 					if (irradTex)
@@ -105,7 +105,7 @@ namespace Core::Renderer
 				m_cachedBakedProbePath.clear();
 				m_specularIBLTexture = nullptr;
 				m_irradianceIBLTexture = nullptr;
-				m_cachedEnvSkyZenith = Math::Vector4(-1.0f, -1.0f, -1.0f, -1.0f); // Force regenerate procedural sky
+				m_cachedEnvSkyZenith = math::Vector4(-1.0f, -1.0f, -1.0f, -1.0f); // Force regenerate procedural sky
 			}
 		}
 
@@ -119,25 +119,25 @@ namespace Core::Renderer
 			return;
 		}
 
-		Math::Vector4 skyZenith = scene.environment.skyColor;
-		Math::Vector4 skyHorizon = scene.environment.horizonColor;
-		Math::Vector4 skyGround = scene.environment.groundColor;
+		math::Vector4 skyZenith = scene.environment.skyColor;
+		math::Vector4 skyHorizon = scene.environment.horizonColor;
+		math::Vector4 skyGround = scene.environment.groundColor;
 
-		Math::Vector4 sunDir(0.577f, 0.577f, -0.577f, 0.0f);
-		Math::Vector4 sunColor(1.0f, 0.95f, 0.85f, 0.0f);
+		math::Vector4 sunDir(0.577f, 0.577f, -0.577f, 0.0f);
+		math::Vector4 sunColor(1.0f, 0.95f, 0.85f, 0.0f);
 		for (const auto& l : scene.lights)
 		{
 			if (l.type == 0)
 			{
-				Math::Vector3 d = -l.direction;
+				math::Vector3 d = -l.direction;
 				if (d.LengthSquared() > 1e-4f) d.Normalize();
-				sunDir = Math::Vector4(d.x, d.y, d.z, 1.0f);
-				sunColor = Math::Vector4(l.color.x, l.color.y, l.color.z, l.intensity);
+				sunDir = math::Vector4(d.x, d.y, d.z, 1.0f);
+				sunColor = math::Vector4(l.color.x, l.color.y, l.color.z, l.intensity);
 				break;
 			}
 		}
 
-		auto vecDiff = [](const Math::Vector4& a, const Math::Vector4& b) -> float
+		auto vecDiff = [](const math::Vector4& a, const math::Vector4& b) -> float
 		{ return std::abs(a.x - b.x) + std::abs(a.y - b.y) + std::abs(a.z - b.z) + std::abs(a.w - b.w); };
 
 		if (m_proceduralEnvIBLTexture && vecDiff(skyZenith, m_cachedEnvSkyZenith) < 1e-3f &&
@@ -158,18 +158,18 @@ namespace Core::Renderer
 		constexpr uint32_t kMipCount = 6;
 
 		std::vector<std::vector<uint16_t>> mipBuffers(kMipCount);
-		std::vector<RHI::SubresourceData> subresources(kMipCount);
+		std::vector<rhi::SubresourceData> subresources(kMipCount);
 
-		Math::Vector3 zenithRGB(skyZenith.x, skyZenith.y, skyZenith.z);
-		Math::Vector3 horizonRGB(skyHorizon.x, skyHorizon.y, skyHorizon.z);
-		Math::Vector3 groundRGB(skyGround.x, skyGround.y, skyGround.z);
-		Math::Vector3 sunDirVec(sunDir.x, sunDir.y, sunDir.z);
-		Math::Vector3 sunColRGB =
-			Math::Vector3(sunColor.x, sunColor.y, sunColor.z) * std::clamp(sunColor.w * 0.25f, 0.0f, 1.5f);
+		math::Vector3 zenithRGB(skyZenith.x, skyZenith.y, skyZenith.z);
+		math::Vector3 horizonRGB(skyHorizon.x, skyHorizon.y, skyHorizon.z);
+		math::Vector3 groundRGB(skyGround.x, skyGround.y, skyGround.z);
+		math::Vector3 sunDirVec(sunDir.x, sunDir.y, sunDir.z);
+		math::Vector3 sunColRGB =
+			math::Vector3(sunColor.x, sunColor.y, sunColor.z) * std::clamp(sunColor.w * 0.25f, 0.0f, 1.5f);
 
 		// Analytical hemisphere average for rough diffuse convergence at Mip 5
-		Math::Vector3 hemiAvgUpper = zenithRGB * 0.55f + horizonRGB * 0.45f + sunColRGB * 0.08f;
-		Math::Vector3 hemiAvgLower = groundRGB * 0.65f + horizonRGB * 0.35f;
+		math::Vector3 hemiAvgUpper = zenithRGB * 0.55f + horizonRGB * 0.45f + sunColRGB * 0.08f;
+		math::Vector3 hemiAvgLower = groundRGB * 0.65f + horizonRGB * 0.35f;
 
 		for (uint32_t mip = 0; mip < kMipCount; ++mip)
 		{
@@ -195,20 +195,20 @@ namespace Core::Renderer
 					float u = (static_cast<float>(x) + 0.5f) / static_cast<float>(w);
 					float phi = (u - 0.5f) * 2.0f * 3.14159265359f;
 
-					Math::Vector3 dir(cosTheta * std::cos(phi), sinTheta, cosTheta * std::sin(phi));
+					math::Vector3 dir(cosTheta * std::cos(phi), sinTheta, cosTheta * std::sin(phi));
 
 					// Sharp sky gradient for low mips, smoothly convolving toward cosine hemisphere integral at high
 					// mips
 					float upFactor = std::clamp(dir.y, 0.0f, 1.0f);
 					float downFactor = std::clamp(-dir.y, 0.0f, 1.0f);
-					Math::Vector3 sharpSky =
-						(dir.y >= 0.0f) ? Math::Vector3::Lerp(horizonRGB, zenithRGB, std::pow(upFactor, 0.65f))
-										: Math::Vector3::Lerp(horizonRGB, groundRGB, std::pow(downFactor, 0.75f));
+					math::Vector3 sharpSky =
+						(dir.y >= 0.0f) ? math::Vector3::Lerp(horizonRGB, zenithRGB, std::pow(upFactor, 0.65f))
+										: math::Vector3::Lerp(horizonRGB, groundRGB, std::pow(downFactor, 0.75f));
 
 					float smoothWeight = std::clamp(dir.y * 0.5f + 0.5f, 0.0f, 1.0f);
-					Math::Vector3 convolvedHemi = Math::Vector3::Lerp(hemiAvgLower, hemiAvgUpper, smoothWeight);
+					math::Vector3 convolvedHemi = math::Vector3::Lerp(hemiAvgLower, hemiAvgUpper, smoothWeight);
 
-					Math::Vector3 envColor = Math::Vector3::Lerp(sharpSky, convolvedHemi, roughness * roughness);
+					math::Vector3 envColor = math::Vector3::Lerp(sharpSky, convolvedHemi, roughness * roughness);
 
 					if (sunDir.w > 0.5f)
 					{
@@ -230,14 +230,14 @@ namespace Core::Renderer
 			subresources[mip].slicePitch = w * h * 4 * sizeof(uint16_t);
 		}
 
-		RHI::GpuTextureDesc desc{};
+		rhi::GpuTextureDesc desc{};
 		desc.width = kBaseW;
 		desc.height = kBaseH;
 		desc.mipLevels = kMipCount;
 		desc.arraySize = 1;
-		desc.format = RHI::PixelFormat::R16G16B16A16_FLOAT;
-		desc.usage = RHI::BufferUsage::Default;
-		desc.bindFlags = RHI::BufferBindFlags::ShaderResource;
+		desc.format = rhi::PixelFormat::R16G16B16A16_FLOAT;
+		desc.usage = rhi::BufferUsage::Default;
+		desc.bindFlags = rhi::BufferBindFlags::ShaderResource;
 
 		auto texRes = m_device.createTextureSubresources(desc, subresources);
 		if (texRes.isOk())

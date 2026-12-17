@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace Core
+namespace df
 {
 	struct SectorCoord
 	{

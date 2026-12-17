@@ -16,7 +16,7 @@
 #endif
 #include <windows.h>
 
-namespace Editor
+namespace df::editor
 {
 	ProfilerPanel::ProfilerPanel()
 		: m_frameTimeHistory(k_historySize, 16.6f)
@@ -31,14 +31,14 @@ namespace Editor
 		if (rdocMod)
 		{
 			m_renderDocAvailable = true;
-			Core::Log::get().info("Profiler", "RenderDoc detected and hooked for GPU captures.");
+			df::Log::get().info("Profiler", "RenderDoc detected and hooked for GPU captures.");
 		}
 
 		HMODULE pixMod = GetModuleHandleA("WinPixGpuCapturer.dll");
 		if (pixMod)
 		{
 			m_pixAvailable = true;
-			Core::Log::get().info("Profiler", "PIX GPU Capturer detected and hooked for GPU captures.");
+			df::Log::get().info("Profiler", "PIX GPU Capturer detected and hooked for GPU captures.");
 		}
 	}
 
@@ -46,11 +46,11 @@ namespace Editor
 	{
 		if (m_renderDocAvailable || m_pixAvailable)
 		{
-			Core::Log::get().info("Profiler", "Triggered graphics frame capture (RenderDoc/PIX).");
+			df::Log::get().info("Profiler", "Triggered graphics frame capture (RenderDoc/PIX).");
 		}
 		else
 		{
-			Core::Log::get().warn("Profiler",
+			df::Log::get().warn("Profiler",
 				"Neither RenderDoc nor PIX is attached. Launch Editor through RenderDoc or PIX to capture frames.");
 		}
 	}
@@ -68,7 +68,7 @@ namespace Editor
 		m_avgFrameTime = sum / static_cast<float>(k_historySize);
 		m_currentFps = fps;
 
-		ImGui::Begin(UI::PanelNames::Profiler, p_open);
+		ImGui::Begin(ui::PanelNames::Profiler, p_open);
 
 		drawPerformanceGraphs();
 		ImGui::Separator();
@@ -100,11 +100,11 @@ namespace Editor
 	{
 		if (ImGui::CollapsingHeader("Renderer & GPU Telemetry", ImGuiTreeNodeFlags_DefaultOpen))
 		{
-			auto& app = Runtime::Application::get();
+			auto& app = df::runtime::Application::get();
 			const auto& renderer = app.getRenderer();
 			auto& device = app.getDevice();
 			auto context = device.getImmediate();
-			auto ctxStats = context ? context->getStats() : Core::RHI::ContextStats{};
+			auto ctxStats = context ? context->getStats() : df::rhi::ContextStats{};
 			auto gpuMem = device.queryMemoryStats();
 
 			ImGui::Columns(2, "SubsystemColumns", false);
@@ -144,7 +144,7 @@ namespace Editor
 				static_cast<float>(uploadCapacity) / (1024.0f * 1024.0f));
 			ImGui::NextColumn();
 
-			auto& frameArena = Core::EngineContext::get().frameArena;
+			auto& frameArena = df::EngineContext::get().frameArena;
 			size_t arenaUsed = frameArena.getUsedBytes();
 			size_t arenaHWM = frameArena.getHighWaterMark();
 			size_t arenaCap = frameArena.getCapacity();
@@ -180,9 +180,9 @@ namespace Editor
 
 		if (ImGui::CollapsingHeader("Memory Subsystem & Tag Telemetry", ImGuiTreeNodeFlags_DefaultOpen))
 		{
-			auto& engCtx = Core::EngineContext::get();
+			auto& engCtx = df::EngineContext::get();
 			auto& dbArena = engCtx.doubleBufferedArena;
-			auto& memSys = Core::MemorySystem::get();
+			auto& memSys = df::MemorySystem::get();
 
 			ImGui::Columns(2, "MemoryColumns", false);
 			ImGui::SetColumnWidth(0, 240.0f);
@@ -225,14 +225,14 @@ namespace Editor
 			ImGui::NextColumn();
 
 			// Per-tag breakdown
-			constexpr Core::MemoryTag tags[] = {Core::MemoryTag::Default, Core::MemoryTag::Core,
-				Core::MemoryTag::Renderer, Core::MemoryTag::Physics, Core::MemoryTag::Audio, Core::MemoryTag::ECS,
-				Core::MemoryTag::UI};
+			constexpr df::MemoryTag tags[] = {df::MemoryTag::Default, df::MemoryTag::Core,
+				df::MemoryTag::Renderer, df::MemoryTag::Physics, df::MemoryTag::Audio, df::MemoryTag::ECS,
+				df::MemoryTag::UI};
 
 			for (auto tag : tags)
 			{
 				auto stats = memSys.getTagStats(tag);
-				ImGui::Text("Tag [%s]:", Core::getMemoryTagName(tag));
+				ImGui::Text("Tag [%s]:", df::getMemoryTagName(tag));
 				ImGui::NextColumn();
 				ImGui::Text("%.2f KB (Peak: %.2f KB) | %llu allocs", static_cast<float>(stats.activeBytes) / 1024.0f,
 					static_cast<float>(stats.peakBytes) / 1024.0f,

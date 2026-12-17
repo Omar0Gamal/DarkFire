@@ -41,8 +41,8 @@ PlayerOptions parsePlayerOptions(int argc, char** argv)
 
 bool runReferenceComparison(const PlayerOptions& options)
 {
-	using namespace Core::Renderer::Validation;
-	auto& log = Core::EngineContext::get().log;
+	using namespace df::renderer::validation;
+	auto& log = df::EngineContext::get().log;
 	if (options.compareRefPath.empty())
 	{
 		return true;

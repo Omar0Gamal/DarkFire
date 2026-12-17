@@ -9,9 +9,9 @@
 #include <vector>
 #include <cmath>
 
-using namespace Core;
-using namespace Core::Network;
-using namespace Physics;
+using namespace df;
+using namespace df::net;
+using namespace df::physics;
 
 TEST_CASE("Milestone 5.3: 4-Timestamp Clock Sync & Client Prediction Rollback Under Seeded Network Impairment")
 {
@@ -66,20 +66,20 @@ TEST_CASE("Milestone 5.3: 4-Timestamp Clock Sync & Client Prediction Rollback Un
 		clientPhysics.init(Vector3(0.0f, -9.81f, 0.0f), 1.0f / 60.0f);
 
 		// Floor in both scenes
-		auto sFloor = serverScene.createEntityWithUUID(Core::UUID(1), "Floor");
+		auto sFloor = serverScene.createEntityWithUUID(df::UUID(1), "Floor");
 		auto& sFloorCol = sFloor.addComponent<ColliderComponent>();
 		sFloorCol.shape = ColliderShape::Box;
 		sFloorCol.size = Vector3(50.0f, 1.0f, 50.0f);
 		sFloor.getComponent<TransformComponent>().position = Vector3(0.0f, -0.5f, 0.0f);
 
-		auto cFloor = clientScene.createEntityWithUUID(Core::UUID(1), "Floor");
+		auto cFloor = clientScene.createEntityWithUUID(df::UUID(1), "Floor");
 		auto& cFloorCol = cFloor.addComponent<ColliderComponent>();
 		cFloorCol.shape = ColliderShape::Box;
 		cFloorCol.size = Vector3(50.0f, 1.0f, 50.0f);
 		cFloor.getComponent<TransformComponent>().position = Vector3(0.0f, -0.5f, 0.0f);
 
 		// Controlled Player Entity (UUID 100)
-		auto sPlayer = serverScene.createEntityWithUUID(Core::UUID(100), "Player");
+		auto sPlayer = serverScene.createEntityWithUUID(df::UUID(100), "Player");
 		auto& sPlayerCol = sPlayer.addComponent<ColliderComponent>();
 		sPlayerCol.shape = ColliderShape::Sphere;
 		sPlayerCol.radius = 0.5f;
@@ -88,7 +88,7 @@ TEST_CASE("Milestone 5.3: 4-Timestamp Clock Sync & Client Prediction Rollback Un
 		sPlayerRb.restitution = 0.0f;
 		sPlayer.getComponent<TransformComponent>().position = Vector3(0.0f, 0.5f, 0.0f);
 
-		auto cPlayer = clientScene.createEntityWithUUID(Core::UUID(100), "Player");
+		auto cPlayer = clientScene.createEntityWithUUID(df::UUID(100), "Player");
 		auto& cPlayerCol = cPlayer.addComponent<ColliderComponent>();
 		cPlayerCol.shape = ColliderShape::Sphere;
 		cPlayerCol.radius = 0.5f;
@@ -101,19 +101,19 @@ TEST_CASE("Milestone 5.3: 4-Timestamp Clock Sync & Client Prediction Rollback Un
 		clientScene.updateTransforms();
 
 		// Configure Network Impairment: 60ms latency, 15ms jitter, 5% loss, 2% duplication, 3% reorder
-		Editor::NetworkImpairmentConfig cfg;
+		df::editor::NetworkImpairmentConfig cfg;
 		cfg.seed = 1337;
 		cfg.latencyMs = 60.0f;
 		cfg.jitterMs = 15.0f;
 		cfg.packetLossPercent = 5.0f;
 		cfg.duplicationPercent = 2.0f;
 		cfg.reorderPercent = 3.0f;
-		Editor::NetworkImpairmentSimulator serverToClient(cfg);
+		df::editor::NetworkImpairmentSimulator serverToClient(cfg);
 
 		ClientPredictionEngine clientEngine;
 		auto applyInput = [](Scene& sc, const PlayerInputFrame& inp)
 		{
-			auto ent = sc.findEntityByUUID(Core::UUID(100));
+			auto ent = sc.findEntityByUUID(df::UUID(100));
 			if (ent.isValid())
 			{
 				auto& rbState = sc.getRegistry().get_or_emplace<RigidbodyRuntimeState>(ent.getHandle());
@@ -134,7 +134,7 @@ TEST_CASE("Milestone 5.3: 4-Timestamp Clock Sync & Client Prediction Rollback Un
 			applyInput(clientScene, input);
 			clientPhysics.step(clientScene, 1.0f / 60.0f);
 			clientScene.updateTransforms();
-			Core::EngineContext::get().frameArena.reset();
+			df::EngineContext::get().frameArena.reset();
 
 			clientEngine.recordPredictedTick(tick, input, clientPhysics.captureState(clientScene),
 				clientPhysics.computeStateHash(clientScene));
@@ -145,14 +145,14 @@ TEST_CASE("Milestone 5.3: 4-Timestamp Clock Sync & Client Prediction Rollback Un
 			// At tick 60, server injects an authoritative impulse on +Z axis (divergence!)
 			if (tick == 60)
 			{
-				auto sEnt = serverScene.findEntityByUUID(Core::UUID(100));
+				auto sEnt = serverScene.findEntityByUUID(df::UUID(100));
 				auto& sRbState = serverScene.getRegistry().get_or_emplace<RigidbodyRuntimeState>(sEnt.getHandle());
 				sRbState.linearVelocity += Vector3(0.0f, 0.0f, 5.0f);
 			}
 
 			serverPhysics.step(serverScene, 1.0f / 60.0f);
 			serverScene.updateTransforms();
-			Core::EngineContext::get().frameArena.reset();
+			df::EngineContext::get().frameArena.reset();
 
 			// 3. Server sends periodic authoritative snapshot (every 3 ticks)
 			if ((tick % 3) == 0)

@@ -6,14 +6,14 @@
 #include <string>
 #include <string_view>
 
-namespace Editor
+namespace df::editor
 {
 	constexpr const char* kAssetDragDropPayloadKey = "DF_ASSET_PAYLOAD";
 
 	struct AssetDragDropPayload
 	{
-		Core::AssetType type = Core::AssetType::Unknown;
-		Core::AssetGuid guid = Core::AssetGuid::Empty;
+		df::AssetType type = df::AssetType::Unknown;
+		df::AssetGuid guid = df::AssetGuid::Empty;
 		char path[260]{};
 	};
 
@@ -21,15 +21,15 @@ namespace Editor
 	{
 	public:
 		// ImGui-integrated drag-and-drop
-		static bool acceptDrop(Core::AssetType expectedType, Core::AssetGuid& outGuid, std::string& outPath);
-		static void beginSource(Core::AssetType type, Core::AssetGuid guid, std::string_view path);
-		static bool isValidTarget(Core::AssetType expectedType);
+		static bool acceptDrop(df::AssetType expectedType, df::AssetGuid& outGuid, std::string& outPath);
+		static void beginSource(df::AssetType type, df::AssetGuid guid, std::string_view path);
+		static bool isValidTarget(df::AssetType expectedType);
 
 		// Programmatic simulation helpers for headless & unit tests
-		static void simulateBeginDrag(Core::AssetType type, Core::AssetGuid guid, std::string_view path);
+		static void simulateBeginDrag(df::AssetType type, df::AssetGuid guid, std::string_view path);
 		static void simulateEndDrag();
-		static bool canAcceptPayload(Core::AssetType sourceType, Core::AssetType targetType);
-		static bool getSimulatedPayload(Core::AssetType& outType, Core::AssetGuid& outGuid, std::string& outPath);
+		static bool canAcceptPayload(df::AssetType sourceType, df::AssetType targetType);
+		static bool getSimulatedPayload(df::AssetType& outType, df::AssetGuid& outGuid, std::string& outPath);
 		static bool isSimulatingDrag() noexcept { return s_isSimulating; }
 
 	private:

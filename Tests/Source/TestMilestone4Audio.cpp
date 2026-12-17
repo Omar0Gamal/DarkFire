@@ -7,42 +7,42 @@
 
 TEST_CASE("Milestone 4.3 & 4.4: Audio Mix Buses, Doppler & Parameter Smoothing")
 {
-	auto& audio = Audio::AudioSystem::get();
+	auto& audio = df::audio::AudioSystem::get();
 	bool initialized = audio.init();
 	CHECK(initialized == true);
 	CHECK(audio.isInitialized() == true);
 
 	// Test bus volume controls
-	audio.setBusVolume(Core::AudioBus::Master, 0.9f);
-	CHECK(audio.getBusVolume(Core::AudioBus::Master) == doctest::Approx(0.9f));
+	audio.setBusVolume(df::AudioBus::Master, 0.9f);
+	CHECK(audio.getBusVolume(df::AudioBus::Master) == doctest::Approx(0.9f));
 
-	audio.setBusVolume(Core::AudioBus::SFX, 0.75f);
-	CHECK(audio.getBusVolume(Core::AudioBus::SFX) == doctest::Approx(0.75f));
+	audio.setBusVolume(df::AudioBus::SFX, 0.75f);
+	CHECK(audio.getBusVolume(df::AudioBus::SFX) == doctest::Approx(0.75f));
 
-	audio.setBusVolume(Core::AudioBus::Engine, 0.85f);
-	CHECK(audio.getBusVolume(Core::AudioBus::Engine) == doctest::Approx(0.85f));
+	audio.setBusVolume(df::AudioBus::Engine, 0.85f);
+	CHECK(audio.getBusVolume(df::AudioBus::Engine) == doctest::Approx(0.85f));
 
-	audio.setBusVolume(Core::AudioBus::Music, 0.6f);
-	CHECK(audio.getBusVolume(Core::AudioBus::Music) == doctest::Approx(0.6f));
+	audio.setBusVolume(df::AudioBus::Music, 0.6f);
+	CHECK(audio.getBusVolume(df::AudioBus::Music) == doctest::Approx(0.6f));
 
 	// Test audio scene update, velocity tracking & smoothing
-	Core::Scene scene;
+	df::Scene scene;
 
 	// Listener entity
 	auto listenerEnt = scene.createEntity("Listener");
-	auto& lTc = listenerEnt.getComponent<Core::TransformComponent>();
-	lTc.position = Core::Vector3(0.0f, 0.0f, 0.0f);
-	auto& listener = listenerEnt.addComponent<Core::AudioListenerComponent>();
+	auto& lTc = listenerEnt.getComponent<df::TransformComponent>();
+	lTc.position = df::Vector3(0.0f, 0.0f, 0.0f);
+	auto& listener = listenerEnt.addComponent<df::AudioListenerComponent>();
 	listener.active = true;
 	listener.masterVolume = 1.0f;
 
 	// Sound source entity
 	auto soundEnt = scene.createEntity("VehicleEngine");
-	auto& sTc = soundEnt.getComponent<Core::TransformComponent>();
-	sTc.position = Core::Vector3(0.0f, 0.0f, 10.0f);
-	auto& audioComp = soundEnt.addComponent<Core::AudioSourceComponent>();
+	auto& sTc = soundEnt.getComponent<df::TransformComponent>();
+	sTc.position = df::Vector3(0.0f, 0.0f, 10.0f);
+	auto& audioComp = soundEnt.addComponent<df::AudioSourceComponent>();
 	audioComp.clipPath = "builtin:ocean_waves";
-	audioComp.bus = Core::AudioBus::Engine;
+	audioComp.bus = df::AudioBus::Engine;
 	audioComp.volume = 0.5f;
 	audioComp.pitch = 1.0f;
 	audioComp.dopplerFactor = 1.5f;
@@ -59,8 +59,8 @@ TEST_CASE("Milestone 4.3 & 4.4: Audio Mix Buses, Doppler & Parameter Smoothing")
 	CHECK(audioComp.targetPitch == doctest::Approx(2.0f));
 
 	// Move listener and sound to simulate high-speed pass-by (Doppler)
-	lTc.position = Core::Vector3(0.0f, 0.0f, 2.0f);
-	sTc.position = Core::Vector3(0.0f, 0.0f, 5.0f);
+	lTc.position = df::Vector3(0.0f, 0.0f, 2.0f);
+	sTc.position = df::Vector3(0.0f, 0.0f, 5.0f);
 	audio.update(scene, 0.016f);
 
 	// Slew progress
@@ -72,27 +72,27 @@ TEST_CASE("Milestone 4.3 & 4.4: Audio Mix Buses, Doppler & Parameter Smoothing")
 
 TEST_CASE("Milestone 4.4: Audio Teleport Velocity Spike Prevention")
 {
-	auto& audio = Audio::AudioSystem::get();
+	auto& audio = df::audio::AudioSystem::get();
 	bool initialized = audio.init();
 	CHECK(initialized == true);
 
-	Core::Scene scene;
+	df::Scene scene;
 
 	// Listener entity
 	auto listenerEnt = scene.createEntity("Listener");
-	auto& lTc = listenerEnt.getComponent<Core::TransformComponent>();
-	lTc.position = Core::Vector3(0.0f, 0.0f, 0.0f);
-	auto& listener = listenerEnt.addComponent<Core::AudioListenerComponent>();
+	auto& lTc = listenerEnt.getComponent<df::TransformComponent>();
+	lTc.position = df::Vector3(0.0f, 0.0f, 0.0f);
+	auto& listener = listenerEnt.addComponent<df::AudioListenerComponent>();
 	listener.active = true;
 	listener.masterVolume = 1.0f;
 
 	// Sound source entity
 	auto soundEnt = scene.createEntity("Vehicle");
-	auto& sTc = soundEnt.getComponent<Core::TransformComponent>();
-	sTc.position = Core::Vector3(0.0f, 0.0f, 10.0f);
-	auto& audioComp = soundEnt.addComponent<Core::AudioSourceComponent>();
+	auto& sTc = soundEnt.getComponent<df::TransformComponent>();
+	sTc.position = df::Vector3(0.0f, 0.0f, 10.0f);
+	auto& audioComp = soundEnt.addComponent<df::AudioSourceComponent>();
 	audioComp.clipPath = "builtin:ocean_waves";
-	audioComp.bus = Core::AudioBus::SFX;
+	audioComp.bus = df::AudioBus::SFX;
 	audioComp.volume = 0.8f;
 	audioComp.pitch = 1.0f;
 	audioComp.spatialize3D = true;
@@ -105,25 +105,25 @@ TEST_CASE("Milestone 4.4: Audio Teleport Velocity Spike Prevention")
 
 	// Frame 1: Move listener and sound normally
 	// Listener moves by +1m along Z in 16ms (~62.5 m/s)
-	lTc.position = Core::Vector3(0.0f, 0.0f, 1.0f);
+	lTc.position = df::Vector3(0.0f, 0.0f, 1.0f);
 	// Sound moves by -2m along Z in 16ms (~ -125 m/s)
-	sTc.position = Core::Vector3(0.0f, 0.0f, 8.0f);
+	sTc.position = df::Vector3(0.0f, 0.0f, 8.0f);
 	audio.update(scene, 0.016f);
 
-	Core::Vector3 lVel = audio.getListenerVelocity();
-	Core::Vector3 sVel = audio.getSourceVelocity(soundEnt);
+	df::Vector3 lVel = audio.getListenerVelocity();
+	df::Vector3 sVel = audio.getSourceVelocity(soundEnt);
 	CHECK(lVel.z == doctest::Approx(62.5f).epsilon(0.01f));
 	CHECK(sVel.z == doctest::Approx(-125.0f).epsilon(0.01f));
 
 	// Frame 2: Teleport listener and sound over large distances (e.g. 500m and 1000m)
 	// Without teleport protection, finite difference would produce ~31,250 m/s and 62,500 m/s (Doppler Mach explosion!)
-	lTc.teleport(Core::Vector3(500.0f, 10.0f, 20.0f));
-	sTc.teleport(Core::Vector3(-1000.0f, 5.0f, -50.0f));
+	lTc.teleport(df::Vector3(500.0f, 10.0f, 20.0f));
+	sTc.teleport(df::Vector3(-1000.0f, 5.0f, -50.0f));
 	audio.update(scene, 0.016f);
 
 	// Velocity MUST be reset to zero immediately! Zero spike!
-	Core::Vector3 lVelPostTeleport = audio.getListenerVelocity();
-	Core::Vector3 sVelPostTeleport = audio.getSourceVelocity(soundEnt);
+	df::Vector3 lVelPostTeleport = audio.getListenerVelocity();
+	df::Vector3 sVelPostTeleport = audio.getSourceVelocity(soundEnt);
 	CHECK(lVelPostTeleport.x == doctest::Approx(0.0f));
 	CHECK(lVelPostTeleport.y == doctest::Approx(0.0f));
 	CHECK(lVelPostTeleport.z == doctest::Approx(0.0f));
@@ -132,12 +132,12 @@ TEST_CASE("Milestone 4.4: Audio Teleport Velocity Spike Prevention")
 	CHECK(sVelPostTeleport.z == doctest::Approx(0.0f));
 
 	// Frame 3: Normal motion resumes cleanly from the new teleported location
-	lTc.position += Core::Vector3(0.0f, 0.0f, 0.5f);
-	sTc.position += Core::Vector3(0.0f, 0.0f, -1.0f);
+	lTc.position += df::Vector3(0.0f, 0.0f, 0.5f);
+	sTc.position += df::Vector3(0.0f, 0.0f, -1.0f);
 	audio.update(scene, 0.016f);
 
-	Core::Vector3 lVelResume = audio.getListenerVelocity();
-	Core::Vector3 sVelResume = audio.getSourceVelocity(soundEnt);
+	df::Vector3 lVelResume = audio.getListenerVelocity();
+	df::Vector3 sVelResume = audio.getSourceVelocity(soundEnt);
 	CHECK(lVelResume.z == doctest::Approx(31.25f).epsilon(0.01f));
 	CHECK(sVelResume.z == doctest::Approx(-62.5f).epsilon(0.01f));
 
@@ -146,17 +146,17 @@ TEST_CASE("Milestone 4.4: Audio Teleport Velocity Spike Prevention")
 
 TEST_CASE("Milestone 4.4: Data-Driven Mix Buses & Cyclic Routing Rejection")
 {
-	auto& audio = Audio::AudioSystem::get();
+	auto& audio = df::audio::AudioSystem::get();
 	bool initialized = audio.init();
 	CHECK(initialized == true);
 
 	// Verify standard default buses exist and control volume
-	audio.setBusVolume(Core::AudioBus::Master, 0.9f);
-	CHECK(audio.getBusVolume(Core::AudioBus::Master) == doctest::Approx(0.9f));
+	audio.setBusVolume(df::AudioBus::Master, 0.9f);
+	CHECK(audio.getBusVolume(df::AudioBus::Master) == doctest::Approx(0.9f));
 	CHECK(audio.getBusVolume("Master") == doctest::Approx(0.9f));
 
-	audio.setBusVolume(Core::AudioBus::SFX, 0.8f);
-	CHECK(audio.getBusVolume(Core::AudioBus::SFX) == doctest::Approx(0.8f));
+	audio.setBusVolume(df::AudioBus::SFX, 0.8f);
+	CHECK(audio.getBusVolume(df::AudioBus::SFX) == doctest::Approx(0.8f));
 	CHECK(audio.getBusVolume("SFX") == doctest::Approx(0.8f));
 
 	// Register custom sub-buses under "SFX"
@@ -191,11 +191,11 @@ TEST_CASE("Milestone 4.4: Data-Driven Mix Buses & Cyclic Routing Rejection")
 	CHECK(audio.getBusVolume("Weapons") == doctest::Approx(0.65f));
 
 	// Audio source routing to custom bus
-	Core::Scene scene;
+	df::Scene scene;
 	auto soundEnt = scene.createEntity("Gunshot");
-	auto& sTc = soundEnt.getComponent<Core::TransformComponent>();
-	sTc.position = Core::Vector3(0.0f, 0.0f, 5.0f);
-	auto& audioComp = soundEnt.addComponent<Core::AudioSourceComponent>();
+	auto& sTc = soundEnt.getComponent<df::TransformComponent>();
+	sTc.position = df::Vector3(0.0f, 0.0f, 5.0f);
+	auto& audioComp = soundEnt.addComponent<df::AudioSourceComponent>();
 	audioComp.clipPath = "builtin:ocean_waves";
 	audioComp.customBusName = "Weapons";
 	audioComp.volume = 0.7f;
@@ -208,7 +208,7 @@ TEST_CASE("Milestone 4.4: Data-Driven Mix Buses & Cyclic Routing Rejection")
 
 TEST_CASE("Milestone 4.4: Audio Bus Solo, Mute & JSON Persistence")
 {
-	auto& audio = Audio::AudioSystem::get();
+	auto& audio = df::audio::AudioSystem::get();
 	bool initialized = audio.init();
 	CHECK(initialized == true);
 
@@ -311,36 +311,36 @@ TEST_CASE("Milestone 4.4: Audio Bus Solo, Mute & JSON Persistence")
 
 TEST_CASE("Milestone 4.4: High-Frequency Parameter-Update Stress Test")
 {
-	auto& audio = Audio::AudioSystem::get();
+	auto& audio = df::audio::AudioSystem::get();
 	bool initialized = audio.init();
 	CHECK(initialized == true);
 
-	Core::Scene scene;
+	df::Scene scene;
 
 	// Listener entity
 	auto listenerEnt = scene.createEntity("StressListener");
-	auto& lTc = listenerEnt.getComponent<Core::TransformComponent>();
-	lTc.position = Core::Vector3(0.0f, 0.0f, 0.0f);
-	auto& listener = listenerEnt.addComponent<Core::AudioListenerComponent>();
+	auto& lTc = listenerEnt.getComponent<df::TransformComponent>();
+	lTc.position = df::Vector3(0.0f, 0.0f, 0.0f);
+	auto& listener = listenerEnt.addComponent<df::AudioListenerComponent>();
 	listener.active = true;
 
 	// Sound sources across multiple buses
 	auto s1 = scene.createEntity("Source1");
-	auto& tc1 = s1.getComponent<Core::TransformComponent>();
-	tc1.position = Core::Vector3(1.0f, 0.0f, 0.0f);
-	auto& ac1 = s1.addComponent<Core::AudioSourceComponent>();
+	auto& tc1 = s1.getComponent<df::TransformComponent>();
+	tc1.position = df::Vector3(1.0f, 0.0f, 0.0f);
+	auto& ac1 = s1.addComponent<df::AudioSourceComponent>();
 	ac1.clipPath = "builtin:ocean_waves";
-	ac1.bus = Core::AudioBus::SFX;
+	ac1.bus = df::AudioBus::SFX;
 	ac1.volume = 0.5f;
 	ac1.pitch = 1.0f;
 	ac1.playOnStart = true;
 
 	auto s2 = scene.createEntity("Source2");
-	auto& tc2 = s2.getComponent<Core::TransformComponent>();
-	tc2.position = Core::Vector3(-1.0f, 0.0f, 0.0f);
-	auto& ac2 = s2.addComponent<Core::AudioSourceComponent>();
+	auto& tc2 = s2.getComponent<df::TransformComponent>();
+	tc2.position = df::Vector3(-1.0f, 0.0f, 0.0f);
+	auto& ac2 = s2.addComponent<df::AudioSourceComponent>();
 	ac2.clipPath = "builtin:wind";
-	ac2.bus = Core::AudioBus::Ambient;
+	ac2.bus = df::AudioBus::Ambient;
 	ac2.volume = 0.5f;
 	ac2.pitch = 1.0f;
 	ac2.playOnStart = true;
@@ -366,8 +366,8 @@ TEST_CASE("Milestone 4.4: High-Frequency Parameter-Update Stress Test")
 		ac2.setVolumeSmooth(targetVol2, 50.0f);
 		ac2.setPitchSmooth(targetPitch2, 50.0f);
 
-		audio.setBusVolume(Core::AudioBus::SFX, busVol);
-		audio.setBusVolume(Core::AudioBus::Ambient, 1.0f - busVol * 0.5f);
+		audio.setBusVolume(df::AudioBus::SFX, busVol);
+		audio.setBusVolume(df::AudioBus::Ambient, 1.0f - busVol * 0.5f);
 
 		// Advance small delta time
 		audio.update(scene, 0.005f);

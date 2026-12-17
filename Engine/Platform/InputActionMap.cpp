@@ -6,7 +6,7 @@
 #include <cmath>
 #include <algorithm>
 
-namespace Platform
+namespace df::platform
 {
 	InputModifierFlags InputActionMap::getActiveModifiers() noexcept
 	{
@@ -201,14 +201,14 @@ namespace Platform
 		return 0.0f;
 	}
 
-	Core::Vector2 InputActionMap::getComposite2DAxis(std::string_view axisName, uint32_t playerIndex) const noexcept
+	df::Vector2 InputActionMap::getComposite2DAxis(std::string_view axisName, uint32_t playerIndex) const noexcept
 	{
 		DF_PROFILE_SCOPE("InputActionMap::getComposite2DAxis");
 		for (size_t i = 0; i < m_compositeAxes.size(); ++i)
 		{
 			if (m_compositeAxes[i].name == axisName)
 			{
-				Core::Vector2 result(0.0f, 0.0f);
+				df::Vector2 result(0.0f, 0.0f);
 				for (size_t b = 0; b < m_compositeAxes[i].bindings.size(); ++b)
 				{
 					const auto& binding = m_compositeAxes[i].bindings[b];
@@ -266,7 +266,7 @@ namespace Platform
 				return result;
 			}
 		}
-		return Core::Vector2(0.0f, 0.0f);
+		return df::Vector2(0.0f, 0.0f);
 	}
 
 	void InputActionMap::clear() noexcept

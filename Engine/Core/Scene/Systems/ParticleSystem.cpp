@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace Core::Systems
+namespace df::systems
 {
 	// Linear Congruential Generator for fast deterministic RNG
 	static float nextRandomFloat(uint32_t& seed)
@@ -40,7 +40,7 @@ namespace Core::Systems
 			auto& state = view.get<ParticleRuntimeState>(entity);
 			const auto& transform = view.get<WorldTransform>(entity);
 
-			const Vector3 emitterWorldPos = Math::getTranslation(transform.worldMatrix);
+			const Vector3 emitterWorldPos = math::getTranslation(transform.worldMatrix);
 
 			// 1. Update existing active particles
 			for (int i = 0; i < state.activeCount;)

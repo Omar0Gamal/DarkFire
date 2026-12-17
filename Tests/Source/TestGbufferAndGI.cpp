@@ -20,9 +20,9 @@
 #endif
 #include "doctest/doctest.h"
 
-using namespace Core;
-using namespace Core::RHI;
-using namespace Core::Renderer;
+using namespace df;
+using namespace df::rhi;
+using namespace df::renderer;
 
 TEST_SUITE("Phase 3 & Phase 4: G-Buffer, Deferred PBR, Environment IBL, Forward+, Tessellation & Fog")
 {
@@ -72,20 +72,20 @@ TEST_SUITE("Phase 3 & Phase 4: G-Buffer, Deferred PBR, Environment IBL, Forward+
 
 		// 3. Render a scene to generate and verify Pre-Convolved Environment IBL Texture
 		RenderScene scene;
-		scene.camera.position = Math::Vector3(0.0f, 2.0f, -5.0f);
+		scene.camera.position = math::Vector3(0.0f, 2.0f, -5.0f);
 		scene.camera.viewMatrix =
-			Math::lookAtLH(scene.camera.position, Math::Vector3(0.0f, 0.0f, 0.0f), Math::Vector3(0.0f, 1.0f, 0.0f));
-		scene.camera.projMatrix = Math::perspectiveFovLHReversedZ(Math::toRadians(60.0f), 16.0f / 9.0f, 0.1f, 100.0f);
+			math::lookAtLH(scene.camera.position, math::Vector3(0.0f, 0.0f, 0.0f), math::Vector3(0.0f, 1.0f, 0.0f));
+		scene.camera.projMatrix = math::perspectiveFovLHReversedZ(math::toRadians(60.0f), 16.0f / 9.0f, 0.1f, 100.0f);
 		scene.camera.viewProjMatrix = scene.camera.viewMatrix * scene.camera.projMatrix;
 
-		scene.environment.skyColor = Math::Vector4(0.2f, 0.4f, 0.8f, 1.0f);
-		scene.environment.horizonColor = Math::Vector4(0.5f, 0.7f, 0.9f, 1.0f);
-		scene.environment.groundColor = Math::Vector4(0.1f, 0.1f, 0.1f, 1.0f);
+		scene.environment.skyColor = math::Vector4(0.2f, 0.4f, 0.8f, 1.0f);
+		scene.environment.horizonColor = math::Vector4(0.5f, 0.7f, 0.9f, 1.0f);
+		scene.environment.groundColor = math::Vector4(0.1f, 0.1f, 0.1f, 1.0f);
 
 		RenderLight dirLight{};
 		dirLight.type = 0; // Directional
-		dirLight.direction = Math::Vector3(0.577f, -0.577f, 0.577f);
-		dirLight.color = Math::Vector3(1.0f, 0.95f, 0.85f);
+		dirLight.direction = math::Vector3(0.577f, -0.577f, 0.577f);
+		dirLight.color = math::Vector3(1.0f, 0.95f, 0.85f);
 		dirLight.intensity = 1.0f;
 		scene.lights.push_back(dirLight);
 
@@ -152,10 +152,10 @@ TEST_SUITE("Phase 3 & Phase 4: G-Buffer, Deferred PBR, Environment IBL, Forward+
 		SceneRenderer renderer(device);
 
 		RenderScene scene;
-		scene.camera.position = Math::Vector3(0.0f, 2.0f, -5.0f);
+		scene.camera.position = math::Vector3(0.0f, 2.0f, -5.0f);
 		scene.camera.viewMatrix =
-			Math::lookAtLH(scene.camera.position, Math::Vector3(0.0f, 0.0f, 0.0f), Math::Vector3(0.0f, 1.0f, 0.0f));
-		scene.camera.projMatrix = Math::perspectiveFovLHReversedZ(Math::toRadians(60.0f), 16.0f / 9.0f, 0.1f, 100.0f);
+			math::lookAtLH(scene.camera.position, math::Vector3(0.0f, 0.0f, 0.0f), math::Vector3(0.0f, 1.0f, 0.0f));
+		scene.camera.projMatrix = math::perspectiveFovLHReversedZ(math::toRadians(60.0f), 16.0f / 9.0f, 0.1f, 100.0f);
 		scene.camera.viewProjMatrix = scene.camera.viewMatrix * scene.camera.projMatrix;
 
 		// Configure Fog (Phase 4)
@@ -163,7 +163,7 @@ TEST_SUITE("Phase 3 & Phase 4: G-Buffer, Deferred PBR, Environment IBL, Forward+
 		scene.environment.fogDensity = 0.015f;
 		scene.environment.fogHeightFalloff = 0.08f;
 		scene.environment.fogSunScattering = 0.4f;
-		scene.environment.fogColor = Math::Vector4(0.45f, 0.52f, 0.65f, 1.0f);
+		scene.environment.fogColor = math::Vector4(0.45f, 0.52f, 0.65f, 1.0f);
 
 		// Configure PCSS, Contact Shadows, CAS Sharpening, and Hardware Tessellation
 		scene.environment.enableShadows = true;
@@ -176,28 +176,28 @@ TEST_SUITE("Phase 3 & Phase 4: G-Buffer, Deferred PBR, Environment IBL, Forward+
 		// Add Spot Light as primary shadow caster
 		RenderLight spotLight{};
 		spotLight.type = 2; // Spot
-		spotLight.position = Math::Vector3(0.0f, 10.0f, 0.0f);
-		spotLight.direction = Math::Vector3(0.0f, -1.0f, 0.0f);
-		spotLight.color = Math::Vector3(1.0f, 0.95f, 0.85f);
+		spotLight.position = math::Vector3(0.0f, 10.0f, 0.0f);
+		spotLight.direction = math::Vector3(0.0f, -1.0f, 0.0f);
+		spotLight.color = math::Vector3(1.0f, 0.95f, 0.85f);
 		spotLight.intensity = 2.0f;
 		spotLight.range = 30.0f;
-		spotLight.innerConeAngle = Math::toRadians(25.0f);
-		spotLight.outerConeAngle = Math::toRadians(40.0f);
+		spotLight.innerConeAngle = math::toRadians(25.0f);
+		spotLight.outerConeAngle = math::toRadians(40.0f);
 		spotLight.castShadows = true;
 		scene.lights.push_back(spotLight);
 
 		// Add Directional fill light (non-caster)
 		RenderLight dirLight{};
 		dirLight.type = 0; // Directional
-		dirLight.direction = Math::Vector3(0.577f, -0.577f, 0.577f);
-		dirLight.color = Math::Vector3(0.3f, 0.35f, 0.5f);
+		dirLight.direction = math::Vector3(0.577f, -0.577f, 0.577f);
+		dirLight.color = math::Vector3(0.3f, 0.35f, 0.5f);
 		dirLight.intensity = 0.5f;
 		dirLight.castShadows = false;
 		scene.lights.push_back(dirLight);
 
 		// Add test meshes (Opaque Cube and Plane)
 		RenderMeshInstance cube{};
-		cube.world = Math::Matrix::CreateTranslation(0.0f, 0.5f, 0.0f);
+		cube.world = math::Matrix::CreateTranslation(0.0f, 0.5f, 0.0f);
 		cube.entityId = 1;
 		cube.meshPath = "builtin:cube";
 		cube.layer = RenderLayer::Opaque;
@@ -205,7 +205,7 @@ TEST_SUITE("Phase 3 & Phase 4: G-Buffer, Deferred PBR, Environment IBL, Forward+
 		scene.meshes.push_back(cube);
 
 		RenderMeshInstance plane{};
-		plane.world = Math::Matrix::CreateScale(10.0f, 1.0f, 10.0f);
+		plane.world = math::Matrix::CreateScale(10.0f, 1.0f, 10.0f);
 		plane.entityId = 2;
 		plane.meshPath = "builtin:plane";
 		plane.layer = RenderLayer::Opaque;
@@ -267,10 +267,10 @@ TEST_SUITE("Phase 3 & Phase 4: G-Buffer, Deferred PBR, Environment IBL, Forward+
 		SceneRenderer renderer(device);
 
 		RenderScene scene;
-		scene.camera.position = Math::Vector3(0.0f, 0.0f, -5.0f);
+		scene.camera.position = math::Vector3(0.0f, 0.0f, -5.0f);
 		scene.camera.viewMatrix =
-			Math::lookAtLH(scene.camera.position, Math::Vector3(0.0f, 0.0f, 0.0f), Math::Vector3(0.0f, 1.0f, 0.0f));
-		scene.camera.projMatrix = Math::perspectiveFovLHReversedZ(Math::toRadians(60.0f), 16.0f / 9.0f, 0.1f, 100.0f);
+			math::lookAtLH(scene.camera.position, math::Vector3(0.0f, 0.0f, 0.0f), math::Vector3(0.0f, 1.0f, 0.0f));
+		scene.camera.projMatrix = math::perspectiveFovLHReversedZ(math::toRadians(60.0f), 16.0f / 9.0f, 0.1f, 100.0f);
 		scene.camera.viewProjMatrix = scene.camera.viewMatrix * scene.camera.projMatrix;
 
 		GpuTextureDesc offscreenDesc{};
@@ -287,18 +287,18 @@ TEST_SUITE("Phase 3 & Phase 4: G-Buffer, Deferred PBR, Environment IBL, Forward+
 		view.targetTexture = *offscreenRes;
 
 		// 1. Procedural Gradient
-		scene.environment.skyType = Core::Renderer::SkyType::ProceduralGradient;
+		scene.environment.skyType = df::renderer::SkyType::ProceduralGradient;
 		renderer.render(scene, view);
 		CHECK(renderer.getDrawCallCount() > 0);
 
 		// 2. Custom Color
-		scene.environment.skyType = Core::Renderer::SkyType::CustomColor;
-		scene.environment.skyColor = Math::Vector4(0.2f, 0.4f, 0.8f, 1.0f);
+		scene.environment.skyType = df::renderer::SkyType::CustomColor;
+		scene.environment.skyColor = math::Vector4(0.2f, 0.4f, 0.8f, 1.0f);
 		renderer.render(scene, view);
 		CHECK(renderer.getDrawCallCount() > 0);
 
 		// 3. Skybox Texture (Equirectangular)
-		scene.environment.skyType = Core::Renderer::SkyType::SkyboxTexture;
+		scene.environment.skyType = df::renderer::SkyType::SkyboxTexture;
 		GpuTextureDesc skyTexDesc{};
 		skyTexDesc.width = 512;
 		skyTexDesc.height = 256;
@@ -322,7 +322,7 @@ TEST_SUITE("Phase 3 & Phase 4: G-Buffer, Deferred PBR, Environment IBL, Forward+
 		envComp.fogHeightFalloff = 0.12f;
 		envComp.fogSunScattering = 0.6f;
 		envComp.fogColor = Color(0.4f, 0.5f, 0.6f, 1.0f);
-		envComp.skyType = Core::SkyType::SkyboxTexture;
+		envComp.skyType = df::SkyType::SkyboxTexture;
 		envComp.skyboxTexturePath = "Assets/Skyboxes/DefaultSky.hdr";
 
 		auto ppEntity = scene.createEntity("PostProcessing");
@@ -336,7 +336,7 @@ TEST_SUITE("Phase 3 & Phase 4: G-Buffer, Deferred PBR, Environment IBL, Forward+
 		ppComp.meshLodBias = 1;
 		ppComp.casSharpening = 0.45f;
 		ppComp.enableTonemapping = true;
-		ppComp.tonemapper = Core::TonemapperType::ACES;
+		ppComp.tonemapper = df::TonemapperType::ACES;
 		ppComp.exposure = 1.1f;
 		ppComp.gamma = 2.2f;
 		ppComp.enableFXAA = true;
@@ -354,7 +354,7 @@ TEST_SUITE("Phase 3 & Phase 4: G-Buffer, Deferred PBR, Environment IBL, Forward+
 		CHECK(renderScene.environment.fogHeightFalloff == doctest::Approx(0.12f));
 		CHECK(renderScene.environment.fogSunScattering == doctest::Approx(0.6f));
 		CHECK(static_cast<uint32_t>(renderScene.environment.skyType) ==
-			  static_cast<uint32_t>(Core::Renderer::SkyType::SkyboxTexture));
+			  static_cast<uint32_t>(df::renderer::SkyType::SkyboxTexture));
 		CHECK(renderScene.environment.skyboxTexturePath == "Assets/Skyboxes/DefaultSky.hdr");
 
 		CHECK(renderScene.environment.renderPipeline == 1);
@@ -367,7 +367,7 @@ TEST_SUITE("Phase 3 & Phase 4: G-Buffer, Deferred PBR, Environment IBL, Forward+
 		CHECK(renderScene.environment.casSharpening == doctest::Approx(0.45f));
 		CHECK(renderScene.environment.enableTonemapping == true);
 		CHECK(static_cast<uint32_t>(renderScene.environment.tonemapper) ==
-			  static_cast<uint32_t>(Core::Renderer::TonemapperType::ACES));
+			  static_cast<uint32_t>(df::renderer::TonemapperType::ACES));
 		CHECK(renderScene.environment.exposure == doctest::Approx(1.1f));
 		CHECK(renderScene.environment.gamma == doctest::Approx(2.2f));
 		CHECK(renderScene.environment.enableFXAA == true);

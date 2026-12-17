@@ -7,11 +7,11 @@
 #include <string>
 #include <vector>
 
-namespace Core
+namespace df
 {
 	struct DF_API CharacterControllerComponent
 	{
-		Physics::CharacterControllerParams params{};
+		df::physics::CharacterControllerParams params{};
 		bool isGrounded = false;
 		Vector3 groundNormal{0.0f, 1.0f, 0.0f};
 		Vector3 velocity{0.0f, 0.0f, 0.0f};
@@ -21,7 +21,7 @@ namespace Core
 	{
 		std::string meshPath;
 		std::string materialPath;
-		std::vector<Renderer::FoliageInstance> instances;
+		std::vector<renderer::FoliageInstance> instances;
 		float cullDistance = 100.0f;
 		float lodDistance = 50.0f;
 		BoundingBox bounds{};

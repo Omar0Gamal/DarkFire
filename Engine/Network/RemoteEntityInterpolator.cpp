@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace Core::Network
+namespace df::net
 {
 	RemoteEntityInterpolator::RemoteEntityInterpolator()
 		: m_interpolationDelayMs(100.0)

@@ -5,7 +5,7 @@
 #include <filesystem>
 #include <cstdint>
 
-namespace Editor::UI
+namespace df::editor::ui
 {
 	enum class Workspace : uint8_t
 	{

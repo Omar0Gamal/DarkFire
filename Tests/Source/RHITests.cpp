@@ -17,9 +17,9 @@
 #include <algorithm>
 #include <vector>
 
-using namespace Core;
-using namespace Core::RHI;
-using namespace Core::Renderer;
+using namespace df;
+using namespace df::rhi;
+using namespace df::renderer;
 
 TEST_SUITE("Milestone P3: RHI, GPU Resource Layer, Shaders & Materials")
 {
@@ -158,7 +158,7 @@ TEST_SUITE("Milestone P3: RHI, GPU Resource Layer, Shaders & Materials")
 		auto initRes = ring.initialize(device, capacity);
 		REQUIRE(initRes.isOk());
 
-		Core::Random rng(0xCAFEBABE);
+		df::Random rng(0xCAFEBABE);
 
 		for (int i = 0; i < 10000; ++i)
 		{
@@ -247,7 +247,7 @@ TEST_SUITE("Milestone P3: RHI, GPU Resource Layer, Shaders & Materials")
 		constexpr uint32_t TEST_SHADER_VARIANT = 42;
 		constexpr uint32_t TEST_MESH_ID = 7;
 
-		Core::Random rng(0x1337BEEF);
+		df::Random rng(0x1337BEEF);
 		std::vector<DrawItem> items;
 		items.reserve(NUM_ITEMS);
 
@@ -260,7 +260,7 @@ TEST_SUITE("Milestone P3: RHI, GPU Resource Layer, Shaders & Materials")
 			item.indexCount = 36;
 			item.startIndexLocation = 0;
 			item.baseVertexLocation = 0;
-			item.instanceData.world = Math::Matrix::CreateTranslation(static_cast<float>(i), 0.0f, 0.0f);
+			item.instanceData.world = math::Matrix::CreateTranslation(static_cast<float>(i), 0.0f, 0.0f);
 			item.instanceData.entityId = static_cast<uint32_t>(i + 1);
 
 			const float depth = rng.nextFloatRange(1.0f, 500.0f);

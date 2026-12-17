@@ -4,25 +4,25 @@
 #include <algorithm>
 #include <cmath>
 
-namespace Audio
+namespace df::audio
 {
-	void AudioSystemImpl::updateListener(Core::Scene& scene, float deltaTime)
+	void AudioSystemImpl::updateListener(df::Scene& scene, float deltaTime)
 	{
 		bool foundListener = false;
-		auto listenerView = scene.view<Core::AudioListenerComponent, Core::TransformComponent>();
+		auto listenerView = scene.view<df::AudioListenerComponent, df::TransformComponent>();
 		for (auto e : listenerView)
 		{
-			const auto& lComp = listenerView.get<Core::AudioListenerComponent>(e);
+			const auto& lComp = listenerView.get<df::AudioListenerComponent>(e);
 			if (!lComp.active) continue;
 
-			const auto& tc = listenerView.get<Core::TransformComponent>(e);
-			Core::Vector3 pos = tc.position;
-			Core::Vector3 fwd = tc.getForward();
+			const auto& tc = listenerView.get<df::TransformComponent>(e);
+			df::Vector3 pos = tc.position;
+			df::Vector3 fwd = tc.getForward();
 
-			Core::Vector3 listenerVel(0.0f, 0.0f, 0.0f);
+			df::Vector3 listenerVel(0.0f, 0.0f, 0.0f);
 			if (!hasPrevListenerPos || tc.teleportGeneration != prevListenerTeleportGen)
 			{
-				listenerVel = Core::Vector3(0.0f, 0.0f, 0.0f);
+				listenerVel = df::Vector3(0.0f, 0.0f, 0.0f);
 				prevListenerPos = pos;
 				prevListenerTeleportGen = tc.teleportGeneration;
 				hasPrevListenerPos = true;
@@ -52,20 +52,20 @@ namespace Audio
 
 		if (!foundListener)
 		{
-			auto camView = scene.view<Core::CameraComponent, Core::TransformComponent>();
+			auto camView = scene.view<df::CameraComponent, df::TransformComponent>();
 			for (auto e : camView)
 			{
-				const auto& cam = camView.get<Core::CameraComponent>(e);
+				const auto& cam = camView.get<df::CameraComponent>(e);
 				if (cam.isPrimary || !foundListener)
 				{
-					const auto& tc = camView.get<Core::TransformComponent>(e);
-					Core::Vector3 pos = tc.position;
-					Core::Vector3 fwd = tc.getForward();
+					const auto& tc = camView.get<df::TransformComponent>(e);
+					df::Vector3 pos = tc.position;
+					df::Vector3 fwd = tc.getForward();
 
-					Core::Vector3 listenerVel(0.0f, 0.0f, 0.0f);
+					df::Vector3 listenerVel(0.0f, 0.0f, 0.0f);
 					if (!hasPrevListenerPos || tc.teleportGeneration != prevListenerTeleportGen)
 					{
-						listenerVel = Core::Vector3(0.0f, 0.0f, 0.0f);
+						listenerVel = df::Vector3(0.0f, 0.0f, 0.0f);
 						prevListenerPos = pos;
 						prevListenerTeleportGen = tc.teleportGeneration;
 						hasPrevListenerPos = true;
@@ -96,25 +96,25 @@ namespace Audio
 	}
 
 	void AudioSystemImpl::updateSpatialSource(entt::entity handle, ActiveSound& active,
-		Core::AudioSourceComponent& comp, Core::Scene& scene, float deltaTime)
+		df::AudioSourceComponent& comp, df::Scene& scene, float deltaTime)
 	{
 		active.accumulatedTime += deltaTime;
 
 		// Spatial 3D positioning & velocity tracking
-		if (scene.getRegistry().all_of<Core::TransformComponent>(handle))
+		if (scene.getRegistry().all_of<df::TransformComponent>(handle))
 		{
-			const auto& tc = scene.getRegistry().get<Core::TransformComponent>(handle);
+			const auto& tc = scene.getRegistry().get<df::TransformComponent>(handle);
 			ma_sound_set_position(&active.sound, tc.position.x, tc.position.y, tc.position.z);
 
-			Core::Vector3 srcVel(0.0f, 0.0f, 0.0f);
+			df::Vector3 srcVel(0.0f, 0.0f, 0.0f);
 			if (!active.hasPrevPos || tc.teleportGeneration != active.prevTeleportGen)
 			{
-				srcVel = Core::Vector3(0.0f, 0.0f, 0.0f);
+				srcVel = df::Vector3(0.0f, 0.0f, 0.0f);
 				active.prevPosition = tc.position;
 				active.prevTeleportGen = tc.teleportGeneration;
 				active.hasPrevPos = true;
 			}
-			else if (const auto* rbState = scene.getRegistry().try_get<Core::RigidbodyRuntimeState>(handle))
+			else if (const auto* rbState = scene.getRegistry().try_get<df::RigidbodyRuntimeState>(handle))
 			{
 				srcVel = rbState->linearVelocity;
 				active.prevPosition = tc.position;
@@ -217,7 +217,7 @@ namespace Audio
 		return 1.0f;
 	}
 
-	Core::Vector3 AudioSystemImpl::getSourceVelocity(entt::entity entity) const noexcept
+	df::Vector3 AudioSystemImpl::getSourceVelocity(entt::entity entity) const noexcept
 	{
 		uint64_t entId = static_cast<uint64_t>(entity);
 		auto it = activeSounds.find(entId);
@@ -225,10 +225,10 @@ namespace Audio
 		{
 			return it->second->currentVelocity;
 		}
-		return Core::Vector3(0.0f, 0.0f, 0.0f);
+		return df::Vector3(0.0f, 0.0f, 0.0f);
 	}
 
-	Core::Vector3 AudioSystemImpl::getListenerVelocity() const noexcept
+	df::Vector3 AudioSystemImpl::getListenerVelocity() const noexcept
 	{
 		return currentListenerVelocity;
 	}

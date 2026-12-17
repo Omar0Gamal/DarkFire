@@ -2,7 +2,7 @@
 #include <cmath>
 #include <algorithm>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	std::vector<FoliageInstance> FoliagePainter::paintInstances(const Vector3& brushCenter,
 		const FoliagePaintSettings& settings,
@@ -14,7 +14,7 @@ namespace Core::Renderer
 			return instances;
 		}
 
-		const float area = Math::PI * settings.radius * settings.radius;
+		const float area = math::PI * settings.radius * settings.radius;
 		const uint32_t candidateCount = std::clamp(static_cast<uint32_t>(area * settings.density), 1u, 4096u);
 		instances.reserve(candidateCount);
 
@@ -25,12 +25,12 @@ namespace Core::Renderer
 			return static_cast<float>(rng & 0x00FFFFFF) / static_cast<float>(0x01000000);
 		};
 
-		const float maxSlopeRad = Math::toRadians(settings.maxSlopeAngleDeg);
+		const float maxSlopeRad = math::toRadians(settings.maxSlopeAngleDeg);
 
 		for (uint32_t i = 0; i < candidateCount; ++i)
 		{
 			const float r = settings.radius * std::sqrt(nextFloat());
-			const float theta = nextFloat() * Math::TWO_PI;
+			const float theta = nextFloat() * math::TWO_PI;
 
 			const Vector3 testPos = brushCenter + Vector3(r * std::cos(theta), 0.0f, r * std::sin(theta));
 
@@ -66,7 +66,7 @@ namespace Core::Renderer
 
 			// Random scale and yaw rotation
 			const float s = std::lerp(settings.minScale, settings.maxScale, nextFloat());
-			const float yaw = nextFloat() * Math::TWO_PI;
+			const float yaw = nextFloat() * math::TWO_PI;
 			const Quaternion rot = Quaternion::CreateFromAxisAngle(surfaceNormal, yaw);
 
 			instances.push_back({surfacePoint, rot, Vector3(s, s, s)});

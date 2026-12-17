@@ -1,6 +1,6 @@
 #include "Engine/Renderer/SceneRenderer.h"
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	// Builds the log2-luminance pyramid (1/4 .. 1/64 resolution) that TonemapPS uses for local exposure:
 	// large-scale brightness is read from the coarse levels and compressed toward mid-grey, while per-pixel
@@ -15,7 +15,7 @@ namespace Core::Renderer
 		}
 
 		m_context->setRenderTargets({}, nullptr);
-		m_context->setPrimitiveTopology(RHI::PrimitiveTopology::TriangleList);
+		m_context->setPrimitiveTopology(rhi::PrimitiveTopology::TriangleList);
 		m_context->setInputLayout(nullptr);
 		m_context->setVertexShader(m_vsFullscreen);
 		if (m_rsSolid) m_context->setRasterizerState(m_rsSolid);
@@ -28,7 +28,7 @@ namespace Core::Renderer
 			const auto& target = m_localExposureChain[i];
 			if (!target) break;
 			const auto& desc = target->getDesc();
-			RHI::Viewport vp{0.0f, 0.0f, static_cast<float>(desc.width), static_cast<float>(desc.height), 0.0f, 1.0f};
+			rhi::Viewport vp{0.0f, 0.0f, static_cast<float>(desc.width), static_cast<float>(desc.height), 0.0f, 1.0f};
 			m_context->setViewport(vp);
 			m_context->setRenderTargets({target}, nullptr);
 			m_context->setPixelShader(i == 0 ? m_psLocalExposureLuma : m_psLocalExposureDown);

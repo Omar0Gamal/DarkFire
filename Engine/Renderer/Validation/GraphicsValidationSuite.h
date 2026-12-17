@@ -6,12 +6,12 @@
 #include <string>
 #include <vector>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	class SceneRenderer;
 }
 
-namespace Core::Renderer::Validation
+namespace df::renderer::validation
 {
 	struct DF_API ValidationCheckResult
 	{

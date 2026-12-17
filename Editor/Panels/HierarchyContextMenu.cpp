@@ -9,7 +9,7 @@
 #include <nlohmann/json.hpp>
 #include <fstream>
 
-namespace Editor
+namespace df::editor
 {
 	void HierarchyPanel::groupSelectedEntities()
 	{
@@ -28,7 +28,7 @@ namespace Editor
 		if (m_history)
 		{
 			auto cmd = std::make_unique<GroupEntitiesCommand>(m_scene.get(), selected, groupName);
-			Core::Entity groupEnt = cmd->getGroupEntity();
+			df::Entity groupEnt = cmd->getGroupEntity();
 			m_history->execute(std::move(cmd));
 			if (groupEnt.isValid())
 			{
@@ -49,7 +49,7 @@ namespace Editor
 		}
 	}
 
-	void HierarchyPanel::drawContextMenu(Core::Entity entity)
+	void HierarchyPanel::drawContextMenu(df::Entity entity)
 	{
 		if (ImGui::MenuItem("Create Child Entity"))
 		{
@@ -103,18 +103,18 @@ namespace Editor
 
 		ImGui::Separator();
 
-		if (entity.hasComponent<Core::PrefabInstanceComponent>())
+		if (entity.hasComponent<df::PrefabInstanceComponent>())
 		{
 			if (ImGui::MenuItem("Unpack Prefab"))
 			{
-				entity.removeComponent<Core::PrefabInstanceComponent>();
+				entity.removeComponent<df::PrefabInstanceComponent>();
 			}
 		}
-		else if (entity.hasComponent<Core::PrefabComponent>())
+		else if (entity.hasComponent<df::PrefabComponent>())
 		{
 			if (ImGui::MenuItem("Unpack Prefab"))
 			{
-				entity.removeComponent<Core::PrefabComponent>();
+				entity.removeComponent<df::PrefabComponent>();
 			}
 		}
 		else
@@ -125,7 +125,7 @@ namespace Editor
 				if (!savePath.empty())
 				{
 					if (savePath.find(".prefab") == std::string::npos) savePath += ".prefab";
-					auto& pComp = entity.addComponent<Core::PrefabInstanceComponent>();
+					auto& pComp = entity.addComponent<df::PrefabInstanceComponent>();
 					pComp.prefabGuid = entity.getUUID().value();
 					pComp.prefabPath = savePath;
 
@@ -145,7 +145,7 @@ namespace Editor
 
 	void HierarchyPanel::drawPanelContextMenu()
 	{
-		auto registerNewEntity = [&](Core::Entity ent)
+		auto registerNewEntity = [&](df::Entity ent)
 		{
 			if (m_history)
 			{
@@ -175,8 +175,8 @@ namespace Editor
 		if (ImGui::MenuItem("Camera"))
 		{
 			auto ent = m_scene->createEntity(generateUniqueName("Main Camera"));
-			ent.getComponent<Core::TransformComponent>().position = Core::Vector3(0.0f, 2.0f, -5.0f);
-			auto& cam = ent.addComponent<Core::CameraComponent>();
+			ent.getComponent<df::TransformComponent>().position = df::Vector3(0.0f, 2.0f, -5.0f);
+			auto& cam = ent.addComponent<df::CameraComponent>();
 			cam.isPrimary = true;
 			registerNewEntity(ent);
 		}
@@ -186,11 +186,11 @@ namespace Editor
 			if (ImGui::MenuItem("Directional Light"))
 			{
 				auto ent = m_scene->createEntity(generateUniqueName("Directional Light"));
-				ent.getComponent<Core::TransformComponent>().position = Core::Vector3(0.0f, 10.0f, 0.0f);
-				ent.getComponent<Core::TransformComponent>().setEulerDegrees(Core::Vector3(45.0f, 0.0f, 0.0f));
-				auto& l = ent.addComponent<Core::LightComponent>();
-				l.type = Core::LightType::Directional;
-				l.color = Core::Color(1.0f, 0.95f, 0.8f, 1.0f);
+				ent.getComponent<df::TransformComponent>().position = df::Vector3(0.0f, 10.0f, 0.0f);
+				ent.getComponent<df::TransformComponent>().setEulerDegrees(df::Vector3(45.0f, 0.0f, 0.0f));
+				auto& l = ent.addComponent<df::LightComponent>();
+				l.type = df::LightType::Directional;
+				l.color = df::Color(1.0f, 0.95f, 0.8f, 1.0f);
 				l.intensity = 1.0f;
 				l.castShadows = true;
 				registerNewEntity(ent);
@@ -198,10 +198,10 @@ namespace Editor
 			if (ImGui::MenuItem("Point Light"))
 			{
 				auto ent = m_scene->createEntity(generateUniqueName("Point Light"));
-				ent.getComponent<Core::TransformComponent>().position = Core::Vector3(0.0f, 3.0f, 0.0f);
-				auto& l = ent.addComponent<Core::LightComponent>();
-				l.type = Core::LightType::Point;
-				l.color = Core::Color(1.0f, 1.0f, 1.0f, 1.0f);
+				ent.getComponent<df::TransformComponent>().position = df::Vector3(0.0f, 3.0f, 0.0f);
+				auto& l = ent.addComponent<df::LightComponent>();
+				l.type = df::LightType::Point;
+				l.color = df::Color(1.0f, 1.0f, 1.0f, 1.0f);
 				l.intensity = 2.0f;
 				l.range = 10.0f;
 				registerNewEntity(ent);
@@ -214,29 +214,29 @@ namespace Editor
 			if (ImGui::MenuItem("Cube"))
 			{
 				auto ent = m_scene->createEntity(generateUniqueName("Cube"));
-				ent.getComponent<Core::TransformComponent>().position = Core::Vector3(0.0f, 0.5f, 0.0f);
-				auto& mesh = ent.addComponent<Core::MeshRendererComponent>();
+				ent.getComponent<df::TransformComponent>().position = df::Vector3(0.0f, 0.5f, 0.0f);
+				auto& mesh = ent.addComponent<df::MeshRendererComponent>();
 				mesh.meshPath = "builtin:cube";
 				mesh.materialPath = "/engine/Content/Default.mat";
 				mesh.castShadows = true;
 				mesh.receiveShadows = true;
-				auto& col = ent.addComponent<Core::ColliderComponent>();
-				col.shape = Core::ColliderShape::Box;
-				col.size = Core::Vector3(1.0f, 1.0f, 1.0f);
+				auto& col = ent.addComponent<df::ColliderComponent>();
+				col.shape = df::ColliderShape::Box;
+				col.size = df::Vector3(1.0f, 1.0f, 1.0f);
 				registerNewEntity(ent);
 			}
 
 			if (ImGui::MenuItem("Sphere"))
 			{
 				auto ent = m_scene->createEntity(generateUniqueName("Sphere"));
-				ent.getComponent<Core::TransformComponent>().position = Core::Vector3(0.0f, 0.5f, 0.0f);
-				auto& mesh = ent.addComponent<Core::MeshRendererComponent>();
+				ent.getComponent<df::TransformComponent>().position = df::Vector3(0.0f, 0.5f, 0.0f);
+				auto& mesh = ent.addComponent<df::MeshRendererComponent>();
 				mesh.meshPath = "builtin:sphere";
 				mesh.materialPath = "/engine/Content/Default.mat";
 				mesh.castShadows = true;
 				mesh.receiveShadows = true;
-				auto& col = ent.addComponent<Core::ColliderComponent>();
-				col.shape = Core::ColliderShape::Sphere;
+				auto& col = ent.addComponent<df::ColliderComponent>();
+				col.shape = df::ColliderShape::Sphere;
 				col.radius = 0.5f;
 				registerNewEntity(ent);
 			}
@@ -244,16 +244,16 @@ namespace Editor
 			if (ImGui::MenuItem("Plane"))
 			{
 				auto ent = m_scene->createEntity(generateUniqueName("Plane"));
-				ent.getComponent<Core::TransformComponent>().position = Core::Vector3(0.0f, 0.0f, 0.0f);
-				ent.getComponent<Core::TransformComponent>().scale = Core::Vector3(10.0f, 1.0f, 10.0f);
-				auto& mesh = ent.addComponent<Core::MeshRendererComponent>();
+				ent.getComponent<df::TransformComponent>().position = df::Vector3(0.0f, 0.0f, 0.0f);
+				ent.getComponent<df::TransformComponent>().scale = df::Vector3(10.0f, 1.0f, 10.0f);
+				auto& mesh = ent.addComponent<df::MeshRendererComponent>();
 				mesh.meshPath = "builtin:plane";
 				mesh.materialPath = "/engine/Content/Default.mat";
 				mesh.castShadows = false;
 				mesh.receiveShadows = true;
-				auto& col = ent.addComponent<Core::ColliderComponent>();
-				col.shape = Core::ColliderShape::Box;
-				col.size = Core::Vector3(10.0f, 0.1f, 10.0f);
+				auto& col = ent.addComponent<df::ColliderComponent>();
+				col.shape = df::ColliderShape::Box;
+				col.size = df::Vector3(10.0f, 0.1f, 10.0f);
 				registerNewEntity(ent);
 			}
 			ImGui::EndMenu();
@@ -264,8 +264,8 @@ namespace Editor
 			if (ImGui::MenuItem("Procedural Island Terrain"))
 			{
 				auto ent = m_scene->createEntity(generateUniqueName("Island Terrain"));
-				ent.getComponent<Core::TransformComponent>().position = Core::Vector3(0.0f, 0.0f, 0.0f);
-				auto& tc = ent.addComponent<Core::TerrainComponent>();
+				ent.getComponent<df::TransformComponent>().position = df::Vector3(0.0f, 0.0f, 0.0f);
+				auto& tc = ent.addComponent<df::TerrainComponent>();
 				tc.isIsland = true;
 				registerNewEntity(ent);
 			}
@@ -273,8 +273,8 @@ namespace Editor
 			if (ImGui::MenuItem("Ocean / Water Body"))
 			{
 				auto ent = m_scene->createEntity(generateUniqueName("Ocean Water"));
-				ent.getComponent<Core::TransformComponent>().position = Core::Vector3(0.0f, 0.0f, 0.0f);
-				auto& wc = ent.addComponent<Core::WaterComponent>();
+				ent.getComponent<df::TransformComponent>().position = df::Vector3(0.0f, 0.0f, 0.0f);
+				auto& wc = ent.addComponent<df::WaterComponent>();
 				wc.waterLevel = 0.0f;
 				registerNewEntity(ent);
 			}
@@ -282,8 +282,8 @@ namespace Editor
 			if (ImGui::MenuItem("Instanced Grass Field"))
 			{
 				auto ent = m_scene->createEntity(generateUniqueName("Instanced Grass Field"));
-				ent.getComponent<Core::TransformComponent>().position = Core::Vector3(0.0f, 0.0f, 0.0f);
-				auto& fc = ent.addComponent<Core::FoliageComponent>();
+				ent.getComponent<df::TransformComponent>().position = df::Vector3(0.0f, 0.0f, 0.0f);
+				auto& fc = ent.addComponent<df::FoliageComponent>();
 				fc.snapToTerrain = true;
 				registerNewEntity(ent);
 			}
@@ -291,8 +291,8 @@ namespace Editor
 			if (ImGui::MenuItem("3D Audio Source"))
 			{
 				auto ent = m_scene->createEntity(generateUniqueName("3D Audio Source"));
-				ent.getComponent<Core::TransformComponent>().position = Core::Vector3(0.0f, 1.5f, 0.0f);
-				auto& ac = ent.addComponent<Core::AudioSourceComponent>();
+				ent.getComponent<df::TransformComponent>().position = df::Vector3(0.0f, 1.5f, 0.0f);
+				auto& ac = ent.addComponent<df::AudioSourceComponent>();
 				ac.spatialize3D = true;
 				ac.clipPath = "builtin:ocean_waves";
 				registerNewEntity(ent);
@@ -301,7 +301,7 @@ namespace Editor
 		}
 	}
 
-	void HierarchyPanel::handleEntityDragDrop(Core::Entity entity)
+	void HierarchyPanel::handleEntityDragDrop(df::Entity entity)
 	{
 		if (ImGui::BeginDragDropTarget())
 		{
@@ -309,13 +309,13 @@ namespace Editor
 			if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("DARKFIRE_ENTITY"))
 			{
 				entt::entity droppedHandle = *reinterpret_cast<const entt::entity*>(payload->Data);
-				Core::Entity droppedEntity(droppedHandle, m_scene.get());
+				df::Entity droppedEntity(droppedHandle, m_scene.get());
 				if (droppedEntity.isValid() && droppedEntity != entity)
 				{
 					if (m_history)
 					{
-						Core::UUID oldParent =
-							droppedEntity.getParent().isValid() ? droppedEntity.getParent().getUUID() : Core::UUID(0);
+						df::UUID oldParent =
+							droppedEntity.getParent().isValid() ? droppedEntity.getParent().getUUID() : df::UUID(0);
 						m_history->execute(std::make_unique<ReparentCommand>(m_scene.get(), droppedEntity.getUUID(),
 							oldParent, entity.getUUID()));
 					}
@@ -327,14 +327,14 @@ namespace Editor
 			}
 
 			// 2. Typed Asset Drag & Drop via AssetDragDropValidator
-			Core::AssetGuid droppedGuid;
+			df::AssetGuid droppedGuid;
 			std::string droppedPath;
 
-			if (AssetDragDropValidator::acceptDrop(Core::AssetType::Prefab, droppedGuid, droppedPath))
+			if (AssetDragDropValidator::acceptDrop(df::AssetType::Prefab, droppedGuid, droppedPath))
 			{
 				auto child = m_scene->createEntity(generateUniqueName("Prefab"));
 				child.setParent(entity);
-				auto& pComp = child.addComponent<Core::PrefabInstanceComponent>();
+				auto& pComp = child.addComponent<df::PrefabInstanceComponent>();
 				pComp.prefabGuid = child.getUUID().value();
 				pComp.prefabPath = droppedPath;
 				if (m_history)
@@ -346,29 +346,29 @@ namespace Editor
 					m_selection->select(child, false);
 				}
 			}
-			else if (AssetDragDropValidator::acceptDrop(Core::AssetType::Mesh, droppedGuid, droppedPath))
+			else if (AssetDragDropValidator::acceptDrop(df::AssetType::Mesh, droppedGuid, droppedPath))
 			{
-				if (!entity.hasComponent<Core::MeshRendererComponent>())
+				if (!entity.hasComponent<df::MeshRendererComponent>())
 				{
-					entity.addComponent<Core::MeshRendererComponent>();
+					entity.addComponent<df::MeshRendererComponent>();
 				}
-				entity.getComponent<Core::MeshRendererComponent>().meshPath = droppedPath;
+				entity.getComponent<df::MeshRendererComponent>().meshPath = droppedPath;
 			}
-			else if (AssetDragDropValidator::acceptDrop(Core::AssetType::Material, droppedGuid, droppedPath))
+			else if (AssetDragDropValidator::acceptDrop(df::AssetType::Material, droppedGuid, droppedPath))
 			{
-				if (!entity.hasComponent<Core::MeshRendererComponent>())
+				if (!entity.hasComponent<df::MeshRendererComponent>())
 				{
-					entity.addComponent<Core::MeshRendererComponent>();
+					entity.addComponent<df::MeshRendererComponent>();
 				}
-				entity.getComponent<Core::MeshRendererComponent>().materialPath = droppedPath;
+				entity.getComponent<df::MeshRendererComponent>().materialPath = droppedPath;
 			}
-			else if (AssetDragDropValidator::acceptDrop(Core::AssetType::Audio, droppedGuid, droppedPath))
+			else if (AssetDragDropValidator::acceptDrop(df::AssetType::Audio, droppedGuid, droppedPath))
 			{
-				if (!entity.hasComponent<Core::AudioSourceComponent>())
+				if (!entity.hasComponent<df::AudioSourceComponent>())
 				{
-					entity.addComponent<Core::AudioSourceComponent>();
+					entity.addComponent<df::AudioSourceComponent>();
 				}
-				entity.getComponent<Core::AudioSourceComponent>().clipPath = droppedPath;
+				entity.getComponent<df::AudioSourceComponent>().clipPath = droppedPath;
 			}
 
 			ImGui::EndDragDropTarget();
@@ -377,13 +377,13 @@ namespace Editor
 
 	void HierarchyPanel::handlePanelDragDrop()
 	{
-		Core::AssetGuid droppedGuid;
+		df::AssetGuid droppedGuid;
 		std::string droppedPath;
 
-		if (AssetDragDropValidator::acceptDrop(Core::AssetType::Prefab, droppedGuid, droppedPath))
+		if (AssetDragDropValidator::acceptDrop(df::AssetType::Prefab, droppedGuid, droppedPath))
 		{
 			auto ent = m_scene->createEntity(generateUniqueName("Prefab"));
-			auto& pComp = ent.addComponent<Core::PrefabInstanceComponent>();
+			auto& pComp = ent.addComponent<df::PrefabInstanceComponent>();
 			pComp.prefabGuid = ent.getUUID().value();
 			pComp.prefabPath = droppedPath;
 			if (m_history)
@@ -395,10 +395,10 @@ namespace Editor
 				m_selection->select(ent, false);
 			}
 		}
-		else if (AssetDragDropValidator::acceptDrop(Core::AssetType::Mesh, droppedGuid, droppedPath))
+		else if (AssetDragDropValidator::acceptDrop(df::AssetType::Mesh, droppedGuid, droppedPath))
 		{
 			auto ent = m_scene->createEntity(generateUniqueName("Static Mesh"));
-			auto& mr = ent.addComponent<Core::MeshRendererComponent>();
+			auto& mr = ent.addComponent<df::MeshRendererComponent>();
 			mr.meshPath = droppedPath;
 			mr.materialPath = "/engine/Content/Default.mat";
 			if (m_history)
@@ -421,10 +421,10 @@ namespace Editor
 		while (exists)
 		{
 			exists = false;
-			auto view = m_scene->view<Core::IdentityComponent>();
+			auto view = m_scene->view<df::IdentityComponent>();
 			for (auto h : view)
 			{
-				if (view.get<Core::IdentityComponent>(h).name == testName)
+				if (view.get<df::IdentityComponent>(h).name == testName)
 				{
 					exists = true;
 					testName = baseName + " (" + std::to_string(counter++) + ")";

@@ -20,7 +20,7 @@
 #include <windows.h>
 #include <DirectXTex.h>
 
-namespace dfcook
+namespace df::cook
 {
 	namespace
 	{

@@ -7,8 +7,8 @@
 #include <cmath>
 #include <vector>
 
-using namespace Core;
-using namespace Physics;
+using namespace df;
+using namespace df::physics;
 
 TEST_CASE("Milestone 6.1: Nonlinear Spring-Damper & Anti-Roll Coupling")
 {
@@ -172,7 +172,7 @@ TEST_CASE("Milestone 6.4: Multi-Point Ground-Contact & Surface-Alignment Rig")
 	physics.init(Vector3(0.0f, -9.81f, 0.0f), 1.0f / 60.0f);
 
 	// Static Ground Box: top surface at y = 0.0f
-	auto floor = scene.createEntityWithUUID(Core::UUID(1), "Floor");
+	auto floor = scene.createEntityWithUUID(df::UUID(1), "Floor");
 	auto& floorCol = floor.addComponent<ColliderComponent>();
 	floorCol.shape = ColliderShape::Box;
 	floorCol.size = Vector3(50.0f, 1.0f, 50.0f);
@@ -180,7 +180,7 @@ TEST_CASE("Milestone 6.4: Multi-Point Ground-Contact & Surface-Alignment Rig")
 	floorTrans.position = Vector3(0.0f, -0.5f, 0.0f);
 
 	// Vehicle Chassis Rig: 1200 kg
-	auto car = scene.createEntityWithUUID(Core::UUID(10), "CarRig");
+	auto car = scene.createEntityWithUUID(df::UUID(10), "CarRig");
 	auto& carCol = car.addComponent<ColliderComponent>();
 	carCol.shape = ColliderShape::Box;
 	carCol.size = Vector3(2.0f, 0.8f, 4.0f);
@@ -230,7 +230,7 @@ TEST_CASE("Milestone 6.4: Multi-Point Ground-Contact & Surface-Alignment Rig")
 	{
 		solveMultiPointGroundContacts(scene, physics, car, mounts, dt);
 		physics.step(scene, dt);
-		Core::EngineContext::get().frameArena.reset();
+		df::EngineContext::get().frameArena.reset();
 	}
 
 	// Verify the chassis settles stably near suspension equilibrium height without NaN or oscillation divergence
@@ -254,7 +254,7 @@ TEST_CASE("Milestone 6.5 & 6.6: Multi-Body Joints (Distance, BallSocket, Hinge, 
 	physics.init(Vector3(0.0f, -9.81f, 0.0f), 1.0f / 60.0f);
 
 	// Static Ground
-	auto floor = scene.createEntityWithUUID(Core::UUID(1), "Floor");
+	auto floor = scene.createEntityWithUUID(df::UUID(1), "Floor");
 	auto& floorCol = floor.addComponent<ColliderComponent>();
 	floorCol.shape = ColliderShape::Box;
 	floorCol.size = Vector3(50.0f, 1.0f, 50.0f);
@@ -262,7 +262,7 @@ TEST_CASE("Milestone 6.5 & 6.6: Multi-Body Joints (Distance, BallSocket, Hinge, 
 	floorTrans.position = Vector3(0.0f, -0.5f, 0.0f);
 
 	// Body A: Suspended via Distance Joint from static anchor at (0, 5, 0)
-	auto bodyA = scene.createEntityWithUUID(Core::UUID(10), "BodyA");
+	auto bodyA = scene.createEntityWithUUID(df::UUID(10), "BodyA");
 	auto& bACol = bodyA.addComponent<ColliderComponent>();
 	bACol.shape = ColliderShape::Sphere;
 	bACol.radius = 0.5f;
@@ -284,7 +284,7 @@ TEST_CASE("Milestone 6.5 & 6.6: Multi-Body Joints (Distance, BallSocket, Hinge, 
 	CHECK(distJointId > 0);
 
 	// Body B and Body C: Connected via BallSocket Joint
-	auto bodyB = scene.createEntityWithUUID(Core::UUID(20), "BodyB");
+	auto bodyB = scene.createEntityWithUUID(df::UUID(20), "BodyB");
 	auto& bBCol = bodyB.addComponent<ColliderComponent>();
 	bBCol.shape = ColliderShape::Box;
 	bBCol.size = Vector3(1.0f, 1.0f, 1.0f);
@@ -295,7 +295,7 @@ TEST_CASE("Milestone 6.5 & 6.6: Multi-Body Joints (Distance, BallSocket, Hinge, 
 	bBTrans.position = Vector3(5.0f, 4.0f, 0.0f);
 	bodyB.addComponent<RigidbodyRuntimeState>();
 
-	auto bodyC = scene.createEntityWithUUID(Core::UUID(21), "BodyC");
+	auto bodyC = scene.createEntityWithUUID(df::UUID(21), "BodyC");
 	auto& bCCol = bodyC.addComponent<ColliderComponent>();
 	bCCol.shape = ColliderShape::Box;
 	bCCol.size = Vector3(1.0f, 1.0f, 1.0f);
@@ -315,7 +315,7 @@ TEST_CASE("Milestone 6.5 & 6.6: Multi-Body Joints (Distance, BallSocket, Hinge, 
 	CHECK(ballSocketId > 0);
 
 	// Body D: Hinge joint with motor and angular limits
-	auto bodyD = scene.createEntityWithUUID(Core::UUID(30), "BodyD");
+	auto bodyD = scene.createEntityWithUUID(df::UUID(30), "BodyD");
 	auto& bDCol = bodyD.addComponent<ColliderComponent>();
 	bDCol.shape = ColliderShape::Box;
 	bDCol.size = Vector3(0.5f, 2.0f, 0.5f);
@@ -344,7 +344,7 @@ TEST_CASE("Milestone 6.5 & 6.6: Multi-Body Joints (Distance, BallSocket, Hinge, 
 	CHECK(hingeId > 0);
 
 	// Body E and Body F: Fixed Joint
-	auto bodyE = scene.createEntityWithUUID(Core::UUID(40), "BodyE");
+	auto bodyE = scene.createEntityWithUUID(df::UUID(40), "BodyE");
 	auto& bECol = bodyE.addComponent<ColliderComponent>();
 	bECol.shape = ColliderShape::Box;
 	bECol.size = Vector3(1.0f, 1.0f, 1.0f);
@@ -354,7 +354,7 @@ TEST_CASE("Milestone 6.5 & 6.6: Multi-Body Joints (Distance, BallSocket, Hinge, 
 	bETrans.position = Vector3(0.0f, 1.5f, 5.0f);
 	bodyE.addComponent<RigidbodyRuntimeState>();
 
-	auto bodyF = scene.createEntityWithUUID(Core::UUID(41), "BodyF");
+	auto bodyF = scene.createEntityWithUUID(df::UUID(41), "BodyF");
 	auto& bFCol = bodyF.addComponent<ColliderComponent>();
 	bFCol.shape = ColliderShape::Box;
 	bFCol.size = Vector3(1.0f, 1.0f, 1.0f);
@@ -381,7 +381,7 @@ TEST_CASE("Milestone 6.5 & 6.6: Multi-Body Joints (Distance, BallSocket, Hinge, 
 	for (int tick = 0; tick < 50; ++tick)
 	{
 		physics.step(scene, dt);
-		Core::EngineContext::get().frameArena.reset();
+		df::EngineContext::get().frameArena.reset();
 	}
 
 	// Capture state snapshot at tick 50
@@ -393,7 +393,7 @@ TEST_CASE("Milestone 6.5 & 6.6: Multi-Body Joints (Distance, BallSocket, Hinge, 
 	for (int tick = 0; tick < 250; ++tick)
 	{
 		physics.step(scene, dt);
-		Core::EngineContext::get().frameArena.reset();
+		df::EngineContext::get().frameArena.reset();
 	}
 	uint64_t hashAt300_RunA = physics.computeStateHash(scene);
 
@@ -408,7 +408,7 @@ TEST_CASE("Milestone 6.5 & 6.6: Multi-Body Joints (Distance, BallSocket, Hinge, 
 	for (int tick = 0; tick < 250; ++tick)
 	{
 		physics.step(scene, dt);
-		Core::EngineContext::get().frameArena.reset();
+		df::EngineContext::get().frameArena.reset();
 	}
 	uint64_t hashAt300_RunB = physics.computeStateHash(scene);
 

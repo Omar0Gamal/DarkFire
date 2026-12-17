@@ -2,7 +2,7 @@
 #include "Engine/Core/Log/Log.h"
 #include <cstring>
 
-namespace Core::RHI
+namespace df::rhi
 {
 	Result<void, std::string> UploadRing::initialize(IRHIDevice& device, size_t capacity)
 	{

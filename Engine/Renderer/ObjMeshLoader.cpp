@@ -13,7 +13,7 @@
 #include <filesystem>
 #include <unordered_map>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	MeshData loadObjMesh(const std::string& filePath)
 	{
@@ -33,7 +33,7 @@ namespace Core::Renderer
 			return createPlaneMesh(10.0f, 10.0f);
 		}
 
-		auto resolved = Core::AssetPathResolver::resolve(filePath);
+		auto resolved = df::AssetPathResolver::resolve(filePath);
 		if (!resolved.has_value() || resolved->isVFS)
 		{
 			DF_LOG_WARN("Renderer", "Obj file not found: {}, falling back to procedural primitive", filePath);
@@ -98,32 +98,32 @@ namespace Core::Renderer
 
 					if (index.vertex_index >= 0)
 					{
-						v.position = Math::Vector3(attrib.vertices[3 * index.vertex_index + 0],
+						v.position = math::Vector3(attrib.vertices[3 * index.vertex_index + 0],
 							attrib.vertices[3 * index.vertex_index + 1], attrib.vertices[3 * index.vertex_index + 2]);
 					}
 
 					if (index.normal_index >= 0 && hasNormalsInFile)
 					{
-						v.normal = Math::Vector3(attrib.normals[3 * index.normal_index + 0],
+						v.normal = math::Vector3(attrib.normals[3 * index.normal_index + 0],
 							attrib.normals[3 * index.normal_index + 1], attrib.normals[3 * index.normal_index + 2]);
 					}
 					else
 					{
-						v.normal = Math::Vector3(0.0f, 0.0f, 0.0f); // Will be calculated below if missing
+						v.normal = math::Vector3(0.0f, 0.0f, 0.0f); // Will be calculated below if missing
 					}
 
 					if (index.texcoord_index >= 0 && !attrib.texcoords.empty())
 					{
-						v.texcoord = Math::Vector2(attrib.texcoords[2 * index.texcoord_index + 0],
+						v.texcoord = math::Vector2(attrib.texcoords[2 * index.texcoord_index + 0],
 							1.0f - attrib.texcoords[2 * index.texcoord_index + 1]);
 					}
 					else
 					{
-						v.texcoord = Math::Vector2(0.0f, 0.0f);
+						v.texcoord = math::Vector2(0.0f, 0.0f);
 					}
 
-					v.tangent = Math::Vector4(1.0f, 0.0f, 0.0f, 1.0f);
-					v.color = Math::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
+					v.tangent = math::Vector4(1.0f, 0.0f, 0.0f, 1.0f);
+					v.color = math::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
 
 					uint32_t newIndex = static_cast<uint32_t>(data.vertices.size());
 					data.vertices.push_back(v);
@@ -148,9 +148,9 @@ namespace Core::Renderer
 				uint32_t i1 = data.indices[t * 3 + 1];
 				uint32_t i2 = data.indices[t * 3 + 2];
 
-				Math::Vector3 e1 = data.vertices[i1].position - data.vertices[i0].position;
-				Math::Vector3 e2 = data.vertices[i2].position - data.vertices[i0].position;
-				Math::Vector3 crossN = e1.Cross(e2); // Area-weighted normal vector
+				math::Vector3 e1 = data.vertices[i1].position - data.vertices[i0].position;
+				math::Vector3 e2 = data.vertices[i2].position - data.vertices[i0].position;
+				math::Vector3 crossN = e1.Cross(e2); // Area-weighted normal vector
 
 				data.vertices[i0].normal += crossN;
 				data.vertices[i1].normal += crossN;
@@ -165,14 +165,14 @@ namespace Core::Renderer
 				}
 				else
 				{
-					vert.normal = Math::Vector3(0.0f, 1.0f, 0.0f);
+					vert.normal = math::Vector3(0.0f, 1.0f, 0.0f);
 				}
 			}
 		}
 
 		// 2. Lengyel's Tangent and Bitangent accumulation
-		std::vector<Math::Vector3> tan1(data.vertices.size(), Math::Vector3(0.0f, 0.0f, 0.0f));
-		std::vector<Math::Vector3> tan2(data.vertices.size(), Math::Vector3(0.0f, 0.0f, 0.0f));
+		std::vector<math::Vector3> tan1(data.vertices.size(), math::Vector3(0.0f, 0.0f, 0.0f));
+		std::vector<math::Vector3> tan2(data.vertices.size(), math::Vector3(0.0f, 0.0f, 0.0f));
 
 		const size_t triCount = data.indices.size() / 3;
 		for (size_t t = 0; t < triCount; ++t)
@@ -185,8 +185,8 @@ namespace Core::Renderer
 			const auto& v1 = data.vertices[i1];
 			const auto& v2 = data.vertices[i2];
 
-			Math::Vector3 e1 = v1.position - v0.position;
-			Math::Vector3 e2 = v2.position - v0.position;
+			math::Vector3 e1 = v1.position - v0.position;
+			math::Vector3 e2 = v2.position - v0.position;
 
 			float du1 = v1.texcoord.x - v0.texcoord.x;
 			float dv1 = v1.texcoord.y - v0.texcoord.y;
@@ -197,8 +197,8 @@ namespace Core::Renderer
 			if (std::abs(det) > 1e-7f)
 			{
 				float r = 1.0f / det;
-				Math::Vector3 sdir = (e1 * dv2 - e2 * dv1) * r;
-				Math::Vector3 tdir = (e2 * du1 - e1 * du2) * r;
+				math::Vector3 sdir = (e1 * dv2 - e2 * dv1) * r;
+				math::Vector3 tdir = (e2 * du1 - e1 * du2) * r;
 
 				tan1[i0] += sdir;
 				tan1[i1] += sdir;
@@ -214,36 +214,36 @@ namespace Core::Renderer
 		for (size_t i = 0; i < data.vertices.size(); ++i)
 		{
 			auto& vert = data.vertices[i];
-			const Math::Vector3& n = vert.normal;
-			const Math::Vector3& t = tan1[i];
-			const Math::Vector3& b = tan2[i];
+			const math::Vector3& n = vert.normal;
+			const math::Vector3& t = tan1[i];
+			const math::Vector3& b = tan2[i];
 
 			if (t.LengthSquared() < 1e-6f)
 			{
 				// Degenerate UVs: fallback to arbitrary orthonormal basis
-				Math::Vector3 arbT = (std::abs(n.y) < 0.99f) ? n.Cross(Math::Vector3(0.0f, 1.0f, 0.0f))
-															 : n.Cross(Math::Vector3(1.0f, 0.0f, 0.0f));
+				math::Vector3 arbT = (std::abs(n.y) < 0.99f) ? n.Cross(math::Vector3(0.0f, 1.0f, 0.0f))
+															 : n.Cross(math::Vector3(1.0f, 0.0f, 0.0f));
 				arbT.Normalize();
-				vert.tangent = Math::Vector4(arbT.x, arbT.y, arbT.z, 1.0f);
+				vert.tangent = math::Vector4(arbT.x, arbT.y, arbT.z, 1.0f);
 			}
 			else
 			{
 				// Gram-Schmidt orthogonalize: t' = normalize(t - n * dot(n, t))
-				Math::Vector3 orthoT = t - n * n.Dot(t);
+				math::Vector3 orthoT = t - n * n.Dot(t);
 				if (orthoT.LengthSquared() > 1e-6f)
 				{
 					orthoT.Normalize();
 				}
 				else
 				{
-					orthoT = (std::abs(n.y) < 0.99f) ? n.Cross(Math::Vector3(0.0f, 1.0f, 0.0f))
-													 : n.Cross(Math::Vector3(1.0f, 0.0f, 0.0f));
+					orthoT = (std::abs(n.y) < 0.99f) ? n.Cross(math::Vector3(0.0f, 1.0f, 0.0f))
+													 : n.Cross(math::Vector3(1.0f, 0.0f, 0.0f));
 					orthoT.Normalize();
 				}
 
 				// Calculate handedness: w = sign(dot(cross(n, orthoT), b))
 				float handedness = (n.Cross(orthoT).Dot(b) < 0.0f) ? -1.0f : 1.0f;
-				vert.tangent = Math::Vector4(orthoT.x, orthoT.y, orthoT.z, handedness);
+				vert.tangent = math::Vector4(orthoT.x, orthoT.y, orthoT.z, handedness);
 			}
 		}
 

@@ -3,7 +3,7 @@
 #include "Engine/Core/Defines.h"
 #include <windows.h>
 
-namespace Core
+namespace df
 {
 	class DF_API Timer
 	{

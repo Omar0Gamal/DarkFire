@@ -8,10 +8,10 @@
 
 namespace Playground
 {
-	using Core::Vector2;
-	using Core::Vector3;
+	using df::Vector2;
+	using df::Vector3;
 
-	class PlayerController : public Core::ScriptableEntity
+	class PlayerController : public df::ScriptableEntity
 	{
 	public:
 		void onCreate() override
@@ -22,7 +22,7 @@ namespace Playground
 
 		void onStart() override
 		{
-			Core::Log::get().info("Playground3D", "PlayerController script started on entity: '{}'",
+			df::Log::get().info("Playground3D", "PlayerController script started on entity: '{}'",
 				getEntity().getName());
 		}
 
@@ -34,10 +34,10 @@ namespace Playground
 			if (hasRigidbody())
 			{
 				setHorizontalVelocity(moveDir * m_speed);
-				if (isKeyJustPressed(Platform::KeyCode::Space))
+				if (isKeyJustPressed(df::platform::KeyCode::Space))
 				{
 					addImpulse(Vector3(0.0f, m_jumpForce, 0.0f));
-					Core::Log::get().info("Playground3D", "Player jumped with force: {}", m_jumpForce);
+					df::Log::get().info("Playground3D", "Player jumped with force: {}", m_jumpForce);
 				}
 			}
 			else
@@ -46,9 +46,9 @@ namespace Playground
 			}
 		}
 
-		void onCollisionEnter(Core::Entity other) override
+		void onCollisionEnter(df::Entity other) override
 		{
-			Core::Log::get().info("Playground3D", "PlayerController: Collided with '{}'", other.getName());
+			df::Log::get().info("Playground3D", "PlayerController: Collided with '{}'", other.getName());
 		}
 
 	private:
@@ -56,7 +56,7 @@ namespace Playground
 		float m_jumpForce = 7.5f;
 	};
 
-	class Rotator : public Core::ScriptableEntity
+	class Rotator : public df::ScriptableEntity
 	{
 	public:
 		void onCreate() override { exposeFloat("Rotation Speed", m_rotationSpeed, -360.0f, 360.0f, 1.0f); }
@@ -67,7 +67,7 @@ namespace Playground
 		float m_rotationSpeed = 60.0f; // degrees/sec
 	};
 
-	class FloatingPickup : public Core::ScriptableEntity
+	class FloatingPickup : public df::ScriptableEntity
 	{
 	public:
 		void onCreate() override
@@ -79,7 +79,7 @@ namespace Playground
 
 		void onStart() override
 		{
-			Core::Log::get().info("Playground3D", "FloatingPickup initialized on entity '{}'", getEntity().getName());
+			df::Log::get().info("Playground3D", "FloatingPickup initialized on entity '{}'", getEntity().getName());
 		}
 
 		void onUpdate(float deltaTime) override
@@ -89,9 +89,9 @@ namespace Playground
 			translate(Vector3(0.0f, std::cos(m_timer * m_bobFreq) * m_bobAmp * deltaTime, 0.0f));
 		}
 
-		void onTriggerEnter(Core::Entity other) override
+		void onTriggerEnter(df::Entity other) override
 		{
-			Core::Log::get().info("Playground3D", "FloatingPickup: Collected by '{}'!", other.getName());
+			df::Log::get().info("Playground3D", "FloatingPickup: Collected by '{}'!", other.getName());
 		}
 
 	private:
@@ -101,29 +101,29 @@ namespace Playground
 		float m_timer = 0.0f;
 	};
 
-	class TriggerZone : public Core::ScriptableEntity
+	class TriggerZone : public df::ScriptableEntity
 	{
 	public:
-		void onTriggerEnter(Core::Entity other) override
+		void onTriggerEnter(df::Entity other) override
 		{
-			Core::Log::get().info("Playground3D", "TriggerZone: Entity '{}' ENTERED trigger area!", other.getName());
+			df::Log::get().info("Playground3D", "TriggerZone: Entity '{}' ENTERED trigger area!", other.getName());
 		}
 
-		void onTriggerExit(Core::Entity other) override
+		void onTriggerExit(df::Entity other) override
 		{
-			Core::Log::get().info("Playground3D", "TriggerZone: Entity '{}' EXITED trigger area!", other.getName());
+			df::Log::get().info("Playground3D", "TriggerZone: Entity '{}' EXITED trigger area!", other.getName());
 		}
 	};
 
-	class Bouncer : public Core::ScriptableEntity
+	class Bouncer : public df::ScriptableEntity
 	{
 	public:
 		void onCreate() override { exposeFloat("Bounce Multiplier", m_bounceMultiplier, 0.1f, 5.0f, 0.05f); }
 
-		void onCollisionEnter(Core::Entity other) override
+		void onCollisionEnter(df::Entity other) override
 		{
 			addImpulse(Vector3(0.0f, 7.5f * m_bounceMultiplier, 0.0f));
-			Core::Log::get().info("Playground3D", "Bouncer: Propelled entity '{}' upwards!", other.getName());
+			df::Log::get().info("Playground3D", "Bouncer: Propelled entity '{}' upwards!", other.getName());
 		}
 
 	private:
@@ -133,32 +133,32 @@ namespace Playground
 
 extern "C"
 {
-	DF_MODULE_API Core::ModuleInfo DF_GetModuleInfo()
+	DF_MODULE_API df::ModuleInfo DF_GetModuleInfo()
 	{
-		return Core::ModuleInfo{"Playground3D", "1.0.0", Core::DARKFIRE_API_VERSION};
+		return df::ModuleInfo{"Playground3D", "1.0.0", df::DARKFIRE_API_VERSION};
 	}
 
-	DF_MODULE_API void DF_RegisterTypes(Core::EngineContext& ctx)
+	DF_MODULE_API void DF_RegisterTypes(df::EngineContext& ctx)
 	{
 		ctx.log.info("Playground3D", "Registering Playground3D scripts into ScriptRegistry...");
-		Core::ScriptRegistry::get().registerScript<Playground::PlayerController>("PlayerController");
-		Core::ScriptRegistry::get().registerScript<Playground::Rotator>("Rotator");
-		Core::ScriptRegistry::get().registerScript<Playground::FloatingPickup>("FloatingPickup");
-		Core::ScriptRegistry::get().registerScript<Playground::TriggerZone>("TriggerZone");
-		Core::ScriptRegistry::get().registerScript<Playground::Bouncer>("Bouncer");
+		df::ScriptRegistry::get().registerScript<Playground::PlayerController>("PlayerController");
+		df::ScriptRegistry::get().registerScript<Playground::Rotator>("Rotator");
+		df::ScriptRegistry::get().registerScript<Playground::FloatingPickup>("FloatingPickup");
+		df::ScriptRegistry::get().registerScript<Playground::TriggerZone>("TriggerZone");
+		df::ScriptRegistry::get().registerScript<Playground::Bouncer>("Bouncer");
 	}
 
-	DF_MODULE_API void DF_OnLoad(Core::EngineContext& ctx)
+	DF_MODULE_API void DF_OnLoad(df::EngineContext& ctx)
 	{
 		ctx.log.info("Playground3D", "Playground3D module loaded successfully across DLL boundary!");
 	}
 
 	DF_MODULE_API void DF_OnUnload()
 	{
-		Core::Log::get().info("Playground3D", "Playground3D module unloaded.");
+		df::Log::get().info("Playground3D", "Playground3D module unloaded.");
 	}
 
-	DF_MODULE_API void DF_RegisterEditorTools(Core::EditorContext& ctx)
+	DF_MODULE_API void DF_RegisterEditorTools(df::EditorContext& ctx)
 	{
 		(void)ctx;
 	}

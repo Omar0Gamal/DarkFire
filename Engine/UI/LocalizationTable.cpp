@@ -3,7 +3,7 @@
 #include <sstream>
 #include <nlohmann/json.hpp>
 
-namespace Core::UI
+namespace df::ui
 {
 	bool LocalizationTable::loadFromFile(const std::filesystem::path& path, std::string_view culture)
 	{

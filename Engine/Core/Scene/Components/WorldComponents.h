@@ -6,7 +6,7 @@
 #include <string>
 #include <cstdint>
 
-namespace Core
+namespace df
 {
 	struct DF_API Particle
 	{

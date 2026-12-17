@@ -4,7 +4,7 @@
 
 #include <algorithm>
 
-namespace Core::RHI
+namespace df::rhi
 {
 	Result<std::shared_ptr<IGpuBuffer>, std::string> D3D11RHIDevice::createBuffer(const GpuBufferDesc& desc,
 		const void* initialData)

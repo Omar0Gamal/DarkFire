@@ -10,7 +10,7 @@ namespace GraphicsTest3D
 	{
 		struct Sample
 		{
-			Core::Vector3 position;
+			df::Vector3 position;
 			float pitch = 0.0f;
 			float yaw = 0.0f;
 		};
@@ -109,7 +109,7 @@ namespace GraphicsTest3D
 
 	DemoCameraPath DemoCameraPath::sponzaTour()
 	{
-		using V = Core::Vector3;
+		using V = df::Vector3;
 		// Yaw: 90 = +X down the nave, 270 = -X back toward the entrance. Pitch: negative looks up.
 		return DemoCameraPath({
 			{0.0f, V(-12.70f, 1.42f, 0.36f), -9.2f, 90.0f},   // reference pose (matches the Unity still)

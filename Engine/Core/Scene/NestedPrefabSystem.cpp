@@ -7,7 +7,7 @@
 #include <sstream>
 #include <vector>
 
-namespace Core
+namespace df
 {
 	std::unordered_map<AssetGuid, std::string> NestedPrefabSystem::s_prefabTemplates;
 	std::unordered_map<AssetGuid, std::unordered_set<AssetGuid>> NestedPrefabSystem::s_dependencies;

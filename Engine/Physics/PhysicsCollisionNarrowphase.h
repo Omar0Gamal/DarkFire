@@ -8,11 +8,11 @@
 #include "Engine/Core/Math/Math.h"
 #include "Engine/Core/Scene/Components.h"
 
-namespace Physics
+namespace df::physics
 {
-	using Core::Matrix;
-	using Core::Quaternion;
-	using Core::Vector3;
+	using df::Matrix;
+	using df::Quaternion;
+	using df::Vector3;
 
 	struct DF_API OBB
 	{
@@ -21,10 +21,10 @@ namespace Physics
 		Vector3 extents = Vector3(0.5f, 0.5f, 0.5f);
 	};
 
-	DF_API OBB makeOBB(const Core::TransformComponent& trans, const Core::ColliderComponent& col);
+	DF_API OBB makeOBB(const df::TransformComponent& trans, const df::ColliderComponent& col);
 	DF_API bool testOBBOBB(const OBB& a, const OBB& b, Vector3& outNormal, float& outPenetration);
 
-	DF_API void computeColliderWorldAABB(const Core::ColliderComponent& col, const Core::TransformComponent& trans,
+	DF_API void computeColliderWorldAABB(const df::ColliderComponent& col, const df::TransformComponent& trans,
 		Vector3& outMin, Vector3& outMax);
 
 	DF_API Vector3 closestPointOnTriangle(const Vector3& p, const Vector3& a, const Vector3& b, const Vector3& c);
@@ -35,26 +35,26 @@ namespace Physics
 	DF_API bool testCapsuleTriangle(const Vector3& capP0, const Vector3& capP1, float capRadius, const Vector3& a,
 		const Vector3& b, const Vector3& c, Vector3& outNormal, float& outPenetration);
 
-	DF_API bool testSphereTriangleMesh(const Core::ColliderComponent& sphereCol,
-		const Core::TransformComponent& sphereTrans, const Core::ColliderComponent& meshCol,
-		const Core::TransformComponent& meshTrans, Vector3& outNormal, float& outPenetration);
+	DF_API bool testSphereTriangleMesh(const df::ColliderComponent& sphereCol,
+		const df::TransformComponent& sphereTrans, const df::ColliderComponent& meshCol,
+		const df::TransformComponent& meshTrans, Vector3& outNormal, float& outPenetration);
 
-	DF_API bool testOBBTriangleMesh(const Core::ColliderComponent& boxCol, const Core::TransformComponent& boxTrans,
-		const Core::ColliderComponent& meshCol, const Core::TransformComponent& meshTrans, Vector3& outNormal,
+	DF_API bool testOBBTriangleMesh(const df::ColliderComponent& boxCol, const df::TransformComponent& boxTrans,
+		const df::ColliderComponent& meshCol, const df::TransformComponent& meshTrans, Vector3& outNormal,
 		float& outPenetration);
 
-	DF_API bool testCapsuleTriangleMesh(const Core::ColliderComponent& capCol, const Core::TransformComponent& capTrans,
-		const Core::ColliderComponent& meshCol, const Core::TransformComponent& meshTrans, Vector3& outNormal,
+	DF_API bool testCapsuleTriangleMesh(const df::ColliderComponent& capCol, const df::TransformComponent& capTrans,
+		const df::ColliderComponent& meshCol, const df::TransformComponent& meshTrans, Vector3& outNormal,
 		float& outPenetration);
 
-	DF_API bool testConvexConvex(const Core::ColliderComponent& colA, const Core::TransformComponent& transA,
-		const Core::ColliderComponent& colB, const Core::TransformComponent& transB, Vector3& outNormal,
+	DF_API bool testConvexConvex(const df::ColliderComponent& colA, const df::TransformComponent& transA,
+		const df::ColliderComponent& colB, const df::TransformComponent& transB, Vector3& outNormal,
 		float& outPenetration);
 
-	DF_API bool testColliderPair(const Core::ColliderComponent& colA, const Core::TransformComponent& transA,
-		const Core::ColliderComponent& colB, const Core::TransformComponent& transB, Vector3& outNormal,
+	DF_API bool testColliderPair(const df::ColliderComponent& colA, const df::TransformComponent& transA,
+		const df::ColliderComponent& colB, const df::TransformComponent& transB, Vector3& outNormal,
 		float& outPenetration);
 
-	DF_API bool raycastCollider(const Core::ColliderComponent& col, const Core::TransformComponent& trans,
+	DF_API bool raycastCollider(const df::ColliderComponent& col, const df::TransformComponent& trans,
 		const Vector3& origin, const Vector3& normalizedDir, float maxDist, float& outT, Vector3& outNormal);
 }

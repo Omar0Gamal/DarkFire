@@ -2,21 +2,21 @@
 #include <imgui.h>
 #include <cstring>
 
-namespace Editor
+namespace df::editor
 {
 	bool AssetDragDropValidator::s_isSimulating = false;
 	AssetDragDropPayload AssetDragDropValidator::s_simulatedPayload{};
 
-	bool AssetDragDropValidator::canAcceptPayload(Core::AssetType sourceType, Core::AssetType targetType)
+	bool AssetDragDropValidator::canAcceptPayload(df::AssetType sourceType, df::AssetType targetType)
 	{
-		if (targetType == Core::AssetType::Unknown)
+		if (targetType == df::AssetType::Unknown)
 		{
 			return true;
 		}
 		return sourceType == targetType;
 	}
 
-	void AssetDragDropValidator::simulateBeginDrag(Core::AssetType type, Core::AssetGuid guid, std::string_view path)
+	void AssetDragDropValidator::simulateBeginDrag(df::AssetType type, df::AssetGuid guid, std::string_view path)
 	{
 		s_isSimulating = true;
 		s_simulatedPayload.type = type;
@@ -35,7 +35,7 @@ namespace Editor
 		s_simulatedPayload = {};
 	}
 
-	bool AssetDragDropValidator::getSimulatedPayload(Core::AssetType& outType, Core::AssetGuid& outGuid,
+	bool AssetDragDropValidator::getSimulatedPayload(df::AssetType& outType, df::AssetGuid& outGuid,
 		std::string& outPath)
 	{
 		if (!s_isSimulating) return false;
@@ -45,7 +45,7 @@ namespace Editor
 		return true;
 	}
 
-	bool AssetDragDropValidator::acceptDrop(Core::AssetType expectedType, Core::AssetGuid& outGuid,
+	bool AssetDragDropValidator::acceptDrop(df::AssetType expectedType, df::AssetGuid& outGuid,
 		std::string& outPath)
 	{
 		if (s_isSimulating)
@@ -81,7 +81,7 @@ namespace Editor
 		return false;
 	}
 
-	void AssetDragDropValidator::beginSource(Core::AssetType type, Core::AssetGuid guid, std::string_view path)
+	void AssetDragDropValidator::beginSource(df::AssetType type, df::AssetGuid guid, std::string_view path)
 	{
 		if (!ImGui::GetCurrentContext()) return;
 
@@ -102,7 +102,7 @@ namespace Editor
 		}
 	}
 
-	bool AssetDragDropValidator::isValidTarget(Core::AssetType expectedType)
+	bool AssetDragDropValidator::isValidTarget(df::AssetType expectedType)
 	{
 		if (s_isSimulating)
 		{

@@ -15,7 +15,7 @@
 #pragma comment(lib, "xinput.lib")
 #endif
 
-namespace Platform
+namespace df::platform
 {
 	Input::InputState Input::s_state;
 

@@ -4,15 +4,15 @@
 #include <cmath>
 #include <algorithm>
 
-namespace Editor
+namespace df::editor
 {
 	namespace ViewportOverlays
 	{
-		bool projectClippedSegment(const Core::Vector3& p0, const Core::Vector3& p1, const Core::Matrix& viewProj,
+		bool projectClippedSegment(const df::Vector3& p0, const df::Vector3& p1, const df::Matrix& viewProj,
 			float startX, float startY, float vpW, float vpH, ImVec2& out0, ImVec2& out1)
 		{
-			Core::Vector4 c0 = Core::Vector4::Transform(Core::Vector4(p0.x, p0.y, p0.z, 1.0f), viewProj);
-			Core::Vector4 c1 = Core::Vector4::Transform(Core::Vector4(p1.x, p1.y, p1.z, 1.0f), viewProj);
+			df::Vector4 c0 = df::Vector4::Transform(df::Vector4(p0.x, p0.y, p0.z, 1.0f), viewProj);
+			df::Vector4 c1 = df::Vector4::Transform(df::Vector4(p1.x, p1.y, p1.z, 1.0f), viewProj);
 
 			const float nearW = 0.05f;
 			const float farW = 1000.0f;
@@ -57,7 +57,7 @@ namespace Editor
 			return true;
 		}
 
-		void drawGrid3D(const Core::Matrix& viewProj, const Core::Vector3& camPos, float startX, float startY,
+		void drawGrid3D(const df::Matrix& viewProj, const df::Vector3& camPos, float startX, float startY,
 			float vpW, float vpH)
 		{
 			ImDrawList* drawList = ImGui::GetWindowDrawList();
@@ -77,7 +77,7 @@ namespace Editor
 				float zStart = centerSnapZ - range;
 				float zEnd = centerSnapZ + range;
 
-				if (projectClippedSegment(Core::Vector3(x, 0.0f, zStart), Core::Vector3(x, 0.0f, zEnd), viewProj,
+				if (projectClippedSegment(df::Vector3(x, 0.0f, zStart), df::Vector3(x, 0.0f, zEnd), viewProj,
 						startX, startY, vpW, vpH, p0, p1))
 				{
 					bool isOrigin = (std::abs(x) < 0.001f);
@@ -117,7 +117,7 @@ namespace Editor
 				float xStart = centerSnapX - range;
 				float xEnd = centerSnapX + range;
 
-				if (projectClippedSegment(Core::Vector3(xStart, 0.0f, z), Core::Vector3(xEnd, 0.0f, z), viewProj,
+				if (projectClippedSegment(df::Vector3(xStart, 0.0f, z), df::Vector3(xEnd, 0.0f, z), viewProj,
 						startX, startY, vpW, vpH, p0, p1))
 				{
 					bool isOrigin = (std::abs(z) < 0.001f);
@@ -151,7 +151,7 @@ namespace Editor
 			}
 		}
 
-		void drawViewportIcons(Core::Scene* scene, SelectionContext& selection, const Core::Matrix& viewProj,
+		void drawViewportIcons(df::Scene* scene, SelectionContext& selection, const df::Matrix& viewProj,
 			float startX, float startY, float vpW, float vpH, bool viewportHovered)
 		{
 			if (!scene) return;
@@ -161,9 +161,9 @@ namespace Editor
 			bool mouseClicked = ImGui::IsMouseClicked(ImGuiMouseButton_Left) && viewportHovered &&
 								!ImGuizmo::IsOver() && !ImGuizmo::IsUsing();
 
-			auto projectPoint = [&](const Core::Vector3& v, ImVec2& outPt) -> bool
+			auto projectPoint = [&](const df::Vector3& v, ImVec2& outPt) -> bool
 			{
-				Core::Vector4 pCS = Core::Vector4::Transform(Core::Vector4(v.x, v.y, v.z, 1.0f), viewProj);
+				df::Vector4 pCS = df::Vector4::Transform(df::Vector4(v.x, v.y, v.z, 1.0f), viewProj);
 				if (pCS.w < 0.05f) return false;
 				float ndcX = pCS.x / pCS.w;
 				float ndcY = pCS.y / pCS.w;
@@ -173,12 +173,12 @@ namespace Editor
 			};
 
 			// 1. Directional & Point Lights
-			auto lightView = scene->view<Core::LightComponent, Core::TransformComponent>();
+			auto lightView = scene->view<df::LightComponent, df::TransformComponent>();
 			for (auto handle : lightView)
 			{
-				Core::Entity entity{handle, scene};
-				const auto& tc = lightView.get<Core::TransformComponent>(handle);
-				const auto& light = lightView.get<Core::LightComponent>(handle);
+				df::Entity entity{handle, scene};
+				const auto& tc = lightView.get<df::TransformComponent>(handle);
+				const auto& light = lightView.get<df::LightComponent>(handle);
 
 				bool isSelected = selection.isSelected(entity);
 				ImVec2 screenPos;
@@ -188,7 +188,7 @@ namespace Editor
 					screenPos.y > startY + vpH)
 					continue;
 
-				if (light.type == Core::LightType::Directional)
+				if (light.type == df::LightType::Directional)
 				{
 					float radius = 10.0f;
 					ImU32 sunCoreCol = isSelected ? IM_COL32(255, 240, 100, 255) : IM_COL32(255, 205, 50, 220);
@@ -207,7 +207,7 @@ namespace Editor
 						drawList->AddLine(rStart, rEnd, sunRayCol, 1.5f);
 					}
 
-					Core::Vector3 fwd = tc.getForward();
+					df::Vector3 fwd = tc.getForward();
 					ImVec2 arr0, arr1;
 					if (projectClippedSegment(tc.position, tc.position + fwd * 2.0f, viewProj, startX, startY, vpW, vpH,
 							arr0, arr1))
@@ -223,7 +223,7 @@ namespace Editor
 						selection.select(entity, false);
 					}
 				}
-				else if (light.type == Core::LightType::Point)
+				else if (light.type == df::LightType::Point)
 				{
 					float radius = 9.0f;
 					ImU32 bulbCol = isSelected ? IM_COL32(255, 240, 140, 255) : IM_COL32(240, 180, 70, 220);
@@ -240,9 +240,9 @@ namespace Editor
 						{
 							float a0 = s * (6.2831853f / segs);
 							float a1 = (s + 1) * (6.2831853f / segs);
-							Core::Vector3 cp0 = tc.position + Core::Vector3(std::cos(a0) * light.range, 0.0f,
+							df::Vector3 cp0 = tc.position + df::Vector3(std::cos(a0) * light.range, 0.0f,
 																  std::sin(a0) * light.range);
-							Core::Vector3 cp1 = tc.position + Core::Vector3(std::cos(a1) * light.range, 0.0f,
+							df::Vector3 cp1 = tc.position + df::Vector3(std::cos(a1) * light.range, 0.0f,
 																  std::sin(a1) * light.range);
 							ImVec2 sp0, sp1;
 							if (projectClippedSegment(cp0, cp1, viewProj, startX, startY, vpW, vpH, sp0, sp1))
@@ -262,12 +262,12 @@ namespace Editor
 			}
 
 			// 2. Cameras
-			auto camView = scene->view<Core::CameraComponent, Core::TransformComponent>();
+			auto camView = scene->view<df::CameraComponent, df::TransformComponent>();
 			for (auto handle : camView)
 			{
-				Core::Entity entity{handle, scene};
-				const auto& tc = camView.get<Core::TransformComponent>(handle);
-				const auto& cam = camView.get<Core::CameraComponent>(handle);
+				df::Entity entity{handle, scene};
+				const auto& tc = camView.get<df::TransformComponent>(handle);
+				const auto& cam = camView.get<df::CameraComponent>(handle);
 
 				bool isSelected = selection.isSelected(entity);
 				ImVec2 screenPos;
@@ -298,22 +298,22 @@ namespace Editor
 				if (isSelected)
 				{
 					float dist = 3.5f;
-					float fovRads = Core::Math::toRadians(cam.fov);
+					float fovRads = df::math::toRadians(cam.fov);
 					float h = 2.0f * dist * std::tan(fovRads * 0.5f);
 					float w = h * (16.0f / 9.0f);
 
-					Core::Vector3 fwd = tc.getForward();
-					Core::Vector3 right = tc.getRight();
-					Core::Vector3 up = tc.getUp();
+					df::Vector3 fwd = tc.getForward();
+					df::Vector3 right = tc.getRight();
+					df::Vector3 up = tc.getUp();
 
-					Core::Vector3 center = tc.position + fwd * dist;
-					Core::Vector3 halfR = right * (w * 0.5f);
-					Core::Vector3 halfU = up * (h * 0.5f);
+					df::Vector3 center = tc.position + fwd * dist;
+					df::Vector3 halfR = right * (w * 0.5f);
+					df::Vector3 halfU = up * (h * 0.5f);
 
-					Core::Vector3 c0 = center - halfR - halfU;
-					Core::Vector3 c1 = center + halfR - halfU;
-					Core::Vector3 c2 = center + halfR + halfU;
-					Core::Vector3 c3 = center - halfR + halfU;
+					df::Vector3 c0 = center - halfR - halfU;
+					df::Vector3 c1 = center + halfR - halfU;
+					df::Vector3 c2 = center + halfR + halfU;
+					df::Vector3 c3 = center - halfR + halfU;
 
 					ImVec2 p0, p1;
 					ImU32 frustumCol = IM_COL32(80, 200, 255, 200);
@@ -336,8 +336,8 @@ namespace Editor
 					if (projectClippedSegment(tc.position, c3, viewProj, startX, startY, vpW, vpH, p0, p1))
 						drawList->AddLine(p0, p1, frustumCol, 1.2f);
 
-					Core::Vector3 topMid = (c2 + c3) * 0.5f;
-					Core::Vector3 topApex = topMid + up * (h * 0.25f);
+					df::Vector3 topMid = (c2 + c3) * 0.5f;
+					df::Vector3 topApex = topMid + up * (h * 0.25f);
 					if (projectClippedSegment(c3, topApex, viewProj, startX, startY, vpW, vpH, p0, p1))
 						drawList->AddLine(p0, p1, frustumCol, 1.2f);
 					if (projectClippedSegment(c2, topApex, viewProj, startX, startY, vpW, vpH, p0, p1))
@@ -346,7 +346,7 @@ namespace Editor
 			}
 		}
 
-		void drawSelectionWireframes(const SelectionContext& selection, const Core::Matrix& viewProj, float startX,
+		void drawSelectionWireframes(const SelectionContext& selection, const df::Matrix& viewProj, float startX,
 			float startY, float vpW, float vpH)
 		{
 			if (!selection.hasSelection()) return;
@@ -355,16 +355,16 @@ namespace Editor
 
 			for (auto entity : selection.getEntities())
 			{
-				if (!entity.isValid() || !entity.hasComponent<Core::TransformComponent>()) continue;
+				if (!entity.isValid() || !entity.hasComponent<df::TransformComponent>()) continue;
 
-				const auto& tc = entity.getComponent<Core::TransformComponent>();
-				Core::Vector3 p = tc.position;
-				Core::Vector3 s = tc.scale * 0.5f;
+				const auto& tc = entity.getComponent<df::TransformComponent>();
+				df::Vector3 p = tc.position;
+				df::Vector3 s = tc.scale * 0.5f;
 
-				Core::Vector3 corners[8] = {p + Core::Vector3(-s.x, -s.y, -s.z), p + Core::Vector3(s.x, -s.y, -s.z),
-					p + Core::Vector3(s.x, s.y, -s.z), p + Core::Vector3(-s.x, s.y, -s.z),
-					p + Core::Vector3(-s.x, -s.y, s.z), p + Core::Vector3(s.x, -s.y, s.z),
-					p + Core::Vector3(s.x, s.y, s.z), p + Core::Vector3(-s.x, s.y, s.z)};
+				df::Vector3 corners[8] = {p + df::Vector3(-s.x, -s.y, -s.z), p + df::Vector3(s.x, -s.y, -s.z),
+					p + df::Vector3(s.x, s.y, -s.z), p + df::Vector3(-s.x, s.y, -s.z),
+					p + df::Vector3(-s.x, -s.y, s.z), p + df::Vector3(s.x, -s.y, s.z),
+					p + df::Vector3(s.x, s.y, s.z), p + df::Vector3(-s.x, s.y, s.z)};
 
 				static const int edges[12][2] = {{0, 1}, {1, 2}, {2, 3}, {3, 0}, {4, 5}, {5, 6}, {6, 7}, {7, 4}, {0, 4},
 					{1, 5}, {2, 6}, {3, 7}};
@@ -382,22 +382,22 @@ namespace Editor
 			}
 		}
 
-		void drawOrientationGizmo(const Core::Matrix& viewMat, const Core::Vector2& viewportPos,
-			const Core::Vector2& viewportSize)
+		void drawOrientationGizmo(const df::Matrix& viewMat, const df::Vector2& viewportPos,
+			const df::Vector2& viewportSize)
 		{
 			ImDrawList* drawList = ImGui::GetWindowDrawList();
 			float radius = 32.0f;
 			ImVec2 center(viewportPos.x + viewportSize.x - radius - 16.0f, viewportPos.y + radius + 16.0f);
 
-			auto projectAxis = [&](const Core::Vector3& axis) -> ImVec2
+			auto projectAxis = [&](const df::Vector3& axis) -> ImVec2
 			{
-				Core::Vector3 transformed = Core::Vector3::TransformNormal(axis, viewMat);
+				df::Vector3 transformed = df::Vector3::TransformNormal(axis, viewMat);
 				return ImVec2(center.x + transformed.x * radius, center.y - transformed.y * radius);
 			};
 
-			ImVec2 ptX = projectAxis(Core::Vector3(1, 0, 0));
-			ImVec2 ptY = projectAxis(Core::Vector3(0, 1, 0));
-			ImVec2 ptZ = projectAxis(Core::Vector3(0, 0, 1));
+			ImVec2 ptX = projectAxis(df::Vector3(1, 0, 0));
+			ImVec2 ptY = projectAxis(df::Vector3(0, 1, 0));
+			ImVec2 ptZ = projectAxis(df::Vector3(0, 0, 1));
 
 			// Base circle
 			drawList->AddCircleFilled(center, radius + 4.0f, IM_COL32(30, 34, 40, 180));
@@ -416,8 +416,8 @@ namespace Editor
 			drawList->AddCircleFilled(ptZ, 6.0f, IM_COL32(60, 120, 230, 255));
 		}
 
-		void drawCameraPiP(std::shared_ptr<Core::RHI::IGpuTexture> gameViewportTexture,
-			const Core::Vector2& viewportPos, const Core::Vector2& viewportSize)
+		void drawCameraPiP(std::shared_ptr<df::rhi::IGpuTexture> gameViewportTexture,
+			const df::Vector2& viewportPos, const df::Vector2& viewportSize)
 		{
 			if (!gameViewportTexture || !gameViewportTexture->getShaderResourceView()) return;
 

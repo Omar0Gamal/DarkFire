@@ -7,7 +7,7 @@
 #include <dxgi1_4.h>
 #include <cstdint>
 
-namespace Core::RHI
+namespace df::rhi
 {
 	class D3D11Buffer;
 	class D3D11Texture;

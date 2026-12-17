@@ -8,9 +8,9 @@
 #include <imgui.h>
 #include <algorithm>
 
-namespace Editor
+namespace df::editor
 {
-	HierarchyPanel::HierarchyPanel(std::shared_ptr<Core::Scene> scene, SelectionContext* selection,
+	HierarchyPanel::HierarchyPanel(std::shared_ptr<df::Scene> scene, SelectionContext* selection,
 		CommandHistory* history)
 		: m_scene(std::move(scene))
 		, m_selection(selection)
@@ -19,17 +19,17 @@ namespace Editor
 		m_traversalCache.reserve(256);
 	}
 
-	void HierarchyPanel::setContext(std::shared_ptr<Core::Scene> scene, SelectionContext* selection,
+	void HierarchyPanel::setContext(std::shared_ptr<df::Scene> scene, SelectionContext* selection,
 		CommandHistory* history)
 	{
 		m_scene = std::move(scene);
 		m_selection = selection;
 		m_history = history;
 		m_traversalCache.clear();
-		m_lastClickedEntity = Core::Entity{};
+		m_lastClickedEntity = df::Entity{};
 	}
 
-	void HierarchyPanel::setScene(std::shared_ptr<Core::Scene> scene)
+	void HierarchyPanel::setScene(std::shared_ptr<df::Scene> scene)
 	{
 		m_scene = std::move(scene);
 		if (m_selection)
@@ -37,12 +37,12 @@ namespace Editor
 			m_selection->clear();
 		}
 		m_traversalCache.clear();
-		m_lastClickedEntity = Core::Entity{};
+		m_lastClickedEntity = df::Entity{};
 	}
 
 	void HierarchyPanel::onImGuiRender(bool* p_open)
 	{
-		ImGui::Begin(UI::PanelNames::Scene, p_open);
+		ImGui::Begin(ui::PanelNames::Scene, p_open);
 
 		if (!m_scene)
 		{
@@ -78,7 +78,7 @@ namespace Editor
 			if (!prefabPath.empty())
 			{
 				auto ent = m_scene->createEntity(generateUniqueName("Prefab Instance"));
-				auto& pComp = ent.addComponent<Core::PrefabInstanceComponent>();
+				auto& pComp = ent.addComponent<df::PrefabInstanceComponent>();
 				pComp.prefabGuid = ent.getUUID().value();
 				pComp.prefabPath = prefabPath;
 				if (m_history)
@@ -114,13 +114,13 @@ namespace Editor
 		m_traversalCache.clear();
 
 		// Iterate root entities
-		auto view = m_scene->view<Core::IdentityComponent, Core::HierarchyComponent>();
+		auto view = m_scene->view<df::IdentityComponent, df::HierarchyComponent>();
 		for (auto handle : view)
 		{
-			const auto& hier = view.get<Core::HierarchyComponent>(handle);
+			const auto& hier = view.get<df::HierarchyComponent>(handle);
 			if (hier.parent == entt::null || !m_scene->getRegistry().valid(hier.parent))
 			{
-				drawEntityNode(Core::Entity(handle, m_scene.get()));
+				drawEntityNode(df::Entity(handle, m_scene.get()));
 			}
 		}
 
@@ -130,14 +130,14 @@ namespace Editor
 			if (m_selection && !ImGui::GetIO().KeyCtrl && !ImGui::GetIO().KeyShift)
 			{
 				m_selection->clear();
-				m_lastClickedEntity = Core::Entity{};
+				m_lastClickedEntity = df::Entity{};
 			}
 		}
 
 		ImGui::End();
 	}
 
-	void HierarchyPanel::drawEntityNode(Core::Entity entity)
+	void HierarchyPanel::drawEntityNode(df::Entity entity)
 	{
 		if (!entity.isValid())
 		{
@@ -174,7 +174,7 @@ namespace Editor
 		}
 
 		bool isPrefab =
-			entity.hasComponent<Core::PrefabInstanceComponent>() || entity.hasComponent<Core::PrefabComponent>();
+			entity.hasComponent<df::PrefabInstanceComponent>() || entity.hasComponent<df::PrefabComponent>();
 		if (isPrefab)
 		{
 			// Unity/Unreal Prefab Cyan-Blue (#4CC2FF)
@@ -260,7 +260,7 @@ namespace Editor
 					size_t idx1 = std::distance(m_traversalCache.begin(), it1);
 					size_t idx2 = std::distance(m_traversalCache.begin(), it2);
 					if (idx1 > idx2) std::swap(idx1, idx2);
-					std::vector<Core::Entity> range(m_traversalCache.begin() + idx1,
+					std::vector<df::Entity> range(m_traversalCache.begin() + idx1,
 						m_traversalCache.begin() + idx2 + 1);
 					m_selection->selectRange(range);
 				}
@@ -313,23 +313,23 @@ namespace Editor
 		}
 	}
 
-	const char* HierarchyPanel::getEntityTypeName(Core::Entity entity)
+	const char* HierarchyPanel::getEntityTypeName(df::Entity entity)
 	{
-		if (entity.hasComponent<Core::PrefabInstanceComponent>() || entity.hasComponent<Core::PrefabComponent>())
+		if (entity.hasComponent<df::PrefabInstanceComponent>() || entity.hasComponent<df::PrefabComponent>())
 			return "Prefab";
-		if (entity.hasComponent<Core::MeshRendererComponent>()) return "Mesh";
-		if (entity.hasComponent<Core::LightComponent>()) return "Light";
-		if (entity.hasComponent<Core::CameraComponent>()) return "Camera";
-		if (entity.hasComponent<Core::TerrainComponent>()) return "Terrain";
-		if (entity.hasComponent<Core::WaterComponent>()) return "Water";
-		if (entity.hasComponent<Core::FoliageComponent>()) return "Foliage";
-		if (entity.hasComponent<Core::AudioSourceComponent>()) return "Audio";
-		if (entity.hasComponent<Core::AudioListenerComponent>()) return "Listener";
-		if (entity.hasComponent<Core::HUDTelemetryComponent>()) return "HUD";
-		if (entity.hasComponent<Core::EnvironmentComponent>()) return "World";
-		if (entity.hasComponent<Core::PostProcessingComponent>()) return "PostProcess";
-		if (entity.hasComponent<Core::ParticleEmitterComponent>()) return "Particles";
-		if (entity.hasComponent<Core::RigidbodyComponent>()) return "Physics";
+		if (entity.hasComponent<df::MeshRendererComponent>()) return "Mesh";
+		if (entity.hasComponent<df::LightComponent>()) return "Light";
+		if (entity.hasComponent<df::CameraComponent>()) return "Camera";
+		if (entity.hasComponent<df::TerrainComponent>()) return "Terrain";
+		if (entity.hasComponent<df::WaterComponent>()) return "Water";
+		if (entity.hasComponent<df::FoliageComponent>()) return "Foliage";
+		if (entity.hasComponent<df::AudioSourceComponent>()) return "Audio";
+		if (entity.hasComponent<df::AudioListenerComponent>()) return "Listener";
+		if (entity.hasComponent<df::HUDTelemetryComponent>()) return "HUD";
+		if (entity.hasComponent<df::EnvironmentComponent>()) return "World";
+		if (entity.hasComponent<df::PostProcessingComponent>()) return "PostProcess";
+		if (entity.hasComponent<df::ParticleEmitterComponent>()) return "Particles";
+		if (entity.hasComponent<df::RigidbodyComponent>()) return "Physics";
 		return "Actor";
 	}
 }

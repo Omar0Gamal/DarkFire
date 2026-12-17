@@ -8,7 +8,7 @@
 #endif
 #include <windows.h>
 
-namespace Core
+namespace df
 {
 	static size_t s_pageSize = 0;
 	static size_t s_allocGranularity = 0;

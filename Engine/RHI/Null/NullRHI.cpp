@@ -2,7 +2,7 @@
 #include "Engine/Core/Log/Log.h"
 #include <cstring>
 
-namespace Core::RHI
+namespace df::rhi
 {
 	namespace
 	{

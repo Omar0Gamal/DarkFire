@@ -17,9 +17,9 @@
 #endif
 #include "doctest/doctest.h"
 
-using namespace Core;
-using namespace Core::RHI;
-using namespace Core::Renderer;
+using namespace df;
+using namespace df::rhi;
+using namespace df::renderer;
 
 TEST_SUITE("SceneRendererPasses")
 {
@@ -59,7 +59,7 @@ TEST_SUITE("SceneRendererPasses")
 			  << "f 6/1/6 1/2/6 4/3/6\n f 6/1/6 4/3/6 7/4/6\n";
 		}
 
-		auto mesh = Core::Renderer::loadObjMesh(objPath);
+		auto mesh = df::renderer::loadObjMesh(objPath);
 		// Cube has 6 faces * 4 vertices = 24 welded vertices (down from 36 without welding)
 		CHECK(mesh.vertices.size() == 24);
 		CHECK(mesh.indices.size() == 36);
@@ -85,12 +85,12 @@ TEST_SUITE("SceneRendererPasses")
 
 	TEST_CASE("SSAO Projection & Unprojection Math")
 	{
-		float fovY = Math::toRadians(60.0f);
+		float fovY = math::toRadians(60.0f);
 		float aspect = 16.0f / 9.0f;
 		float nearZ = 0.1f;
 		float farZ = 1000.0f;
 
-		Matrix proj = Math::perspectiveFovLHReversedZ(fovY, aspect, nearZ, farZ);
+		Matrix proj = math::perspectiveFovLHReversedZ(fovY, aspect, nearZ, farZ);
 		Matrix invProj = proj.Invert();
 
 		// Test view-space point at (1.0, 2.0, 5.0)

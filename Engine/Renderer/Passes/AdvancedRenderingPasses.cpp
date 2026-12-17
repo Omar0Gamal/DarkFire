@@ -5,7 +5,7 @@
 #include <cmath>
 #include <d3d11.h>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	void SceneRenderer::passHiZBuild()
 	{
@@ -18,7 +18,7 @@ namespace Core::Renderer
 		uint32_t width = m_hiZTexture->getDesc().width;
 		uint32_t height = m_hiZTexture->getDesc().height;
 
-		Math::Vector4 params(static_cast<float>(width), static_cast<float>(height), 1.0f / static_cast<float>(width),
+		math::Vector4 params(static_cast<float>(width), static_cast<float>(height), 1.0f / static_cast<float>(width),
 			1.0f / static_cast<float>(height));
 
 		m_csHiZBuild.setConstants(*m_context, params);
@@ -45,10 +45,10 @@ namespace Core::Renderer
 		m_context->clearRenderTarget(m_ssrTexture, Color(0.0f, 0.0f, 0.0f, 0.0f));
 		m_context->setRenderTargets({m_ssrTexture}, nullptr);
 
-		RHI::Viewport vp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
+		rhi::Viewport vp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
 		m_context->setViewport(vp);
 
-		m_context->setPrimitiveTopology(RHI::PrimitiveTopology::TriangleList);
+		m_context->setPrimitiveTopology(rhi::PrimitiveTopology::TriangleList);
 		m_context->setInputLayout(nullptr);
 		m_context->setVertexShader(m_vsFullscreen);
 		m_context->setPixelShader(m_psSSR);
@@ -58,11 +58,11 @@ namespace Core::Renderer
 
 		CBSSR cbSSR{};
 		cbSSR.ssrParams =
-			Math::Vector4(scene.environment.ssrMaxDistance > 0.1f ? scene.environment.ssrMaxDistance : 25.0f,
+			math::Vector4(scene.environment.ssrMaxDistance > 0.1f ? scene.environment.ssrMaxDistance : 25.0f,
 				scene.environment.ssrThickness > 0.01f ? scene.environment.ssrThickness : 0.5f,
 				scene.environment.ssrRoughnessCutoff > 0.01f ? scene.environment.ssrRoughnessCutoff : 0.65f,
 				scene.environment.ssrIntensity > 0.0f ? scene.environment.ssrIntensity : 1.0f);
-		cbSSR.ssrExtra = Math::Vector4(1.0f,
+		cbSSR.ssrExtra = math::Vector4(1.0f,
 			static_cast<float>(scene.environment.ssrStepCount > 0 ? scene.environment.ssrStepCount : 32), 0.0f, 0.0f);
 
 		if (m_cbSSR)
@@ -110,10 +110,10 @@ namespace Core::Renderer
 			return;
 		}
 
-		RHI::Viewport vp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
+		rhi::Viewport vp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
 		m_context->setViewport(vp);
 
-		m_context->setPrimitiveTopology(RHI::PrimitiveTopology::TriangleList);
+		m_context->setPrimitiveTopology(rhi::PrimitiveTopology::TriangleList);
 		m_context->setInputLayout(nullptr);
 		m_context->setVertexShader(m_vsFullscreen);
 		m_context->setPixelShader(m_psSubsurface);
@@ -128,9 +128,9 @@ namespace Core::Renderer
 		// Pass A: Horizontal blur (direction = 1, 0)
 		m_context->setRenderTargets({m_sssIntermediateTexture}, nullptr);
 		CBSSS cbSSS{};
-		cbSSS.sssParams = Math::Vector4(scene.environment.sssRadius > 0.01f ? scene.environment.sssRadius : 1.5f,
+		cbSSS.sssParams = math::Vector4(scene.environment.sssRadius > 0.01f ? scene.environment.sssRadius : 1.5f,
 			scene.environment.sssMaxDepthDiff > 0.001f ? scene.environment.sssMaxDepthDiff : 0.2f, 0.0f, 0.0f);
-		cbSSS.sssDirection = Math::Vector4(1.0f, 0.0f, 0.0f, 0.0f);
+		cbSSS.sssDirection = math::Vector4(1.0f, 0.0f, 0.0f, 0.0f);
 		if (m_cbSSS)
 		{
 			m_context->updateSubresource(m_cbSSS, &cbSSS, sizeof(cbSSS));
@@ -149,7 +149,7 @@ namespace Core::Renderer
 
 		// Pass B: Vertical blur (direction = 0, 1)
 		m_context->setRenderTargets({m_hdrTexture}, nullptr);
-		cbSSS.sssDirection = Math::Vector4(0.0f, 1.0f, 0.0f, 0.0f);
+		cbSSS.sssDirection = math::Vector4(0.0f, 1.0f, 0.0f, 0.0f);
 		if (m_cbSSS)
 		{
 			m_context->updateSubresource(m_cbSSS, &cbSSS, sizeof(cbSSS));
@@ -188,12 +188,12 @@ namespace Core::Renderer
 
 		// 1. Fill CBVolumetricFog
 		CBVolumetricFog cbFog{};
-		cbFog.volumeGridSize = Math::Vector4(static_cast<float>(gridW), static_cast<float>(gridH),
+		cbFog.volumeGridSize = math::Vector4(static_cast<float>(gridW), static_cast<float>(gridH),
 			static_cast<float>(gridD), 1.0f / 64.0f);
 		float historyBlend =
 			scene.environment.volumetricFogHistoryBlend > 0.0f ? scene.environment.volumetricFogHistoryBlend : 0.88f;
-		cbFog.fogDepths = Math::Vector4(0.5f, 65.0f, scene.environment.enableTAA ? historyBlend : 0.0f, 0.0f);
-		cbFog.fogParams = Math::Vector4(scene.environment.fogDensity,
+		cbFog.fogDepths = math::Vector4(0.5f, 65.0f, scene.environment.enableTAA ? historyBlend : 0.0f, 0.0f);
+		cbFog.fogParams = math::Vector4(scene.environment.fogDensity,
 			scene.environment.fogHeightFalloff > 0.0001f ? scene.environment.fogHeightFalloff : 0.05f,
 			scene.environment.fogSunScattering > 0.0f ? scene.environment.fogSunScattering : 1.0f, 0.0f);
 		cbFog.prevViewProj = m_prevViewProjMatrix;
@@ -240,9 +240,9 @@ namespace Core::Renderer
 
 		// 2. Integration Pass
 		CBVolumetricFogIntegrate cbInt{};
-		cbInt.volumeGridSize = Math::Vector4(static_cast<float>(gridW), static_cast<float>(gridH),
+		cbInt.volumeGridSize = math::Vector4(static_cast<float>(gridW), static_cast<float>(gridH),
 			static_cast<float>(gridD), 1.0f / 64.0f);
-		cbInt.fogDepths = Math::Vector4(0.5f, 65.0f, 0.0f, 0.0f);
+		cbInt.fogDepths = math::Vector4(0.5f, 65.0f, 0.0f, 0.0f);
 
 		if (m_cbVolumetricFogIntegrate)
 		{

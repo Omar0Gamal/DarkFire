@@ -11,7 +11,7 @@
 #include <memory>
 #include <vector>
 
-namespace Core::UI
+namespace df::ui
 {
 	struct UIVertex
 	{
@@ -30,7 +30,7 @@ namespace Core::UI
 
 	struct UIBatchDrawCmd
 	{
-		std::shared_ptr<RHI::IGpuTexture> texture;
+		std::shared_ptr<rhi::IGpuTexture> texture;
 		ComputedRect clipRect;
 		uint32_t indexOffset = 0;
 		uint32_t indexCount = 0;
@@ -51,7 +51,7 @@ namespace Core::UI
 	class DF_API UIBatcher
 	{
 	public:
-		UIBatcher(RHI::IRHIDevice& device, Renderer::ShaderLibrary& shaderLib);
+		UIBatcher(rhi::IRHIDevice& device, renderer::ShaderLibrary& shaderLib);
 		~UIBatcher();
 
 		UIBatcher(const UIBatcher&) = delete;
@@ -60,14 +60,14 @@ namespace Core::UI
 		UIBatcher& operator=(UIBatcher&&) noexcept = default;
 
 		void begin(uint32_t screenWidth, uint32_t screenHeight);
-		void drawSprite(const ComputedRect& rect, std::shared_ptr<RHI::IGpuTexture> texture,
+		void drawSprite(const ComputedRect& rect, std::shared_ptr<rhi::IGpuTexture> texture,
 			const Color& tint = Color(1.0f, 1.0f, 1.0f, 1.0f));
-		void drawNineSlice(const ComputedRect& rect, std::shared_ptr<RHI::IGpuTexture> texture,
+		void drawNineSlice(const ComputedRect& rect, std::shared_ptr<rhi::IGpuTexture> texture,
 			const NineSliceBorder& border, const Color& tint = Color(1.0f, 1.0f, 1.0f, 1.0f), uint32_t texWidth = 256,
 			uint32_t texHeight = 256);
 		void pushClipRect(const ComputedRect& clipRect);
 		void popClipRect();
-		void end(RHI::IDeviceContext& context);
+		void end(rhi::IDeviceContext& context);
 
 		[[nodiscard]] ComputedRect getCurrentClipRect() const noexcept;
 		[[nodiscard]] size_t getVertexCount() const noexcept { return m_vertexBuffer.size(); }
@@ -80,24 +80,24 @@ namespace Core::UI
 	private:
 		void addQuad(const Vector2& p0, const Vector2& p1, const Vector2& uv0, const Vector2& uv1, const Color& tint);
 
-		RHI::IRHIDevice& m_device;
-		Renderer::ShaderLibrary& m_shaderLib;
+		rhi::IRHIDevice& m_device;
+		renderer::ShaderLibrary& m_shaderLib;
 
 		std::vector<UIVertex> m_vertexBuffer;
 		std::vector<uint32_t> m_indexBuffer;
 		std::vector<ComputedRect> m_clipStack;
 		std::vector<UIBatchDrawCmd> m_batches;
 
-		std::shared_ptr<RHI::IGpuBuffer> m_gpuVertexBuffer;
-		std::shared_ptr<RHI::IGpuBuffer> m_gpuIndexBuffer;
-		std::shared_ptr<RHI::IGpuBuffer> m_gpuConstantBuffer;
-		std::shared_ptr<RHI::IVertexShader> m_vertexShader;
-		std::shared_ptr<RHI::IPixelShader> m_pixelShader;
-		std::shared_ptr<RHI::IInputLayout> m_inputLayout;
-		std::shared_ptr<RHI::IRasterizerState> m_rasterizerState;
-		std::shared_ptr<RHI::IDepthStencilState> m_depthStencilState;
-		std::shared_ptr<RHI::IBlendState> m_blendState;
-		std::shared_ptr<RHI::ISamplerState> m_samplerState;
+		std::shared_ptr<rhi::IGpuBuffer> m_gpuVertexBuffer;
+		std::shared_ptr<rhi::IGpuBuffer> m_gpuIndexBuffer;
+		std::shared_ptr<rhi::IGpuBuffer> m_gpuConstantBuffer;
+		std::shared_ptr<rhi::IVertexShader> m_vertexShader;
+		std::shared_ptr<rhi::IPixelShader> m_pixelShader;
+		std::shared_ptr<rhi::IInputLayout> m_inputLayout;
+		std::shared_ptr<rhi::IRasterizerState> m_rasterizerState;
+		std::shared_ptr<rhi::IDepthStencilState> m_depthStencilState;
+		std::shared_ptr<rhi::IBlendState> m_blendState;
+		std::shared_ptr<rhi::ISamplerState> m_samplerState;
 
 		uint32_t m_screenWidth = 1920;
 		uint32_t m_screenHeight = 1080;

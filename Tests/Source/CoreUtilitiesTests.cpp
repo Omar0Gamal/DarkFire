@@ -13,11 +13,11 @@
 #include <thread>
 #include <chrono>
 
-TEST_CASE("Core::Result - Basic Operations")
+TEST_CASE("df::Result - Basic Operations")
 {
 	SUBCASE("Ok Result with Value")
 	{
-		auto res = Core::Result<int>::ok(42);
+		auto res = df::Result<int>::ok(42);
 		CHECK(res.isOk());
 		CHECK_FALSE(res.isErr());
 		CHECK(res.value() == 42);
@@ -26,7 +26,7 @@ TEST_CASE("Core::Result - Basic Operations")
 
 	SUBCASE("Err Result with Message")
 	{
-		auto res = Core::Result<int>::error("Sample Error");
+		auto res = df::Result<int>::error("Sample Error");
 		CHECK_FALSE(res.isOk());
 		CHECK(res.isErr());
 		CHECK(res.error() == "Sample Error");
@@ -35,20 +35,20 @@ TEST_CASE("Core::Result - Basic Operations")
 
 	SUBCASE("Void Result")
 	{
-		auto okRes = Core::Result<void>::ok();
+		auto okRes = df::Result<void>::ok();
 		CHECK(okRes.isOk());
 
-		auto errRes = Core::Result<void>::error("Void Error");
+		auto errRes = df::Result<void>::error("Void Error");
 		CHECK(errRes.isErr());
 		CHECK(errRes.error() == "Void Error");
 	}
 }
 
-TEST_CASE("Core::StringId - FNV-1a Constexpr Hashing")
+TEST_CASE("df::StringId - FNV-1a Constexpr Hashing")
 {
-	constexpr Core::StringId id1("TransformComponent");
-	constexpr Core::StringId id2("TransformComponent");
-	constexpr Core::StringId id3("MeshComponent");
+	constexpr df::StringId id1("TransformComponent");
+	constexpr df::StringId id2("TransformComponent");
+	constexpr df::StringId id3("MeshComponent");
 
 	CHECK(id1 == id2);
 	CHECK(id1 != id3);
@@ -58,19 +58,19 @@ TEST_CASE("Core::StringId - FNV-1a Constexpr Hashing")
 	CHECK(id1 == literalId);
 }
 
-TEST_CASE("Core::Timer - High-Precision Measurement")
+TEST_CASE("df::Timer - High-Precision Measurement")
 {
-	Core::Timer timer;
+	df::Timer timer;
 	std::this_thread::sleep_for(std::chrono::milliseconds(10));
 	double ms = timer.getElapsedMilliseconds();
 	CHECK(ms > 0.0);
 	CHECK(ms < 1000.0);
 }
 
-TEST_CASE("Core::Random - Seeded Determinism")
+TEST_CASE("df::Random - Seeded Determinism")
 {
-	Core::Random rng1(1337);
-	Core::Random rng2(1337);
+	df::Random rng1(1337);
+	df::Random rng2(1337);
 
 	for (int i = 0; i < 10; ++i)
 	{
@@ -86,9 +86,9 @@ TEST_CASE("Core::Random - Seeded Determinism")
 	CHECK(val <= 20);
 }
 
-TEST_CASE("Core::FrameArena - Monotonic Allocation & Alignment")
+TEST_CASE("df::FrameArena - Monotonic Allocation & Alignment")
 {
-	Core::FrameArena arena(1024 * 1024); // 1 MB
+	df::FrameArena arena(1024 * 1024); // 1 MB
 	CHECK(arena.getUsedBytes() == 0);
 
 	void* p1 = arena.allocate(128, 16);
@@ -107,9 +107,9 @@ TEST_CASE("Core::FrameArena - Monotonic Allocation & Alignment")
 	CHECK(arena.getHighWaterMark() > 0);
 }
 
-TEST_CASE("Core::ThreadPool - Task Scheduling & ParallelFor")
+TEST_CASE("df::ThreadPool - Task Scheduling & ParallelFor")
 {
-	Core::ThreadPool pool(4);
+	df::ThreadPool pool(4);
 	CHECK(pool.getThreadCount() == 4);
 
 	auto future = pool.enqueue([]() { return 12345; });
@@ -124,10 +124,10 @@ TEST_CASE("Core::ThreadPool - Task Scheduling & ParallelFor")
 	}
 }
 
-TEST_CASE("Core::Log - Formatting and RingBuffer")
+TEST_CASE("df::Log - Formatting and RingBuffer")
 {
-	auto& log = Core::Log::get();
-	log.setLogLevel(Core::LogLevel::Trace);
+	auto& log = df::Log::get();
+	log.setLogLevel(df::LogLevel::Trace);
 
 	DF_LOG_INFO("UnitTest", "Test log message with value: {}", 42);
 	DF_LOG_WARN("UnitTest", "Test warning message");
@@ -136,9 +136,9 @@ TEST_CASE("Core::Log - Formatting and RingBuffer")
 	CHECK_FALSE(recent.empty());
 }
 
-TEST_CASE("Core::VirtualFileSystem - Mounting & Resolution")
+TEST_CASE("df::VirtualFileSystem - Mounting & Resolution")
 {
-	Core::VirtualFileSystem vfs;
+	df::VirtualFileSystem vfs;
 	vfs.mount("/test/", "Scripts");
 
 	auto res = vfs.resolve("/test/Setup.bat");
@@ -150,7 +150,7 @@ TEST_CASE("Core::VirtualFileSystem - Mounting & Resolution")
 	CHECK_FALSE(textRes.value().empty());
 }
 
-TEST_CASE("Core::VirtualFileSystem - Pak Archive Creation, FNV-1a Hashing & Reading")
+TEST_CASE("df::VirtualFileSystem - Pak Archive Creation, FNV-1a Hashing & Reading")
 {
 	std::filesystem::path tempPak = "bin/TestArchive.pak";
 
@@ -161,11 +161,11 @@ TEST_CASE("Core::VirtualFileSystem - Pak Archive Creation, FNV-1a Hashing & Read
 		{"/Shaders/TestVS.cso", std::vector<uint8_t>(file1Content.begin(), file1Content.end())},
 		{"/Assets/BinaryData.bin", file2Content}};
 
-	bool created = Core::VirtualFileSystem::createPakArchive(tempPak, testFiles);
+	bool created = df::VirtualFileSystem::createPakArchive(tempPak, testFiles);
 	CHECK(created);
 	CHECK(std::filesystem::exists(tempPak));
 
-	Core::VirtualFileSystem vfs;
+	df::VirtualFileSystem vfs;
 	bool mounted = vfs.mountPak("/pak", tempPak);
 	CHECK(mounted);
 
@@ -203,7 +203,7 @@ TEST_CASE("Core::VirtualFileSystem - Pak Archive Creation, FNV-1a Hashing & Read
 
 TEST_CASE("Telemetry & Profiler Stats Verification")
 {
-	Core::FrameArena arena(1024 * 1024);
+	df::FrameArena arena(1024 * 1024);
 	CHECK(arena.getCapacity() == 1024 * 1024);
 	CHECK(arena.getUsedBytes() == 0);
 

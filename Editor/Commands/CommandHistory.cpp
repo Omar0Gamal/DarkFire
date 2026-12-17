@@ -1,6 +1,6 @@
 #include "Editor/Commands/CommandHistory.h"
 
-namespace Editor
+namespace df::editor
 {
 	CommandHistory::CommandHistory(size_t maxMemoryBytes)
 		: m_maxMemoryBytes(maxMemoryBytes)

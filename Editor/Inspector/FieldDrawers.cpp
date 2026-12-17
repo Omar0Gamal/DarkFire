@@ -4,7 +4,7 @@
 #include <cstring>
 #include <algorithm>
 
-namespace Editor
+namespace df::editor
 {
 	std::string formatDisplayName(std::string_view name)
 	{
@@ -40,7 +40,7 @@ namespace Editor
 		return result;
 	}
 
-	bool drawVec3Control(const char* label, Core::Vector3& values, float resetValue, float columnWidth,
+	bool drawVec3Control(const char* label, df::Vector3& values, float resetValue, float columnWidth,
 		bool* outActivated, bool* outDeactivated, bool isScale, bool uniformScale)
 	{
 		bool modified = false;
@@ -52,7 +52,7 @@ namespace Editor
 		ImGui::SameLine();
 		if (ImGui::SmallButton("↺"))
 		{
-			values = Core::Vector3(resetValue, resetValue, resetValue);
+			values = df::Vector3(resetValue, resetValue, resetValue);
 			modified = true;
 			if (outDeactivated) *outDeactivated = true;
 		}
@@ -71,7 +71,7 @@ namespace Editor
 		float lineHeight = ImGui::GetFontSize() + ImGui::GetStyle().FramePadding.y * 2.0f;
 		ImVec2 buttonSize = {lineHeight + 3.0f, lineHeight};
 
-		Core::Vector3 oldValues = values;
+		df::Vector3 oldValues = values;
 
 		// X
 		ImGui::PushStyleColor(ImGuiCol_Button, ImVec4{0.8f, 0.1f, 0.15f, 1.0f});
@@ -154,7 +154,7 @@ namespace Editor
 		return modified;
 	}
 
-	bool drawField(const Core::FieldDesc& field, void* componentData)
+	bool drawField(const df::FieldDesc& field, void* componentData)
 	{
 		if (field.attribute.hideInInspector || !field.access)
 		{
@@ -177,7 +177,7 @@ namespace Editor
 
 		switch (field.type)
 		{
-			case Core::FieldType::Int:
+			case df::FieldType::Int:
 			{
 				int currentVal = 0;
 				if (field.elementSize == 1) currentVal = *static_cast<uint8_t*>(target);
@@ -204,7 +204,7 @@ namespace Editor
 				}
 				break;
 			}
-			case Core::FieldType::Float:
+			case df::FieldType::Float:
 			{
 				float* val = static_cast<float*>(target);
 				if (field.attribute.hasRange)
@@ -227,13 +227,13 @@ namespace Editor
 				}
 				break;
 			}
-			case Core::FieldType::Bool:
+			case df::FieldType::Bool:
 			{
 				bool* val = static_cast<bool*>(target);
 				modified = ImGui::Checkbox(label.c_str(), val);
 				break;
 			}
-			case Core::FieldType::String:
+			case df::FieldType::String:
 			{
 				auto* str = static_cast<std::string*>(target);
 				char buf[512];
@@ -246,9 +246,9 @@ namespace Editor
 				}
 				break;
 			}
-			case Core::FieldType::Vec2:
+			case df::FieldType::Vec2:
 			{
-				auto* vec = static_cast<Core::Vector2*>(target);
+				auto* vec = static_cast<df::Vector2*>(target);
 				float vals[2] = {vec->x, vec->y};
 				if (ImGui::DragFloat2(label.c_str(), vals, 0.05f, 0.0f, 0.0f, "%.2f"))
 				{
@@ -258,15 +258,15 @@ namespace Editor
 				}
 				break;
 			}
-			case Core::FieldType::Vec3:
+			case df::FieldType::Vec3:
 			{
-				auto* vec = static_cast<Core::Vector3*>(target);
+				auto* vec = static_cast<df::Vector3*>(target);
 				modified = drawVec3Control(label.c_str(), *vec);
 				break;
 			}
-			case Core::FieldType::Vec4:
+			case df::FieldType::Vec4:
 			{
-				auto* vec = static_cast<Core::Vector4*>(target);
+				auto* vec = static_cast<df::Vector4*>(target);
 				float vals[4] = {vec->x, vec->y, vec->z, vec->w};
 				if (ImGui::DragFloat4(label.c_str(), vals, 0.05f, 0.0f, 0.0f, "%.2f"))
 				{
@@ -278,18 +278,18 @@ namespace Editor
 				}
 				break;
 			}
-			case Core::FieldType::Color:
+			case df::FieldType::Color:
 			{
-				auto* col = static_cast<Core::Color*>(target);
+				auto* col = static_cast<df::Color*>(target);
 				float arr[4] = {col->R(), col->G(), col->B(), col->A()};
 				if (ImGui::ColorEdit4(label.c_str(), arr))
 				{
-					*col = Core::Color(arr[0], arr[1], arr[2], arr[3]);
+					*col = df::Color(arr[0], arr[1], arr[2], arr[3]);
 					modified = true;
 				}
 				break;
 			}
-			case Core::FieldType::Enum:
+			case df::FieldType::Enum:
 			{
 				int currentVal = 0;
 				if (field.elementSize == 1) currentVal = *static_cast<uint8_t*>(target);

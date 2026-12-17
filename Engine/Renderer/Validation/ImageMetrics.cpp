@@ -12,7 +12,7 @@
 #include <objbase.h>
 #endif
 
-namespace Core::Renderer::Validation
+namespace df::renderer::validation
 {
 	namespace
 	{

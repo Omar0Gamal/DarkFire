@@ -11,9 +11,9 @@
 #undef max
 #endif
 
-namespace Physics
+namespace df::physics
 {
-	bool PhysicsWorld::raycast(Core::Scene& scene, const Vector3& origin, const Vector3& dir, float maxDist,
+	bool PhysicsWorld::raycast(df::Scene& scene, const Vector3& origin, const Vector3& dir, float maxDist,
 		RaycastHit& outHit, uint16_t layerMask, QueryTriggerInteraction triggerInteraction)
 	{
 		outHit.hasHit = false;
@@ -28,12 +28,12 @@ namespace Physics
 		normalizedDir.Normalize();
 
 		auto& reg = scene.getRegistry();
-		auto view = reg.view<Core::ColliderComponent, Core::TransformComponent>();
+		auto view = reg.view<df::ColliderComponent, df::TransformComponent>();
 
 		for (auto entity : view)
 		{
-			const auto& col = view.get<Core::ColliderComponent>(entity);
-			const auto& trans = view.get<Core::TransformComponent>(entity);
+			const auto& col = view.get<df::ColliderComponent>(entity);
+			const auto& trans = view.get<df::TransformComponent>(entity);
 
 			if ((layerMask & (1 << col.layer)) == 0)
 			{
@@ -70,17 +70,17 @@ namespace Physics
 					outHit.distance = hitT;
 					outHit.point = origin + normalizedDir * hitT;
 					outHit.normal = hitNormal;
-					outHit.entity = Core::Entity(entity, &scene);
+					outHit.entity = df::Entity(entity, &scene);
 				}
 			}
 		}
 
 		// Raycast against TerrainComponent heightfields via ray-marching
-		auto terrainView = reg.view<Core::TerrainComponent, Core::TransformComponent>();
+		auto terrainView = reg.view<df::TerrainComponent, df::TransformComponent>();
 		for (auto entity : terrainView)
 		{
-			const auto& terrain = terrainView.get<Core::TerrainComponent>(entity);
-			const auto& trans = terrainView.get<Core::TransformComponent>(entity);
+			const auto& terrain = terrainView.get<df::TerrainComponent>(entity);
+			const auto& trans = terrainView.get<df::TransformComponent>(entity);
 
 			float halfSize = terrain.worldSize * 0.5f;
 			Vector3 minBox = trans.position + Vector3(-halfSize, terrain.seaFloorDepth - 10.0f, -halfSize);
@@ -128,7 +128,7 @@ namespace Physics
 			for (float t = tBoxMin + stepSize; t <= tBoxMax; t += stepSize)
 			{
 				Vector3 pos = origin + normalizedDir * t;
-				float h = Core::Renderer::TerrainGenerator::sampleHeight(terrain, pos.x - trans.position.x,
+				float h = df::renderer::TerrainGenerator::sampleHeight(terrain, pos.x - trans.position.x,
 							  pos.z - trans.position.z) +
 						  trans.position.y;
 				float diff = pos.y - h;
@@ -141,7 +141,7 @@ namespace Physics
 					{
 						float tMid = (tLo + tHi) * 0.5f;
 						Vector3 midPos = origin + normalizedDir * tMid;
-						float midH = Core::Renderer::TerrainGenerator::sampleHeight(terrain,
+						float midH = df::renderer::TerrainGenerator::sampleHeight(terrain,
 										 midPos.x - trans.position.x, midPos.z - trans.position.z) +
 									 trans.position.y;
 						if (midPos.y <= midH)
@@ -160,9 +160,9 @@ namespace Physics
 						outHit.hasHit = true;
 						outHit.distance = hitT;
 						outHit.point = origin + normalizedDir * hitT;
-						outHit.normal = Core::Renderer::TerrainGenerator::sampleNormal(terrain,
+						outHit.normal = df::renderer::TerrainGenerator::sampleNormal(terrain,
 							outHit.point.x - trans.position.x, outHit.point.z - trans.position.z);
-						outHit.entity = Core::Entity(entity, &scene);
+						outHit.entity = df::Entity(entity, &scene);
 					}
 					break;
 				}
@@ -174,7 +174,7 @@ namespace Physics
 		return outHit.hasHit;
 	}
 
-	void PhysicsWorld::raycastAll(Core::Scene& scene, const Vector3& origin, const Vector3& dir, float maxDist,
+	void PhysicsWorld::raycastAll(df::Scene& scene, const Vector3& origin, const Vector3& dir, float maxDist,
 		std::vector<RaycastHit>& outHits, uint16_t layerMask, QueryTriggerInteraction triggerInteraction,
 		uint32_t maxHits)
 	{
@@ -189,12 +189,12 @@ namespace Physics
 		normalizedDir.Normalize();
 
 		auto& reg = scene.getRegistry();
-		auto view = reg.view<Core::ColliderComponent, Core::TransformComponent>();
+		auto view = reg.view<df::ColliderComponent, df::TransformComponent>();
 
 		for (auto entity : view)
 		{
-			const auto& col = view.get<Core::ColliderComponent>(entity);
-			const auto& trans = view.get<Core::TransformComponent>(entity);
+			const auto& col = view.get<df::ColliderComponent>(entity);
+			const auto& trans = view.get<df::TransformComponent>(entity);
 
 			if ((layerMask & (1 << col.layer)) == 0)
 			{
@@ -216,18 +216,18 @@ namespace Physics
 					hit.distance = hitT;
 					hit.point = origin + normalizedDir * hitT;
 					hit.normal = hitNormal;
-					hit.entity = Core::Entity(entity, &scene);
+					hit.entity = df::Entity(entity, &scene);
 					outHits.push_back(hit);
 				}
 			}
 		}
 
 		// Terrain raymarching
-		auto terrainView = reg.view<Core::TerrainComponent, Core::TransformComponent>();
+		auto terrainView = reg.view<df::TerrainComponent, df::TransformComponent>();
 		for (auto entity : terrainView)
 		{
-			const auto& terrain = terrainView.get<Core::TerrainComponent>(entity);
-			const auto& trans = terrainView.get<Core::TransformComponent>(entity);
+			const auto& terrain = terrainView.get<df::TerrainComponent>(entity);
+			const auto& trans = terrainView.get<df::TransformComponent>(entity);
 
 			float halfSize = terrain.worldSize * 0.5f;
 			Vector3 minBox = trans.position + Vector3(-halfSize, terrain.seaFloorDepth - 10.0f, -halfSize);
@@ -275,7 +275,7 @@ namespace Physics
 			for (float t = tBoxMin + stepSize; t <= tBoxMax; t += stepSize)
 			{
 				Vector3 pos = origin + normalizedDir * t;
-				float h = Core::Renderer::TerrainGenerator::sampleHeight(terrain, pos.x - trans.position.x,
+				float h = df::renderer::TerrainGenerator::sampleHeight(terrain, pos.x - trans.position.x,
 							  pos.z - trans.position.z) +
 						  trans.position.y;
 				float diff = pos.y - h;
@@ -288,7 +288,7 @@ namespace Physics
 					{
 						float tMid = (tLo + tHi) * 0.5f;
 						Vector3 midPos = origin + normalizedDir * tMid;
-						float midH = Core::Renderer::TerrainGenerator::sampleHeight(terrain,
+						float midH = df::renderer::TerrainGenerator::sampleHeight(terrain,
 										 midPos.x - trans.position.x, midPos.z - trans.position.z) +
 									 trans.position.y;
 						if (midPos.y <= midH)
@@ -308,9 +308,9 @@ namespace Physics
 						hit.hasHit = true;
 						hit.distance = hitT;
 						hit.point = origin + normalizedDir * hitT;
-						hit.normal = Core::Renderer::TerrainGenerator::sampleNormal(terrain,
+						hit.normal = df::renderer::TerrainGenerator::sampleNormal(terrain,
 							hit.point.x - trans.position.x, hit.point.z - trans.position.z);
-						hit.entity = Core::Entity(entity, &scene);
+						hit.entity = df::Entity(entity, &scene);
 						outHits.push_back(hit);
 					}
 					break;

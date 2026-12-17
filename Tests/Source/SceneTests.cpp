@@ -11,7 +11,7 @@
 #include "Engine/Core/Scene/WorldSectorStreamer.h"
 #include <unordered_set>
 
-using namespace Core;
+using namespace df;
 
 TEST_CASE("Scene::UUID - Generation and Hashing")
 {
@@ -20,7 +20,7 @@ TEST_CASE("Scene::UUID - Generation and Hashing")
 		std::unordered_set<uint64_t> uniqueUuids;
 		for (int i = 0; i < 10000; ++i)
 		{
-			Core::UUID id;
+			df::UUID id;
 			CHECK(id.isValid());
 			CHECK(id.value() != 0);
 			CHECK(uniqueUuids.insert(id.value()).second);
@@ -29,13 +29,13 @@ TEST_CASE("Scene::UUID - Generation and Hashing")
 
 	SUBCASE("UUID Null and Equality")
 	{
-		Core::UUID nullId = Core::UUID::Null;
+		df::UUID nullId = df::UUID::Null;
 		CHECK_FALSE(nullId.isValid());
 		CHECK(nullId.value() == 0);
 
-		Core::UUID id1(12345);
-		Core::UUID id2(12345);
-		Core::UUID id3(67890);
+		df::UUID id1(12345);
+		df::UUID id2(12345);
+		df::UUID id3(67890);
 
 		CHECK(id1 == id2);
 		CHECK(id1 != id3);
@@ -45,34 +45,34 @@ TEST_CASE("Scene::UUID - Generation and Hashing")
 
 TEST_CASE("Scene::Entity - Creation and Component Management")
 {
-	Core::Scene scene;
+	df::Scene scene;
 
 	Entity e1 = scene.createEntity("Player");
 	CHECK(e1.isValid());
 	CHECK(e1.getName() == "Player");
 	CHECK(e1.getUUID().isValid());
 
-	CHECK(e1.hasComponent<Core::IdentityComponent>());
-	CHECK(e1.hasComponent<Core::TransformComponent>());
-	CHECK(e1.hasComponent<Core::HierarchyComponent>());
-	CHECK(e1.hasComponent<Core::WorldTransform>());
+	CHECK(e1.hasComponent<df::IdentityComponent>());
+	CHECK(e1.hasComponent<df::TransformComponent>());
+	CHECK(e1.hasComponent<df::HierarchyComponent>());
+	CHECK(e1.hasComponent<df::WorldTransform>());
 
 	SUBCASE("Add and Remove Custom Components")
 	{
-		CHECK_FALSE(e1.hasComponent<Core::CameraComponent>());
-		auto& cam = e1.addComponent<Core::CameraComponent>();
+		CHECK_FALSE(e1.hasComponent<df::CameraComponent>());
+		auto& cam = e1.addComponent<df::CameraComponent>();
 		cam.fov = 75.0f;
 
-		CHECK(e1.hasComponent<Core::CameraComponent>());
-		CHECK(e1.getComponent<Core::CameraComponent>().fov == 75.0f);
+		CHECK(e1.hasComponent<df::CameraComponent>());
+		CHECK(e1.getComponent<df::CameraComponent>().fov == 75.0f);
 
-		e1.removeComponent<Core::CameraComponent>();
-		CHECK_FALSE(e1.hasComponent<Core::CameraComponent>());
+		e1.removeComponent<df::CameraComponent>();
+		CHECK_FALSE(e1.hasComponent<df::CameraComponent>());
 	}
 
 	SUBCASE("Find Entity by UUID and Name")
 	{
-		Core::UUID uuid = e1.getUUID();
+		df::UUID uuid = e1.getUUID();
 		Entity foundByUuid = scene.findEntityByUUID(uuid);
 		CHECK(foundByUuid == e1);
 
@@ -86,15 +86,15 @@ TEST_CASE("Scene::Entity - Creation and Component Management")
 
 TEST_CASE("Scene::Hierarchy - Parenting and Transform Propagation")
 {
-	Core::Scene scene;
+	df::Scene scene;
 
 	Entity parent = scene.createEntity("Parent");
 	Entity child = scene.createEntity("Child");
 	Entity grandChild = scene.createEntity("GrandChild");
 
-	parent.getTransform().position = Core::Vector3(10.0f, 0.0f, 0.0f);
-	child.getTransform().position = Core::Vector3(0.0f, 5.0f, 0.0f);
-	grandChild.getTransform().position = Core::Vector3(0.0f, 0.0f, 2.0f);
+	parent.getTransform().position = df::Vector3(10.0f, 0.0f, 0.0f);
+	child.getTransform().position = df::Vector3(0.0f, 5.0f, 0.0f);
+	grandChild.getTransform().position = df::Vector3(0.0f, 0.0f, 2.0f);
 
 	child.setParent(parent, false);
 	grandChild.setParent(child, false);
@@ -118,13 +118,13 @@ TEST_CASE("Scene::Hierarchy - Parenting and Transform Propagation")
 
 	SUBCASE("World Transform Propagation")
 	{
-		const auto& pWorld = parent.getComponent<Core::WorldTransform>().worldMatrix;
-		const auto& cWorld = child.getComponent<Core::WorldTransform>().worldMatrix;
-		const auto& gcWorld = grandChild.getComponent<Core::WorldTransform>().worldMatrix;
+		const auto& pWorld = parent.getComponent<df::WorldTransform>().worldMatrix;
+		const auto& cWorld = child.getComponent<df::WorldTransform>().worldMatrix;
+		const auto& gcWorld = grandChild.getComponent<df::WorldTransform>().worldMatrix;
 
-		Core::Vector3 pPos = Core::Math::getTranslation(pWorld);
-		Core::Vector3 cPos = Core::Math::getTranslation(cWorld);
-		Core::Vector3 gcPos = Core::Math::getTranslation(gcWorld);
+		df::Vector3 pPos = df::math::getTranslation(pWorld);
+		df::Vector3 cPos = df::math::getTranslation(cWorld);
+		df::Vector3 gcPos = df::math::getTranslation(gcWorld);
 
 		CHECK(pPos.x == doctest::Approx(10.0f).epsilon(1e-4f));
 		CHECK(pPos.y == doctest::Approx(0.0f).epsilon(1e-4f));
@@ -142,11 +142,11 @@ TEST_CASE("Scene::Hierarchy - Parenting and Transform Propagation")
 	SUBCASE("Keep World Transform on Reparent")
 	{
 		// Unparent grandChild but preserve world position (10, 5, 2)
-		grandChild.setParent(Core::Entity{}, true);
+		grandChild.setParent(df::Entity{}, true);
 		scene.updateTransforms();
 
-		const auto& gcWorld = grandChild.getComponent<Core::WorldTransform>().worldMatrix;
-		Core::Vector3 gcPos = Core::Math::getTranslation(gcWorld);
+		const auto& gcWorld = grandChild.getComponent<df::WorldTransform>().worldMatrix;
+		df::Vector3 gcPos = df::math::getTranslation(gcWorld);
 
 		CHECK(gcPos.x == doctest::Approx(10.0f).epsilon(1e-4f));
 		CHECK(gcPos.y == doctest::Approx(5.0f).epsilon(1e-4f));
@@ -156,60 +156,60 @@ TEST_CASE("Scene::Hierarchy - Parenting and Transform Propagation")
 
 TEST_CASE("Scene::Serialization - Byte-Identical Round-Trip Test")
 {
-	Core::Scene scene1;
+	df::Scene scene1;
 
 	// Build complex entity hierarchy with every registered authored component
 	Entity parent = scene1.createEntity("RootParent");
-	parent.getTransform().position = Core::Vector3(1.0f, 2.0f, 3.0f);
-	parent.getTransform().setEulerDegrees(Core::Vector3(15.0f, 30.0f, 45.0f));
-	parent.getTransform().scale = Core::Vector3(1.5f, 1.5f, 1.5f);
+	parent.getTransform().position = df::Vector3(1.0f, 2.0f, 3.0f);
+	parent.getTransform().setEulerDegrees(df::Vector3(15.0f, 30.0f, 45.0f));
+	parent.getTransform().scale = df::Vector3(1.5f, 1.5f, 1.5f);
 
-	auto& cam = parent.addComponent<Core::CameraComponent>();
+	auto& cam = parent.addComponent<df::CameraComponent>();
 	cam.fov = 90.0f;
 	cam.nearZ = 0.05f;
 	cam.farZ = 2000.0f;
 	cam.isPrimary = true;
 
-	auto& light = parent.addComponent<Core::LightComponent>();
-	light.type = Core::LightType::Point;
-	light.color = Core::Color(1.0f, 0.8f, 0.6f, 1.0f);
+	auto& light = parent.addComponent<df::LightComponent>();
+	light.type = df::LightType::Point;
+	light.color = df::Color(1.0f, 0.8f, 0.6f, 1.0f);
 	light.intensity = 5.0f;
 	light.range = 25.0f;
 
 	Entity child = scene1.createEntity("ChildMesh");
-	child.getTransform().position = Core::Vector3(0.0f, 10.0f, 0.0f);
+	child.getTransform().position = df::Vector3(0.0f, 10.0f, 0.0f);
 	child.setParent(parent, false);
 
-	auto& mesh = child.addComponent<Core::MeshRendererComponent>();
+	auto& mesh = child.addComponent<df::MeshRendererComponent>();
 	mesh.meshPath = "Assets/Models/Kart.obj";
 	mesh.materialPath = "Assets/Materials/KartRed.dfmat";
 	mesh.castShadows = true;
 	mesh.receiveShadows = true;
 
-	auto& rb = child.addComponent<Core::RigidbodyComponent>();
+	auto& rb = child.addComponent<df::RigidbodyComponent>();
 	rb.mass = 250.0f;
 	rb.drag = 0.1f;
 	rb.useGravity = true;
 
-	auto& col = child.addComponent<Core::ColliderComponent>();
-	col.shape = Core::ColliderShape::Box;
-	col.size = Core::Vector3(2.0f, 1.0f, 4.0f);
+	auto& col = child.addComponent<df::ColliderComponent>();
+	col.shape = df::ColliderShape::Box;
+	col.size = df::Vector3(2.0f, 1.0f, 4.0f);
 
-	auto& emitter = child.addComponent<Core::ParticleEmitterComponent>();
+	auto& emitter = child.addComponent<df::ParticleEmitterComponent>();
 	emitter.maxParticles = 500;
 	emitter.emissionRate = 30.0f;
-	emitter.startColor = Core::Color(1.0f, 0.5f, 0.0f, 1.0f);
+	emitter.startColor = df::Color(1.0f, 0.5f, 0.0f, 1.0f);
 
 	// Add runtime-only states that should NOT be serialized
-	child.addComponent<Core::RigidbodyRuntimeState>();
-	child.getComponent<Core::RigidbodyRuntimeState>().linearVelocity = Core::Vector3(100.0f, 0.0f, 50.0f);
-	child.addComponent<Core::ParticleRuntimeState>();
-	child.getComponent<Core::ParticleRuntimeState>().activeCount = 42;
+	child.addComponent<df::RigidbodyRuntimeState>();
+	child.getComponent<df::RigidbodyRuntimeState>().linearVelocity = df::Vector3(100.0f, 0.0f, 50.0f);
+	child.addComponent<df::ParticleRuntimeState>();
+	child.getComponent<df::ParticleRuntimeState>().activeCount = 42;
 
 	scene1.updateTransforms();
 
 	// 1. Serialize scene1 to JSON string
-	Core::SceneSerializer serializer1(&scene1);
+	df::SceneSerializer serializer1(&scene1);
 	std::string json1 = serializer1.serializeToString();
 	CHECK_FALSE(json1.empty());
 
@@ -218,8 +218,8 @@ TEST_CASE("Scene::Serialization - Byte-Identical Round-Trip Test")
 	CHECK(json1.find("ParticleRuntimeState") == std::string::npos);
 
 	// 2. Deserialize into scene2
-	Core::Scene scene2;
-	Core::SceneSerializer serializer2(&scene2);
+	df::Scene scene2;
+	df::SceneSerializer serializer2(&scene2);
 	bool success = serializer2.deserializeFromString(json1);
 	CHECK(success);
 	CHECK(scene2.getEntityCount() == 2);
@@ -236,43 +236,43 @@ TEST_CASE("Scene::Serialization - Byte-Identical Round-Trip Test")
 	CHECK(deserializedParent.isValid());
 	CHECK(deserializedChild.isValid());
 	CHECK(deserializedChild.getParent() == deserializedParent);
-	CHECK(deserializedChild.getComponent<Core::RigidbodyComponent>().mass == 250.0f);
-	CHECK(deserializedChild.getComponent<Core::MeshRendererComponent>().meshPath == "Assets/Models/Kart.obj");
+	CHECK(deserializedChild.getComponent<df::RigidbodyComponent>().mass == 250.0f);
+	CHECK(deserializedChild.getComponent<df::MeshRendererComponent>().meshPath == "Assets/Models/Kart.obj");
 }
 
 TEST_CASE("Scene::DeepCopy - Byte-Identical and Zero Runtime State Leakage")
 {
-	Core::Scene scene1;
+	df::Scene scene1;
 
 	Entity parent = scene1.createEntity("Root");
-	parent.getTransform().position = Core::Vector3(5.0f, 10.0f, 15.0f);
+	parent.getTransform().position = df::Vector3(5.0f, 10.0f, 15.0f);
 
 	Entity child = scene1.createEntity("SubChild");
-	child.getTransform().position = Core::Vector3(0.0f, 2.0f, 0.0f);
+	child.getTransform().position = df::Vector3(0.0f, 2.0f, 0.0f);
 	child.setParent(parent, false);
 
-	auto& light = child.addComponent<Core::LightComponent>();
+	auto& light = child.addComponent<df::LightComponent>();
 	light.intensity = 3.5f;
 
-	auto& rb = child.addComponent<Core::RigidbodyComponent>();
+	auto& rb = child.addComponent<df::RigidbodyComponent>();
 	rb.mass = 50.0f;
 
 	// Add runtime state to scene1
-	child.addComponent<Core::RigidbodyRuntimeState>();
-	child.getComponent<Core::RigidbodyRuntimeState>().linearVelocity = Core::Vector3(999.0f, 0.0f, 0.0f);
+	child.addComponent<df::RigidbodyRuntimeState>();
+	child.getComponent<df::RigidbodyRuntimeState>().linearVelocity = df::Vector3(999.0f, 0.0f, 0.0f);
 
 	scene1.updateTransforms();
 
 	// Deep copy scene1 into copiedScene
-	std::unique_ptr<Core::Scene> copiedScene = Core::Scene::copy(scene1);
+	std::unique_ptr<df::Scene> copiedScene = df::Scene::copy(scene1);
 	CHECK(copiedScene != nullptr);
 	CHECK(copiedScene->getEntityCount() == scene1.getEntityCount());
 
 	// Verify serialized representation of copied scene matches source scene exactly
-	Core::SceneSerializer serializer1(&scene1);
+	df::SceneSerializer serializer1(&scene1);
 	std::string json1 = serializer1.serializeToString();
 
-	Core::SceneSerializer serializerCopy(copiedScene.get());
+	df::SceneSerializer serializerCopy(copiedScene.get());
 	std::string jsonCopy = serializerCopy.serializeToString();
 
 	// Exit Criteria 3: Byte-identical serialized JSON
@@ -281,18 +281,18 @@ TEST_CASE("Scene::DeepCopy - Byte-Identical and Zero Runtime State Leakage")
 	// Verify zero runtime state leakage
 	Entity copiedChild = copiedScene->findEntityByName("SubChild");
 	CHECK(copiedChild.isValid());
-	CHECK_FALSE(copiedChild.hasComponent<Core::RigidbodyRuntimeState>());
+	CHECK_FALSE(copiedChild.hasComponent<df::RigidbodyRuntimeState>());
 
 	// Verify independence: mutating copied scene does not mutate source scene
-	copiedChild.getComponent<Core::RigidbodyComponent>().mass = 1234.0f;
-	CHECK(child.getComponent<Core::RigidbodyComponent>().mass == 50.0f);
-	CHECK(copiedChild.getComponent<Core::RigidbodyComponent>().mass == 1234.0f);
+	copiedChild.getComponent<df::RigidbodyComponent>().mass = 1234.0f;
+	CHECK(child.getComponent<df::RigidbodyComponent>().mass == 50.0f);
+	CHECK(copiedChild.getComponent<df::RigidbodyComponent>().mass == 1234.0f);
 }
 
 TEST_CASE("WorldSectorStreamer: Grid Residency & Hysteresis Unload")
 {
-	Core::WorldSectorStreamer streamer;
-	Core::WorldSectorStreamerConfig cfg{};
+	df::WorldSectorStreamer streamer;
+	df::WorldSectorStreamerConfig cfg{};
 	cfg.sectorSize = 64.0f;
 	cfg.loadRadius = 128.0f;
 	cfg.hysteresisRatio = 0.25f;
@@ -304,12 +304,12 @@ TEST_CASE("WorldSectorStreamer: Grid Residency & Hysteresis Unload")
 	CHECK(streamer.getResidentCount() == 0);
 
 	// Camera at origin: sectors within 128m transition to resident
-	streamer.update(Core::Vector3(0.0f, 0.0f, 0.0f), 0.016f);
+	streamer.update(df::Vector3(0.0f, 0.0f, 0.0f), 0.016f);
 	CHECK(streamer.getResidentCount() > 0);
 	CHECK(streamer.getTotalResidentBytes() > 0);
 
 	// Move camera beyond unload boundary and tick twice to complete unload
-	streamer.update(Core::Vector3(500.0f, 0.0f, 500.0f), 0.016f);
-	streamer.update(Core::Vector3(500.0f, 0.0f, 500.0f), 0.016f);
+	streamer.update(df::Vector3(500.0f, 0.0f, 500.0f), 0.016f);
+	streamer.update(df::Vector3(500.0f, 0.0f, 500.0f), 0.016f);
 	CHECK(streamer.getResidentCount() < 25);
 }

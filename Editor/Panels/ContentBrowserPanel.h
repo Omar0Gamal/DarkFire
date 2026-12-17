@@ -7,7 +7,7 @@
 #include <vector>
 #include <functional>
 
-namespace Editor
+namespace df::editor
 {
 	class ContentBrowserPanel
 	{

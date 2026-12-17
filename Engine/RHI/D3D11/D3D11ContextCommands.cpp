@@ -4,7 +4,7 @@
 
 #include <algorithm>
 
-namespace Core::RHI
+namespace df::rhi
 {
 	void D3D11DeviceContext::draw(uint32_t vertexCount, uint32_t startVertexLocation)
 	{

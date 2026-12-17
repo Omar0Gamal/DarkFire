@@ -20,9 +20,9 @@
 #endif
 #include "doctest/doctest.h"
 
-using namespace Core;
-using namespace Core::RHI;
-using namespace Core::Renderer;
+using namespace df;
+using namespace df::rhi;
+using namespace df::renderer;
 
 TEST_SUITE("Phase 9: GraphicsTest3D Dual Showcase Benchmark Scenes")
 {
@@ -40,7 +40,7 @@ TEST_SUITE("Phase 9: GraphicsTest3D Dual Showcase Benchmark Scenes")
 		REQUIRE(envComp != nullptr);
 		CHECK(envComp->enableFog == false);
 		CHECK(envComp->fogDensity == doctest::Approx(0.0015f));
-		CHECK(envComp->skyType == Core::SkyType::SkyboxTexture);
+		CHECK(envComp->skyType == df::SkyType::SkyboxTexture);
 		CHECK(envComp->skyboxTexturePath == "Assets/Textures/05-18_Day_D.dds");
 
 		auto* ppComp = envEntity.tryGetComponent<PostProcessingComponent>();
@@ -56,7 +56,7 @@ TEST_SUITE("Phase 9: GraphicsTest3D Dual Showcase Benchmark Scenes")
 		CHECK(ppComp->enableBoxProjectedIBL == true);
 		// Lighting calibration is guarded by the image gate (Scripts/CaptureSponza.bat --gate), not literals.
 		CHECK(ppComp->exposure > 0.0f);
-		CHECK(ppComp->tonemapper == Core::TonemapperType::AgX);
+		CHECK(ppComp->tonemapper == df::TonemapperType::AgX);
 
 		auto* hudComp = envEntity.tryGetComponent<HUDTelemetryComponent>();
 		REQUIRE(hudComp != nullptr);
@@ -184,13 +184,13 @@ TEST_SUITE("Phase 9: GraphicsTest3D Dual Showcase Benchmark Scenes")
 
 		auto info = pfnGetInfo();
 		CHECK(std::string(info.name) == "GraphicsTest3D");
-		CHECK(info.apiVersion == Core::DARKFIRE_API_VERSION);
+		CHECK(info.apiVersion == df::DARKFIRE_API_VERSION);
 
-		pfnRegister(Core::EngineContext::get());
-		pfnOnLoad(Core::EngineContext::get());
+		pfnRegister(df::EngineContext::get());
+		pfnOnLoad(df::EngineContext::get());
 
 		{
-			auto benchScript = Core::ScriptRegistry::get().instantiate("BenchmarkController");
+			auto benchScript = df::ScriptRegistry::get().instantiate("BenchmarkController");
 			REQUIRE(benchScript != nullptr);
 
 			Scene scene;
@@ -209,7 +209,7 @@ TEST_SUITE("Phase 9: GraphicsTest3D Dual Showcase Benchmark Scenes")
 #if !defined(DF_DEBUG)
 			for (int frame = 0; frame < 10; ++frame)
 			{
-				Core::ScopedZeroHeapScope zeroHeap(false);
+				df::ScopedZeroHeapScope zeroHeap(false);
 				benchScript->onUpdate(0.016f);
 				CHECK_MESSAGE(zeroHeap.getAllocationDelta() == 0,
 					"BenchmarkController::onUpdate allocated heap memory in steady state!");

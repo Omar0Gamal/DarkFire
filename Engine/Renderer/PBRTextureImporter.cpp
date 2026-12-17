@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <fstream>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	static std::string toLower(std::string str)
 	{

@@ -8,7 +8,7 @@
 #include <array>
 #include <string>
 
-namespace Core::Network
+namespace df::net
 {
 	namespace
 	{
@@ -147,20 +147,20 @@ namespace Core::Network
 		return req;
 	}
 
-	Core::Result<std::pair<HandshakeManager::ServerAuthResponseMsg, SessionKey256>, std::string>
+	df::Result<std::pair<HandshakeManager::ServerAuthResponseMsg, SessionKey256>, std::string>
 	HandshakeManager::handleAuthRequest(const ClientAuthRequestMsg& req, uint64_t clientEndpointId,
 		uint32_t currentTimestampSec, uint32_t cookieMaxAgeSec)
 	{
 		if (currentTimestampSec < req.timestampSec || (currentTimestampSec - req.timestampSec) > cookieMaxAgeSec)
 		{
-			return Core::Result<std::pair<ServerAuthResponseMsg, SessionKey256>, std::string>::error(
+			return df::Result<std::pair<ServerAuthResponseMsg, SessionKey256>, std::string>::error(
 				"Handshake cookie expired");
 		}
 
 		auto expectedCookie = generateCookie(clientEndpointId, req.clientNonce, req.serverNonce, req.timestampSec);
 		if (!PacketCipherAEAD::constantTimeEqual16(expectedCookie.data(), req.cookie.data()))
 		{
-			return Core::Result<std::pair<ServerAuthResponseMsg, SessionKey256>, std::string>::error(
+			return df::Result<std::pair<ServerAuthResponseMsg, SessionKey256>, std::string>::error(
 				"Invalid or forged handshake cookie");
 		}
 
@@ -172,7 +172,7 @@ namespace Core::Network
 		resp.assignedClientId = ++m_nextClientId;
 		resp.serverAck = 1;
 
-		return Core::Result<std::pair<ServerAuthResponseMsg, SessionKey256>, std::string>::ok(
+		return df::Result<std::pair<ServerAuthResponseMsg, SessionKey256>, std::string>::ok(
 			std::make_pair(resp, sessionKey));
 	}
 
@@ -293,31 +293,31 @@ namespace Core::Network
 		return true;
 	}
 
-	Core::Result<void, std::string> ClientAbuseGuard::validateClientInput(PlayerInputCommand& cmd,
+	df::Result<void, std::string> ClientAbuseGuard::validateClientInput(PlayerInputCommand& cmd,
 		double currentServerTimeSec, bool checkTimestamp)
 	{
 		auto isBadFloat = [](float val) noexcept { return std::isnan(val) || std::isinf(val); };
 
 		if (isBadFloat(cmd.moveInput.x) || isBadFloat(cmd.moveInput.y) || isBadFloat(cmd.moveInput.z))
 		{
-			return Core::Result<void, std::string>::error("Move input contains NaN or Inf");
+			return df::Result<void, std::string>::error("Move input contains NaN or Inf");
 		}
 
 		if (isBadFloat(cmd.viewRotation.x) || isBadFloat(cmd.viewRotation.y) || isBadFloat(cmd.viewRotation.z) ||
 			isBadFloat(cmd.viewRotation.w))
 		{
-			return Core::Result<void, std::string>::error("View rotation contains NaN or Inf");
+			return df::Result<void, std::string>::error("View rotation contains NaN or Inf");
 		}
 
 		if (isBadFloat(cmd.clientClaimedPosition.x) || isBadFloat(cmd.clientClaimedPosition.y) ||
 			isBadFloat(cmd.clientClaimedPosition.z))
 		{
-			return Core::Result<void, std::string>::error("Claimed position contains NaN or Inf");
+			return df::Result<void, std::string>::error("Claimed position contains NaN or Inf");
 		}
 
 		if (std::isnan(cmd.clientTimestamp) || std::isinf(cmd.clientTimestamp))
 		{
-			return Core::Result<void, std::string>::error("Client timestamp is NaN or Inf");
+			return df::Result<void, std::string>::error("Client timestamp is NaN or Inf");
 		}
 
 		// Clamp movement axes
@@ -331,7 +331,7 @@ namespace Core::Network
 
 		if (lenSq < 0.25f || lenSq > 4.0f)
 		{
-			return Core::Result<void, std::string>::error("View rotation quaternion is not normalized");
+			return df::Result<void, std::string>::error("View rotation quaternion is not normalized");
 		}
 		cmd.viewRotation.Normalize();
 
@@ -339,16 +339,16 @@ namespace Core::Network
 		{
 			if (cmd.clientTimestamp < 0.0)
 			{
-				return Core::Result<void, std::string>::error("Negative client timestamp");
+				return df::Result<void, std::string>::error("Negative client timestamp");
 			}
 
 			if (cmd.clientTimestamp > currentServerTimeSec + m_config.maxClockDriftAheadSec)
 			{
-				return Core::Result<void, std::string>::error("Client timestamp excessively ahead of server authority");
+				return df::Result<void, std::string>::error("Client timestamp excessively ahead of server authority");
 			}
 		}
 
-		return Core::Result<void, std::string>::ok();
+		return df::Result<void, std::string>::ok();
 	}
 
 	void ClientAbuseGuard::reset()

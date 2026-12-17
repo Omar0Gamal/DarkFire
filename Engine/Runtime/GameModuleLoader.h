@@ -7,7 +7,7 @@
 #include <filesystem>
 #include <string>
 
-namespace Runtime
+namespace df::runtime
 {
 	class DF_API GameModuleLoader
 	{
@@ -21,18 +21,18 @@ namespace Runtime
 		GameModuleLoader(GameModuleLoader&& other) noexcept;
 		GameModuleLoader& operator=(GameModuleLoader&& other) noexcept;
 
-		static Core::Result<GameModuleLoader, std::string> load(const std::filesystem::path& modulePath,
-			Core::EngineContext& ctx);
+		static df::Result<GameModuleLoader, std::string> load(const std::filesystem::path& modulePath,
+			df::EngineContext& ctx);
 
 		void unload();
 
 		bool isLoaded() const noexcept { return m_library.isLoaded(); }
-		const Core::ModuleInfo& getInfo() const noexcept { return m_info; }
-		Platform::DynamicLibrary& getLibrary() noexcept { return m_library; }
+		const df::ModuleInfo& getInfo() const noexcept { return m_info; }
+		df::platform::DynamicLibrary& getLibrary() noexcept { return m_library; }
 
 	private:
-		Platform::DynamicLibrary m_library;
-		Core::ModuleInfo m_info{};
+		df::platform::DynamicLibrary m_library;
+		df::ModuleInfo m_info{};
 		PFN_DF_OnUnload m_pfnOnUnload = nullptr;
 	};
 }

@@ -5,13 +5,13 @@
 #include "Engine/Core/Scripting/ScriptableEntity.h"
 #include <nlohmann/json.hpp>
 
-namespace Core
+namespace df
 {
 	using TypeRegistry = ComponentRegistry;
 
 	void registerWorldComponentSerializers(ComponentRegistry& registry);
 
-	using namespace ReflectionJson;
+	using namespace reflection;
 
 	void registerComponentSerializers(TypeRegistry& registry)
 	{

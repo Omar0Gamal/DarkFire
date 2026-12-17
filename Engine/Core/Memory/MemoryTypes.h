@@ -4,7 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace Core
+namespace df
 {
 	enum class MemoryTag : uint8_t
 	{
@@ -71,5 +71,5 @@ namespace Core
 #define DF_CONCAT(a, b)      DF_CONCAT_IMPL(a, b)
 
 #ifndef DF_SCOPED_MEMORY_TAG
-#define DF_SCOPED_MEMORY_TAG(tag) ::Core::ScopedMemoryTag DF_CONCAT(_df_scoped_mem_tag_, __LINE__)(tag)
+#define DF_SCOPED_MEMORY_TAG(tag) ::df::ScopedMemoryTag DF_CONCAT(_df_scoped_mem_tag_, __LINE__)(tag)
 #endif

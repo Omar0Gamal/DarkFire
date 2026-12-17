@@ -7,7 +7,7 @@
 #include <string_view>
 #include <unordered_map>
 
-namespace Core::UI
+namespace df::ui
 {
 	class DF_API LocalizationTable
 	{

@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <cstring>
 
-namespace Core
+namespace df
 {
 #pragma pack(push, 1)
 	struct PakHeaderOnDisk

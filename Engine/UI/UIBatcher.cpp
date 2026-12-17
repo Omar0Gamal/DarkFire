@@ -2,7 +2,7 @@
 #include "Engine/Core/Profiling/Profiler.h"
 #include <cmath>
 
-namespace Core::UI
+namespace df::ui
 {
 	float evaluateTweenEase(UIEaseType type, float t) noexcept
 	{
@@ -53,7 +53,7 @@ namespace Core::UI
 		return t;
 	}
 
-	UIBatcher::UIBatcher(RHI::IRHIDevice& device, Renderer::ShaderLibrary& shaderLib)
+	UIBatcher::UIBatcher(rhi::IRHIDevice& device, renderer::ShaderLibrary& shaderLib)
 		: m_device(device)
 		, m_shaderLib(shaderLib)
 	{
@@ -64,54 +64,54 @@ namespace Core::UI
 		m_batches.reserve(128);
 
 		// Initialize GPU dynamic buffers
-		RHI::GpuBufferDesc vbDesc{};
+		rhi::GpuBufferDesc vbDesc{};
 		vbDesc.size = 16384 * sizeof(UIVertex);
-		vbDesc.usage = RHI::BufferUsage::Dynamic;
-		vbDesc.bindFlags = RHI::BufferBindFlags::VertexBuffer;
+		vbDesc.usage = rhi::BufferUsage::Dynamic;
+		vbDesc.bindFlags = rhi::BufferBindFlags::VertexBuffer;
 		auto vbRes = m_device.createBuffer(vbDesc);
 		if (vbRes) m_gpuVertexBuffer = *vbRes;
 
-		RHI::GpuBufferDesc ibDesc{};
+		rhi::GpuBufferDesc ibDesc{};
 		ibDesc.size = 24576 * sizeof(uint32_t);
-		ibDesc.usage = RHI::BufferUsage::Dynamic;
-		ibDesc.bindFlags = RHI::BufferBindFlags::IndexBuffer;
+		ibDesc.usage = rhi::BufferUsage::Dynamic;
+		ibDesc.bindFlags = rhi::BufferBindFlags::IndexBuffer;
 		auto ibRes = m_device.createBuffer(ibDesc);
 		if (ibRes) m_gpuIndexBuffer = *ibRes;
 
-		RHI::GpuBufferDesc cbDesc{};
+		rhi::GpuBufferDesc cbDesc{};
 		cbDesc.size = 64;
-		cbDesc.usage = RHI::BufferUsage::Dynamic;
-		cbDesc.bindFlags = RHI::BufferBindFlags::ConstantBuffer;
+		cbDesc.usage = rhi::BufferUsage::Dynamic;
+		cbDesc.bindFlags = rhi::BufferBindFlags::ConstantBuffer;
 		auto cbRes = m_device.createBuffer(cbDesc);
 		if (cbRes) m_gpuConstantBuffer = *cbRes;
 
 		// Render states
-		RHI::BlendStateDesc blendDesc{};
+		rhi::BlendStateDesc blendDesc{};
 		blendDesc.blendEnable = true;
-		blendDesc.srcBlend = RHI::BlendFactor::SrcAlpha;
-		blendDesc.destBlend = RHI::BlendFactor::InvSrcAlpha;
-		blendDesc.blendOp = RHI::BlendOp::Add;
-		blendDesc.srcBlendAlpha = RHI::BlendFactor::One;
-		blendDesc.destBlendAlpha = RHI::BlendFactor::InvSrcAlpha;
-		blendDesc.blendOpAlpha = RHI::BlendOp::Add;
+		blendDesc.srcBlend = rhi::BlendFactor::SrcAlpha;
+		blendDesc.destBlend = rhi::BlendFactor::InvSrcAlpha;
+		blendDesc.blendOp = rhi::BlendOp::Add;
+		blendDesc.srcBlendAlpha = rhi::BlendFactor::One;
+		blendDesc.destBlendAlpha = rhi::BlendFactor::InvSrcAlpha;
+		blendDesc.blendOpAlpha = rhi::BlendOp::Add;
 		blendDesc.renderTargetWriteMask = 0x0F;
 		m_blendState = m_device.getOrCreateBlendState(blendDesc);
 
-		RHI::RasterizerStateDesc rastDesc{};
-		rastDesc.cullMode = RHI::CullMode::None;
-		rastDesc.fillMode = RHI::FillMode::Solid;
+		rhi::RasterizerStateDesc rastDesc{};
+		rastDesc.cullMode = rhi::CullMode::None;
+		rastDesc.fillMode = rhi::FillMode::Solid;
 		m_rasterizerState = m_device.getOrCreateRasterizerState(rastDesc);
 
-		RHI::DepthStencilStateDesc dsDesc{};
+		rhi::DepthStencilStateDesc dsDesc{};
 		dsDesc.depthEnable = false;
 		dsDesc.depthWrite = false;
 		m_depthStencilState = m_device.getOrCreateDepthStencilState(dsDesc);
 
-		RHI::SamplerStateDesc sampDesc{};
-		sampDesc.filter = RHI::FilterMode::Linear;
-		sampDesc.addressU = RHI::AddressMode::Clamp;
-		sampDesc.addressV = RHI::AddressMode::Clamp;
-		sampDesc.addressW = RHI::AddressMode::Clamp;
+		rhi::SamplerStateDesc sampDesc{};
+		sampDesc.filter = rhi::FilterMode::Linear;
+		sampDesc.addressU = rhi::AddressMode::Clamp;
+		sampDesc.addressV = rhi::AddressMode::Clamp;
+		sampDesc.addressW = rhi::AddressMode::Clamp;
 		m_samplerState = m_device.getOrCreateSamplerState(sampDesc);
 
 		// Compile / retrieve UI batch shaders
@@ -123,9 +123,9 @@ namespace Core::UI
 
 		if (m_vertexShader)
 		{
-			std::vector<RHI::InputElementDesc> elements = {{"POSITION", 0, RHI::PixelFormat::R32G32_FLOAT, 0, 0, false},
-				{"TEXCOORD", 0, RHI::PixelFormat::R32G32_FLOAT, 0, sizeof(Vector2), false},
-				{"COLOR", 0, RHI::PixelFormat::R32G32B32A32_FLOAT, 0, sizeof(Vector2) + sizeof(Vector2), false}};
+			std::vector<rhi::InputElementDesc> elements = {{"POSITION", 0, rhi::PixelFormat::R32G32_FLOAT, 0, 0, false},
+				{"TEXCOORD", 0, rhi::PixelFormat::R32G32_FLOAT, 0, sizeof(Vector2), false},
+				{"COLOR", 0, rhi::PixelFormat::R32G32B32A32_FLOAT, 0, sizeof(Vector2) + sizeof(Vector2), false}};
 			auto layoutRes = m_device.createInputLayout(elements, m_vertexShader->getBytecode());
 			if (layoutRes) m_inputLayout = *layoutRes;
 		}
@@ -165,7 +165,7 @@ namespace Core::UI
 		m_indexBuffer.push_back(baseVertex + 3);
 	}
 
-	void UIBatcher::drawSprite(const ComputedRect& rect, std::shared_ptr<RHI::IGpuTexture> texture, const Color& tint)
+	void UIBatcher::drawSprite(const ComputedRect& rect, std::shared_ptr<rhi::IGpuTexture> texture, const Color& tint)
 	{
 		DF_PROFILE_SCOPE("UIBatcher::drawSprite");
 		if (rect.width <= 0.0f || rect.height <= 0.0f) return;
@@ -192,7 +192,7 @@ namespace Core::UI
 		m_batches.back().indexCount += 6;
 	}
 
-	void UIBatcher::drawNineSlice(const ComputedRect& rect, std::shared_ptr<RHI::IGpuTexture> texture,
+	void UIBatcher::drawNineSlice(const ComputedRect& rect, std::shared_ptr<rhi::IGpuTexture> texture,
 		const NineSliceBorder& border, const Color& tint, uint32_t texWidth, uint32_t texHeight)
 	{
 		DF_PROFILE_SCOPE("UIBatcher::drawNineSlice");
@@ -273,7 +273,7 @@ namespace Core::UI
 		return m_clipStack.empty() ? ComputedRect{} : m_clipStack.back();
 	}
 
-	void UIBatcher::end(RHI::IDeviceContext& context)
+	void UIBatcher::end(rhi::IDeviceContext& context)
 	{
 		if (m_batches.empty() || m_vertexBuffer.empty() || m_indexBuffer.empty()) return;
 
@@ -298,10 +298,10 @@ namespace Core::UI
 			context.updateSubresource(m_gpuConstantBuffer, &cbData, sizeof(cbData));
 		}
 
-		context.setPrimitiveTopology(RHI::PrimitiveTopology::TriangleList);
+		context.setPrimitiveTopology(rhi::PrimitiveTopology::TriangleList);
 		if (m_inputLayout) context.setInputLayout(m_inputLayout);
 		if (m_gpuVertexBuffer) context.setVertexBuffer(0, m_gpuVertexBuffer, sizeof(UIVertex), 0);
-		if (m_gpuIndexBuffer) context.setIndexBuffer(m_gpuIndexBuffer, RHI::PixelFormat::R32_UINT, 0);
+		if (m_gpuIndexBuffer) context.setIndexBuffer(m_gpuIndexBuffer, rhi::PixelFormat::R32_UINT, 0);
 		if (m_vertexShader) context.setVertexShader(m_vertexShader);
 		if (m_pixelShader) context.setPixelShader(m_pixelShader);
 		if (m_blendState) context.setBlendState(m_blendState);

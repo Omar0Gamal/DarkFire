@@ -9,7 +9,7 @@
 #include <string_view>
 #include <filesystem>
 
-namespace Core
+namespace df
 {
 	enum class CVarFlags : uint32_t
 	{

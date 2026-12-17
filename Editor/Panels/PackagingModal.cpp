@@ -7,7 +7,7 @@
 #include <thread>
 #include <nlohmann/json.hpp>
 
-namespace Editor
+namespace df::editor
 {
 	PackagingModal::PackagingModal() = default;
 

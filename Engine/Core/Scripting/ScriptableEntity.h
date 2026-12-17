@@ -10,7 +10,7 @@
 #include <vector>
 #include <memory>
 
-namespace Core
+namespace df
 {
 	enum class ScriptPropertyType
 	{
@@ -363,24 +363,24 @@ namespace Core
 		}
 
 		// Input Helpers
-		bool isKeyDown(Platform::KeyCode key) const { return Platform::Input::isKeyPressed(key); }
+		bool isKeyDown(df::platform::KeyCode key) const { return df::platform::Input::isKeyPressed(key); }
 
-		bool isKeyJustPressed(Platform::KeyCode key) const { return Platform::Input::isKeyJustPressed(key); }
+		bool isKeyJustPressed(df::platform::KeyCode key) const { return df::platform::Input::isKeyJustPressed(key); }
 
-		bool isKeyJustReleased(Platform::KeyCode key) const { return Platform::Input::isKeyJustReleased(key); }
+		bool isKeyJustReleased(df::platform::KeyCode key) const { return df::platform::Input::isKeyJustReleased(key); }
 
-		bool isMouseButtonDown(Platform::MouseCode button) const
+		bool isMouseButtonDown(df::platform::MouseCode button) const
 		{
-			return Platform::Input::isMouseButtonPressed(button);
+			return df::platform::Input::isMouseButtonPressed(button);
 		}
 
 		Vector2 getMovementInput2D() const
 		{
 			Vector2 move(0.0f, 0.0f);
-			if (isKeyDown(Platform::KeyCode::W) || isKeyDown(Platform::KeyCode::Up)) move.y += 1.0f;
-			if (isKeyDown(Platform::KeyCode::S) || isKeyDown(Platform::KeyCode::Down)) move.y -= 1.0f;
-			if (isKeyDown(Platform::KeyCode::D) || isKeyDown(Platform::KeyCode::Right)) move.x += 1.0f;
-			if (isKeyDown(Platform::KeyCode::A) || isKeyDown(Platform::KeyCode::Left)) move.x -= 1.0f;
+			if (isKeyDown(df::platform::KeyCode::W) || isKeyDown(df::platform::KeyCode::Up)) move.y += 1.0f;
+			if (isKeyDown(df::platform::KeyCode::S) || isKeyDown(df::platform::KeyCode::Down)) move.y -= 1.0f;
+			if (isKeyDown(df::platform::KeyCode::D) || isKeyDown(df::platform::KeyCode::Right)) move.x += 1.0f;
+			if (isKeyDown(df::platform::KeyCode::A) || isKeyDown(df::platform::KeyCode::Left)) move.x -= 1.0f;
 			if (move.LengthSquared() > 0.0f)
 			{
 				move.Normalize();

@@ -25,26 +25,26 @@ TEST_SUITE("EditorPrefabs")
 {
 	TEST_CASE("Editor - Clipboard Copy, Cut, Paste, Duplicate")
 	{
-		Core::Scene scene;
-		Editor::CommandHistory history(64 * 1024 * 1024);
+		df::Scene scene;
+		df::editor::CommandHistory history(64 * 1024 * 1024);
 
 		auto origEnt = scene.createEntity("OriginalEntity");
-		origEnt.getTransform().position = Core::Vector3(5.0f, 10.0f, 15.0f);
-		auto& cam = origEnt.addComponent<Core::CameraComponent>();
+		origEnt.getTransform().position = df::Vector3(5.0f, 10.0f, 15.0f);
+		auto& cam = origEnt.addComponent<df::CameraComponent>();
 		cam.fov = 75.0f;
 
 		// 1. Copy & Paste
-		Editor::Clipboard::copy({origEnt}, &scene);
-		CHECK(Editor::Clipboard::hasClipboardData());
+		df::editor::Clipboard::copy({origEnt}, &scene);
+		CHECK(df::editor::Clipboard::hasClipboardData());
 
-		auto pasted = Editor::Clipboard::paste(&scene, history);
+		auto pasted = df::editor::Clipboard::paste(&scene, history);
 		REQUIRE(pasted.size() == 1);
 		auto pastedEnt = pasted[0];
 		CHECK(pastedEnt.isValid());
 		CHECK(pastedEnt.getUUID() != origEnt.getUUID());
 		CHECK(pastedEnt.getName() == "OriginalEntity");
-		CHECK(pastedEnt.hasComponent<Core::CameraComponent>());
-		CHECK(pastedEnt.getComponent<Core::CameraComponent>().fov == doctest::Approx(75.0f));
+		CHECK(pastedEnt.hasComponent<df::CameraComponent>());
+		CHECK(pastedEnt.getComponent<df::CameraComponent>().fov == doctest::Approx(75.0f));
 		// Position offset by (+1, 0, +1)
 		CHECK(pastedEnt.getTransform().position.x == doctest::Approx(6.0f));
 		CHECK(pastedEnt.getTransform().position.y == doctest::Approx(10.0f));
@@ -60,7 +60,7 @@ TEST_SUITE("EditorPrefabs")
 		CHECK(restoredPasted.isValid());
 
 		// 2. Duplicate
-		auto dups = Editor::Clipboard::duplicate({origEnt}, &scene, history);
+		auto dups = df::editor::Clipboard::duplicate({origEnt}, &scene, history);
 		REQUIRE(dups.size() == 1);
 		auto dupEnt = dups[0];
 		CHECK(dupEnt.isValid());
@@ -72,9 +72,9 @@ TEST_SUITE("EditorPrefabs")
 		CHECK(!dupEnt.isValid());
 
 		// 3. Cut
-		auto cutEntities = Editor::Clipboard::cut({origEnt}, &scene, history);
+		auto cutEntities = df::editor::Clipboard::cut({origEnt}, &scene, history);
 		CHECK(!origEnt.isValid()); // origEnt was deleted
-		CHECK(Editor::Clipboard::hasClipboardData());
+		CHECK(df::editor::Clipboard::hasClipboardData());
 
 		// Undo cut restores origEnt
 		CHECK(history.undo());
@@ -100,14 +100,14 @@ TEST_SUITE("EditorPrefabs")
 			f << "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n";
 		}
 
-		auto& assetMgr = Core::AssetManager::get();
+		auto& assetMgr = df::AssetManager::get();
 		assetMgr.init(testDir);
 
 		CHECK(assetMgr.hasAsset(texFile));
 		CHECK(assetMgr.hasAsset(meshFile));
 
-		Core::AssetGuid texGuid = assetMgr.getGuidFromPath(texFile);
-		Core::AssetGuid meshGuid = assetMgr.getGuidFromPath(meshFile);
+		df::AssetGuid texGuid = assetMgr.getGuidFromPath(texFile);
+		df::AssetGuid meshGuid = assetMgr.getGuidFromPath(meshFile);
 		CHECK(texGuid.isValid());
 		CHECK(meshGuid.isValid());
 		CHECK(texGuid != meshGuid);
@@ -160,10 +160,10 @@ TEST_SUITE("EditorPrefabs")
 		std::filesystem::path testDir = "Temp_ConcurrentAssets";
 		std::filesystem::create_directories(testDir);
 
-		auto& assetMgr = Core::AssetManager::get();
+		auto& assetMgr = df::AssetManager::get();
 		assetMgr.init(testDir);
 
-		std::vector<Core::AssetGuid> guids;
+		std::vector<df::AssetGuid> guids;
 		guids.reserve(50);
 
 		// Generate 50 dummy asset files
@@ -216,15 +216,15 @@ TEST_SUITE("EditorPrefabs")
 		std::filesystem::path prefabPath = "Temp_HierarchyTest.prefab";
 
 		// 1. Author source entity hierarchy
-		Core::Scene authorScene;
+		df::Scene authorScene;
 		auto root = authorScene.createEntity("PrefabRoot");
-		root.getTransform().position = Core::Vector3(1.0f, 2.0f, 3.0f);
-		auto& mesh = root.addComponent<Core::MeshRendererComponent>();
+		root.getTransform().position = df::Vector3(1.0f, 2.0f, 3.0f);
+		auto& mesh = root.addComponent<df::MeshRendererComponent>();
 		mesh.meshPath = "/engine/Content/cube.obj";
 
 		auto child = authorScene.createEntity("PrefabChild");
-		child.getTransform().position = Core::Vector3(0.0f, 5.0f, 0.0f);
-		auto& cam = child.addComponent<Core::CameraComponent>();
+		child.getTransform().position = df::Vector3(0.0f, 5.0f, 0.0f);
+		auto& cam = child.addComponent<df::CameraComponent>();
 		cam.fov = 80.0f;
 		child.setParent(root, false);
 
@@ -232,8 +232,8 @@ TEST_SUITE("EditorPrefabs")
 
 		// Save as Prefab
 		{
-			Core::SceneSerializer serializer(&authorScene);
-			std::vector<Core::Entity> subtree = {root, child};
+			df::SceneSerializer serializer(&authorScene);
+			std::vector<df::Entity> subtree = {root, child};
 			std::string serialized = serializer.serializeEntities(subtree);
 
 			std::ofstream pf(prefabPath);
@@ -243,8 +243,8 @@ TEST_SUITE("EditorPrefabs")
 		CHECK(std::filesystem::exists(prefabPath));
 
 		// 2. Instantiate Prefab in a new scene
-		Core::Scene targetScene;
-		Core::SceneSerializer targetSerializer(&targetScene);
+		df::Scene targetScene;
+		df::SceneSerializer targetSerializer(&targetScene);
 
 		std::string content;
 		{
@@ -252,13 +252,13 @@ TEST_SUITE("EditorPrefabs")
 			content = std::string((std::istreambuf_iterator<char>(pf)), std::istreambuf_iterator<char>());
 		}
 
-		Core::AssetGuid prefabGuid(987654321);
-		auto instantiated = targetSerializer.deserializeEntities(content, true, Core::Vector3(10.0f, 0.0f, 0.0f));
+		df::AssetGuid prefabGuid(987654321);
+		auto instantiated = targetSerializer.deserializeEntities(content, true, df::Vector3(10.0f, 0.0f, 0.0f));
 		REQUIRE(instantiated.size() == 2);
 
 		for (auto e : instantiated)
 		{
-			auto& pComp = e.addComponent<Core::PrefabInstanceComponent>();
+			auto& pComp = e.addComponent<df::PrefabInstanceComponent>();
 			pComp.prefabGuid = prefabGuid.value();
 			pComp.prefabPath = prefabPath.generic_string();
 		}
@@ -275,17 +275,17 @@ TEST_SUITE("EditorPrefabs")
 		CHECK(instChild.getUUID() != child.getUUID());
 
 		// Verify components preserved
-		CHECK(instRoot.hasComponent<Core::MeshRendererComponent>());
-		CHECK(instRoot.getComponent<Core::MeshRendererComponent>().meshPath == "/engine/Content/cube.obj");
-		CHECK(instChild.hasComponent<Core::CameraComponent>());
-		CHECK(instChild.getComponent<Core::CameraComponent>().fov == doctest::Approx(80.0f));
+		CHECK(instRoot.hasComponent<df::MeshRendererComponent>());
+		CHECK(instRoot.getComponent<df::MeshRendererComponent>().meshPath == "/engine/Content/cube.obj");
+		CHECK(instChild.hasComponent<df::CameraComponent>());
+		CHECK(instChild.getComponent<df::CameraComponent>().fov == doctest::Approx(80.0f));
 
 		// Verify hierarchy preserved
 		CHECK(instChild.getParent() == instRoot);
 
 		// Verify PrefabInstanceComponent
-		CHECK(instRoot.hasComponent<Core::PrefabInstanceComponent>());
-		CHECK(instRoot.getComponent<Core::PrefabInstanceComponent>().prefabGuid == prefabGuid.value());
+		CHECK(instRoot.hasComponent<df::PrefabInstanceComponent>());
+		CHECK(instRoot.getComponent<df::PrefabInstanceComponent>().prefabGuid == prefabGuid.value());
 
 		// Clean up
 		std::filesystem::remove(prefabPath);

@@ -10,12 +10,12 @@
 #undef max
 #endif
 
-namespace Physics
+namespace df::physics
 {
-	bool raycastCollider(const Core::ColliderComponent& col, const Core::TransformComponent& trans,
+	bool raycastCollider(const df::ColliderComponent& col, const df::TransformComponent& trans,
 		const Vector3& origin, const Vector3& normalizedDir, float maxDist, float& outT, Vector3& outNormal)
 	{
-		if (col.shape == Core::ColliderShape::Sphere)
+		if (col.shape == df::ColliderShape::Sphere)
 		{
 			Vector3 m = origin - trans.position;
 			float radiusSq = col.radius * col.radius;
@@ -57,7 +57,7 @@ namespace Physics
 			}
 			return false;
 		}
-		else if (col.shape == Core::ColliderShape::Box)
+		else if (col.shape == df::ColliderShape::Box)
 		{
 			Quaternion invRot;
 			trans.rotation.Inverse(invRot);
@@ -131,7 +131,7 @@ namespace Physics
 			}
 			return false;
 		}
-		else if (col.shape == Core::ColliderShape::Capsule)
+		else if (col.shape == df::ColliderShape::Capsule)
 		{
 			Quaternion invRot;
 			trans.rotation.Inverse(invRot);
@@ -255,7 +255,7 @@ namespace Physics
 			return false;
 		}
 
-		if (col.shape == Core::ColliderShape::TriangleMesh || col.shape == Core::ColliderShape::ConvexMesh)
+		if (col.shape == df::ColliderShape::TriangleMesh || col.shape == df::ColliderShape::ConvexMesh)
 		{
 			if (!col.collisionMesh || !col.collisionMesh->bvh) return false;
 

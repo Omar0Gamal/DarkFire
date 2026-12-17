@@ -2,7 +2,7 @@
 #include "Engine/Core/Memory/MemorySystem.h"
 #include "Engine/Core/Log/Log.h"
 
-namespace Core
+namespace df
 {
 	size_t MemoryTracker::getActiveAllocationCount() noexcept
 	{

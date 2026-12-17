@@ -13,7 +13,7 @@
 #undef max
 #endif
 
-namespace Physics
+namespace df::physics
 {
 	float computeSpringDamperForce(const SpringDamperParams& params, float currentLength,
 		float compressionVelocity) noexcept
@@ -136,7 +136,7 @@ namespace Physics
 		return wrench;
 	}
 
-	void solveMultiPointGroundContacts(Core::Scene& scene, IPhysicsWorld& physics, Core::Entity bodyEntity,
+	void solveMultiPointGroundContacts(df::Scene& scene, IPhysicsWorld& physics, df::Entity bodyEntity,
 		std::vector<GroundContactMount>& mounts, float fixedDt, uint16_t groundLayerMask)
 	{
 		DF_PROFILE_SCOPE("SolveMultiPointGroundContacts");
@@ -147,13 +147,13 @@ namespace Physics
 
 		auto handle = bodyEntity.getHandle();
 		auto& reg = scene.getRegistry();
-		if (!reg.all_of<Core::TransformComponent, Core::RigidbodyComponent, Core::RigidbodyRuntimeState>(handle))
+		if (!reg.all_of<df::TransformComponent, df::RigidbodyComponent, df::RigidbodyRuntimeState>(handle))
 		{
 			return;
 		}
 
-		auto& trans = reg.get<Core::TransformComponent>(handle);
-		auto& state = reg.get<Core::RigidbodyRuntimeState>(handle);
+		auto& trans = reg.get<df::TransformComponent>(handle);
+		auto& state = reg.get<df::RigidbodyRuntimeState>(handle);
 
 		Vector3 bodyUp = Vector3::Transform(Vector3(0.0f, 1.0f, 0.0f), trans.rotation);
 		if (bodyUp.LengthSquared() > 1e-5f) bodyUp.Normalize();

@@ -2,7 +2,7 @@
 #include <random>
 #include <charconv>
 
-namespace Core
+namespace df
 {
 	const AssetGuid AssetGuid::Empty{0};
 

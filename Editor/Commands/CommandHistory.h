@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <string_view>
 
-namespace Editor
+namespace df::editor
 {
 	class CommandHistory
 	{

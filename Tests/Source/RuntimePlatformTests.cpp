@@ -14,46 +14,46 @@
 #include <memory>
 #include <cmath>
 
-using Core::Vector3;
+using df::Vector3;
 
 TEST_SUITE("Milestone P5: Runtime, Scripting & Physics")
 {
 	TEST_CASE("P5.1 - Input subsystem queries and frame deltas")
 	{
-		Platform::Input::init();
+		df::platform::Input::init();
 
-		CHECK_FALSE(Platform::Input::isKeyPressed(Platform::KeyCode::W));
-		CHECK_FALSE(Platform::Input::isKeyJustPressed(Platform::KeyCode::W));
+		CHECK_FALSE(df::platform::Input::isKeyPressed(df::platform::KeyCode::W));
+		CHECK_FALSE(df::platform::Input::isKeyJustPressed(df::platform::KeyCode::W));
 
-		Platform::Input::onKeyDown(Platform::KeyCode::W);
-		CHECK(Platform::Input::isKeyPressed(Platform::KeyCode::W));
-		CHECK(Platform::Input::isKeyJustPressed(Platform::KeyCode::W));
+		df::platform::Input::onKeyDown(df::platform::KeyCode::W);
+		CHECK(df::platform::Input::isKeyPressed(df::platform::KeyCode::W));
+		CHECK(df::platform::Input::isKeyJustPressed(df::platform::KeyCode::W));
 
 		// Advance frame
-		Platform::Input::newFrame();
-		CHECK(Platform::Input::isKeyPressed(Platform::KeyCode::W));
-		CHECK_FALSE(Platform::Input::isKeyJustPressed(Platform::KeyCode::W));
+		df::platform::Input::newFrame();
+		CHECK(df::platform::Input::isKeyPressed(df::platform::KeyCode::W));
+		CHECK_FALSE(df::platform::Input::isKeyJustPressed(df::platform::KeyCode::W));
 
-		Platform::Input::onKeyUp(Platform::KeyCode::W);
-		CHECK_FALSE(Platform::Input::isKeyPressed(Platform::KeyCode::W));
-		CHECK(Platform::Input::isKeyJustReleased(Platform::KeyCode::W));
+		df::platform::Input::onKeyUp(df::platform::KeyCode::W);
+		CHECK_FALSE(df::platform::Input::isKeyPressed(df::platform::KeyCode::W));
+		CHECK(df::platform::Input::isKeyJustReleased(df::platform::KeyCode::W));
 
 		// Mouse testing
-		Platform::Input::onMouseMove(100.0f, 200.0f);
-		Platform::Input::onMouseMove(120.0f, 210.0f);
-		CHECK(Platform::Input::getMousePosition().x == doctest::Approx(120.0f));
-		CHECK(Platform::Input::getMousePosition().y == doctest::Approx(210.0f));
-		CHECK(Platform::Input::getMouseDelta().x == doctest::Approx(20.0f));
-		CHECK(Platform::Input::getMouseDelta().y == doctest::Approx(10.0f));
+		df::platform::Input::onMouseMove(100.0f, 200.0f);
+		df::platform::Input::onMouseMove(120.0f, 210.0f);
+		CHECK(df::platform::Input::getMousePosition().x == doctest::Approx(120.0f));
+		CHECK(df::platform::Input::getMousePosition().y == doctest::Approx(210.0f));
+		CHECK(df::platform::Input::getMouseDelta().x == doctest::Approx(20.0f));
+		CHECK(df::platform::Input::getMouseDelta().y == doctest::Approx(10.0f));
 
-		Platform::Input::newFrame();
-		CHECK(Platform::Input::getMouseDelta().x == doctest::Approx(0.0f));
-		CHECK(Platform::Input::getMouseDelta().y == doctest::Approx(0.0f));
+		df::platform::Input::newFrame();
+		CHECK(df::platform::Input::getMouseDelta().x == doctest::Approx(0.0f));
+		CHECK(df::platform::Input::getMouseDelta().y == doctest::Approx(0.0f));
 	}
 
 	TEST_CASE("P5.1 - LayerStack ordering and lifecycle")
 	{
-		struct DummyLayer : public Runtime::Layer
+		struct DummyLayer : public df::runtime::Layer
 		{
 			bool attached = false;
 			int updateCount = 0;
@@ -78,7 +78,7 @@ TEST_SUITE("Milestone P5: Runtime, Scripting & Physics")
 			}
 		};
 
-		Runtime::LayerStack stack;
+		df::runtime::LayerStack stack;
 		auto layer1 = std::make_shared<DummyLayer>("L1");
 		auto layer2 = std::make_shared<DummyLayer>("L2");
 		auto overlay = std::make_shared<DummyLayer>("Overlay");
@@ -110,7 +110,7 @@ TEST_SUITE("Milestone P5: Runtime, Scripting & Physics")
 
 	TEST_CASE("P5.1 - ProjectConfig serialization round-trip")
 	{
-		Runtime::ProjectConfig cfg;
+		df::runtime::ProjectConfig cfg;
 		cfg.name = "TestProject";
 		cfg.version = "2.1.0";
 		cfg.windowTitle = "My Game";
@@ -124,7 +124,7 @@ TEST_SUITE("Milestone P5: Runtime, Scripting & Physics")
 		auto saveRes = cfg.save(tempPath);
 		REQUIRE(saveRes.isOk());
 
-		auto loadRes = Runtime::ProjectConfig::load(tempPath);
+		auto loadRes = df::runtime::ProjectConfig::load(tempPath);
 		REQUIRE(loadRes.isOk());
 
 		const auto& loaded = loadRes.value();

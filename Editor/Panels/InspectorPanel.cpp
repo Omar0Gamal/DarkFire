@@ -15,11 +15,11 @@
 #include <string>
 #include <vector>
 
-namespace Editor
+namespace df::editor
 {
-	void InspectorPanel::onImGuiRender(Core::Entity selectedEntity, bool* p_open)
+	void InspectorPanel::onImGuiRender(df::Entity selectedEntity, bool* p_open)
 	{
-		ImGui::Begin(UI::PanelNames::Inspector, p_open);
+		ImGui::Begin(ui::PanelNames::Inspector, p_open);
 
 		// Top Tab Bar
 		if (ImGui::BeginTabBar("InspectorTabBar"))
@@ -67,16 +67,16 @@ namespace Editor
 		ImGui::End();
 	}
 
-	void InspectorPanel::drawPrefabHeader(Core::Entity entity)
+	void InspectorPanel::drawPrefabHeader(df::Entity entity)
 	{
-		bool hasPrefabComp = entity.hasComponent<Core::PrefabComponent>();
-		bool hasPrefabInstance = entity.hasComponent<Core::PrefabInstanceComponent>();
+		bool hasPrefabComp = entity.hasComponent<df::PrefabComponent>();
+		bool hasPrefabInstance = entity.hasComponent<df::PrefabInstanceComponent>();
 		if (!hasPrefabComp && !hasPrefabInstance) return;
 
 		ImGui::PushStyleColor(ImGuiCol_Header, ImVec4(0.15f, 0.35f, 0.55f, 0.8f));
 		if (hasPrefabComp)
 		{
-			auto& pComp = entity.getComponent<Core::PrefabComponent>();
+			auto& pComp = entity.getComponent<df::PrefabComponent>();
 			size_t overrideCount = pComp.overrides.size();
 			ImGui::TextColored(ImVec4(0.3f, 0.76f, 1.0f, 1.0f), "Prefab Instance");
 			ImGui::SameLine();
@@ -87,34 +87,34 @@ namespace Editor
 				if (ImGui::SmallButton("Revert All Overrides"))
 				{
 					pComp.overrides.clear();
-					Core::NestedPrefabSystem::applyOverrides(*entity.getScene(), entity, pComp.overrides);
+					df::NestedPrefabSystem::applyOverrides(*entity.getScene(), entity, pComp.overrides);
 				}
 				ImGui::SameLine();
 				if (ImGui::SmallButton("Apply to Base Prefab"))
 				{
-					Core::NestedPrefabSystem::propagatePrefabChanges(*entity.getScene(), pComp.prefabGuid);
+					df::NestedPrefabSystem::propagatePrefabChanges(*entity.getScene(), pComp.prefabGuid);
 				}
 			}
 			ImGui::SameLine();
-			if (ImGui::SmallButton("Unpack")) entity.removeComponent<Core::PrefabComponent>();
+			if (ImGui::SmallButton("Unpack")) entity.removeComponent<df::PrefabComponent>();
 		}
 		else if (hasPrefabInstance)
 		{
-			auto& pComp = entity.getComponent<Core::PrefabInstanceComponent>();
+			auto& pComp = entity.getComponent<df::PrefabInstanceComponent>();
 			ImGui::TextColored(ImVec4(0.3f, 0.76f, 1.0f, 1.0f), "Prefab Instance: %s", pComp.prefabPath.c_str());
 			ImGui::SameLine();
-			if (ImGui::SmallButton("Unpack")) entity.removeComponent<Core::PrefabInstanceComponent>();
+			if (ImGui::SmallButton("Unpack")) entity.removeComponent<df::PrefabInstanceComponent>();
 		}
 		ImGui::PopStyleColor();
 		ImGui::Separator();
 	}
 
-	void InspectorPanel::drawComponents(Core::Entity entity)
+	void InspectorPanel::drawComponents(df::Entity entity)
 	{
 		drawPrefabHeader(entity);
 
 		// 1. Identity Component
-		auto& id = entity.getComponent<Core::IdentityComponent>();
+		auto& id = entity.getComponent<df::IdentityComponent>();
 		char buffer[256]{};
 		strncpy_s(buffer, id.name.c_str(), sizeof(buffer) - 1);
 		if (ImGui::InputText("##Name", buffer, sizeof(buffer))) id.name = buffer;
@@ -130,11 +130,11 @@ namespace Editor
 												 ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_AllowOverlap |
 												 ImGuiTreeNodeFlags_FramePadding;
 
-		Core::PrefabComponent* prefabComp =
-			entity.hasComponent<Core::PrefabComponent>() ? &entity.getComponent<Core::PrefabComponent>() : nullptr;
+		df::PrefabComponent* prefabComp =
+			entity.hasComponent<df::PrefabComponent>() ? &entity.getComponent<df::PrefabComponent>() : nullptr;
 
 		// 2. Transform Component (Dedicated XYZ handles & undo/redo tracking)
-		if (entity.hasComponent<Core::TransformComponent>())
+		if (entity.hasComponent<df::TransformComponent>())
 		{
 			bool hasTransformOverride =
 				prefabComp &&
@@ -144,7 +144,7 @@ namespace Editor
 
 			std::string transformTitle = hasTransformOverride ? "Transform [Override]" : "Transform";
 			if (hasTransformOverride) ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.4f, 0.8f, 1.0f, 1.0f));
-			bool open = ImGui::TreeNodeEx((void*)typeid(Core::TransformComponent).hash_code(), treeNodeFlags, "%s",
+			bool open = ImGui::TreeNodeEx((void*)typeid(df::TransformComponent).hash_code(), treeNodeFlags, "%s",
 				transformTitle.c_str());
 			if (hasTransformOverride) ImGui::PopStyleColor();
 
@@ -161,11 +161,11 @@ namespace Editor
 
 			if (open)
 			{
-				auto& tc = entity.getComponent<Core::TransformComponent>();
+				auto& tc = entity.getComponent<df::TransformComponent>();
 				bool activated = false;
 				bool deactivated = false;
 				drawVec3Control("Position", tc.position, 0.0f, 100.0f, &activated, &deactivated);
-				Core::Vector3 euler = tc.eulerDegrees;
+				df::Vector3 euler = tc.eulerDegrees;
 				if (drawVec3Control("Rotation", euler, 0.0f, 100.0f, &activated, &deactivated))
 					tc.setEulerDegrees(euler);
 				drawVec3Control("Scale", tc.scale, 1.0f, 100.0f, &activated, &deactivated, true, m_uniformScale);
@@ -191,7 +191,7 @@ namespace Editor
 
 		// 3. Dynamic Reflection-Driven Components
 		std::string compToRemove;
-		const auto& registeredComps = Core::ComponentRegistry::get().getAll();
+		const auto& registeredComps = df::ComponentRegistry::get().getAll();
 
 		for (const auto& desc : registeredComps)
 		{
@@ -238,7 +238,7 @@ namespace Editor
 			{
 				if (desc.name == "ScriptsComponent")
 				{
-					auto& sc = entity.getComponent<Core::ScriptsComponent>();
+					auto& sc = entity.getComponent<df::ScriptsComponent>();
 					if (!sc.missingScripts.empty())
 					{
 						ImGui::PushStyleColor(ImGuiCol_Text, ImVec4{1.0f, 0.8f, 0.2f, 1.0f});
@@ -261,7 +261,7 @@ namespace Editor
 
 						if (!scr.instance && !scr.scriptName.empty())
 						{
-							scr.instance = Core::ScriptRegistry::get().instantiate(scr.scriptName);
+							scr.instance = df::ScriptRegistry::get().instantiate(scr.scriptName);
 							if (scr.instance)
 							{
 								scr.instance->bind(entity, entity.getScene());
@@ -281,24 +281,24 @@ namespace Editor
 								ImGui::PushID(prop.name.c_str());
 								switch (prop.type)
 								{
-									case Core::ScriptPropertyType::Float:
+									case df::ScriptPropertyType::Float:
 										if (ImGui::DragFloat(prop.name.c_str(), reinterpret_cast<float*>(prop.dataPtr),
 												prop.speed, prop.minVal, prop.maxVal))
 											changed = true;
 										break;
-									case Core::ScriptPropertyType::Int:
+									case df::ScriptPropertyType::Int:
 										if (ImGui::DragInt(prop.name.c_str(), reinterpret_cast<int*>(prop.dataPtr),
 												prop.speed, static_cast<int>(prop.minVal),
 												static_cast<int>(prop.maxVal)))
 											changed = true;
 										break;
-									case Core::ScriptPropertyType::Bool:
+									case df::ScriptPropertyType::Bool:
 										if (ImGui::Checkbox(prop.name.c_str(), reinterpret_cast<bool*>(prop.dataPtr)))
 											changed = true;
 										break;
-									case Core::ScriptPropertyType::Vec2:
+									case df::ScriptPropertyType::Vec2:
 									{
-										auto* v = reinterpret_cast<Core::Vector2*>(prop.dataPtr);
+										auto* v = reinterpret_cast<df::Vector2*>(prop.dataPtr);
 										float a[2] = {v->x, v->y};
 										if (ImGui::DragFloat2(prop.name.c_str(), a, prop.speed))
 										{
@@ -308,9 +308,9 @@ namespace Editor
 										}
 										break;
 									}
-									case Core::ScriptPropertyType::Vec3:
+									case df::ScriptPropertyType::Vec3:
 									{
-										auto* v = reinterpret_cast<Core::Vector3*>(prop.dataPtr);
+										auto* v = reinterpret_cast<df::Vector3*>(prop.dataPtr);
 										float a[3] = {v->x, v->y, v->z};
 										if (ImGui::DragFloat3(prop.name.c_str(), a, prop.speed))
 										{
@@ -321,18 +321,18 @@ namespace Editor
 										}
 										break;
 									}
-									case Core::ScriptPropertyType::Color:
+									case df::ScriptPropertyType::Color:
 									{
-										auto* c = reinterpret_cast<Core::Color*>(prop.dataPtr);
+										auto* c = reinterpret_cast<df::Color*>(prop.dataPtr);
 										float col[4] = {c->R(), c->G(), c->B(), c->A()};
 										if (ImGui::ColorEdit4(prop.name.c_str(), col))
 										{
-											*c = Core::Color(col[0], col[1], col[2], col[3]);
+											*c = df::Color(col[0], col[1], col[2], col[3]);
 											changed = true;
 										}
 										break;
 									}
-									case Core::ScriptPropertyType::String:
+									case df::ScriptPropertyType::String:
 									{
 										auto* s = reinterpret_cast<std::string*>(prop.dataPtr);
 										char b[256]{};
@@ -364,14 +364,14 @@ namespace Editor
 					if (ImGui::Button("+ Add Script...")) ImGui::OpenPopup("AddScriptPopup");
 
 					// Typed asset drag & drop target for Script files
-					Core::AssetGuid scriptDropGuid;
+					df::AssetGuid scriptDropGuid;
 					std::string scriptDropPath;
-					if (AssetDragDropValidator::acceptDrop(Core::AssetType::Script, scriptDropGuid, scriptDropPath))
+					if (AssetDragDropValidator::acceptDrop(df::AssetType::Script, scriptDropGuid, scriptDropPath))
 						sc.addScript(scriptDropPath);
 
 					if (ImGui::BeginPopup("AddScriptPopup"))
 					{
-						const auto& registeredNames = Core::ScriptRegistry::get().getRegisteredNames();
+						const auto& registeredNames = df::ScriptRegistry::get().getRegisteredNames();
 						if (registeredNames.empty()) ImGui::TextDisabled("No scripts registered.");
 						else
 						{
@@ -394,7 +394,7 @@ namespace Editor
 						// Component-specific editor helpers with AssetDragDropValidator
 						if (desc.name == "MeshRendererComponent")
 						{
-							auto* mr = static_cast<Core::MeshRendererComponent*>(compData);
+							auto* mr = static_cast<df::MeshRendererComponent*>(compData);
 							ImGui::TextDisabled("Primitives:");
 							ImGui::SameLine();
 							if (ImGui::SmallButton("Cube")) mr->meshPath = "builtin:cube";
@@ -404,11 +404,11 @@ namespace Editor
 							if (ImGui::SmallButton("Plane")) mr->meshPath = "builtin:plane";
 
 							// Typed asset drop targets for Mesh and Material
-							Core::AssetGuid dropGuid;
+							df::AssetGuid dropGuid;
 							std::string dropPath;
-							if (AssetDragDropValidator::acceptDrop(Core::AssetType::Mesh, dropGuid, dropPath))
+							if (AssetDragDropValidator::acceptDrop(df::AssetType::Mesh, dropGuid, dropPath))
 								mr->meshPath = dropPath;
-							if (AssetDragDropValidator::acceptDrop(Core::AssetType::Material, dropGuid, dropPath))
+							if (AssetDragDropValidator::acceptDrop(df::AssetType::Material, dropGuid, dropPath))
 								mr->materialPath = dropPath;
 
 							ImGui::Spacing();
@@ -419,21 +419,21 @@ namespace Editor
 								{
 									std::string matPath = folder + "/Material.mat";
 									auto mat =
-										Core::Renderer::PBRTextureImporter::importFromDirectory(folder, matPath, true);
+										df::renderer::PBRTextureImporter::importFromDirectory(folder, matPath, true);
 									if (mat) mr->materialPath = matPath;
 								}
 							}
 						}
 						else if (desc.name == "TerrainComponent")
 						{
-							auto* terrain = static_cast<Core::TerrainComponent*>(compData);
+							auto* terrain = static_cast<df::TerrainComponent*>(compData);
 							ImGui::Spacing();
 							if (ImGui::Button("Randomize Island Seed"))
 								terrain->seed = static_cast<uint32_t>(rand() % 99999 + 1);
 						}
 						else if (desc.name == "AudioSourceComponent")
 						{
-							auto* audio = static_cast<Core::AudioSourceComponent*>(compData);
+							auto* audio = static_cast<df::AudioSourceComponent*>(compData);
 							ImGui::Spacing();
 							ImGui::TextDisabled("Builtin Presets:");
 							ImGui::SameLine();
@@ -442,9 +442,9 @@ namespace Editor
 							if (ImGui::SmallButton("Wind Gusts")) audio->clipPath = "builtin:wind";
 
 							// Typed asset drop target for Audio
-							Core::AssetGuid dropGuid;
+							df::AssetGuid dropGuid;
 							std::string dropPath;
-							if (AssetDragDropValidator::acceptDrop(Core::AssetType::Audio, dropGuid, dropPath))
+							if (AssetDragDropValidator::acceptDrop(df::AssetType::Audio, dropGuid, dropPath))
 								audio->clipPath = dropPath;
 						}
 					}
@@ -456,7 +456,7 @@ namespace Editor
 
 		if (!compToRemove.empty())
 		{
-			if (const auto* toRemove = Core::ComponentRegistry::get().findByName(compToRemove))
+			if (const auto* toRemove = df::ComponentRegistry::get().findByName(compToRemove))
 			{
 				toRemove->removeComponent(*entity.getScene(), entity.getHandle());
 			}

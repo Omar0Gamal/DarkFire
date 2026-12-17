@@ -4,7 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace Core
+namespace df
 {
 	class DF_API PlatformMemory
 	{

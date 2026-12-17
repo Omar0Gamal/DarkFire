@@ -3,7 +3,7 @@
 #include <imgui_internal.h>
 #include <cstdlib>
 
-namespace Editor::UI
+namespace df::editor::ui
 {
 	DockLayout& DockLayout::get()
 	{

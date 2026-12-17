@@ -5,7 +5,7 @@
 #include <DirectXCollision.h>
 #include <cmath>
 
-namespace Core
+namespace df
 {
 	using Matrix = DirectX::SimpleMath::Matrix;
 	using Mat4x4 = DirectX::SimpleMath::Matrix;
@@ -24,19 +24,19 @@ namespace Core
 	using BoundingSphere = DirectX::BoundingSphere;
 	using BoundingOrientedBox = DirectX::BoundingOrientedBox;
 
-	namespace Math
+	namespace math
 	{
-		using Vector2 = Core::Vector2;
-		using Vector3 = Core::Vector3;
-		using Vector4 = Core::Vector4;
-		using Matrix = Core::Matrix;
-		using Mat4x4 = Core::Mat4x4;
-		using Matrix4x4 = Core::Matrix4x4;
-		using Quaternion = Core::Quaternion;
-		using Color = Core::Color;
-		using Ray = Core::Ray;
-		using BoundingSphere = Core::BoundingSphere;
-		using BoundingBox = Core::BoundingBox;
+		using Vector2 = df::Vector2;
+		using Vector3 = df::Vector3;
+		using Vector4 = df::Vector4;
+		using Matrix = df::Matrix;
+		using Mat4x4 = df::Mat4x4;
+		using Matrix4x4 = df::Matrix4x4;
+		using Quaternion = df::Quaternion;
+		using Color = df::Color;
+		using Ray = df::Ray;
+		using BoundingSphere = df::BoundingSphere;
+		using BoundingBox = df::BoundingBox;
 
 		constexpr float PI = 3.14159265358979323846f;
 		constexpr float TWO_PI = 6.28318530717958647692f;

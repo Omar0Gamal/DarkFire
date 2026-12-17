@@ -13,8 +13,8 @@
 #include <cmath>
 #include <algorithm>
 
-using namespace Core;
-using namespace Core::Renderer;
+using namespace df;
+using namespace df::renderer;
 
 namespace
 {
@@ -262,7 +262,7 @@ TEST_SUITE("Tier2Tier3Rendering")
 	{
 		CHECK(SceneRenderer::kMaxDDGIPrimitives >= 1024);
 
-		RHI::NullRHIDevice device;
+		rhi::NullRHIDevice device;
 		SceneRenderer renderer(device);
 
 		RenderScene renderScene;
@@ -321,7 +321,7 @@ TEST_SUITE("Tier2Tier3Rendering")
 
 	TEST_CASE("DDGI: Sponza Triangle BVH Open Courtyard & Relocation")
 	{
-		RHI::NullRHIDevice device;
+		rhi::NullRHIDevice device;
 		SceneRenderer renderer(device);
 
 		const GpuMesh& sponzaGpu = renderer.getOrCreateMesh("Assets/Models/Sponza/Sponza.fbx");
@@ -332,7 +332,7 @@ TEST_SUITE("Tier2Tier3Rendering")
 		float skyHitT = 0.0f;
 		Vector3 skyHitN(0.0f, 1.0f, 0.0f);
 		bool skyBack = false;
-		const bool hitSkyCeiling = Detail::traceDDGIBVHRay(sponzaGpu.ddgiBvhNodes, sponzaGpu.ddgiTriangles,
+		const bool hitSkyCeiling = detail::traceDDGIBVHRay(sponzaGpu.ddgiBvhNodes, sponzaGpu.ddgiTriangles,
 			Vector3(0.0f, 3.0f, 0.0f), Vector3(0.0f, 1.0f, 0.0f), 100.0f, skyHitT, skyHitN, skyBack);
 		CHECK_FALSE(hitSkyCeiling);
 
@@ -340,7 +340,7 @@ TEST_SUITE("Tier2Tier3Rendering")
 		float floorT = 0.0f;
 		Vector3 floorN(0.0f, 0.0f, 0.0f);
 		bool floorBack = false;
-		const bool hitFloor = Detail::traceDDGIBVHRay(sponzaGpu.ddgiBvhNodes, sponzaGpu.ddgiTriangles,
+		const bool hitFloor = detail::traceDDGIBVHRay(sponzaGpu.ddgiBvhNodes, sponzaGpu.ddgiTriangles,
 			Vector3(0.0f, 3.0f, 0.0f), Vector3(0.0f, -1.0f, 0.0f), 20.0f, floorT, floorN, floorBack);
 		REQUIRE(hitFloor);
 		CHECK(floorT == doctest::Approx(3.0f).epsilon(0.15f));
@@ -353,7 +353,7 @@ TEST_SUITE("Tier2Tier3Rendering")
 		CHECK(cubeGpu.ddgiTriangles.empty());
 
 		// Probe relocation with BVH keeps open atrium probes active instead of deactivating all interior probes
-		auto offsets = Detail::computeDDGIProbeOffsets(Vector3(-0.5f, 5.5f, 0.0f), 16u, 8u, 8u, 2.0f, {},
+		auto offsets = detail::computeDDGIProbeOffsets(Vector3(-0.5f, 5.5f, 0.0f), 16u, 8u, 8u, 2.0f, {},
 			sponzaGpu.ddgiBvhNodes, sponzaGpu.ddgiTriangles, 1024u);
 		uint32_t activeProbes = 0u;
 		for (uint32_t i = 0; i < 16u * 8u * 8u; ++i)

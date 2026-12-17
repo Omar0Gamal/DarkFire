@@ -9,25 +9,25 @@
 #include <string>
 #include <vector>
 
-namespace Editor
+namespace df::editor
 {
 	class HierarchyPanel
 	{
 	public:
 		HierarchyPanel() = default;
-		HierarchyPanel(std::shared_ptr<Core::Scene> scene, SelectionContext* selection, CommandHistory* history);
+		HierarchyPanel(std::shared_ptr<df::Scene> scene, SelectionContext* selection, CommandHistory* history);
 
-		void setContext(std::shared_ptr<Core::Scene> scene, SelectionContext* selection, CommandHistory* history);
-		void setScene(std::shared_ptr<Core::Scene> scene);
+		void setContext(std::shared_ptr<df::Scene> scene, SelectionContext* selection, CommandHistory* history);
+		void setScene(std::shared_ptr<df::Scene> scene);
 
 		void onImGuiRender(bool* p_open = nullptr);
 
-		Core::Entity getSelectedEntity() const noexcept
+		df::Entity getSelectedEntity() const noexcept
 		{
-			return m_selection ? m_selection->getPrimary() : Core::Entity{};
+			return m_selection ? m_selection->getPrimary() : df::Entity{};
 		}
 
-		void setSelectedEntity(Core::Entity entity) noexcept
+		void setSelectedEntity(df::Entity entity) noexcept
 		{
 			if (m_selection)
 			{
@@ -38,16 +38,16 @@ namespace Editor
 		void groupSelectedEntities();
 
 	private:
-		void drawEntityNode(Core::Entity entity);
-		void drawContextMenu(Core::Entity entity);
+		void drawEntityNode(df::Entity entity);
+		void drawContextMenu(df::Entity entity);
 		void drawPanelContextMenu();
 		void drawAddNodeModal();
-		void handleEntityDragDrop(Core::Entity entity);
+		void handleEntityDragDrop(df::Entity entity);
 		void handlePanelDragDrop();
 		std::string generateUniqueName(const std::string& baseName);
-		static const char* getEntityTypeName(Core::Entity entity);
+		static const char* getEntityTypeName(df::Entity entity);
 
-		std::shared_ptr<Core::Scene> m_scene;
+		std::shared_ptr<df::Scene> m_scene;
 		SelectionContext* m_selection = nullptr;
 		CommandHistory* m_history = nullptr;
 		char m_searchFilter[128]{};
@@ -57,7 +57,7 @@ namespace Editor
 		int m_selectedNodeType = 0;
 
 		// Traversal cache to avoid per-frame allocations and support Shift range selection
-		std::vector<Core::Entity> m_traversalCache;
-		Core::Entity m_lastClickedEntity{};
+		std::vector<df::Entity> m_traversalCache;
+		df::Entity m_lastClickedEntity{};
 	};
 }

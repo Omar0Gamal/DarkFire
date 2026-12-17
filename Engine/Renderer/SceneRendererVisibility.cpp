@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	// HiZPyramidCPU
 	void HiZPyramidCPU::initialize(uint32_t baseWidth, uint32_t baseHeight, float initialDepth)
@@ -102,30 +102,30 @@ namespace Core::Renderer
 		return std::min({d00, d10, d01, d11});
 	}
 
-	bool SceneRenderer::testInstanceVisibilityHiZ(const Math::BoundingBox& localBounds, const Math::Matrix& worldMatrix,
-		const Math::Vector4 frustumPlanes[6], const Math::Matrix& prevViewProj, const HiZPyramidCPU* hiZPyramid,
+	bool SceneRenderer::testInstanceVisibilityHiZ(const math::BoundingBox& localBounds, const math::Matrix& worldMatrix,
+		const math::Vector4 frustumPlanes[6], const math::Matrix& prevViewProj, const HiZPyramidCPU* hiZPyramid,
 		bool cameraCutOrDisoccluded) noexcept
 	{
-		Math::Vector3 corners[8];
+		math::Vector3 corners[8];
 		localBounds.GetCorners(corners);
 		for (int i = 0; i < 8; ++i)
 		{
-			corners[i] = Math::Vector3::Transform(corners[i], worldMatrix);
+			corners[i] = math::Vector3::Transform(corners[i], worldMatrix);
 		}
 
-		Math::Vector3 wMin = corners[0];
-		Math::Vector3 wMax = corners[0];
+		math::Vector3 wMin = corners[0];
+		math::Vector3 wMax = corners[0];
 		for (int i = 1; i < 8; ++i)
 		{
-			wMin = Math::Vector3::Min(wMin, corners[i]);
-			wMax = Math::Vector3::Max(wMax, corners[i]);
+			wMin = math::Vector3::Min(wMin, corners[i]);
+			wMax = math::Vector3::Max(wMax, corners[i]);
 		}
 
 		// Phase 1: 6-plane frustum test
 		for (int i = 0; i < 6; ++i)
 		{
-			const Math::Vector4& plane = frustumPlanes[i];
-			Math::Vector3 p{};
+			const math::Vector4& plane = frustumPlanes[i];
+			math::Vector3 p{};
 			p.x = (plane.x >= 0.0f) ? wMax.x : wMin.x;
 			p.y = (plane.y >= 0.0f) ? wMax.y : wMin.y;
 			p.z = (plane.z >= 0.0f) ? wMax.z : wMin.z;
@@ -152,8 +152,8 @@ namespace Core::Renderer
 
 		for (int i = 0; i < 8; ++i)
 		{
-			Math::Vector4 clipPos =
-				Math::Vector4::Transform(Math::Vector4(corners[i].x, corners[i].y, corners[i].z, 1.0f), prevViewProj);
+			math::Vector4 clipPos =
+				math::Vector4::Transform(math::Vector4(corners[i].x, corners[i].y, corners[i].z, 1.0f), prevViewProj);
 
 			if (clipPos.w <= kNearClip)
 			{

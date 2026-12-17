@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace Core::RHI
+namespace df::rhi
 {
 	enum class PixelFormat : uint8_t
 	{

@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <nlohmann/json.hpp>
 
-namespace Core
+namespace df
 {
 	bool CVarSystem::saveToFile(const std::filesystem::path& path, std::string_view prefixFilter) const
 	{
@@ -52,7 +52,7 @@ namespace Core
 			std::ofstream out(path, std::ios::out | std::ios::trunc);
 			if (!out.is_open())
 			{
-				Core::Log::get().error("CVar", "Failed to open file for writing: {}", path.string());
+				df::Log::get().error("CVar", "Failed to open file for writing: {}", path.string());
 				return false;
 			}
 			out << j.dump(4);
@@ -63,7 +63,7 @@ namespace Core
 			std::ofstream out(path, std::ios::out | std::ios::trunc);
 			if (!out.is_open())
 			{
-				Core::Log::get().error("CVar", "Failed to open file for writing: {}", path.string());
+				df::Log::get().error("CVar", "Failed to open file for writing: {}", path.string());
 				return false;
 			}
 
@@ -81,7 +81,7 @@ namespace Core
 		std::ifstream in(path);
 		if (!in.is_open())
 		{
-			Core::Log::get().warn("CVar", "Failed to open CVar file for reading: {}", path.string());
+			df::Log::get().warn("CVar", "Failed to open CVar file for reading: {}", path.string());
 			return false;
 		}
 
@@ -120,7 +120,7 @@ namespace Core
 			}
 			catch (const std::exception& e)
 			{
-				Core::Log::get().error("CVar", "Failed to parse CVar JSON file '{}': {}", path.string(), e.what());
+				df::Log::get().error("CVar", "Failed to parse CVar JSON file '{}': {}", path.string(), e.what());
 				return false;
 			}
 		}

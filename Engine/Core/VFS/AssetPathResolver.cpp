@@ -4,7 +4,7 @@
 #include <fstream>
 #include <algorithm>
 
-namespace Core
+namespace df
 {
 	std::optional<ResolvedAsset> AssetPathResolver::resolve(std::string_view virtualOrRelativePath)
 	{

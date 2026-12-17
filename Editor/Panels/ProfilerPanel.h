@@ -4,7 +4,7 @@
 #include <vector>
 #include <cstdint>
 
-namespace Editor
+namespace df::editor
 {
 	class ProfilerPanel
 	{

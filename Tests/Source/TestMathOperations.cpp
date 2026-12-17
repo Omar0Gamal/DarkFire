@@ -5,14 +5,14 @@
 #include "Engine/Core/Math/Math.h"
 #include <cmath>
 
-TEST_CASE("Math::ReversedZ - Left-Handed Reversed-Z Depth Mapping")
+TEST_CASE("math::ReversedZ - Left-Handed Reversed-Z Depth Mapping")
 {
-	float fovY = Core::Math::toRadians(60.0f);
+	float fovY = df::math::toRadians(60.0f);
 	float aspect = 16.0f / 9.0f;
 	float nearZ = 0.1f;
 	float farZ = 1000.0f;
 
-	auto proj = Core::Math::perspectiveFovLHReversedZ(fovY, aspect, nearZ, farZ);
+	auto proj = df::math::perspectiveFovLHReversedZ(fovY, aspect, nearZ, farZ);
 
 	SUBCASE("Near plane maps to 1.0f")
 	{
@@ -57,7 +57,7 @@ TEST_CASE("Math::ReversedZ - Left-Handed Reversed-Z Depth Mapping")
 		float oNear = 0.5f;
 		float oFar = 50.0f;
 
-		auto ortho = Core::Math::orthographicLHReversedZ(width, height, oNear, oFar);
+		auto ortho = df::math::orthographicLHReversedZ(width, height, oNear, oFar);
 
 		DirectX::SimpleMath::Vector4 pNear(0.0f, 0.0f, oNear, 1.0f);
 		DirectX::SimpleMath::Vector4 pFar(0.0f, 0.0f, oFar, 1.0f);
@@ -70,7 +70,7 @@ TEST_CASE("Math::ReversedZ - Left-Handed Reversed-Z Depth Mapping")
 	}
 }
 
-TEST_CASE("Math::Operations - LookAtLH, TRS Decomposition, and Euler")
+TEST_CASE("math::Operations - LookAtLH, TRS Decomposition, and Euler")
 {
 	SUBCASE("LookAtLH camera orientation")
 	{
@@ -78,7 +78,7 @@ TEST_CASE("Math::Operations - LookAtLH, TRS Decomposition, and Euler")
 		DirectX::SimpleMath::Vector3 target(0.0f, 0.0f, 0.0f);
 		DirectX::SimpleMath::Vector3 up(0.0f, 1.0f, 0.0f);
 
-		auto view = Core::Math::lookAtLH(eye, target, up);
+		auto view = df::math::lookAtLH(eye, target, up);
 
 		// Target should be at (0, 0, +10) in camera view space
 		DirectX::SimpleMath::Vector4 targetWorld(0.0f, 0.0f, 0.0f, 1.0f);
@@ -92,14 +92,14 @@ TEST_CASE("Math::Operations - LookAtLH, TRS Decomposition, and Euler")
 	{
 		DirectX::SimpleMath::Vector3 origT(15.0f, -25.0f, 50.0f);
 		DirectX::SimpleMath::Quaternion origR = DirectX::SimpleMath::Quaternion::CreateFromAxisAngle(
-			DirectX::SimpleMath::Vector3(0, 1, 0), Core::Math::toRadians(45.0f));
+			DirectX::SimpleMath::Vector3(0, 1, 0), df::math::toRadians(45.0f));
 		DirectX::SimpleMath::Vector3 origS(2.0f, 3.0f, 4.0f);
 
-		auto trs = Core::Math::createTransformTRS(origT, origR, origS);
+		auto trs = df::math::createTransformTRS(origT, origR, origS);
 
 		DirectX::SimpleMath::Vector3 outT, outS;
 		DirectX::SimpleMath::Quaternion outR;
-		bool success = Core::Math::decomposeTRS(trs, outT, outR, outS);
+		bool success = df::math::decomposeTRS(trs, outT, outR, outS);
 
 		CHECK(success);
 		CHECK(outT.x == doctest::Approx(origT.x).epsilon(1e-4f));
@@ -111,7 +111,7 @@ TEST_CASE("Math::Operations - LookAtLH, TRS Decomposition, and Euler")
 		CHECK(outS.z == doctest::Approx(origS.z).epsilon(1e-4f));
 
 		// Reconstruct and compare
-		auto recon = Core::Math::createTransformTRS(outT, outR, outS);
+		auto recon = df::math::createTransformTRS(outT, outR, outS);
 		for (int r = 0; r < 4; ++r)
 		{
 			for (int c = 0; c < 4; ++c)
@@ -124,13 +124,13 @@ TEST_CASE("Math::Operations - LookAtLH, TRS Decomposition, and Euler")
 	SUBCASE("Euler to Quaternion order Scale -> RotX -> RotY -> RotZ -> Translation")
 	{
 		DirectX::SimpleMath::Vector3 t(1.0f, 2.0f, 3.0f);
-		DirectX::SimpleMath::Vector3 rotEuler(Core::Math::toRadians(30.0f), Core::Math::toRadians(45.0f),
-			Core::Math::toRadians(60.0f));
+		DirectX::SimpleMath::Vector3 rotEuler(df::math::toRadians(30.0f), df::math::toRadians(45.0f),
+			df::math::toRadians(60.0f));
 		DirectX::SimpleMath::Vector3 s(1.0f, 1.0f, 1.0f);
 
-		auto matEuler = Core::Math::createTransformEuler(t, rotEuler, s);
-		auto q = Core::Math::eulerToQuaternion(rotEuler.x, rotEuler.y, rotEuler.z);
-		auto matQuat = Core::Math::createTransformTRS(t, q, s);
+		auto matEuler = df::math::createTransformEuler(t, rotEuler, s);
+		auto q = df::math::eulerToQuaternion(rotEuler.x, rotEuler.y, rotEuler.z);
+		auto matQuat = df::math::createTransformTRS(t, q, s);
 
 		for (int r = 0; r < 4; ++r)
 		{
@@ -143,7 +143,7 @@ TEST_CASE("Math::Operations - LookAtLH, TRS Decomposition, and Euler")
 
 	SUBCASE("BoundingFrustum culling")
 	{
-		auto proj = Core::Math::perspectiveFovLH(Core::Math::toRadians(60.0f), 1.0f, 0.1f, 100.0f);
+		auto proj = df::math::perspectiveFovLH(df::math::toRadians(60.0f), 1.0f, 0.1f, 100.0f);
 		DirectX::BoundingFrustum frustum;
 		DirectX::BoundingFrustum::CreateFromMatrix(frustum, proj);
 

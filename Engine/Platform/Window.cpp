@@ -4,7 +4,7 @@
 
 extern LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
-namespace Platform
+namespace df::platform
 {
 	static std::wstring utf8ToWide(std::string_view utf8Str)
 	{
@@ -81,7 +81,7 @@ namespace Platform
 
 		if (!m_hwnd)
 		{
-			Core::Log::get().fatal("Platform", "Failed to create Win32 window!");
+			df::Log::get().fatal("Platform", "Failed to create Win32 window!");
 			return false;
 		}
 
@@ -96,7 +96,7 @@ namespace Platform
 		m_isFocused = true;
 		Input::init();
 
-		Core::Log::get().info("Platform", "Window '{}' created ({}, {}) [DPI scale: {:.2f}]", desc.title, m_width,
+		df::Log::get().info("Platform", "Window '{}' created ({}, {}) [DPI scale: {:.2f}]", desc.title, m_width,
 			m_height, m_dpiScale);
 		return true;
 	}

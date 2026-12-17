@@ -9,7 +9,7 @@
 
 namespace GraphicsTest3D
 {
-	class BenchmarkController : public Core::ScriptableEntity
+	class BenchmarkController : public df::ScriptableEntity
 	{
 	public:
 		void onCreate() override;

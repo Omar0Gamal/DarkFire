@@ -11,14 +11,14 @@ namespace GraphicsTest3D
 	struct DemoCameraKey
 	{
 		float time = 0.0f; // seconds from the start of the path
-		Core::Vector3 position;
+		df::Vector3 position;
 		float pitchDegrees = 0.0f; // negative looks up (matches TransformComponent euler X)
 		float yawDegrees = 0.0f;   // 90 looks down +X (the classic Sponza nave)
 	};
 
 	struct DemoCameraPose
 	{
-		Core::Vector3 position;
+		df::Vector3 position;
 		float pitchDegrees = 0.0f;
 		float yawDegrees = 0.0f;
 	};

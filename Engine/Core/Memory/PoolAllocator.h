@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-namespace Core
+namespace df
 {
 	class DF_API PoolAllocator : public IAllocator
 	{

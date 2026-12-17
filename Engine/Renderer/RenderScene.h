@@ -10,19 +10,19 @@
 #include <memory>
 #include <vector>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	struct DF_API RenderMeshInstance
 	{
-		Math::Matrix world{};
-		Math::Matrix prevWorld{};
+		math::Matrix world{};
+		math::Matrix prevWorld{};
 		uint32_t teleportGeneration = 0;
 		uint32_t entityId = 0;
 		std::string meshPath;
 		std::string materialPath;
 		std::shared_ptr<Material> material;
-		std::shared_ptr<RHI::IGpuBuffer> vertexBuffer;
-		std::shared_ptr<RHI::IGpuBuffer> indexBuffer;
+		std::shared_ptr<rhi::IGpuBuffer> vertexBuffer;
+		std::shared_ptr<rhi::IGpuBuffer> indexBuffer;
 		uint32_t vertexStride = 0;
 		uint32_t indexCount = 0;
 		uint32_t startIndex = 0;
@@ -35,9 +35,9 @@ namespace Core::Renderer
 
 	struct DF_API RenderLight
 	{
-		Math::Vector3 position = Math::Vector3(0.0f, 0.0f, 0.0f);
-		Math::Vector3 direction = Math::Vector3(0.0f, -1.0f, 0.0f);
-		Math::Vector3 color = Math::Vector3(1.0f, 1.0f, 1.0f);
+		math::Vector3 position = math::Vector3(0.0f, 0.0f, 0.0f);
+		math::Vector3 direction = math::Vector3(0.0f, -1.0f, 0.0f);
+		math::Vector3 color = math::Vector3(1.0f, 1.0f, 1.0f);
 		float intensity = 1.0f;
 		float range = 10.0f;
 		float innerConeAngle = 0.785f; // ~45 deg
@@ -52,14 +52,14 @@ namespace Core::Renderer
 
 	struct DF_API RenderCamera
 	{
-		Math::Matrix viewMatrix{};
-		Math::Matrix projMatrix{};
-		Math::Matrix viewProjMatrix{};
-		Math::Matrix invViewMatrix{};
-		Math::Matrix invProjMatrix{};
-		Math::Matrix invViewProjMatrix{};
-		Math::Vector3 position = Math::Vector3(0.0f, 0.0f, 0.0f);
-		Math::Vector3 forward = Math::Vector3(0.0f, 0.0f, 1.0f);
+		math::Matrix viewMatrix{};
+		math::Matrix projMatrix{};
+		math::Matrix viewProjMatrix{};
+		math::Matrix invViewMatrix{};
+		math::Matrix invProjMatrix{};
+		math::Matrix invViewProjMatrix{};
+		math::Vector3 position = math::Vector3(0.0f, 0.0f, 0.0f);
+		math::Vector3 forward = math::Vector3(0.0f, 0.0f, 1.0f);
 		float nearZ = 0.1f;
 		float farZ = 1000.0f;
 		float fov = 1.047f; // ~60 deg
@@ -87,15 +87,15 @@ namespace Core::Renderer
 	struct DF_API RenderEnvironment
 	{
 		SkyType skyType = SkyType::ProceduralGradient;
-		Math::Vector4 skyColor = Math::Vector4(0.12f, 0.13f, 0.16f, 1.0f);
-		Math::Vector4 horizonColor = Math::Vector4(0.35f, 0.38f, 0.44f, 1.0f);
-		Math::Vector4 groundColor = Math::Vector4(0.08f, 0.08f, 0.09f, 1.0f);
-		Math::Vector4 ambientColor = Math::Vector4(0.2f, 0.22f, 0.28f, 1.0f);
+		math::Vector4 skyColor = math::Vector4(0.12f, 0.13f, 0.16f, 1.0f);
+		math::Vector4 horizonColor = math::Vector4(0.35f, 0.38f, 0.44f, 1.0f);
+		math::Vector4 groundColor = math::Vector4(0.08f, 0.08f, 0.09f, 1.0f);
+		math::Vector4 ambientColor = math::Vector4(0.2f, 0.22f, 0.28f, 1.0f);
 		// One sky radiance multiplier for the visible sky, surface IBL and DDGI miss rays.
 		float skyIntensity = 1.0f;
 		// Extra scale on sky *lighting* only (IBL + DDGI); 1 = physically consistent with the visible sky.
 		float skyLightingScale = 1.0f;
-		std::shared_ptr<RHI::IGpuTexture> skyboxTexture;
+		std::shared_ptr<rhi::IGpuTexture> skyboxTexture;
 		std::string skyboxTexturePath;
 
 		// Pipeline, Geometry, Shadows & Post Processing settings from scene
@@ -129,8 +129,8 @@ namespace Core::Renderer
 		float colorTemperature = 0.0f;
 
 		bool enableBoxProjectedIBL = false;
-		Math::Vector3 iblBoxCenter = Math::Vector3(0.0f, 6.0f, 0.0f);
-		Math::Vector3 iblBoxExtents = Math::Vector3(30.0f, 16.0f, 18.0f);
+		math::Vector3 iblBoxCenter = math::Vector3(0.0f, 6.0f, 0.0f);
+		math::Vector3 iblBoxExtents = math::Vector3(30.0f, 16.0f, 18.0f);
 		float iblBoxIntensity = 1.0f;
 		bool captureProbeSceneGeometry = true;
 		std::string bakedProbeCubemapPath;
@@ -162,7 +162,7 @@ namespace Core::Renderer
 
 		// Atmospheric Fog
 		bool enableFog = false;
-		Math::Vector4 fogColor = Math::Vector4(0.45f, 0.52f, 0.65f, 1.0f);
+		math::Vector4 fogColor = math::Vector4(0.45f, 0.52f, 0.65f, 1.0f);
 		float fogDensity = 0.008f;
 		float fogHeightFalloff = 0.08f;
 		float fogSunScattering = 0.35f;
@@ -182,8 +182,8 @@ namespace Core::Renderer
 
 		// DDGI Dynamic Probe Volume
 		bool enableDDGI = false;
-		Math::Vector3 ddgiOrigin = Math::Vector3(0.0f, 0.0f, 0.0f);
-		Math::Vector3 ddgiProbeCounts = Math::Vector3(16.0f, 8.0f, 16.0f);
+		math::Vector3 ddgiOrigin = math::Vector3(0.0f, 0.0f, 0.0f);
+		math::Vector3 ddgiProbeCounts = math::Vector3(16.0f, 8.0f, 16.0f);
 		float ddgiProbeSpacing = 2.0f;
 		float ddgiNormalBias = 0.15f;
 		float ddgiHysteresis = 0.95f;
@@ -197,9 +197,9 @@ namespace Core::Renderer
 
 	struct DF_API RenderParticleInstance
 	{
-		Math::Vector3 position;
+		math::Vector3 position;
 		float size = 0.1f;
-		Math::Vector4 color = Math::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
+		math::Vector4 color = math::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
 		float distanceToCamera = 0.0f;
 		std::string texturePath;
 		BlendMode blendMode = BlendMode::Translucent;
@@ -207,31 +207,31 @@ namespace Core::Renderer
 
 	struct DF_API RenderTerrainInstance
 	{
-		Math::Matrix world{};
+		math::Matrix world{};
 		uint32_t entityId = 0;
-		Core::TerrainComponent component{};
+		df::TerrainComponent component{};
 	};
 
 	struct DF_API RenderFoliageInstance
 	{
-		Math::Matrix world{};
+		math::Matrix world{};
 		uint32_t entityId = 0;
-		Core::FoliageComponent component{};
+		df::FoliageComponent component{};
 	};
 
 	struct DF_API RenderWaterInstance
 	{
-		Math::Matrix world{};
+		math::Matrix world{};
 		uint32_t entityId = 0;
-		Core::WaterComponent component{};
+		df::WaterComponent component{};
 	};
 
 	struct DF_API RenderDecalInstance
 	{
-		Math::Matrix world{};
-		Math::Matrix invWorld{};
+		math::Matrix world{};
+		math::Matrix invWorld{};
 		uint32_t entityId = 0;
-		Math::Vector4 color = Math::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
+		math::Vector4 color = math::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
 		std::string albedoTexturePath;
 		std::string normalTexturePath;
 		float normalStrength = 1.0f;
@@ -283,8 +283,8 @@ namespace Core::Renderer
 	{
 		uint32_t width = 1280;
 		uint32_t height = 720;
-		std::shared_ptr<RHI::IGpuTexture> targetTexture; // Offscreen target or null for backbuffer
-		std::shared_ptr<RHI::ISwapChain> swapChain;      // Optional swapchain
+		std::shared_ptr<rhi::IGpuTexture> targetTexture; // Offscreen target or null for backbuffer
+		std::shared_ptr<rhi::ISwapChain> swapChain;      // Optional swapchain
 		bool isEditorView = false;
 		RenderViewOverrides overrides{};
 	};

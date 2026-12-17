@@ -5,7 +5,7 @@
 #include <vector>
 #include <utility>
 
-namespace dfcook
+namespace df::cook
 {
 	bool writePakArchive(const std::filesystem::path& pakPath,
 		const std::vector<std::pair<std::string, std::vector<uint8_t>>>& files,

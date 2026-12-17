@@ -1,6 +1,6 @@
 #include "Engine/Core/Scripting/ScriptRegistry.h"
 
-namespace Core
+namespace df
 {
 	ScriptRegistry& ScriptRegistry::get()
 	{

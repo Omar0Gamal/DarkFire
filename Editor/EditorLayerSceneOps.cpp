@@ -21,7 +21,7 @@
 #include <windows.h>
 #include <shellapi.h>
 
-namespace Editor
+namespace df::editor
 {
 	void EditorLayer::discoverProjects()
 	{
@@ -32,14 +32,14 @@ namespace Editor
 	{
 		if (!std::filesystem::exists(projPath))
 		{
-			Core::Log::get().error("Editor", "Project file not found: {}", projPath.string());
+			df::Log::get().error("Editor", "Project file not found: {}", projPath.string());
 			return false;
 		}
 
-		auto cfgRes = Runtime::ProjectConfig::load(projPath);
+		auto cfgRes = df::runtime::ProjectConfig::load(projPath);
 		if (cfgRes.isErr())
 		{
-			Core::Log::get().error("Editor", "Failed to load project config: {}", cfgRes.error());
+			df::Log::get().error("Editor", "Failed to load project config: {}", cfgRes.error());
 			return false;
 		}
 
@@ -52,10 +52,10 @@ namespace Editor
 		{
 			if (m_activeScene)
 			{
-				auto view = m_activeScene->view<Core::ScriptsComponent>();
+				auto view = m_activeScene->view<df::ScriptsComponent>();
 				for (auto e : view)
 				{
-					auto& sc = view.get<Core::ScriptsComponent>(e);
+					auto& sc = view.get<df::ScriptsComponent>(e);
 					for (auto& s : sc.scripts)
 					{
 						if (s.instance && s.isStarted)
@@ -71,7 +71,7 @@ namespace Editor
 		}
 
 		// 2. Mount VFS
-		auto& ctx = Core::EngineContext::get();
+		auto& ctx = df::EngineContext::get();
 		if (std::filesystem::exists("Engine/Content"))
 		{
 			ctx.vfs.mount("/engine", "Engine/Content");
@@ -83,7 +83,7 @@ namespace Editor
 		ctx.vfs.mount("", projectDir);
 
 		// 3. Initialize AssetManager & ContentBrowser
-		Core::AssetManager::get().init(projectDir);
+		df::AssetManager::get().init(projectDir);
 		m_contentBrowserPanel.setRootDirectory(projectDir);
 
 		// 4. Load Game Module DLL
@@ -119,17 +119,17 @@ namespace Editor
 
 		if (std::filesystem::exists(modPath) && !std::filesystem::is_directory(modPath))
 		{
-			Core::Log::get().info("Editor", "Loading project Game Module DLL: {}", modPath.string());
-			auto modRes = Runtime::GameModuleLoader::load(modPath, ctx);
+			df::Log::get().info("Editor", "Loading project Game Module DLL: {}", modPath.string());
+			auto modRes = df::runtime::GameModuleLoader::load(modPath, ctx);
 			if (modRes.isOk())
 			{
-				m_gameModule = std::make_unique<Runtime::GameModuleLoader>(std::move(modRes.value()));
-				Core::Log::get().info("Editor", "Loaded Module '{}' successfully. Registered scripts: {}",
-					m_gameModule->getInfo().name, Core::ScriptRegistry::get().getRegisteredNames().size());
+				m_gameModule = std::make_unique<df::runtime::GameModuleLoader>(std::move(modRes.value()));
+				df::Log::get().info("Editor", "Loaded Module '{}' successfully. Registered scripts: {}",
+					m_gameModule->getInfo().name, df::ScriptRegistry::get().getRegisteredNames().size());
 			}
 			else
 			{
-				Core::Log::get().warn("Editor", "Could not load Game Module: {}", modRes.error());
+				df::Log::get().warn("Editor", "Could not load Game Module: {}", modRes.error());
 			}
 		}
 
@@ -147,7 +147,7 @@ namespace Editor
 		m_inProjectManager = false;
 		m_playSession.setMode(EditorMode::Edit);
 		m_focusFileSystemOnOpen = true;
-		UI::DockLayout::get().setProjectDirectory(projectDir);
+		ui::DockLayout::get().setProjectDirectory(projectDir);
 		updateWindowTitle();
 
 		return true;
@@ -157,7 +157,7 @@ namespace Editor
 	{
 		m_inProjectManager = true;
 		m_playSession.setMode(EditorMode::ProjectManager);
-		UI::DockLayout::get().setProjectDirectory("");
+		ui::DockLayout::get().setProjectDirectory("");
 
 		discoverProjects();
 		updateWindowTitle();
@@ -165,7 +165,7 @@ namespace Editor
 
 	void EditorLayer::newScene()
 	{
-		m_activeScene = std::make_shared<Core::Scene>();
+		m_activeScene = std::make_shared<df::Scene>();
 		m_currentScenePath.clear();
 		m_isSceneDirty = false;
 
@@ -175,22 +175,22 @@ namespace Editor
 
 		// Default World Environment entity with Environment & PostProcessing
 		auto env = m_activeScene->createEntity("World Environment");
-		env.addComponent<Core::EnvironmentComponent>();
-		env.addComponent<Core::PostProcessingComponent>();
+		env.addComponent<df::EnvironmentComponent>();
+		env.addComponent<df::PostProcessingComponent>();
 
 		// Default environment entities: Directional Light & Camera
 		auto light = m_activeScene->createEntity("Directional Light");
-		light.getComponent<Core::TransformComponent>().position = Core::Vector3(0.0f, 10.0f, -5.0f);
-		light.getComponent<Core::TransformComponent>().setEulerDegrees(Core::Vector3(45.0f, 30.0f, 0.0f));
-		auto& lightComp = light.addComponent<Core::LightComponent>();
-		lightComp.type = Core::LightType::Directional;
+		light.getComponent<df::TransformComponent>().position = df::Vector3(0.0f, 10.0f, -5.0f);
+		light.getComponent<df::TransformComponent>().setEulerDegrees(df::Vector3(45.0f, 30.0f, 0.0f));
+		auto& lightComp = light.addComponent<df::LightComponent>();
+		lightComp.type = df::LightType::Directional;
 		lightComp.intensity = 1.0f;
-		lightComp.color = Core::Color(1.0f, 0.98f, 0.90f, 1.0f);
+		lightComp.color = df::Color(1.0f, 0.98f, 0.90f, 1.0f);
 
 		auto cam = m_activeScene->createEntity("Main Camera");
-		cam.getComponent<Core::TransformComponent>().position = Core::Vector3(0.0f, 3.0f, -8.0f);
-		cam.getComponent<Core::TransformComponent>().setEulerDegrees(Core::Vector3(15.0f, 0.0f, 0.0f));
-		auto& camComp = cam.addComponent<Core::CameraComponent>();
+		cam.getComponent<df::TransformComponent>().position = df::Vector3(0.0f, 3.0f, -8.0f);
+		cam.getComponent<df::TransformComponent>().setEulerDegrees(df::Vector3(15.0f, 0.0f, 0.0f));
+		auto& camComp = cam.addComponent<df::CameraComponent>();
 		camComp.isPrimary = true;
 		camComp.fov = 60.0f;
 
@@ -203,51 +203,51 @@ namespace Editor
 
 		// Add Ground Plane with Box Collider
 		auto ground = m_activeScene->createEntity("Ground Plane");
-		auto& gMr = ground.addComponent<Core::MeshRendererComponent>();
+		auto& gMr = ground.addComponent<df::MeshRendererComponent>();
 		gMr.meshPath = "builtin:plane";
 		gMr.materialPath = "/engine/Content/Default.mat";
-		auto& gTc = ground.getComponent<Core::TransformComponent>();
-		gTc.position = Core::Vector3(0.0f, 0.0f, 0.0f);
-		gTc.scale = Core::Vector3(30.0f, 1.0f, 30.0f);
-		auto& gCol = ground.addComponent<Core::ColliderComponent>();
-		gCol.shape = Core::ColliderShape::Box;
-		gCol.size = Core::Vector3(30.0f, 0.1f, 30.0f);
+		auto& gTc = ground.getComponent<df::TransformComponent>();
+		gTc.position = df::Vector3(0.0f, 0.0f, 0.0f);
+		gTc.scale = df::Vector3(30.0f, 1.0f, 30.0f);
+		auto& gCol = ground.addComponent<df::ColliderComponent>();
+		gCol.shape = df::ColliderShape::Box;
+		gCol.size = df::Vector3(30.0f, 0.1f, 30.0f);
 
 		// Add Physics Cube
 		auto cube = m_activeScene->createEntity("Physics Cube");
-		auto& cMr = cube.addComponent<Core::MeshRendererComponent>();
+		auto& cMr = cube.addComponent<df::MeshRendererComponent>();
 		cMr.meshPath = "builtin:cube";
 		cMr.materialPath = "/engine/Content/Default.mat";
-		auto& cTc = cube.getComponent<Core::TransformComponent>();
-		cTc.position = Core::Vector3(-1.5f, 2.0f, 0.0f);
-		cTc.scale = Core::Vector3(1.0f, 1.0f, 1.0f);
-		auto& cRb = cube.addComponent<Core::RigidbodyComponent>();
+		auto& cTc = cube.getComponent<df::TransformComponent>();
+		cTc.position = df::Vector3(-1.5f, 2.0f, 0.0f);
+		cTc.scale = df::Vector3(1.0f, 1.0f, 1.0f);
+		auto& cRb = cube.addComponent<df::RigidbodyComponent>();
 		cRb.mass = 1.0f;
 		cRb.useGravity = true;
 		cRb.restitution = 0.5f;
-		auto& cCol = cube.addComponent<Core::ColliderComponent>();
-		cCol.shape = Core::ColliderShape::Box;
-		cCol.size = Core::Vector3(1.0f, 1.0f, 1.0f);
+		auto& cCol = cube.addComponent<df::ColliderComponent>();
+		cCol.shape = df::ColliderShape::Box;
+		cCol.size = df::Vector3(1.0f, 1.0f, 1.0f);
 
 		// Add Physics Sphere
 		auto sphere = m_activeScene->createEntity("Bouncing Sphere");
-		auto& sMr = sphere.addComponent<Core::MeshRendererComponent>();
+		auto& sMr = sphere.addComponent<df::MeshRendererComponent>();
 		sMr.meshPath = "builtin:sphere";
 		sMr.materialPath = "/engine/Content/Default.mat";
-		auto& sTc = sphere.getComponent<Core::TransformComponent>();
-		sTc.position = Core::Vector3(1.5f, 3.5f, 0.0f);
-		sTc.scale = Core::Vector3(1.0f, 1.0f, 1.0f);
-		auto& sRb = sphere.addComponent<Core::RigidbodyComponent>();
+		auto& sTc = sphere.getComponent<df::TransformComponent>();
+		sTc.position = df::Vector3(1.5f, 3.5f, 0.0f);
+		sTc.scale = df::Vector3(1.0f, 1.0f, 1.0f);
+		auto& sRb = sphere.addComponent<df::RigidbodyComponent>();
 		sRb.mass = 0.8f;
 		sRb.useGravity = true;
 		sRb.restitution = 0.85f;
-		auto& sCol = sphere.addComponent<Core::ColliderComponent>();
-		sCol.shape = Core::ColliderShape::Sphere;
+		auto& sCol = sphere.addComponent<df::ColliderComponent>();
+		sCol.shape = df::ColliderShape::Sphere;
 		sCol.radius = 0.5f;
 
 		m_isSceneDirty = true;
 		updateWindowTitle();
-		Core::Log::get().info("Editor", "Spawned interactive 3D physics sandbox scene.");
+		df::Log::get().info("Editor", "Spawned interactive 3D physics sandbox scene.");
 	}
 
 	void EditorLayer::openScene()
@@ -266,8 +266,8 @@ namespace Editor
 			onStop();
 		}
 
-		auto newScenePtr = std::make_shared<Core::Scene>();
-		Core::SceneSerializer serializer(newScenePtr.get());
+		auto newScenePtr = std::make_shared<df::Scene>();
+		df::SceneSerializer serializer(newScenePtr.get());
 		if (serializer.deserializeFromFile(path))
 		{
 			m_activeScene = newScenePtr;
@@ -277,11 +277,11 @@ namespace Editor
 			m_inspectorPanel.setContext(m_activeScene);
 			m_worldSettingsPanel.setScene(m_activeScene);
 			updateWindowTitle();
-			Core::Log::get().info("Editor", "Loaded scene: {}", path.string());
+			df::Log::get().info("Editor", "Loaded scene: {}", path.string());
 		}
 		else
 		{
-			Core::Log::get().error("Editor", "Failed to deserialize scene: {}", path.string());
+			df::Log::get().error("Editor", "Failed to deserialize scene: {}", path.string());
 		}
 	}
 
@@ -293,12 +293,12 @@ namespace Editor
 			return;
 		}
 
-		Core::SceneSerializer serializer(m_activeScene.get());
+		df::SceneSerializer serializer(m_activeScene.get());
 		if (serializer.serializeToFile(m_currentScenePath))
 		{
 			m_isSceneDirty = false;
 			updateWindowTitle();
-			Core::Log::get().info("Editor", "Saved scene to: {}", m_currentScenePath.string());
+			df::Log::get().info("Editor", "Saved scene to: {}", m_currentScenePath.string());
 		}
 	}
 
@@ -377,7 +377,7 @@ namespace Editor
 		std::filesystem::path playerExe = "bin/" + configName + "-windows-x86_64/Player/Player.exe";
 		if (!std::filesystem::exists(playerExe))
 		{
-			Core::Log::get().error("Editor", "Player executable not found at: {}", playerExe.string());
+			df::Log::get().error("Editor", "Player executable not found at: {}", playerExe.string());
 			return;
 		}
 
@@ -390,11 +390,11 @@ namespace Editor
 		{
 			CloseHandle(pi.hProcess);
 			CloseHandle(pi.hThread);
-			Core::Log::get().info("Editor", "Launched Standalone Player: {}", cmd);
+			df::Log::get().info("Editor", "Launched Standalone Player: {}", cmd);
 		}
 		else
 		{
-			Core::Log::get().error("Editor", "Failed to launch Player.exe");
+			df::Log::get().error("Editor", "Failed to launch Player.exe");
 		}
 	}
 
@@ -405,10 +405,10 @@ namespace Editor
 		std::filesystem::path autosavePath = m_currentScenePath;
 		autosavePath += ".autosave";
 
-		Core::SceneSerializer serializer(m_activeScene.get());
+		df::SceneSerializer serializer(m_activeScene.get());
 		if (serializer.serializeToFile(autosavePath))
 		{
-			Core::Log::get().info("Editor", "Autosaved scene snapshot to: {}", autosavePath.string());
+			df::Log::get().info("Editor", "Autosaved scene snapshot to: {}", autosavePath.string());
 		}
 	}
 
@@ -430,7 +430,7 @@ namespace Editor
 			title += " - Project Manager";
 		}
 
-		Runtime::Application::get().getWindow().setTitle(title);
+		df::runtime::Application::get().getWindow().setTitle(title);
 	}
 
 }

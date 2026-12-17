@@ -13,25 +13,25 @@
 #undef max
 #endif
 
-namespace Physics
+namespace df::physics
 {
-	void PhysicsWorld::dispatchEvents(Core::Scene& scene,
+	void PhysicsWorld::dispatchEvents(df::Scene& scene,
 		std::span<const std::pair<uint64_t, uint64_t>> currentCollisions,
 		std::span<const std::pair<uint64_t, uint64_t>> currentTriggers)
 	{
 		auto dispatchScriptPair = [&](uint64_t uuid1, uint64_t uuid2, bool isCollision, bool isEnter)
 		{
-			Core::Entity entity1 = findEntityByCanonicalUUID(scene, uuid1);
-			Core::Entity entity2 = findEntityByCanonicalUUID(scene, uuid2);
+			df::Entity entity1 = findEntityByCanonicalUUID(scene, uuid1);
+			df::Entity entity2 = findEntityByCanonicalUUID(scene, uuid2);
 
 			if (!entity1.isValid() || !entity2.isValid())
 			{
 				return;
 			}
 
-			auto invokeScripts = [&](Core::Entity self, Core::Entity other)
+			auto invokeScripts = [&](df::Entity self, df::Entity other)
 			{
-				auto* sc = self.tryGetComponent<Core::ScriptsComponent>();
+				auto* sc = self.tryGetComponent<df::ScriptsComponent>();
 				if (sc)
 				{
 					for (auto& s : sc->scripts)
@@ -94,16 +94,16 @@ namespace Physics
 		}
 	}
 
-	PhysicsStateSnapshot PhysicsWorld::captureState(Core::Scene& scene) const
+	PhysicsStateSnapshot PhysicsWorld::captureState(df::Scene& scene) const
 	{
 		PhysicsStateSnapshot snapshot;
 		snapshot.tickIndex = m_tickIndex;
 		snapshot.rngSeedState = m_simSeed;
 
 		auto& reg = scene.getRegistry();
-		auto* arenaRes = Core::EngineContext::get().frameArena.resource();
+		auto* arenaRes = df::EngineContext::get().frameArena.resource();
 		std::pmr::vector<entt::entity> bodies(arenaRes);
-		auto rbView = reg.view<Core::RigidbodyComponent, Core::TransformComponent>();
+		auto rbView = reg.view<df::RigidbodyComponent, df::TransformComponent>();
 		for (auto entity : rbView)
 		{
 			bodies.push_back(entity);
@@ -118,13 +118,13 @@ namespace Physics
 			RigidBodyStateRecord record;
 			record.entityUuid = getEntityCanonicalUUID(reg, entity);
 
-			const auto& trans = reg.get<Core::TransformComponent>(entity);
+			const auto& trans = reg.get<df::TransformComponent>(entity);
 			record.position = trans.position;
 			record.rotation = trans.rotation;
 			record.prevPosition = trans.prevPosition;
 			record.prevRotation = trans.prevRotation;
 
-			const auto* state = reg.try_get<Core::RigidbodyRuntimeState>(entity);
+			const auto* state = reg.try_get<df::RigidbodyRuntimeState>(entity);
 			if (state)
 			{
 				record.linearVelocity = state->linearVelocity;
@@ -143,7 +143,7 @@ namespace Physics
 		return snapshot;
 	}
 
-	void PhysicsWorld::applyState(Core::Scene& scene, const PhysicsStateSnapshot& snapshot)
+	void PhysicsWorld::applyState(df::Scene& scene, const PhysicsStateSnapshot& snapshot)
 	{
 		m_tickIndex = snapshot.tickIndex;
 		setSimulationSeed(snapshot.rngSeedState);
@@ -152,21 +152,21 @@ namespace Physics
 
 		for (const auto& record : snapshot.bodies)
 		{
-			Core::Entity ent = findEntityByCanonicalUUID(scene, record.entityUuid);
+			df::Entity ent = findEntityByCanonicalUUID(scene, record.entityUuid);
 
 			if (ent.isValid())
 			{
 				auto handle = ent.getHandle();
-				if (reg.all_of<Core::TransformComponent>(handle))
+				if (reg.all_of<df::TransformComponent>(handle))
 				{
-					auto& trans = reg.get<Core::TransformComponent>(handle);
+					auto& trans = reg.get<df::TransformComponent>(handle);
 					trans.position = record.position;
 					trans.rotation = record.rotation;
 					trans.prevPosition = record.prevPosition;
 					trans.prevRotation = record.prevRotation;
 				}
 
-				auto& state = reg.get_or_emplace<Core::RigidbodyRuntimeState>(handle);
+				auto& state = reg.get_or_emplace<df::RigidbodyRuntimeState>(handle);
 				state.linearVelocity = record.linearVelocity;
 				state.angularVelocity = record.angularVelocity;
 				state.isSleeping = record.isSleeping;
@@ -192,7 +192,7 @@ namespace Physics
 		m_manifolds.clear();
 	}
 
-	uint64_t PhysicsWorld::computeStateHash(Core::Scene& scene) const
+	uint64_t PhysicsWorld::computeStateHash(df::Scene& scene) const
 	{
 		constexpr uint64_t FNV_OFFSET_BASIS = 14695981039346656037ULL;
 		constexpr uint64_t FNV_PRIME = 1099511628211ULL;
@@ -220,9 +220,9 @@ namespace Physics
 		hash = hashU64(hash, m_tickIndex);
 
 		auto& reg = scene.getRegistry();
-		auto* arenaRes = Core::EngineContext::get().frameArena.resource();
+		auto* arenaRes = df::EngineContext::get().frameArena.resource();
 		std::pmr::vector<entt::entity> bodies(arenaRes);
-		auto rbView = reg.view<Core::RigidbodyComponent, Core::TransformComponent>();
+		auto rbView = reg.view<df::RigidbodyComponent, df::TransformComponent>();
 		for (auto entity : rbView)
 		{
 			bodies.push_back(entity);
@@ -236,7 +236,7 @@ namespace Physics
 			uint64_t uuid = getEntityCanonicalUUID(reg, entity);
 			hash = hashU64(hash, uuid);
 
-			const auto& trans = reg.get<Core::TransformComponent>(entity);
+			const auto& trans = reg.get<df::TransformComponent>(entity);
 			hash = hashFloat(hash, trans.position.x);
 			hash = hashFloat(hash, trans.position.y);
 			hash = hashFloat(hash, trans.position.z);
@@ -246,7 +246,7 @@ namespace Physics
 			hash = hashFloat(hash, trans.rotation.z);
 			hash = hashFloat(hash, trans.rotation.w);
 
-			const auto* state = reg.try_get<Core::RigidbodyRuntimeState>(entity);
+			const auto* state = reg.try_get<df::RigidbodyRuntimeState>(entity);
 			if (state)
 			{
 				hash = hashFloat(hash, state->linearVelocity.x);

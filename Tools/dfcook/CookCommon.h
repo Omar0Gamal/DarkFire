@@ -18,7 +18,7 @@
 #include <atomic>
 #include "CookTypes.h"
 
-namespace dfcook
+namespace df::cook
 {
 	// 64-bit Content-Hash Incremental Cook Cache (Milestone 8.2+)
 	struct CookCache

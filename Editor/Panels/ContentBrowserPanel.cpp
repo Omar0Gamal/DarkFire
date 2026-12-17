@@ -14,7 +14,7 @@
 #include <windows.h>
 #include <shellapi.h>
 
-namespace Editor
+namespace df::editor
 {
 	ContentBrowserPanel::ContentBrowserPanel()
 		: ContentBrowserPanel("Templates/Playground3D/Assets")
@@ -57,7 +57,7 @@ namespace Editor
 
 	void ContentBrowserPanel::onImGuiRender(bool* p_open)
 	{
-		ImGui::Begin(UI::PanelNames::FileSystem, p_open);
+		ImGui::Begin(ui::PanelNames::FileSystem, p_open);
 
 		// Header navigation bar
 		drawBreadcrumbs();
@@ -219,9 +219,9 @@ namespace Editor
 		}
 	}
 
-	static ImVec4 getAssetColor(Core::AssetType type)
+	static ImVec4 getAssetColor(df::AssetType type)
 	{
-		using namespace Core;
+		using namespace df;
 		switch (type)
 		{
 			case AssetType::Texture:
@@ -291,7 +291,7 @@ namespace Editor
 			ImGui::PushID(id++);
 
 			bool isDir = entry.is_directory();
-			Core::AssetType assetType = isDir ? Core::AssetType::Unknown : Core::detectAssetTypeFromExtension(path);
+			df::AssetType assetType = isDir ? df::AssetType::Unknown : df::detectAssetTypeFromExtension(path);
 
 			// Render icon button
 			ImVec4 color = isDir ? ImVec4(0.95f, 0.80f, 0.30f, 1.0f) : getAssetColor(assetType);
@@ -301,15 +301,15 @@ namespace Editor
 
 			const char* iconBadge =
 				isDir ? "[DIR]"
-					  : (assetType == Core::AssetType::Texture
+					  : (assetType == df::AssetType::Texture
 								? "[TEX]"
-								: (assetType == Core::AssetType::Mesh
+								: (assetType == df::AssetType::Mesh
 										  ? "[MESH]"
-										  : (assetType == Core::AssetType::Material
+										  : (assetType == df::AssetType::Material
 													? "[MAT]"
-													: (assetType == Core::AssetType::Scene
+													: (assetType == df::AssetType::Scene
 															  ? "[SCENE]"
-															  : (assetType == Core::AssetType::Prefab ? "[PREFAB]"
+															  : (assetType == df::AssetType::Prefab ? "[PREFAB]"
 																									  : "[FILE]")))));
 
 			ImGui::Button(iconBadge, ImVec2(m_thumbnailSize, m_thumbnailSize));
@@ -359,7 +359,7 @@ namespace Editor
 					}
 					else
 					{
-						Core::AssetManager::get().deleteAsset(path);
+						df::AssetManager::get().deleteAsset(path);
 					}
 				}
 				ImGui::Separator();
@@ -384,7 +384,7 @@ namespace Editor
 					}
 					else
 					{
-						Core::AssetManager::get().renameAsset(path, newPath);
+						df::AssetManager::get().renameAsset(path, newPath);
 					}
 					m_renamingPath.clear();
 				}
@@ -436,7 +436,7 @@ namespace Editor
 					   " \"albedoTexture\": \"\",\n  \"normalTexture\": \"\",\n  \"metallicRoughnessTexture\": \"\",\n "
 					   " \"emissiveTexture\": \"\",\n  \"blendMode\": 0,\n  \"depthMode\": 0,\n  \"cullMode\": 1\n}\n";
 			}
-			Core::AssetManager::get().registerAsset(matPath);
+			df::AssetManager::get().registerAsset(matPath);
 		}
 
 		if (ImGui::MenuItem("New Scene"))
@@ -453,7 +453,7 @@ namespace Editor
 			{
 				scFile << "{\n  \"scene_version\": 1,\n  \"entities\": []\n}\n";
 			}
-			Core::AssetManager::get().registerAsset(scenePath);
+			df::AssetManager::get().registerAsset(scenePath);
 		}
 
 		ImGui::Separator();

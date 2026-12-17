@@ -1,6 +1,6 @@
 #include "Engine/Core/Memory/DoubleBufferedArena.h"
 
-namespace Core
+namespace df
 {
 	DoubleBufferedArena::DoubleBufferedArena(size_t capacityPerBuffer)
 		: m_arenas{FrameArena(capacityPerBuffer), FrameArena(capacityPerBuffer)}

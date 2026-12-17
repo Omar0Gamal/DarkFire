@@ -2,7 +2,7 @@
 #include <cmath>
 #include <SimpleMath.h>
 
-namespace Core
+namespace df
 {
 	class Vector3d
 	{

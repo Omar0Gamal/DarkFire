@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <vector>
 
-namespace Audio
+namespace df::audio
 {
 	void AudioSystemImpl::initBusSoundGroup(AudioBusNode& node)
 	{
@@ -38,7 +38,7 @@ namespace Audio
 		}
 		else
 		{
-			Core::Log::get().warn("Audio", "Failed to init ma_sound_group for bus '{}': code = {}", node.name,
+			df::Log::get().warn("Audio", "Failed to init ma_sound_group for bus '{}': code = {}", node.name,
 				static_cast<int>(res));
 		}
 	}
@@ -154,12 +154,12 @@ namespace Audio
 		return 1.0f;
 	}
 
-	void AudioSystemImpl::setBusVolume(Core::AudioBus bus, float volume)
+	void AudioSystemImpl::setBusVolume(df::AudioBus bus, float volume)
 	{
 		setBusVolume(busEnumToName(bus), volume);
 	}
 
-	float AudioSystemImpl::getBusVolume(Core::AudioBus bus) const
+	float AudioSystemImpl::getBusVolume(df::AudioBus bus) const
 	{
 		return getBusVolume(busEnumToName(bus));
 	}
@@ -373,7 +373,7 @@ namespace Audio
 
 			if (!busesArray)
 			{
-				Core::Log::get().warn("Audio", "Bus configuration JSON does not contain valid buses array.");
+				df::Log::get().warn("Audio", "Bus configuration JSON does not contain valid buses array.");
 				return false;
 			}
 
@@ -427,7 +427,7 @@ namespace Audio
 
 			for (const auto& pb : unparented)
 			{
-				Core::Log::get().warn("Audio",
+				df::Log::get().warn("Audio",
 					"Could not resolve parent bus '{}' for bus '{}'. Registering under Master.", pb.parent, pb.name);
 				registerBus(pb.name, "Master");
 				setBusVolume(pb.name, pb.volume);

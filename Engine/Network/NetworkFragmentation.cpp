@@ -4,7 +4,7 @@
 #include <optional>
 #include <string>
 
-namespace Core::Network
+namespace df::net
 {
 	// -------------------------------------------------------------------------
 	// NetPacketHeader
@@ -20,67 +20,67 @@ namespace Core::Network
 		writer.writeUInt32(ackBitfield);
 	}
 
-	Core::Result<NetPacketHeader, std::string> NetPacketHeader::deserialize(NetBitReader& reader)
+	df::Result<NetPacketHeader, std::string> NetPacketHeader::deserialize(NetBitReader& reader)
 	{
 		NetPacketHeader h;
 		auto magicRes = reader.readUInt16();
 		if (!magicRes.isOk())
 		{
-			return Core::Result<NetPacketHeader, std::string>::error("Failed to read header magic");
+			return df::Result<NetPacketHeader, std::string>::error("Failed to read header magic");
 		}
 		h.protocolMagic = magicRes.value();
 		if (h.protocolMagic != 0xDF35)
 		{
-			return Core::Result<NetPacketHeader, std::string>::error("Invalid protocol magic");
+			return df::Result<NetPacketHeader, std::string>::error("Invalid protocol magic");
 		}
 
 		auto verRes = reader.readUInt16();
 		if (!verRes.isOk())
 		{
-			return Core::Result<NetPacketHeader, std::string>::error("Failed to read header version");
+			return df::Result<NetPacketHeader, std::string>::error("Failed to read header version");
 		}
 		h.protocolVersion = verRes.value();
 		if (h.protocolVersion != kNetworkProtocolVersion)
 		{
-			return Core::Result<NetPacketHeader, std::string>::error("Protocol version mismatch");
+			return df::Result<NetPacketHeader, std::string>::error("Protocol version mismatch");
 		}
 
 		auto chanRes = reader.readUInt8();
 		if (!chanRes.isOk())
 		{
-			return Core::Result<NetPacketHeader, std::string>::error("Failed to read channel");
+			return df::Result<NetPacketHeader, std::string>::error("Failed to read channel");
 		}
 		h.channel = static_cast<NetChannel>(chanRes.value());
 
 		auto flagsRes = reader.readUInt8();
 		if (!flagsRes.isOk())
 		{
-			return Core::Result<NetPacketHeader, std::string>::error("Failed to read flags");
+			return df::Result<NetPacketHeader, std::string>::error("Failed to read flags");
 		}
 		h.flags = flagsRes.value();
 
 		auto seqRes = reader.readUInt32();
 		if (!seqRes.isOk())
 		{
-			return Core::Result<NetPacketHeader, std::string>::error("Failed to read sequence");
+			return df::Result<NetPacketHeader, std::string>::error("Failed to read sequence");
 		}
 		h.sequence = seqRes.value();
 
 		auto ackRes = reader.readUInt32();
 		if (!ackRes.isOk())
 		{
-			return Core::Result<NetPacketHeader, std::string>::error("Failed to read ack");
+			return df::Result<NetPacketHeader, std::string>::error("Failed to read ack");
 		}
 		h.ack = ackRes.value();
 
 		auto ackBfRes = reader.readUInt32();
 		if (!ackBfRes.isOk())
 		{
-			return Core::Result<NetPacketHeader, std::string>::error("Failed to read ack bitfield");
+			return df::Result<NetPacketHeader, std::string>::error("Failed to read ack bitfield");
 		}
 		h.ackBitfield = ackBfRes.value();
 
-		return Core::Result<NetPacketHeader, std::string>::ok(h);
+		return df::Result<NetPacketHeader, std::string>::ok(h);
 	}
 
 	// -------------------------------------------------------------------------
@@ -134,25 +134,25 @@ namespace Core::Network
 		return fragments;
 	}
 
-	Core::Result<std::optional<std::vector<uint8_t>>, std::string> PacketFragmenter::reassembleFragment(
+	df::Result<std::optional<std::vector<uint8_t>>, std::string> PacketFragmenter::reassembleFragment(
 		uint64_t clientId, uint16_t fragmentId, uint8_t fragmentIndex, uint8_t fragmentCount, uint16_t totalPayloadSize,
 		const uint8_t* fragmentData, size_t fragmentSize, double currentTimeSec)
 	{
 		if (fragmentCount == 0 || fragmentCount > kMaxFragmentsPerPacket || fragmentIndex >= fragmentCount)
 		{
-			return Core::Result<std::optional<std::vector<uint8_t>>, std::string>::error(
+			return df::Result<std::optional<std::vector<uint8_t>>, std::string>::error(
 				"Invalid fragment index or count");
 		}
 
 		if (totalPayloadSize == 0 || totalPayloadSize > kMaxReassembledSize)
 		{
-			return Core::Result<std::optional<std::vector<uint8_t>>, std::string>::error(
+			return df::Result<std::optional<std::vector<uint8_t>>, std::string>::error(
 				"Total payload size exceeds bounds");
 		}
 
 		if (fragmentSize > totalPayloadSize)
 		{
-			return Core::Result<std::optional<std::vector<uint8_t>>, std::string>::error(
+			return df::Result<std::optional<std::vector<uint8_t>>, std::string>::error(
 				"Fragment size exceeds total payload size");
 		}
 
@@ -171,7 +171,7 @@ namespace Core::Network
 			size_t clientPending = getPendingAssemblyCount(clientId);
 			if (clientPending >= kMaxPendingAssemblies)
 			{
-				return Core::Result<std::optional<std::vector<uint8_t>>, std::string>::error(
+				return df::Result<std::optional<std::vector<uint8_t>>, std::string>::error(
 					"Client assembly quota exceeded");
 			}
 
@@ -190,7 +190,7 @@ namespace Core::Network
 
 		if (assembly->totalPayloadSize != totalPayloadSize || assembly->fragmentCount != fragmentCount)
 		{
-			return Core::Result<std::optional<std::vector<uint8_t>>, std::string>::error(
+			return df::Result<std::optional<std::vector<uint8_t>>, std::string>::error(
 				"Fragment assembly parameter mismatch");
 		}
 
@@ -215,7 +215,7 @@ namespace Core::Network
 			if (reassembled.size() != assembly->totalPayloadSize)
 			{
 				resetClient(clientId);
-				return Core::Result<std::optional<std::vector<uint8_t>>, std::string>::error(
+				return df::Result<std::optional<std::vector<uint8_t>>, std::string>::error(
 					"Reassembled payload size mismatch");
 			}
 
@@ -228,10 +228,10 @@ namespace Core::Network
 				}
 			}
 
-			return Core::Result<std::optional<std::vector<uint8_t>>, std::string>::ok(std::move(reassembled));
+			return df::Result<std::optional<std::vector<uint8_t>>, std::string>::ok(std::move(reassembled));
 		}
 
-		return Core::Result<std::optional<std::vector<uint8_t>>, std::string>::ok(std::nullopt);
+		return df::Result<std::optional<std::vector<uint8_t>>, std::string>::ok(std::nullopt);
 	}
 
 	void PacketFragmenter::purgeStaleAssemblies(double currentTimeSec, double maxAgeSec)

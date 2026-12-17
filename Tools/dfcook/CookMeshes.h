@@ -5,7 +5,7 @@
 #include <string>
 #include <filesystem>
 
-namespace dfcook
+namespace df::cook
 {
 	struct MeshLODData
 	{

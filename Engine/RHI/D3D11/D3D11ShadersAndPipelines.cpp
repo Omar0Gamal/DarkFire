@@ -4,7 +4,7 @@
 
 #include <algorithm>
 
-namespace Core::RHI
+namespace df::rhi
 {
 	Result<std::shared_ptr<IVertexShader>, std::string> D3D11RHIDevice::createVertexShader(
 		std::span<const uint8_t> bytecode)

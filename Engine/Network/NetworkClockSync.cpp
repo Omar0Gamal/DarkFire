@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <numeric>
 
-namespace Core::Network
+namespace df::net
 {
 	void NetworkClockSync::addSample(double t1_clientSend, double t2_serverRecv, double t3_serverSend,
 		double t4_clientRecv)

@@ -7,15 +7,15 @@
 #include <vector>
 #include <cstdint>
 
-namespace Core
+namespace df
 {
 	class Scene;
 }
 
-namespace Physics
+namespace df::physics
 {
-	using Core::Quaternion;
-	using Core::Vector3;
+	using df::Quaternion;
+	using df::Vector3;
 
 	// 1. Nonlinear Spring-Damper & Anti-Roll Coupling Primitives
 	struct DF_API SpringDamperParams
@@ -103,6 +103,6 @@ namespace Physics
 		float normalLoad = 0.0f;
 	};
 
-	DF_API void solveMultiPointGroundContacts(Core::Scene& scene, IPhysicsWorld& physics, Core::Entity bodyEntity,
+	DF_API void solveMultiPointGroundContacts(df::Scene& scene, IPhysicsWorld& physics, df::Entity bodyEntity,
 		std::vector<GroundContactMount>& mounts, float fixedDt, uint16_t groundLayerMask = 0xFFFF);
 }

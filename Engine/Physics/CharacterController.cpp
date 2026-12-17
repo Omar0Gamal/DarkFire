@@ -5,14 +5,14 @@
 #include <algorithm>
 #include <cmath>
 
-namespace Physics
+namespace df::physics
 {
 	KinematicCharacterController::KinematicCharacterController(const CharacterControllerParams& params)
 		: m_params(params)
 	{
 	}
 
-	void KinematicCharacterController::move(Core::Scene& scene, PhysicsWorld& physics, Core::Entity characterEntity,
+	void KinematicCharacterController::move(df::Scene& scene, PhysicsWorld& physics, df::Entity characterEntity,
 		const Vector3& displacement, float dt)
 	{
 		DF_PROFILE_SCOPE("KinematicCharacterController::move");
@@ -43,10 +43,10 @@ namespace Physics
 		// 2. Moving platform velocity inheritance
 		if (m_isGrounded && m_currentPlatformUuid.isValid() && dt > 1e-5f)
 		{
-			Core::Entity plat = scene.findEntityByUUID(m_currentPlatformUuid);
+			df::Entity plat = scene.findEntityByUUID(m_currentPlatformUuid);
 			if (plat.isValid())
 			{
-				const auto* rbState = plat.tryGetComponent<Core::RigidbodyRuntimeState>();
+				const auto* rbState = plat.tryGetComponent<df::RigidbodyRuntimeState>();
 				if (rbState)
 				{
 					const Vector3 platLinearVel = rbState->linearVelocity;
@@ -179,21 +179,21 @@ namespace Physics
 
 					m_isGrounded = true;
 					m_groundNormal = groundHit.normal;
-					m_currentPlatformUuid = groundHit.entity ? groundHit.entity.getUUID() : Core::UUID{};
+					m_currentPlatformUuid = groundHit.entity ? groundHit.entity.getUUID() : df::UUID{};
 				}
 				else
 				{
 					// Surface is too steep to be grounded
 					m_isGrounded = false;
 					m_groundNormal = up;
-					m_currentPlatformUuid = Core::UUID{};
+					m_currentPlatformUuid = df::UUID{};
 				}
 			}
 			else
 			{
 				m_isGrounded = false;
 				m_groundNormal = up;
-				m_currentPlatformUuid = Core::UUID{};
+				m_currentPlatformUuid = df::UUID{};
 			}
 		}
 		else if (displacement.y > 0.05f)
@@ -201,7 +201,7 @@ namespace Physics
 			// Ascending (e.g. jumping)
 			m_isGrounded = false;
 			m_groundNormal = up;
-			m_currentPlatformUuid = Core::UUID{};
+			m_currentPlatformUuid = df::UUID{};
 		}
 
 		// 5. Final transform and velocity updates

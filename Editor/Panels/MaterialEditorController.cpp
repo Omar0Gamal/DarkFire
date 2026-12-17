@@ -7,7 +7,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace Editor
+namespace df::editor
 {
 	ModifyMaterialPropertyCommand::ModifyMaterialPropertyCommand(MaterialEditorController* controller,
 		MaterialPropertyId propertyId, const MaterialPropertySnapshot& oldState,
@@ -41,8 +41,8 @@ namespace Editor
 		return sizeof(*this) + m_name.capacity();
 	}
 
-	MaterialEditorController::MaterialEditorController(Core::RHI::IRHIDevice* device,
-		Core::Renderer::ShaderLibrary* shaderLib, CommandHistory* history)
+	MaterialEditorController::MaterialEditorController(df::rhi::IRHIDevice* device,
+		df::renderer::ShaderLibrary* shaderLib, CommandHistory* history)
 		: m_device(device)
 		, m_shaderLib(shaderLib)
 		, m_history(history)
@@ -50,8 +50,8 @@ namespace Editor
 		initPreviewResources();
 	}
 
-	MaterialEditorController::MaterialEditorController(Core::RHI::IRHIDevice& device,
-		Core::Renderer::ShaderLibrary& shaderLib)
+	MaterialEditorController::MaterialEditorController(df::rhi::IRHIDevice& device,
+		df::renderer::ShaderLibrary& shaderLib)
 		: m_device(&device)
 		, m_shaderLib(&shaderLib)
 	{
@@ -64,12 +64,12 @@ namespace Editor
 	{
 		if (!m_device) return;
 
-		Core::RHI::GpuTextureDesc desc{};
+		df::rhi::GpuTextureDesc desc{};
 		desc.width = 512;
 		desc.height = 512;
-		desc.format = Core::RHI::PixelFormat::R8G8B8A8_UNORM;
-		desc.bindFlags = Core::RHI::BufferBindFlags::RenderTarget | Core::RHI::BufferBindFlags::ShaderResource;
-		desc.usage = Core::RHI::BufferUsage::Default;
+		desc.format = df::rhi::PixelFormat::R8G8B8A8_UNORM;
+		desc.bindFlags = df::rhi::BufferBindFlags::RenderTarget | df::rhi::BufferBindFlags::ShaderResource;
+		desc.usage = df::rhi::BufferUsage::Default;
 
 		auto res = m_device->createTexture(desc);
 		if (res.isOk())
@@ -79,7 +79,7 @@ namespace Editor
 
 		try
 		{
-			m_previewRenderer = std::make_unique<Core::Renderer::SceneRenderer>(*m_device);
+			m_previewRenderer = std::make_unique<df::renderer::SceneRenderer>(*m_device);
 			m_previewRenderer->resize(512, 512);
 		}
 		catch (...)
@@ -88,11 +88,11 @@ namespace Editor
 		}
 	}
 
-	void MaterialEditorController::setTargetMaterial(Core::AssetGuid materialGuid)
+	void MaterialEditorController::setTargetMaterial(df::AssetGuid materialGuid)
 	{
 		m_activeMaterialGuid = materialGuid;
-		auto path = Core::AssetManager::get().getPathFromGuid(materialGuid);
-		auto mat = std::make_shared<Core::Renderer::Material>("Material_" + materialGuid.toString());
+		auto path = df::AssetManager::get().getPathFromGuid(materialGuid);
+		auto mat = std::make_shared<df::renderer::Material>("Material_" + materialGuid.toString());
 		if (!path.empty() && std::filesystem::exists(path))
 		{
 			mat->setAssetPath(path.string());
@@ -100,7 +100,7 @@ namespace Editor
 		setTargetMaterial(mat);
 	}
 
-	void MaterialEditorController::setTargetMaterial(std::shared_ptr<Core::Renderer::Material> material)
+	void MaterialEditorController::setTargetMaterial(std::shared_ptr<df::renderer::Material> material)
 	{
 		m_activeMaterial = std::move(material);
 		m_savedSnapshot = getSnapshot();
@@ -147,7 +147,7 @@ namespace Editor
 		}
 	}
 
-	void MaterialEditorController::setBaseColor(const Core::Vector4& color)
+	void MaterialEditorController::setBaseColor(const df::Vector4& color)
 	{
 		auto oldSnap = getSnapshot();
 		auto newSnap = oldSnap;
@@ -179,7 +179,7 @@ namespace Editor
 		pushPropertyCommand(MaterialPropertyId::NormalStrength, oldSnap, newSnap);
 	}
 
-	void MaterialEditorController::setEmissiveColor(const Core::Vector3& color)
+	void MaterialEditorController::setEmissiveColor(const df::Vector3& color)
 	{
 		auto oldSnap = getSnapshot();
 		auto newSnap = oldSnap;
@@ -211,7 +211,7 @@ namespace Editor
 		pushPropertyCommand(MaterialPropertyId::AoMultiplier, oldSnap, newSnap);
 	}
 
-	void MaterialEditorController::setPermutationFlags(Core::Renderer::ShaderPermutationFlags flags)
+	void MaterialEditorController::setPermutationFlags(df::renderer::ShaderPermutationFlags flags)
 	{
 		auto oldSnap = getSnapshot();
 		auto newSnap = oldSnap;
@@ -219,9 +219,9 @@ namespace Editor
 		pushPropertyCommand(MaterialPropertyId::PermutationFlags, oldSnap, newSnap);
 	}
 
-	Core::Vector4 MaterialEditorController::getBaseColor() const noexcept
+	df::Vector4 MaterialEditorController::getBaseColor() const noexcept
 	{
-		return m_activeMaterial ? m_activeMaterial->getBaseColor() : Core::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
+		return m_activeMaterial ? m_activeMaterial->getBaseColor() : df::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
 	}
 
 	float MaterialEditorController::getRoughness() const noexcept
@@ -239,9 +239,9 @@ namespace Editor
 		return m_activeMaterial ? m_activeMaterial->getNormalScale() : 1.0f;
 	}
 
-	Core::Vector3 MaterialEditorController::getEmissiveColor() const noexcept
+	df::Vector3 MaterialEditorController::getEmissiveColor() const noexcept
 	{
-		return m_activeMaterial ? m_activeMaterial->getEmissiveColor() : Core::Vector3(0.0f, 0.0f, 0.0f);
+		return m_activeMaterial ? m_activeMaterial->getEmissiveColor() : df::Vector3(0.0f, 0.0f, 0.0f);
 	}
 
 	float MaterialEditorController::getEmissiveIntensity() const noexcept
@@ -375,7 +375,7 @@ namespace Editor
 			float colArr[4] = {baseCol.x, baseCol.y, baseCol.z, baseCol.w};
 			if (ImGui::ColorEdit4("Base Color", colArr))
 			{
-				setBaseColor(Core::Vector4(colArr[0], colArr[1], colArr[2], colArr[3]));
+				setBaseColor(df::Vector4(colArr[0], colArr[1], colArr[2], colArr[3]));
 			}
 
 			float roughness = getRoughness();
@@ -400,7 +400,7 @@ namespace Editor
 			float emArr[3] = {emissiveCol.x, emissiveCol.y, emissiveCol.z};
 			if (ImGui::ColorEdit3("Emissive Color", emArr))
 			{
-				setEmissiveColor(Core::Vector3(emArr[0], emArr[1], emArr[2]));
+				setEmissiveColor(df::Vector3(emArr[0], emArr[1], emArr[2]));
 			}
 
 			float emissiveInt = getEmissiveIntensity();

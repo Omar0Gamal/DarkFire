@@ -10,33 +10,33 @@
 #undef max
 #endif
 
-namespace Physics
+namespace df::physics
 {
-	void PhysicsWorld::solveJointConstraints(Core::Scene& scene, float fixedTimeStep, int iter, int solverIterations,
+	void PhysicsWorld::solveJointConstraints(df::Scene& scene, float fixedTimeStep, int iter, int solverIterations,
 		std::span<const JointConstraint> sortedJoints)
 	{
 		auto& reg = scene.getRegistry();
 
 		for (const auto& j : sortedJoints)
 		{
-			Core::Entity entA = findEntityByCanonicalUUID(scene, j.entityAUuid);
+			df::Entity entA = findEntityByCanonicalUUID(scene, j.entityAUuid);
 			if (!entA.isValid()) continue;
 			auto hA = entA.getHandle();
-			if (!reg.all_of<Core::TransformComponent>(hA)) continue;
+			if (!reg.all_of<df::TransformComponent>(hA)) continue;
 
-			auto& transA = reg.get<Core::TransformComponent>(hA);
-			auto* rbA = reg.try_get<Core::RigidbodyComponent>(hA);
-			auto* stateA = reg.try_get<Core::RigidbodyRuntimeState>(hA);
+			auto& transA = reg.get<df::TransformComponent>(hA);
+			auto* rbA = reg.try_get<df::RigidbodyComponent>(hA);
+			auto* stateA = reg.try_get<df::RigidbodyRuntimeState>(hA);
 			bool dynamicA = (rbA && !rbA->isKinematic && rbA->mass > 0.0f);
 			float invMassA = dynamicA ? (1.0f / rbA->mass) : 0.0f;
 			Vector3 invInertiaA = dynamicA
-									  ? computeInverseInertiaLocal(reg.try_get<Core::ColliderComponent>(hA), rbA->mass)
+									  ? computeInverseInertiaLocal(reg.try_get<df::ColliderComponent>(hA), rbA->mass)
 									  : Vector3(0.0f, 0.0f, 0.0f);
 
-			Core::Entity entB;
-			Core::TransformComponent* transBPtr = nullptr;
-			Core::RigidbodyComponent* rbB = nullptr;
-			Core::RigidbodyRuntimeState* stateB = nullptr;
+			df::Entity entB;
+			df::TransformComponent* transBPtr = nullptr;
+			df::RigidbodyComponent* rbB = nullptr;
+			df::RigidbodyRuntimeState* stateB = nullptr;
 			bool dynamicB = false;
 			float invMassB = 0.0f;
 			Vector3 invInertiaB(0.0f, 0.0f, 0.0f);
@@ -47,15 +47,15 @@ namespace Physics
 				if (entB.isValid())
 				{
 					auto hB = entB.getHandle();
-					if (reg.all_of<Core::TransformComponent>(hB))
+					if (reg.all_of<df::TransformComponent>(hB))
 					{
-						transBPtr = &reg.get<Core::TransformComponent>(hB);
-						rbB = reg.try_get<Core::RigidbodyComponent>(hB);
-						stateB = reg.try_get<Core::RigidbodyRuntimeState>(hB);
+						transBPtr = &reg.get<df::TransformComponent>(hB);
+						rbB = reg.try_get<df::RigidbodyComponent>(hB);
+						stateB = reg.try_get<df::RigidbodyRuntimeState>(hB);
 						dynamicB = (rbB && !rbB->isKinematic && rbB->mass > 0.0f);
 						invMassB = dynamicB ? (1.0f / rbB->mass) : 0.0f;
 						invInertiaB =
-							dynamicB ? computeInverseInertiaLocal(reg.try_get<Core::ColliderComponent>(hB), rbB->mass)
+							dynamicB ? computeInverseInertiaLocal(reg.try_get<df::ColliderComponent>(hB), rbB->mass)
 									 : Vector3(0.0f, 0.0f, 0.0f);
 					}
 				}
@@ -82,7 +82,7 @@ namespace Physics
 			Vector3 rB = transBPtr ? (worldAnchorB - transBPtr->position) : Vector3(0.0f, 0.0f, 0.0f);
 			Vector3 velB = (dynamicB && stateB) ? stateB->linearVelocity : Vector3(0.0f, 0.0f, 0.0f);
 			Vector3 omegaB = (dynamicB && stateB) ? stateB->angularVelocity : Vector3(0.0f, 0.0f, 0.0f);
-			Core::Quaternion rotB = transBPtr ? transBPtr->rotation : Core::Quaternion(0.0f, 0.0f, 0.0f, 1.0f);
+			df::Quaternion rotB = transBPtr ? transBPtr->rotation : df::Quaternion(0.0f, 0.0f, 0.0f, 1.0f);
 			Vector3 pointVelB = velB + omegaB.Cross(rB);
 
 			if (j.type == JointType::Distance)

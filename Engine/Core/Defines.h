@@ -17,7 +17,7 @@
 #define DF_MODULE_API __declspec(dllexport)
 #endif
 
-namespace Core
+namespace df
 {
 	DF_API void reportAssertionFailure(const char* expr, const char* msg, const char* file, int line);
 	DF_API void reportVerifyFailure(const char* expr, const char* msg, const char* file, int line);
@@ -38,7 +38,7 @@ namespace Core
 	{                                                                                                                  \
 		if (!(expr))                                                                                                   \
 		{                                                                                                              \
-			::Core::reportAssertionFailure(#expr, msg, __FILE__, __LINE__);                                            \
+			::df::reportAssertionFailure(#expr, msg, __FILE__, __LINE__);                                            \
 			DF_DEBUGBREAK();                                                                                           \
 		}                                                                                                              \
 	} while (0)
@@ -51,7 +51,7 @@ namespace Core
 	{                                                                                                                  \
 		if (!(expr))                                                                                                   \
 		{                                                                                                              \
-			::Core::reportVerifyFailure(#expr, msg, __FILE__, __LINE__);                                               \
+			::df::reportVerifyFailure(#expr, msg, __FILE__, __LINE__);                                               \
 		}                                                                                                              \
 	} while (0)
 #else // DF_DIST

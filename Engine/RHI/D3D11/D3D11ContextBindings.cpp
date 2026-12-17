@@ -4,7 +4,7 @@
 
 #include <algorithm>
 
-namespace Core::RHI
+namespace df::rhi
 {
 	void D3D11DeviceContext::setVertexShader(const std::shared_ptr<IVertexShader>& vs)
 	{

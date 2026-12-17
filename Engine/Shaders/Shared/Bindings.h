@@ -96,12 +96,12 @@
 #include "Engine/Core/Math/Math.h"
 #include <cstdint>
 
-namespace Core::Renderer
+namespace df::renderer
 {
-	using float4 = Math::Vector4;
-	using float3 = Math::Vector3;
-	using float2 = Math::Vector2;
-	using float4x4 = Math::Matrix;
+	using float4 = math::Vector4;
+	using float3 = math::Vector3;
+	using float2 = math::Vector2;
+	using float4x4 = math::Matrix;
 	using uint = uint32_t;
 	struct uint4
 	{
@@ -422,7 +422,7 @@ namespace Core::Renderer
 	};
 
 #ifdef __cplusplus
-} // namespace Core::Renderer
+} // namespace df::renderer
 #endif
 
 #endif // DARKFIRE_SHADER_BINDINGS_H

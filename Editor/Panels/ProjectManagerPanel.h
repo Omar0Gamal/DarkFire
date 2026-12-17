@@ -6,7 +6,7 @@
 #include <filesystem>
 #include <functional>
 
-namespace Editor
+namespace df::editor
 {
 	struct ProjectItem
 	{

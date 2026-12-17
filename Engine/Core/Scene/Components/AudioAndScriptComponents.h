@@ -6,7 +6,7 @@
 #include <memory>
 #include <cstdint>
 
-namespace Core
+namespace df
 {
 	// ==========================================
 	// Scripting Component

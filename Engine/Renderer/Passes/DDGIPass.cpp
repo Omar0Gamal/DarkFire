@@ -8,29 +8,29 @@
 #include <cstring>
 #include <d3d11.h>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	namespace
 	{
 		struct WorldBoundsMetrics
 		{
-			Math::Vector3 worldMin{1e30f, 1e30f, 1e30f};
-			Math::Vector3 worldMax{-1e30f, -1e30f, -1e30f};
+			math::Vector3 worldMin{1e30f, 1e30f, 1e30f};
+			math::Vector3 worldMax{-1e30f, -1e30f, -1e30f};
 			float maxExtent = 0.0f;
 			float obbVolume = 0.0f;
 		};
 
-		WorldBoundsMetrics computeWorldBoundsMetrics(const Math::BoundingBox& localBounds, const Math::Matrix& world)
+		WorldBoundsMetrics computeWorldBoundsMetrics(const math::BoundingBox& localBounds, const math::Matrix& world)
 		{
 			WorldBoundsMetrics metrics;
-			const Math::Vector3 fullLocalSize(std::max(0.0f, localBounds.Extents.x * 2.0f),
+			const math::Vector3 fullLocalSize(std::max(0.0f, localBounds.Extents.x * 2.0f),
 				std::max(0.0f, localBounds.Extents.y * 2.0f), std::max(0.0f, localBounds.Extents.z * 2.0f));
 
-			const Math::Vector3 axisX(world._11 * fullLocalSize.x, world._12 * fullLocalSize.x,
+			const math::Vector3 axisX(world._11 * fullLocalSize.x, world._12 * fullLocalSize.x,
 				world._13 * fullLocalSize.x);
-			const Math::Vector3 axisY(world._21 * fullLocalSize.y, world._22 * fullLocalSize.y,
+			const math::Vector3 axisY(world._21 * fullLocalSize.y, world._22 * fullLocalSize.y,
 				world._23 * fullLocalSize.y);
-			const Math::Vector3 axisZ(world._31 * fullLocalSize.z, world._32 * fullLocalSize.z,
+			const math::Vector3 axisZ(world._31 * fullLocalSize.z, world._32 * fullLocalSize.z,
 				world._33 * fullLocalSize.z);
 
 			metrics.maxExtent = std::max({axisX.Length(), axisY.Length(), axisZ.Length()});
@@ -40,30 +40,30 @@ namespace Core::Renderer
 			localBounds.GetCorners(corners);
 			for (int i = 0; i < 8; ++i)
 			{
-				const Math::Vector4 c(corners[i].x, corners[i].y, corners[i].z, 1.0f);
-				const Math::Vector4 wc = Math::Vector4::Transform(c, world);
-				const Math::Vector3 wp(wc.x, wc.y, wc.z);
-				metrics.worldMin = Math::Vector3::Min(metrics.worldMin, wp);
-				metrics.worldMax = Math::Vector3::Max(metrics.worldMax, wp);
+				const math::Vector4 c(corners[i].x, corners[i].y, corners[i].z, 1.0f);
+				const math::Vector4 wc = math::Vector4::Transform(c, world);
+				const math::Vector3 wp(wc.x, wc.y, wc.z);
+				metrics.worldMin = math::Vector3::Min(metrics.worldMin, wp);
+				metrics.worldMax = math::Vector3::Max(metrics.worldMax, wp);
 			}
 			return metrics;
 		}
 
-		DDGIScenePrimitive makeDDGIPrimitive(const Math::BoundingBox& localBounds, const Math::Matrix& meshWorld,
+		DDGIScenePrimitive makeDDGIPrimitive(const math::BoundingBox& localBounds, const math::Matrix& meshWorld,
 			float shapeType, const Material* mat)
 		{
-			const Math::Vector3 safeHalfExtents(std::max(localBounds.Extents.x, 0.025f),
+			const math::Vector3 safeHalfExtents(std::max(localBounds.Extents.x, 0.025f),
 				std::max(localBounds.Extents.y, 0.025f), std::max(localBounds.Extents.z, 0.025f));
-			const Math::Matrix localBoxToMesh =
-				Math::Matrix::CreateScale(safeHalfExtents * 2.0f) * Math::Matrix::CreateTranslation(localBounds.Center);
-			const Math::Matrix primWorld = localBoxToMesh * meshWorld;
+			const math::Matrix localBoxToMesh =
+				math::Matrix::CreateScale(safeHalfExtents * 2.0f) * math::Matrix::CreateTranslation(localBounds.Center);
+			const math::Matrix primWorld = localBoxToMesh * meshWorld;
 
 			DDGIScenePrimitive prim{};
 			prim.worldMatrix = primWorld;
 			prim.invWorldMatrix = primWorld.Invert();
 
-			Math::Vector4 baseCol(0.8f, 0.8f, 0.8f, 1.0f);
-			Math::Vector3 emissive(0.0f, 0.0f, 0.0f);
+			math::Vector4 baseCol(0.8f, 0.8f, 0.8f, 1.0f);
+			math::Vector3 emissive(0.0f, 0.0f, 0.0f);
 			float emissiveIntensity = 0.0f;
 			float metallic = 0.0f;
 			if (mat)
@@ -74,15 +74,15 @@ namespace Core::Renderer
 				metallic = mat->getMetallic();
 			}
 
-			prim.albedoShape = Math::Vector4(baseCol.x, baseCol.y, baseCol.z, shapeType);
-			prim.emissiveFlags = Math::Vector4(emissive.x * emissiveIntensity, emissive.y * emissiveIntensity,
+			prim.albedoShape = math::Vector4(baseCol.x, baseCol.y, baseCol.z, shapeType);
+			prim.emissiveFlags = math::Vector4(emissive.x * emissiveIntensity, emissive.y * emissiveIntensity,
 				emissive.z * emissiveIntensity, metallic);
 			return prim;
 		}
 
 		template<typename T>
-		void uploadDDGIStructuredBuffer(RHI::IRHIDevice& device, RHI::IDeviceContext& context,
-			std::shared_ptr<RHI::IGpuBuffer>& buf, uint32_t& capacity, const std::vector<T>& vec)
+		void uploadDDGIStructuredBuffer(rhi::IRHIDevice& device, rhi::IDeviceContext& context,
+			std::shared_ptr<rhi::IGpuBuffer>& buf, uint32_t& capacity, const std::vector<T>& vec)
 		{
 			T fallbackZero{};
 			const uint32_t needCount = std::max<uint32_t>(static_cast<uint32_t>(vec.size()), 1u);
@@ -90,10 +90,10 @@ namespace Core::Renderer
 
 			if (!buf || needCount > capacity)
 			{
-				RHI::GpuBufferDesc desc{};
+				rhi::GpuBufferDesc desc{};
 				desc.size = static_cast<size_t>(needCount) * sizeof(T);
-				desc.usage = RHI::BufferUsage::Default;
-				desc.bindFlags = RHI::BufferBindFlags::ShaderResource;
+				desc.usage = rhi::BufferUsage::Default;
+				desc.bindFlags = rhi::BufferBindFlags::ShaderResource;
 				desc.structureByteStride = sizeof(T);
 				auto res = device.createBuffer(desc, dataPtr);
 				if (res.isOk())
@@ -134,30 +134,30 @@ namespace Core::Renderer
 		}
 
 		uint32_t gpuPrimCount = 0u;
-		std::vector<Detail::DDGIBVHSourceMesh> bvhSources;
+		std::vector<detail::DDGIBVHSourceMesh> bvhSources;
 		if (scene.environment.enableDDGI && m_bufDDGIPrimitives && !scene.meshes.empty())
 		{
 			constexpr float kMaxContainerVolumeRatio = 0.60f;
 			constexpr float kMinPrimitiveExtent = 0.15f;
 
-			Math::Vector3 sceneMin(1e30f, 1e30f, 1e30f);
-			Math::Vector3 sceneMax(-1e30f, -1e30f, -1e30f);
+			math::Vector3 sceneMin(1e30f, 1e30f, 1e30f);
+			math::Vector3 sceneMax(-1e30f, -1e30f, -1e30f);
 			if (scene.meshes.size() > 1)
 			{
 				for (const auto& mesh : scene.meshes)
 				{
 					const GpuMesh& gpu = getOrCreateMesh(mesh.meshPath);
-					const Math::BoundingBox bounds =
+					const math::BoundingBox bounds =
 						(gpu.localBounds.Extents.x > 0.0f || gpu.localBounds.Extents.y > 0.0f ||
 							gpu.localBounds.Extents.z > 0.0f)
 							? gpu.localBounds
-							: Math::BoundingBox(Math::Vector3(0.0f, 0.0f, 0.0f), Math::Vector3(0.5f, 0.5f, 0.5f));
+							: math::BoundingBox(math::Vector3(0.0f, 0.0f, 0.0f), math::Vector3(0.5f, 0.5f, 0.5f));
 					const WorldBoundsMetrics meshMetrics = computeWorldBoundsMetrics(bounds, mesh.world);
-					sceneMin = Math::Vector3::Min(sceneMin, meshMetrics.worldMin);
-					sceneMax = Math::Vector3::Max(sceneMax, meshMetrics.worldMax);
+					sceneMin = math::Vector3::Min(sceneMin, meshMetrics.worldMin);
+					sceneMax = math::Vector3::Max(sceneMax, meshMetrics.worldMax);
 				}
 			}
-			const Math::Vector3 sceneSpan = Math::Vector3::Max(sceneMax - sceneMin, Math::Vector3(0.0f, 0.0f, 0.0f));
+			const math::Vector3 sceneSpan = math::Vector3::Max(sceneMax - sceneMin, math::Vector3(0.0f, 0.0f, 0.0f));
 			const float sceneAabbVolume = (scene.meshes.size() > 1) ? (sceneSpan.x * sceneSpan.y * sceneSpan.z) : 0.0f;
 
 			auto emitPrimitive = [&](const DDGIScenePrimitive& prim, bool hasBVH)
@@ -188,7 +188,7 @@ namespace Core::Renderer
 
 				if (hasBVH)
 				{
-					Detail::DDGIBVHSourceMesh src{};
+					detail::DDGIBVHSourceMesh src{};
 					src.meshPath = mesh.meshPath;
 					src.world = mesh.world;
 					src.gpu = &gpu;
@@ -196,9 +196,9 @@ namespace Core::Renderer
 					src.materialIdentity = bvhOverride;
 					if (bvhOverride)
 					{
-						const Math::Vector4 bc = bvhOverride->getBaseColor();
-						const Math::Vector3 avgTex = getTextureAverageAlbedo(bvhOverride->getAlbedoTexturePath());
-						src.overrideMaterial.albedo = Math::Vector3(bc.x * avgTex.x, bc.y * avgTex.y, bc.z * avgTex.z);
+						const math::Vector4 bc = bvhOverride->getBaseColor();
+						const math::Vector3 avgTex = getTextureAverageAlbedo(bvhOverride->getAlbedoTexturePath());
+						src.overrideMaterial.albedo = math::Vector3(bc.x * avgTex.x, bc.y * avgTex.y, bc.z * avgTex.z);
 						src.overrideMaterial.emissive =
 							bvhOverride->getEmissiveColor() * bvhOverride->getEmissiveIntensity();
 						src.overrideMaterial.metallic = bvhOverride->getMetallic();
@@ -215,11 +215,11 @@ namespace Core::Renderer
 					continue;
 				}
 
-				const Math::BoundingBox modelBounds =
+				const math::BoundingBox modelBounds =
 					(gpu.localBounds.Extents.x > 0.0f || gpu.localBounds.Extents.y > 0.0f ||
 						gpu.localBounds.Extents.z > 0.0f)
 						? gpu.localBounds
-						: Math::BoundingBox(Math::Vector3(0.0f, 0.0f, 0.0f), Math::Vector3(0.5f, 0.5f, 0.5f));
+						: math::BoundingBox(math::Vector3(0.0f, 0.0f, 0.0f), math::Vector3(0.5f, 0.5f, 0.5f));
 
 				if (gpu.submeshes.size() > 1)
 				{
@@ -249,7 +249,7 @@ namespace Core::Renderer
 				}
 				else
 				{
-					const Math::BoundingBox singleBounds =
+					const math::BoundingBox singleBounds =
 						(gpu.submeshes.size() == 1 && (gpu.submeshes[0].localBounds.Extents.x > 0.0f ||
 														  gpu.submeshes[0].localBounds.Extents.y > 0.0f ||
 														  gpu.submeshes[0].localBounds.Extents.z > 0.0f))
@@ -297,10 +297,10 @@ namespace Core::Renderer
 		}
 		else
 		{
-			const uint64_t sceneHash = Detail::computeDDGIBVHSceneHash(bvhSources);
+			const uint64_t sceneHash = detail::computeDDGIBVHSceneHash(bvhSources);
 			if (sceneHash != m_cachedDDGIBVHHash || !m_bufDDGIBVHNodes || !m_bufDDGITriangles)
 			{
-				Detail::assembleWorldDDGIBVH(bvhSources, m_cachedDDGITriangles, m_cachedDDGIBVHs);
+				detail::assembleWorldDDGIBVH(bvhSources, m_cachedDDGITriangles, m_cachedDDGIBVHs);
 				uploadDDGIStructuredBuffer(m_device, *m_context, m_bufDDGIBVHNodes, m_ddgiBvhNodeCapacity,
 					m_cachedDDGIBVHs);
 				uploadDDGIStructuredBuffer(m_device, *m_context, m_bufDDGITriangles, m_ddgiTriangleCapacity,
@@ -320,19 +320,19 @@ namespace Core::Renderer
 		}
 
 		CBDDGI cbDDGI{};
-		cbDDGI.gridOriginSpacing = Math::Vector4(scene.environment.ddgiOrigin.x, scene.environment.ddgiOrigin.y,
+		cbDDGI.gridOriginSpacing = math::Vector4(scene.environment.ddgiOrigin.x, scene.environment.ddgiOrigin.y,
 			scene.environment.ddgiOrigin.z,
 			scene.environment.ddgiProbeSpacing > 0.1f ? scene.environment.ddgiProbeSpacing : 2.0f);
-		cbDDGI.gridCountsExtents = Math::Vector4(scene.environment.ddgiProbeCounts.x,
+		cbDDGI.gridCountsExtents = math::Vector4(scene.environment.ddgiProbeCounts.x,
 			scene.environment.ddgiProbeCounts.y, scene.environment.ddgiProbeCounts.z,
 			scene.environment.ddgiNormalBias > 0.001f ? scene.environment.ddgiNormalBias : 0.15f);
-		cbDDGI.ddgiParams = Math::Vector4(
+		cbDDGI.ddgiParams = math::Vector4(
 			scene.environment.ddgiEnergyPreservation > 0.0f ? scene.environment.ddgiEnergyPreservation : 0.85f,
 			m_ddgiHistoryValid ? (scene.environment.ddgiHysteresis > 0.0f ? scene.environment.ddgiHysteresis : 0.95f)
 							   : 0.0f,
 			scene.environment.ddgiIntensity > 0.0f ? scene.environment.ddgiIntensity : 1.0f,
 			scene.environment.enableDDGI ? 1.0f : 0.0f);
-		cbDDGI.bounceParams = Math::Vector4(std::max(scene.environment.ddgiAlbedoBoost, 1.0f),
+		cbDDGI.bounceParams = math::Vector4(std::max(scene.environment.ddgiAlbedoBoost, 1.0f),
 			std::clamp(scene.environment.ddgiUnoccludedSkyFraction, 0.0f, 1.0f), 0.0f, 0.0f);
 		cbDDGI.ddgiPrimitiveCounts = {gpuPrimCount, m_frameIndex, m_cachedDDGIBVHNodeCount,
 			static_cast<uint32_t>(scene.environment.skyType)};
@@ -359,19 +359,19 @@ namespace Core::Renderer
 		// Pushes probes trapped inside solid geometry or hugging walls cleanly into free space.
 		if (!m_ddgiHistoryValid && m_bufDDGIProbeOffsets)
 		{
-			const Math::Vector3 origin(cbDDGI.gridOriginSpacing.x, cbDDGI.gridOriginSpacing.y,
+			const math::Vector3 origin(cbDDGI.gridOriginSpacing.x, cbDDGI.gridOriginSpacing.y,
 				cbDDGI.gridOriginSpacing.z);
 			const std::span<const DDGIScenePrimitive> nonBvhSpan(m_cachedDDGIUploadPrimitives.data(), gpuPrimCount);
-			auto probeOffsets = Detail::computeDDGIProbeOffsets(origin, countX, countY, countZ,
+			auto probeOffsets = detail::computeDDGIProbeOffsets(origin, countX, countY, countZ,
 				cbDDGI.gridOriginSpacing.w, nonBvhSpan, m_cachedDDGIBVHs, m_cachedDDGITriangles, kMaxDDGIProbes);
 			m_context->updateSubresource(m_bufDDGIProbeOffsets, probeOffsets.data(),
-				sizeof(Math::Vector4) * kMaxDDGIProbes);
+				sizeof(math::Vector4) * kMaxDDGIProbes);
 
 			uint32_t inactive = 0u, relocated = 0u;
 			const uint32_t probeCount = std::min(totalProbes, kMaxDDGIProbes);
 			for (uint32_t i = 0; i < probeCount; ++i)
 			{
-				const Math::Vector4& o = probeOffsets[i];
+				const math::Vector4& o = probeOffsets[i];
 				if (o.w < 0.5f) ++inactive;
 				else if (o.x != 0.0f || o.y != 0.0f || o.z != 0.0f) ++relocated;
 			}
@@ -402,7 +402,7 @@ namespace Core::Renderer
 		if (m_cbShadow) m_context->setConstantBufferCS(DF_SLOT_CB_SHADOW, m_cbShadow);
 		if (m_bufLights) m_context->setShaderResourceBufferCS(DF_SLOT_BUF_LIGHTS, m_bufLights);
 
-		std::shared_ptr<RHI::IGpuTexture> skyTex = scene.environment.skyboxTexture;
+		std::shared_ptr<rhi::IGpuTexture> skyTex = scene.environment.skyboxTexture;
 		if (!skyTex && !scene.environment.skyboxTexturePath.empty())
 		{
 			skyTex = getOrCreateTexture(scene.environment.skyboxTexturePath);

@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace Editor
+namespace df::editor
 {
 	EditorCamera::EditorCamera()
 		: EditorCamera(60.0f, 16.0f / 9.0f, 0.1f, 1000.0f)
@@ -49,7 +49,7 @@ namespace Editor
 
 	void EditorCamera::setAngles(float pitch, float yaw)
 	{
-		m_pitch = std::clamp(pitch, -Core::Math::HALF_PI + 0.01f, Core::Math::HALF_PI - 0.01f);
+		m_pitch = std::clamp(pitch, -df::math::HALF_PI + 0.01f, df::math::HALF_PI - 0.01f);
 		m_yaw = yaw;
 		m_position = calculatePosition();
 		updateCameraVectors();
@@ -58,7 +58,7 @@ namespace Editor
 
 	void EditorCamera::onUpdate(float deltaTime, bool isViewportHovered, bool isViewportFocused)
 	{
-		using namespace Platform;
+		using namespace df::platform;
 
 		Vector2 mouseDelta = Input::getMouseDelta();
 		float scrollDelta = Input::getMouseScrollDelta();
@@ -86,7 +86,7 @@ namespace Editor
 				float lookSpeed = 0.003f;
 				m_yaw += mouseDelta.x * lookSpeed;
 				m_pitch -= mouseDelta.y * lookSpeed;
-				m_pitch = std::clamp(m_pitch, -Core::Math::HALF_PI + 0.01f, Core::Math::HALF_PI - 0.01f);
+				m_pitch = std::clamp(m_pitch, -df::math::HALF_PI + 0.01f, df::math::HALF_PI - 0.01f);
 				updateCameraVectors();
 				m_focalPoint = m_position + m_forward * m_distance;
 
@@ -160,7 +160,7 @@ namespace Editor
 		float rotSpeed = 0.005f;
 		m_yaw += delta.x * rotSpeed;
 		m_pitch += delta.y * rotSpeed;
-		m_pitch = std::clamp(m_pitch, -Core::Math::HALF_PI + 0.01f, Core::Math::HALF_PI - 0.01f);
+		m_pitch = std::clamp(m_pitch, -df::math::HALF_PI + 0.01f, df::math::HALF_PI - 0.01f);
 	}
 
 	void EditorCamera::mouseZoom(float delta)
@@ -212,9 +212,9 @@ namespace Editor
 
 	void EditorCamera::updateMatrices()
 	{
-		m_viewMatrix = Core::Math::lookAtLH(m_position, m_position + m_forward, m_up);
+		m_viewMatrix = df::math::lookAtLH(m_position, m_position + m_forward, m_up);
 		m_projectionMatrix =
-			Core::Math::perspectiveFovLHReversedZ(Core::Math::toRadians(m_fov), m_aspectRatio, m_nearZ, m_farZ);
+			df::math::perspectiveFovLHReversedZ(df::math::toRadians(m_fov), m_aspectRatio, m_nearZ, m_farZ);
 		m_viewProjMatrix = m_viewMatrix * m_projectionMatrix;
 		m_invViewProjMatrix = m_viewProjMatrix.Invert();
 	}

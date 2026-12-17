@@ -6,7 +6,7 @@
 #include <string_view>
 #include <filesystem>
 
-namespace Core
+namespace df
 {
 	enum class AssetType : uint32_t
 	{

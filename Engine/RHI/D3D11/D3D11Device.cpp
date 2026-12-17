@@ -6,7 +6,7 @@
 #include <dxgidebug.h>
 #include <algorithm>
 
-namespace Core::RHI
+namespace df::rhi
 {
 	D3D11RHIDevice::D3D11RHIDevice(bool enableDebugLayer)
 		: m_enableDebugLayer(enableDebugLayer)

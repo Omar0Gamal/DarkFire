@@ -7,7 +7,7 @@
 #include <span>
 #include <cstdint>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	struct DF_API FoliagePaintSettings
 	{

@@ -14,9 +14,9 @@
 #endif
 #include "doctest/doctest.h"
 
-using namespace Core;
-using namespace Core::RHI;
-using namespace Core::Renderer;
+using namespace df;
+using namespace df::rhi;
+using namespace df::renderer;
 
 TEST_SUITE("Tier 1: High-Performance GPU Compute & Temporal Foundations")
 {
@@ -103,14 +103,14 @@ TEST_SUITE("Tier 1: High-Performance GPU Compute & Temporal Foundations")
 
 		// 3. Populate Scene with 64 Point and Spot Lights
 		RenderScene scene{};
-		scene.camera.position = Math::Vector3(0.0f, 2.0f, -10.0f);
-		scene.camera.forward = Math::Vector3(0.0f, 0.0f, 1.0f);
+		scene.camera.position = math::Vector3(0.0f, 2.0f, -10.0f);
+		scene.camera.forward = math::Vector3(0.0f, 0.0f, 1.0f);
 		scene.camera.nearZ = nearZ;
 		scene.camera.farZ = farZ;
 		scene.camera.fov = 1.0472f; // 60 deg
-		scene.camera.viewMatrix = Math::lookAtLH(scene.camera.position, scene.camera.position + scene.camera.forward,
-			Math::Vector3(0.0f, 1.0f, 0.0f));
-		scene.camera.projMatrix = Math::perspectiveFovLH(scene.camera.fov, 16.0f / 9.0f, nearZ, farZ);
+		scene.camera.viewMatrix = math::lookAtLH(scene.camera.position, scene.camera.position + scene.camera.forward,
+			math::Vector3(0.0f, 1.0f, 0.0f));
+		scene.camera.projMatrix = math::perspectiveFovLH(scene.camera.fov, 16.0f / 9.0f, nearZ, farZ);
 		scene.camera.viewProjMatrix = scene.camera.viewMatrix * scene.camera.projMatrix;
 
 		for (int i = 0; i < 64; ++i)
@@ -118,10 +118,10 @@ TEST_SUITE("Tier 1: High-Performance GPU Compute & Temporal Foundations")
 			RenderLight light{};
 			light.type = (i % 2 == 0) ? 1 : 2; // Point or Spot
 			light.position =
-				Math::Vector3(static_cast<float>(i % 8 - 4) * 3.0f, 1.0f, static_cast<float>(i / 8) * 5.0f);
-			light.direction = Math::Vector3(0.0f, -1.0f, 0.0f);
+				math::Vector3(static_cast<float>(i % 8 - 4) * 3.0f, 1.0f, static_cast<float>(i / 8) * 5.0f);
+			light.direction = math::Vector3(0.0f, -1.0f, 0.0f);
 			light.range = 8.0f;
-			light.color = Math::Vector3(1.0f, 0.8f, 0.6f);
+			light.color = math::Vector3(1.0f, 0.8f, 0.6f);
 			light.intensity = 5.0f;
 			light.innerConeAngle = 0.35f;
 			light.outerConeAngle = 0.70f;
@@ -180,14 +180,14 @@ TEST_SUITE("Tier 1: High-Performance GPU Compute & Temporal Foundations")
 		CHECK(renderer.isTAAEnabled());
 
 		RenderScene scene{};
-		scene.camera.position = Math::Vector3(0.0f, 1.5f, -5.0f);
-		scene.camera.forward = Math::Vector3(0.0f, 0.0f, 1.0f);
+		scene.camera.position = math::Vector3(0.0f, 1.5f, -5.0f);
+		scene.camera.forward = math::Vector3(0.0f, 0.0f, 1.0f);
 		scene.camera.nearZ = 0.1f;
 		scene.camera.farZ = 100.0f;
 		scene.camera.fov = 1.0472f;
-		scene.camera.viewMatrix = Math::lookAtLH(scene.camera.position, scene.camera.position + scene.camera.forward,
-			Math::Vector3(0.0f, 1.0f, 0.0f));
-		scene.camera.projMatrix = Math::perspectiveFovLH(scene.camera.fov, 16.0f / 9.0f, 0.1f, 100.0f);
+		scene.camera.viewMatrix = math::lookAtLH(scene.camera.position, scene.camera.position + scene.camera.forward,
+			math::Vector3(0.0f, 1.0f, 0.0f));
+		scene.camera.projMatrix = math::perspectiveFovLH(scene.camera.fov, 16.0f / 9.0f, 0.1f, 100.0f);
 		scene.camera.viewProjMatrix = scene.camera.viewMatrix * scene.camera.projMatrix;
 
 		RenderView view{};
@@ -198,8 +198,8 @@ TEST_SUITE("Tier 1: High-Performance GPU Compute & Temporal Foundations")
 		for (int f = 0; f < 16; ++f)
 		{
 			scene.camera.position.x += 0.05f;
-			scene.camera.viewMatrix = Math::lookAtLH(scene.camera.position,
-				scene.camera.position + scene.camera.forward, Math::Vector3(0.0f, 1.0f, 0.0f));
+			scene.camera.viewMatrix = math::lookAtLH(scene.camera.position,
+				scene.camera.position + scene.camera.forward, math::Vector3(0.0f, 1.0f, 0.0f));
 			scene.camera.viewProjMatrix = scene.camera.viewMatrix * scene.camera.projMatrix;
 
 			renderer.render(scene, view);
@@ -225,21 +225,21 @@ TEST_SUITE("Tier 1: High-Performance GPU Compute & Temporal Foundations")
 		CHECK(sizeof(DrawIndexedInstancedIndirectArgs) == 20);
 
 		// 3. Test Frustum-AABB Intersection
-		Math::BoundingBox boxInside(Math::Vector3(0.0f, 0.0f, 10.0f), Math::Vector3(1.0f, 1.0f, 1.0f));
-		Math::BoundingBox boxOutside(Math::Vector3(500.0f, 0.0f, 10.0f), Math::Vector3(1.0f, 1.0f, 1.0f));
+		math::BoundingBox boxInside(math::Vector3(0.0f, 0.0f, 10.0f), math::Vector3(1.0f, 1.0f, 1.0f));
+		math::BoundingBox boxOutside(math::Vector3(500.0f, 0.0f, 10.0f), math::Vector3(1.0f, 1.0f, 1.0f));
 
-		Math::Matrix proj = Math::perspectiveFovLH(1.0472f, 16.0f / 9.0f, 0.1f, 100.0f);
+		math::Matrix proj = math::perspectiveFovLH(1.0472f, 16.0f / 9.0f, 0.1f, 100.0f);
 		DirectX::BoundingFrustum frustum(proj);
 
 		CHECK(frustum.Intersects(boxInside));
 		CHECK_FALSE(frustum.Intersects(boxOutside));
 
 		// 4. Test Orthographic Cascade Frustum Intersection
-		Math::Matrix cascadeProj = Math::orthographicLH(10.0f, 10.0f, 0.1f, 50.0f);
+		math::Matrix cascadeProj = math::orthographicLH(10.0f, 10.0f, 0.1f, 50.0f);
 		DirectX::BoundingFrustum cascadeFrustum(cascadeProj);
 
-		Math::BoundingBox cascadeBoxInside(Math::Vector3(0.0f, 0.0f, 15.0f), Math::Vector3(2.0f, 2.0f, 2.0f));
-		Math::BoundingBox cascadeBoxOutside(Math::Vector3(20.0f, 0.0f, 15.0f), Math::Vector3(2.0f, 2.0f, 2.0f));
+		math::BoundingBox cascadeBoxInside(math::Vector3(0.0f, 0.0f, 15.0f), math::Vector3(2.0f, 2.0f, 2.0f));
+		math::BoundingBox cascadeBoxOutside(math::Vector3(20.0f, 0.0f, 15.0f), math::Vector3(2.0f, 2.0f, 2.0f));
 
 		CHECK(cascadeFrustum.Intersects(cascadeBoxInside));
 		CHECK_FALSE(cascadeFrustum.Intersects(cascadeBoxOutside));

@@ -4,12 +4,12 @@
 #include <cmath>
 #include <d3d11.h>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	void SceneRenderer::passOpaque(const RenderScene& scene)
 	{
 		DF_PROFILE_SCOPE("passOpaque");
-		std::shared_ptr<RHI::IGpuTexture> rtvs[] = {m_hdrTexture, m_entityIdTexture, m_normalRoughnessTexture,
+		std::shared_ptr<rhi::IGpuTexture> rtvs[] = {m_hdrTexture, m_entityIdTexture, m_normalRoughnessTexture,
 			m_albedoMetallicTexture, m_velocityTexture};
 		m_context->setRenderTargets(std::span(rtvs), m_depthTexture);
 
@@ -43,7 +43,7 @@ namespace Core::Renderer
 
 				if (!submeshes.empty())
 				{
-					Math::Matrix worldViewProj = mesh.world * scene.camera.viewProjMatrix;
+					math::Matrix worldViewProj = mesh.world * scene.camera.viewProjMatrix;
 
 					for (const auto& sub : submeshes)
 					{
@@ -57,8 +57,8 @@ namespace Core::Renderer
 
 						for (int i = 0; i < 8; ++i)
 						{
-							Math::Vector4 p(corners[i].x, corners[i].y, corners[i].z, 1.0f);
-							Math::Vector4 clip = Math::Vector4::Transform(p, worldViewProj);
+							math::Vector4 p(corners[i].x, corners[i].y, corners[i].z, 1.0f);
+							math::Vector4 clip = math::Vector4::Transform(p, worldViewProj);
 							if (clip.x >= -clip.w) allNegX = false;
 							if (clip.x <= clip.w) allPosX = false;
 							if (clip.y >= -clip.w) allNegY = false;
@@ -134,7 +134,7 @@ namespace Core::Renderer
 		// Bind Pipeline State for Opaque pass (with hardware tessellation support)
 		bool useTessellation = scene.environment.enableTessellation && m_hsStandard && m_dsStandard;
 		m_context->setPrimitiveTopology(
-			useTessellation ? RHI::PrimitiveTopology::PatchList3ControlPoints : RHI::PrimitiveTopology::TriangleList);
+			useTessellation ? rhi::PrimitiveTopology::PatchList3ControlPoints : rhi::PrimitiveTopology::TriangleList);
 		if (m_inputLayout) m_context->setInputLayout(m_inputLayout);
 		if (m_vsStandard) m_context->setVertexShader(m_vsStandard);
 		if (m_psStandard) m_context->setPixelShader(m_psStandard);
@@ -205,7 +205,7 @@ namespace Core::Renderer
 		}
 
 		// Bind Sky (slot 12), Specular IBL (slot 17), and Irradiance IBL (slot 18)
-		std::shared_ptr<RHI::IGpuTexture> skyTex = scene.environment.skyboxTexture;
+		std::shared_ptr<rhi::IGpuTexture> skyTex = scene.environment.skyboxTexture;
 		if (!skyTex && !scene.environment.skyboxTexturePath.empty())
 		{
 			skyTex = getOrCreateTexture(scene.environment.skyboxTexturePath);
@@ -278,10 +278,10 @@ namespace Core::Renderer
 			if (m_cachedInstances.size() > m_gpuInstanceBufferCapacity)
 			{
 				m_gpuInstanceBufferCapacity = static_cast<uint32_t>(m_cachedInstances.size() * 2);
-				RHI::GpuBufferDesc instBufDesc{};
+				rhi::GpuBufferDesc instBufDesc{};
 				instBufDesc.size = m_gpuInstanceBufferCapacity * sizeof(InstanceData);
-				instBufDesc.usage = RHI::BufferUsage::Default;
-				instBufDesc.bindFlags = RHI::BufferBindFlags::ShaderResource;
+				instBufDesc.usage = rhi::BufferUsage::Default;
+				instBufDesc.bindFlags = rhi::BufferBindFlags::ShaderResource;
 				instBufDesc.structureByteStride = sizeof(InstanceData);
 				auto instBufRes = m_device.createBuffer(instBufDesc);
 				if (instBufRes.isOk()) m_gpuInstanceBuffer = *instBufRes;
@@ -290,8 +290,8 @@ namespace Core::Renderer
 				m_cachedInstances.size() * sizeof(InstanceData));
 		}
 
-		const RHI::IGpuBuffer* lastVB = nullptr;
-		const RHI::IGpuBuffer* lastIB = nullptr;
+		const rhi::IGpuBuffer* lastVB = nullptr;
+		const rhi::IGpuBuffer* lastIB = nullptr;
 
 		for (const auto& batch : m_cachedBatches)
 		{
@@ -302,7 +302,7 @@ namespace Core::Renderer
 			Material* mat = batch.resolvedMaterial;
 			if (mat)
 			{
-				if (mat->isTwoSided() || mat->getCullMode() == RHI::CullMode::None)
+				if (mat->isTwoSided() || mat->getCullMode() == rhi::CullMode::None)
 				{
 					m_context->setRasterizerState(m_rsCullNone);
 				}
@@ -350,7 +350,7 @@ namespace Core::Renderer
 			}
 			if (gpuMesh->indexBuffer.get() != lastIB)
 			{
-				m_context->setIndexBuffer(gpuMesh->indexBuffer, RHI::PixelFormat::R32_UINT, 0);
+				m_context->setIndexBuffer(gpuMesh->indexBuffer, rhi::PixelFormat::R32_UINT, 0);
 				lastIB = gpuMesh->indexBuffer.get();
 			}
 
@@ -432,7 +432,7 @@ namespace Core::Renderer
 		m_context->setShaderResourceBufferPS(DF_SLOT_BUF_LIGHTS, nullptr);
 		m_context->setHullShader(nullptr);
 		m_context->setDomainShader(nullptr);
-		m_context->setPrimitiveTopology(RHI::PrimitiveTopology::TriangleList);
+		m_context->setPrimitiveTopology(rhi::PrimitiveTopology::TriangleList);
 		m_context->setRenderTargets({}, nullptr);
 	}
 }

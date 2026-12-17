@@ -4,11 +4,11 @@
 #include "Engine/Core/Scene/Components.h"
 #include <nlohmann/json.hpp>
 
-namespace Core
+namespace df
 {
 	using TypeRegistry = ComponentRegistry;
 
-	using namespace ReflectionJson;
+	using namespace reflection;
 
 	void registerEnvironmentComponentSerializers(ComponentRegistry& registry);
 

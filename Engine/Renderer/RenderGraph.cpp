@@ -5,7 +5,7 @@
 #include <queue>
 #include <unordered_set>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	// RGPassBuilder
 	RGPassBuilder::RGPassBuilder(RenderGraph& graph, uint32_t passIndex)
@@ -25,19 +25,19 @@ namespace Core::Renderer
 	}
 
 	// RGPassContext
-	RGPassContext::RGPassContext(const RenderGraph& graph, RHI::IDeviceContext& context)
+	RGPassContext::RGPassContext(const RenderGraph& graph, rhi::IDeviceContext& context)
 		: m_graph(graph)
 		, m_context(context)
 	{
 	}
 
-	std::shared_ptr<RHI::IGpuTexture> RGPassContext::getTexture(RGTextureHandle handle) const
+	std::shared_ptr<rhi::IGpuTexture> RGPassContext::getTexture(RGTextureHandle handle) const
 	{
 		return m_graph.getPhysicalTexture(handle);
 	}
 
 	// RenderGraph
-	RenderGraph::RenderGraph(RHI::IRHIDevice& device)
+	RenderGraph::RenderGraph(rhi::IRHIDevice& device)
 		: m_ownedPool(std::make_unique<TransientResourcePool>(device))
 		, m_pool(*m_ownedPool)
 	{
@@ -49,7 +49,7 @@ namespace Core::Renderer
 	{
 	}
 
-	RGTextureHandle RenderGraph::declareTransientTexture(std::string name, const RHI::GpuTextureDesc& desc)
+	RGTextureHandle RenderGraph::declareTransientTexture(std::string name, const rhi::GpuTextureDesc& desc)
 	{
 		const uint32_t id = static_cast<uint32_t>(m_textures.size());
 		TextureNode node{};
@@ -62,7 +62,7 @@ namespace Core::Renderer
 		return RGTextureHandle{id};
 	}
 
-	RGTextureHandle RenderGraph::importExternalTexture(std::string name, std::shared_ptr<RHI::IGpuTexture> texture,
+	RGTextureHandle RenderGraph::importExternalTexture(std::string name, std::shared_ptr<rhi::IGpuTexture> texture,
 		bool isTemporalHistory)
 	{
 		const uint32_t id = static_cast<uint32_t>(m_textures.size());
@@ -113,7 +113,7 @@ namespace Core::Renderer
 		}
 	}
 
-	std::shared_ptr<RHI::IGpuTexture> RenderGraph::getPhysicalTexture(RGTextureHandle handle) const
+	std::shared_ptr<rhi::IGpuTexture> RenderGraph::getPhysicalTexture(RGTextureHandle handle) const
 	{
 		if (!handle.isValid() || handle.id >= m_textures.size())
 		{
@@ -370,7 +370,7 @@ namespace Core::Renderer
 		return true;
 	}
 
-	void RenderGraph::execute(RHI::IDeviceContext& context)
+	void RenderGraph::execute(rhi::IDeviceContext& context)
 	{
 		DF_PROFILE_SCOPE("RenderGraph::Execute");
 		m_resolvedHazardCount = 0;

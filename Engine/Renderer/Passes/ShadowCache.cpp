@@ -4,7 +4,7 @@
 #include <cmath>
 #include <d3d11.h>
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	const std::vector<Submesh>& SceneRenderer::selectLodSubmeshes(const GpuMesh& gpuMesh, float distanceToCamera,
 		int32_t lodBias, uint32_t& outTotalIndexCount) const
@@ -43,7 +43,7 @@ namespace Core::Renderer
 		getPipeline(pipeType).execute(*this, scene, view);
 	}
 
-	void SceneRenderer::renderShadowCasters(const RenderScene& scene, const Math::Matrix& vp, uint32_t cascadeIdx)
+	void SceneRenderer::renderShadowCasters(const RenderScene& scene, const math::Matrix& vp, uint32_t cascadeIdx)
 	{
 		// Shadow casters always use full-detail geometry. Picking caster LODs by camera distance or by cascade
 		// makes a shadow change shape (pop) whenever its caster crosses an LOD distance or a cascade split.
@@ -59,7 +59,7 @@ namespace Core::Renderer
 			const GpuMesh& gpuMesh = getOrCreateMesh(mesh.meshPath);
 			if (!gpuMesh.vertexBuffer || !gpuMesh.indexBuffer || gpuMesh.indexCount == 0) continue;
 
-			Math::Matrix worldLightVP = mesh.world * vp;
+			math::Matrix worldLightVP = mesh.world * vp;
 
 			if (gpuMesh.submeshes.size() > 1)
 			{
@@ -71,8 +71,8 @@ namespace Core::Renderer
 
 				for (int i = 0; i < 8; ++i)
 				{
-					Math::Vector4 p(meshCorners[i].x, meshCorners[i].y, meshCorners[i].z, 1.0f);
-					Math::Vector4 clip = Math::Vector4::Transform(p, worldLightVP);
+					math::Vector4 p(meshCorners[i].x, meshCorners[i].y, meshCorners[i].z, 1.0f);
+					math::Vector4 clip = math::Vector4::Transform(p, worldLightVP);
 					if (clip.x >= -clip.w) allNegX = false;
 					if (clip.x <= clip.w) allPosX = false;
 					if (clip.y >= -clip.w) allNegY = false;
@@ -109,8 +109,8 @@ namespace Core::Renderer
 
 					for (int i = 0; i < 8; ++i)
 					{
-						Math::Vector4 p(corners[i].x, corners[i].y, corners[i].z, 1.0f);
-						Math::Vector4 clip = Math::Vector4::Transform(p, worldLightVP);
+						math::Vector4 p(corners[i].x, corners[i].y, corners[i].z, 1.0f);
+						math::Vector4 clip = math::Vector4::Transform(p, worldLightVP);
 						if (clip.x >= -clip.w) allNegX = false;
 						if (clip.x <= clip.w) allPosX = false;
 						if (clip.y >= -clip.w) allNegY = false;
@@ -187,10 +187,10 @@ namespace Core::Renderer
 				if (m_cachedInstances.size() > m_gpuInstanceBufferCapacity)
 				{
 					m_gpuInstanceBufferCapacity = static_cast<uint32_t>(m_cachedInstances.size() * 2);
-					RHI::GpuBufferDesc instBufDesc{};
+					rhi::GpuBufferDesc instBufDesc{};
 					instBufDesc.size = m_gpuInstanceBufferCapacity * sizeof(InstanceData);
-					instBufDesc.usage = RHI::BufferUsage::Default;
-					instBufDesc.bindFlags = RHI::BufferBindFlags::ShaderResource;
+					instBufDesc.usage = rhi::BufferUsage::Default;
+					instBufDesc.bindFlags = rhi::BufferBindFlags::ShaderResource;
 					instBufDesc.structureByteStride = sizeof(InstanceData);
 					auto instBufRes = m_device.createBuffer(instBufDesc);
 					if (instBufRes.isOk()) m_gpuInstanceBuffer = *instBufRes;
@@ -199,8 +199,8 @@ namespace Core::Renderer
 					m_cachedInstances.size() * sizeof(InstanceData));
 			}
 
-			const RHI::IGpuBuffer* lastVB = nullptr;
-			const RHI::IGpuBuffer* lastIB = nullptr;
+			const rhi::IGpuBuffer* lastVB = nullptr;
+			const rhi::IGpuBuffer* lastIB = nullptr;
 
 			for (const auto& batch : m_cachedBatches)
 			{
@@ -214,7 +214,7 @@ namespace Core::Renderer
 				}
 				if (gpuMesh->indexBuffer.get() != lastIB)
 				{
-					m_context->setIndexBuffer(gpuMesh->indexBuffer, RHI::PixelFormat::R32_UINT, 0);
+					m_context->setIndexBuffer(gpuMesh->indexBuffer, rhi::PixelFormat::R32_UINT, 0);
 					lastIB = gpuMesh->indexBuffer.get();
 				}
 
@@ -242,7 +242,7 @@ namespace Core::Renderer
 					// Thin surfaces (cloth, transmissive leaves) block light from both sides. Culling their back faces
 					// dropped hanging banners from the shadow map whenever their back faced the sun; up close contact
 					// shadows hid it, but at a distance the banner had no shadow at all.
-					bool isTwoSided = mat ? (mat->isTwoSided() || mat->getCullMode() == RHI::CullMode::None ||
+					bool isTwoSided = mat ? (mat->isTwoSided() || mat->getCullMode() == rhi::CullMode::None ||
 												mat->isCloth() || mat->isTransmission())
 										  : false;
 					m_context->setRasterizerState(isTwoSided ? m_rsCullNone : m_rsSolid);
@@ -310,7 +310,7 @@ namespace Core::Renderer
 			if (!gpuMesh.vertexBuffer || !gpuMesh.indexBuffer || gpuMesh.indexCount == 0) continue;
 
 			m_context->setVertexBuffer(0, gpuMesh.vertexBuffer, sizeof(VertexMesh), 0);
-			m_context->setIndexBuffer(gpuMesh.indexBuffer, RHI::PixelFormat::R32_UINT, 0);
+			m_context->setIndexBuffer(gpuMesh.indexBuffer, rhi::PixelFormat::R32_UINT, 0);
 
 			CBPerObject obj{};
 			obj.worldMatrix = ti.world;

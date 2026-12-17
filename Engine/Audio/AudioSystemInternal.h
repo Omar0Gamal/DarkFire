@@ -27,7 +27,7 @@
 #pragma warning(pop)
 #endif
 
-namespace Audio
+namespace df::audio
 {
 	enum class SoundSourceType
 	{
@@ -37,19 +37,19 @@ namespace Audio
 		File
 	};
 
-	inline std::string_view busEnumToName(Core::AudioBus bus) noexcept
+	inline std::string_view busEnumToName(df::AudioBus bus) noexcept
 	{
 		switch (bus)
 		{
-			case Core::AudioBus::Master:
+			case df::AudioBus::Master:
 				return "Master";
-			case Core::AudioBus::SFX:
+			case df::AudioBus::SFX:
 				return "SFX";
-			case Core::AudioBus::Ambient:
+			case df::AudioBus::Ambient:
 				return "Ambient";
-			case Core::AudioBus::Engine:
+			case df::AudioBus::Engine:
 				return "Engine";
-			case Core::AudioBus::Music:
+			case df::AudioBus::Music:
 				return "Music";
 			default:
 				return "SFX";
@@ -69,10 +69,10 @@ namespace Audio
 		float accumulatedTime = 0.0f;
 		float currentVolume = 0.8f;
 		float currentPitch = 1.0f;
-		Core::Vector3 prevPosition = Core::Vector3(0.0f, 0.0f, 0.0f);
+		df::Vector3 prevPosition = df::Vector3(0.0f, 0.0f, 0.0f);
 		bool hasPrevPos = false;
 		uint32_t prevTeleportGen = 0;
-		Core::Vector3 currentVelocity = Core::Vector3(0.0f, 0.0f, 0.0f);
+		df::Vector3 currentVelocity = df::Vector3(0.0f, 0.0f, 0.0f);
 	};
 
 	struct AudioBusNode
@@ -97,10 +97,10 @@ namespace Audio
 
 		std::unordered_map<std::string, AudioBusNode> buses;
 
-		Core::Vector3 prevListenerPos = Core::Vector3(0.0f, 0.0f, 0.0f);
+		df::Vector3 prevListenerPos = df::Vector3(0.0f, 0.0f, 0.0f);
 		bool hasPrevListenerPos = false;
 		uint32_t prevListenerTeleportGen = 0;
-		Core::Vector3 currentListenerVelocity = Core::Vector3(0.0f, 0.0f, 0.0f);
+		df::Vector3 currentListenerVelocity = df::Vector3(0.0f, 0.0f, 0.0f);
 
 		std::unordered_map<uint64_t, std::unique_ptr<ActiveSound>> activeSounds;
 
@@ -109,7 +109,7 @@ namespace Audio
 
 		bool init();
 		void shutdown();
-		void update(Core::Scene& scene, float deltaTime);
+		void update(df::Scene& scene, float deltaTime);
 
 		// Mix Bus management
 		void initBusSoundGroup(AudioBusNode& node);
@@ -117,8 +117,8 @@ namespace Audio
 		void updateEffectiveBusGains();
 		void setBusVolume(std::string_view busName, float volume);
 		float getBusVolume(std::string_view busName) const;
-		void setBusVolume(Core::AudioBus bus, float volume);
-		float getBusVolume(Core::AudioBus bus) const;
+		void setBusVolume(df::AudioBus bus, float volume);
+		float getBusVolume(df::AudioBus bus) const;
 		void setBusMuted(std::string_view busName, bool muted);
 		bool isBusMuted(std::string_view busName) const;
 		void setBusSolo(std::string_view busName, bool solo);
@@ -129,15 +129,15 @@ namespace Audio
 
 		// Voice manager
 		void cleanupSound(ActiveSound& s);
-		bool setupSound(ActiveSound& s, const Core::AudioSourceComponent& comp);
+		bool setupSound(ActiveSound& s, const df::AudioSourceComponent& comp);
 
 		// Spatializer & listener/source queries
-		void updateListener(Core::Scene& scene, float deltaTime);
-		void updateSpatialSource(entt::entity handle, ActiveSound& active, Core::AudioSourceComponent& comp,
-			Core::Scene& scene, float deltaTime);
+		void updateListener(df::Scene& scene, float deltaTime);
+		void updateSpatialSource(entt::entity handle, ActiveSound& active, df::AudioSourceComponent& comp,
+			df::Scene& scene, float deltaTime);
 		float getSourceVolume(entt::entity entity) const noexcept;
 		float getSourcePitch(entt::entity entity) const noexcept;
-		Core::Vector3 getSourceVelocity(entt::entity entity) const noexcept;
-		Core::Vector3 getListenerVelocity() const noexcept;
+		df::Vector3 getSourceVelocity(entt::entity entity) const noexcept;
+		df::Vector3 getListenerVelocity() const noexcept;
 	};
 }

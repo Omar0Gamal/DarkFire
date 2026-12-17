@@ -4,7 +4,7 @@
 #include "Engine/Runtime/EngineContext.h"
 #include <cstdint>
 
-namespace Core
+namespace df
 {
 	struct ModuleInfo
 	{
@@ -17,8 +17,8 @@ namespace Core
 }
 
 // Module boundary function pointer types
-using PFN_DF_GetModuleInfo = Core::ModuleInfo (*)();
-using PFN_DF_RegisterTypes = void (*)(Core::EngineContext&);
-using PFN_DF_OnLoad = void (*)(Core::EngineContext&);
+using PFN_DF_GetModuleInfo = df::ModuleInfo (*)();
+using PFN_DF_RegisterTypes = void (*)(df::EngineContext&);
+using PFN_DF_OnLoad = void (*)(df::EngineContext&);
 using PFN_DF_OnUnload = void (*)();
-using PFN_DF_RegisterEditorTools = void (*)(Core::EditorContext&);
+using PFN_DF_RegisterEditorTools = void (*)(df::EditorContext&);

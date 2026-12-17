@@ -10,7 +10,7 @@
 #undef max
 #endif
 
-namespace Physics
+namespace df::physics
 {
 	namespace
 	{

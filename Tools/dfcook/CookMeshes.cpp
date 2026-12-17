@@ -10,7 +10,7 @@
 #include <algorithm>
 #include <cstring>
 
-namespace dfcook
+namespace df::cook
 {
 	static bool writeFileAtomically(const std::filesystem::path& outPath, const void* data, size_t size)
 	{

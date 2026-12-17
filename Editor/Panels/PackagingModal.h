@@ -5,7 +5,7 @@
 #include <filesystem>
 #include <vector>
 
-namespace Editor
+namespace df::editor
 {
 	class PackagingModal
 	{

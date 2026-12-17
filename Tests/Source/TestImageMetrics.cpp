@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <vector>
 
-using namespace Core::Renderer::Validation;
+using namespace df::renderer::validation;
 
 namespace
 {

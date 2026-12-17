@@ -7,7 +7,7 @@
 #include <memory>
 #include <string>
 
-namespace Core::RHI
+namespace df::rhi
 {
 	struct DF_API UploadAllocation
 	{

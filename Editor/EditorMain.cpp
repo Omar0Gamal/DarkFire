@@ -22,7 +22,7 @@ extern "C"
 
 int main(int argc, char** argv)
 {
-	Platform::CrashHandler::install();
+	df::platform::CrashHandler::install();
 
 	// Ensure working directory is set to repository / engine root if launched from bin/
 	std::filesystem::path exeDir = std::filesystem::absolute(std::filesystem::path(argv[0])).parent_path();
@@ -39,7 +39,7 @@ int main(int argc, char** argv)
 		}
 	}
 
-	Runtime::ProjectConfig config;
+	df::runtime::ProjectConfig config;
 	config.name = "DarkFire Editor";
 	config.windowTitle = "DarkFire Engine - Standalone Editor";
 	config.windowWidth = 1600;
@@ -56,7 +56,7 @@ int main(int argc, char** argv)
 		{
 			std::filesystem::path projPath = argv[++i];
 			initialProjPath = projPath;
-			auto projRes = Runtime::ProjectConfig::load(projPath);
+			auto projRes = df::runtime::ProjectConfig::load(projPath);
 			if (projRes.isOk())
 			{
 				config = projRes.value();
@@ -70,13 +70,13 @@ int main(int argc, char** argv)
 		}
 	}
 
-	Runtime::Application app(config);
+	df::runtime::Application app(config);
 	if (!app.init())
 	{
 		return 1;
 	}
 
-	auto editorLayer = std::make_shared<Editor::EditorLayer>();
+	auto editorLayer = std::make_shared<df::editor::EditorLayer>();
 	if (!initialProjPath.empty())
 	{
 		editorLayer->openProject(initialProjPath);

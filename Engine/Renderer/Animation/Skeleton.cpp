@@ -1,6 +1,6 @@
 #include "Engine/Renderer/Animation/Skeleton.h"
 
-namespace Core::Renderer
+namespace df::renderer
 {
 	uint32_t Skeleton::addBone(std::string_view name, int32_t parentIndex, const Matrix4x4& localBind)
 	{

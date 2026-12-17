@@ -11,7 +11,7 @@ EnTT ECS · clustered Forward+ / Deferred PBR · IBL · cascaded shadow maps · 
 
 ## Build in 3 commands
 
-Requirements: Windows 10/11 x64, Visual Studio 2022 or 2026 with *Desktop development with C++*, Git with [Git LFS](https://git-lfs.com/).
+Requirements: Windows 10/11 x64, Visual Studio 2022 or 2026 with *Desktop development with C++*, the Windows 10/11 SDK (installed with that workload), Git with [Git LFS](https://git-lfs.com/).
 
 ```cmd
 git lfs install

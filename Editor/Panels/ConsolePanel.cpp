@@ -22,8 +22,7 @@ namespace Editor
 			while (wordStart > data->Buf)
 			{
 				const char c = wordStart[-1];
-				if (c == ' ' || c == '\t' || c == ',' || c == ';')
-					break;
+				if (c == ' ' || c == '\t' || c == ',' || c == ';') break;
 				wordStart--;
 			}
 
@@ -59,10 +58,8 @@ namespace Editor
 			const int prevHistoryIndex = panel->m_historyIndex;
 			if (data->EventKey == ImGuiKey_UpArrow)
 			{
-				if (panel->m_historyIndex == -1)
-					panel->m_historyIndex = static_cast<int>(panel->m_history.size()) - 1;
-				else if (panel->m_historyIndex > 0)
-					panel->m_historyIndex--;
+				if (panel->m_historyIndex == -1) panel->m_historyIndex = static_cast<int>(panel->m_history.size()) - 1;
+				else if (panel->m_historyIndex > 0) panel->m_historyIndex--;
 			}
 			else if (data->EventKey == ImGuiKey_DownArrow)
 			{
@@ -75,8 +72,10 @@ namespace Editor
 
 			if (prevHistoryIndex != panel->m_historyIndex)
 			{
-				const char* historyStr = (panel->m_historyIndex >= 0 && panel->m_historyIndex < static_cast<int>(panel->m_history.size()))
-					? panel->m_history[panel->m_historyIndex].c_str() : "";
+				const char* historyStr =
+					(panel->m_historyIndex >= 0 && panel->m_historyIndex < static_cast<int>(panel->m_history.size()))
+						? panel->m_history[panel->m_historyIndex].c_str()
+						: "";
 				data->DeleteChars(0, data->BufTextLen);
 				data->InsertChars(0, historyStr);
 			}
@@ -132,7 +131,8 @@ namespace Editor
 
 		// Reserve height for command line input at bottom
 		const float footerHeightToReserve = ImGui::GetStyle().ItemSpacing.y + ImGui::GetFrameHeightWithSpacing();
-		ImGui::BeginChild("LogScrollingRegion", ImVec2(0, -footerHeightToReserve), false, ImGuiWindowFlags_HorizontalScrollbar);
+		ImGui::BeginChild("LogScrollingRegion", ImVec2(0, -footerHeightToReserve), false,
+			ImGuiWindowFlags_HorizontalScrollbar);
 
 		auto messages = Core::Log::Get().getRecentMessages(1000);
 
@@ -164,15 +164,26 @@ namespace Editor
 			}
 
 			// Color based on level
-			ImVec4 color{ 1.0f, 1.0f, 1.0f, 1.0f };
+			ImVec4 color{1.0f, 1.0f, 1.0f, 1.0f};
 			switch (msg.level)
 			{
-			case Core::LogLevel::Trace: color = ImVec4{ 0.6f, 0.6f, 0.6f, 1.0f }; break;
-			case Core::LogLevel::Info:  color = ImVec4{ 0.9f, 0.9f, 0.9f, 1.0f }; break;
-			case Core::LogLevel::Warn:  color = ImVec4{ 1.0f, 0.85f, 0.2f, 1.0f }; break;
-			case Core::LogLevel::Error: color = ImVec4{ 0.95f, 0.25f, 0.25f, 1.0f }; break;
-			case Core::LogLevel::Fatal: color = ImVec4{ 1.0f, 0.1f, 0.5f, 1.0f }; break;
-			default: break;
+				case Core::LogLevel::Trace:
+					color = ImVec4{0.6f, 0.6f, 0.6f, 1.0f};
+					break;
+				case Core::LogLevel::Info:
+					color = ImVec4{0.9f, 0.9f, 0.9f, 1.0f};
+					break;
+				case Core::LogLevel::Warn:
+					color = ImVec4{1.0f, 0.85f, 0.2f, 1.0f};
+					break;
+				case Core::LogLevel::Error:
+					color = ImVec4{0.95f, 0.25f, 0.25f, 1.0f};
+					break;
+				case Core::LogLevel::Fatal:
+					color = ImVec4{1.0f, 0.1f, 0.5f, 1.0f};
+					break;
+				default:
+					break;
 			}
 
 			ImGui::PushID(static_cast<int>(i));
@@ -209,12 +220,13 @@ namespace Editor
 
 		// Interactive CVar Command Line Input
 		bool reclaimFocus = false;
-		ImGuiInputTextFlags inputFlags = ImGuiInputTextFlags_EnterReturnsTrue |
-		                                 ImGuiInputTextFlags_CallbackCompletion |
-		                                 ImGuiInputTextFlags_CallbackHistory;
+		ImGuiInputTextFlags inputFlags = ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_CallbackCompletion |
+										 ImGuiInputTextFlags_CallbackHistory;
 
 		ImGui::PushItemWidth(-1);
-		if (ImGui::InputTextWithHint("##ConsoleCommandLine", "Enter command or CVar (e.g. 'stat fps', 'r.wireframe 1', 'help')...", m_inputBuffer, sizeof(m_inputBuffer), inputFlags, &TextEditCallback, (void*)this))
+		if (ImGui::InputTextWithHint("##ConsoleCommandLine",
+				"Enter command or CVar (e.g. 'stat fps', 'r.wireframe 1', 'help')...", m_inputBuffer,
+				sizeof(m_inputBuffer), inputFlags, &TextEditCallback, (void*)this))
 		{
 			if (m_inputBuffer[0] != '\0')
 			{

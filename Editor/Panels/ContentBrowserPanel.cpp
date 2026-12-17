@@ -195,7 +195,8 @@ namespace Editor
 		std::string folderName = directory.filename().string();
 		if (folderName.empty()) folderName = directory.string();
 
-		bool opened = ImGui::TreeNodeEx((void*)(uint64_t)std::hash<std::string>{}(directory.generic_string()), flags, "%s", folderName.c_str());
+		bool opened = ImGui::TreeNodeEx((void*)(uint64_t)std::hash<std::string>{}(directory.generic_string()), flags,
+			"%s", folderName.c_str());
 
 		if (ImGui::IsItemClicked())
 		{
@@ -223,20 +224,28 @@ namespace Editor
 		using namespace Core;
 		switch (type)
 		{
-		case AssetType::Texture:  return ImVec4(0.85f, 0.35f, 0.45f, 1.0f); // Rose
-		case AssetType::Mesh:     return ImVec4(0.25f, 0.65f, 0.95f, 1.0f); // Blue
-		case AssetType::Material: return ImVec4(0.95f, 0.75f, 0.20f, 1.0f); // Amber
-		case AssetType::Shader:   return ImVec4(0.30f, 0.85f, 0.55f, 1.0f); // Emerald
-		case AssetType::Scene:    return ImVec4(0.65f, 0.40f, 0.90f, 1.0f); // Purple
-		case AssetType::Prefab:   return ImVec4(0.20f, 0.85f, 0.85f, 1.0f); // Cyan
-		default:                  return ImVec4(0.50f, 0.50f, 0.55f, 1.0f); // Gray
+			case AssetType::Texture:
+				return ImVec4(0.85f, 0.35f, 0.45f, 1.0f); // Rose
+			case AssetType::Mesh:
+				return ImVec4(0.25f, 0.65f, 0.95f, 1.0f); // Blue
+			case AssetType::Material:
+				return ImVec4(0.95f, 0.75f, 0.20f, 1.0f); // Amber
+			case AssetType::Shader:
+				return ImVec4(0.30f, 0.85f, 0.55f, 1.0f); // Emerald
+			case AssetType::Scene:
+				return ImVec4(0.65f, 0.40f, 0.90f, 1.0f); // Purple
+			case AssetType::Prefab:
+				return ImVec4(0.20f, 0.85f, 0.85f, 1.0f); // Cyan
+			default:
+				return ImVec4(0.50f, 0.50f, 0.55f, 1.0f); // Gray
 		}
 	}
 
 	void ContentBrowserPanel::drawFileGrid()
 	{
 		// Context menu on empty space
-		if (ImGui::BeginPopupContextWindow("ContentBrowserGridContextMenu", ImGuiPopupFlags_MouseButtonRight | ImGuiPopupFlags_NoOpenOverItems))
+		if (ImGui::BeginPopupContextWindow("ContentBrowserGridContextMenu",
+				ImGuiPopupFlags_MouseButtonRight | ImGuiPopupFlags_NoOpenOverItems))
 		{
 			drawContextMenu();
 			ImGui::EndPopup();
@@ -290,7 +299,18 @@ namespace Editor
 			ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(color.x * 0.5f, color.y * 0.5f, color.z * 0.5f, 0.8f));
 			ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(color.x * 0.7f, color.y * 0.7f, color.z * 0.7f, 1.0f));
 
-			const char* iconBadge = isDir ? "[DIR]" : (assetType == Core::AssetType::Texture ? "[TEX]" : (assetType == Core::AssetType::Mesh ? "[MESH]" : (assetType == Core::AssetType::Material ? "[MAT]" : (assetType == Core::AssetType::Scene ? "[SCENE]" : (assetType == Core::AssetType::Prefab ? "[PREFAB]" : "[FILE]")))));
+			const char* iconBadge =
+				isDir ? "[DIR]"
+					  : (assetType == Core::AssetType::Texture
+								? "[TEX]"
+								: (assetType == Core::AssetType::Mesh
+										  ? "[MESH]"
+										  : (assetType == Core::AssetType::Material
+													? "[MAT]"
+													: (assetType == Core::AssetType::Scene
+															  ? "[SCENE]"
+															  : (assetType == Core::AssetType::Prefab ? "[PREFAB]"
+																									  : "[FILE]")))));
 
 			ImGui::Button(iconBadge, ImVec2(m_thumbnailSize, m_thumbnailSize));
 			ImGui::PopStyleColor(3);
@@ -354,7 +374,8 @@ namespace Editor
 			if (m_renamingPath == path)
 			{
 				ImGui::SetNextItemWidth(m_thumbnailSize);
-				if (ImGui::InputText("##RenameInput", m_renameBuffer, sizeof(m_renameBuffer), ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll))
+				if (ImGui::InputText("##RenameInput", m_renameBuffer, sizeof(m_renameBuffer),
+						ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll))
 				{
 					std::filesystem::path newPath = path.parent_path() / m_renameBuffer;
 					if (isDir)
@@ -409,7 +430,11 @@ namespace Editor
 			std::ofstream matFile(matPath);
 			if (matFile.is_open())
 			{
-				matFile << "{\n  \"name\": \"NewMaterial\",\n  \"baseColor\": [1.0, 1.0, 1.0, 1.0],\n  \"roughness\": 0.5,\n  \"metallic\": 0.0,\n  \"emissive\": [0.0, 0.0, 0.0, 0.0],\n  \"tiling\": [1.0, 1.0],\n  \"albedoTexture\": \"\",\n  \"normalTexture\": \"\",\n  \"metallicRoughnessTexture\": \"\",\n  \"emissiveTexture\": \"\",\n  \"blendMode\": 0,\n  \"depthMode\": 0,\n  \"cullMode\": 1\n}\n";
+				matFile
+					<< "{\n  \"name\": \"NewMaterial\",\n  \"baseColor\": [1.0, 1.0, 1.0, 1.0],\n  \"roughness\": "
+					   "0.5,\n  \"metallic\": 0.0,\n  \"emissive\": [0.0, 0.0, 0.0, 0.0],\n  \"tiling\": [1.0, 1.0],\n "
+					   " \"albedoTexture\": \"\",\n  \"normalTexture\": \"\",\n  \"metallicRoughnessTexture\": \"\",\n "
+					   " \"emissiveTexture\": \"\",\n  \"blendMode\": 0,\n  \"depthMode\": 0,\n  \"cullMode\": 1\n}\n";
 			}
 			Core::AssetManager::Get().registerAsset(matPath);
 		}

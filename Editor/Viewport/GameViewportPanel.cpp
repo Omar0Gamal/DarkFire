@@ -4,11 +4,9 @@
 
 namespace Editor
 {
-	void GameViewportPanel::onImGuiRender(
-		std::shared_ptr<Core::RHI::IGpuTexture> gameTexture,
-		bool* p_open)
+	void GameViewportPanel::onImGuiRender(std::shared_ptr<Core::RHI::IGpuTexture> gameTexture, bool* p_open)
 	{
-		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{ 0, 0 });
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{0, 0});
 		ImGui::Begin(UI::PanelNames::GameViewport, p_open);
 
 		ImVec2 avail = ImGui::GetContentRegionAvail();
@@ -23,10 +21,7 @@ namespace Editor
 
 		if (gameTexture && gameTexture->getShaderResourceView())
 		{
-			ImGui::Image(
-				(ImTextureID)gameTexture->getShaderResourceView(),
-				avail
-			);
+			ImGui::Image((ImTextureID)gameTexture->getShaderResourceView(), avail);
 		}
 
 		ImGui::End();

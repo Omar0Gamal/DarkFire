@@ -48,9 +48,17 @@ namespace Core
 		}
 
 	private:
-		struct ErrorTag {};
-		explicit Result(T val) : m_storage(std::in_place_index<0>, std::move(val)) {}
-		Result(E err, ErrorTag) : m_storage(std::in_place_index<1>, std::move(err)) {}
+		struct ErrorTag
+		{
+		};
+		explicit Result(T val)
+			: m_storage(std::in_place_index<0>, std::move(val))
+		{
+		}
+		Result(E err, ErrorTag)
+			: m_storage(std::in_place_index<1>, std::move(err))
+		{
+		}
 
 		std::variant<T, E> m_storage;
 	};
@@ -60,15 +68,9 @@ namespace Core
 	class Result<void, E>
 	{
 	public:
-		static Result Ok()
-		{
-			return Result();
-		}
+		static Result Ok() { return Result(); }
 
-		static Result Err(E err)
-		{
-			return Result(std::move(err));
-		}
+		static Result Err(E err) { return Result(std::move(err)); }
 
 		static Result ok() { return Ok(); }
 		static Result error(E err) { return Err(std::move(err)); }
@@ -81,14 +83,17 @@ namespace Core
 		const E& error() const { return *m_error; }
 		E& error() { return *m_error; }
 
-		void unwrap()
-		{
-			DF_ASSERT(isOk(), "Attempted to unwrap an Err Result!");
-		}
+		void unwrap() { DF_ASSERT(isOk(), "Attempted to unwrap an Err Result!"); }
 
 	private:
-		Result() : m_error(std::nullopt) {}
-		explicit Result(E err) : m_error(std::move(err)) {}
+		Result()
+			: m_error(std::nullopt)
+		{
+		}
+		explicit Result(E err)
+			: m_error(std::move(err))
+		{
+		}
 
 		std::optional<E> m_error;
 	};

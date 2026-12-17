@@ -105,7 +105,7 @@ namespace Core::Network
 			normQ = Quaternion(0.0f, 0.0f, 0.0f, 1.0f);
 		}
 
-		float comps[4] = { normQ.x, normQ.y, normQ.z, normQ.w };
+		float comps[4] = {normQ.x, normQ.y, normQ.z, normQ.w};
 		uint32_t maxIdx = 0;
 		float maxAbs = std::abs(comps[0]);
 		for (uint32_t i = 1; i < 4; ++i)
@@ -322,7 +322,7 @@ namespace Core::Network
 		if (!padRes.isOk()) return Core::Result<Quaternion, std::string>::Err("Failed to read quat pad");
 
 		static constexpr float kInvSqrt2 = 0.7071067811865475f;
-		float comps[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+		float comps[4] = {0.0f, 0.0f, 0.0f, 0.0f};
 		float sumSq = 0.0f;
 
 		for (uint32_t i = 0; i < 4; ++i)

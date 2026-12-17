@@ -44,7 +44,8 @@ namespace Core::Renderer
 		m_slots.push_back(q3);
 	}
 
-	bool ShadowAtlasAllocator::allocateNode(size_t nodeIndex, uint32_t requestedSize, uint32_t lightIndex, uint32_t& outX, uint32_t& outY, uint32_t& outSize)
+	bool ShadowAtlasAllocator::allocateNode(size_t nodeIndex, uint32_t requestedSize, uint32_t lightIndex,
+		uint32_t& outX, uint32_t& outY, uint32_t& outSize)
 	{
 		if (nodeIndex >= m_slots.size()) return false;
 
@@ -72,10 +73,10 @@ namespace Core::Renderer
 			slot.isSplit = true;
 			uint32_t half = slot.size / 2;
 
-			AtlasSlot c0{ slot.x,        slot.y,        half, false, false, 0xFFFFFFFF };
-			AtlasSlot c1{ slot.x + half, slot.y,        half, false, false, 0xFFFFFFFF };
-			AtlasSlot c2{ slot.x,        slot.y + half, half, false, false, 0xFFFFFFFF };
-			AtlasSlot c3{ slot.x + half, slot.y + half, half, false, false, 0xFFFFFFFF };
+			AtlasSlot c0{slot.x, slot.y, half, false, false, 0xFFFFFFFF};
+			AtlasSlot c1{slot.x + half, slot.y, half, false, false, 0xFFFFFFFF};
+			AtlasSlot c2{slot.x, slot.y + half, half, false, false, 0xFFFFFFFF};
+			AtlasSlot c3{slot.x + half, slot.y + half, half, false, false, 0xFFFFFFFF};
 
 			size_t childStart = m_slots.size();
 			m_slots.push_back(c0);
@@ -90,13 +91,8 @@ namespace Core::Renderer
 		return false;
 	}
 
-	bool ShadowAtlasAllocator::allocate(
-		uint32_t lightIndex,
-		uint32_t requestedSize,
-		uint32_t& outX,
-		uint32_t& outY,
-		uint32_t& outSize,
-		Math::Vector4& outSubRectUV)
+	bool ShadowAtlasAllocator::allocate(uint32_t lightIndex, uint32_t requestedSize, uint32_t& outX, uint32_t& outY,
+		uint32_t& outSize, Math::Vector4& outSubRectUV)
 	{
 		// Clamp requestedSize to power of 2: 256, 512, 1024, or 2048
 		uint32_t targetSize = 256;
@@ -114,12 +110,8 @@ namespace Core::Renderer
 				{
 					float invW = 1.0f / static_cast<float>(m_atlasWidth);
 					float invH = 1.0f / static_cast<float>(m_atlasHeight);
-					outSubRectUV = Math::Vector4(
-						static_cast<float>(outX) * invW,
-						static_cast<float>(outY) * invH,
-						static_cast<float>(outSize) * invW,
-						static_cast<float>(outSize) * invH
-					);
+					outSubRectUV = Math::Vector4(static_cast<float>(outX) * invW, static_cast<float>(outY) * invH,
+						static_cast<float>(outSize) * invW, static_cast<float>(outSize) * invH);
 					return true;
 				}
 			}

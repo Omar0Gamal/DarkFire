@@ -1,5 +1,5 @@
 #ifdef _MSC_VER
-#pragma warning(disable: 5285)
+#pragma warning(disable : 5285)
 #endif
 #include "doctest/doctest.h"
 #include "Engine/Core/Scene/Scene.h"
@@ -28,7 +28,7 @@ TEST_SUITE("EditorPanels")
 
 		// Reversed-Z: near plane projects to z = 1.0f, far plane projects to z = 0.0f
 		const auto& proj = camera.getProjectionMatrix();
-		CHECK(proj._33 < 0.0f); // Negative slope for reversed-z
+		CHECK(proj._33 < 0.0f);  // Negative slope for reversed-z
 		CHECK(proj._34 == 1.0f); // LH perspective projection
 
 		// Check camera focus
@@ -51,9 +51,8 @@ TEST_SUITE("EditorPanels")
 		camera.setViewportSize(800, 800);
 
 		// Unproject ray at center of viewport (400, 400)
-		auto ray = Core::Renderer::SceneRenderer::unprojectRayReversedZ(
-			400.0f, 400.0f, 800.0f, 800.0f, camera.getInverseViewProjectionMatrix()
-		);
+		auto ray = Core::Renderer::SceneRenderer::unprojectRayReversedZ(400.0f, 400.0f, 800.0f, 800.0f,
+			camera.getInverseViewProjectionMatrix());
 
 		// Ray direction at viewport center should match camera forward
 		Core::Vector3 camForward = camera.getForward();
@@ -85,11 +84,8 @@ TEST_SUITE("EditorPanels")
 
 		// Test ImGuizmo inverse transformation math:
 		// When child is transformed in world space to (10, 5, 0), local position should become (5, 5, 0)
-		Core::Matrix desiredWorld = Core::Math::createTransformTRS(
-			Core::Vector3(10.0f, 5.0f, 0.0f),
-			Core::Quaternion{},
-			Core::Vector3(1.0f, 1.0f, 1.0f)
-		);
+		Core::Matrix desiredWorld = Core::Math::createTransformTRS(Core::Vector3(10.0f, 5.0f, 0.0f), Core::Quaternion{},
+			Core::Vector3(1.0f, 1.0f, 1.0f));
 
 		Core::Matrix parentWorldInv = parent.getWorldMatrix().Invert();
 		Core::Matrix newLocal = desiredWorld * parentWorldInv;
@@ -117,13 +113,8 @@ TEST_SUITE("EditorPanels")
 		col.radius = 1.0f;
 
 		Physics::RaycastHit hit;
-		bool hasHit = physics.raycast(
-			scene,
-			Core::Vector3(0.0f, 0.0f, 0.0f),
-			Core::Vector3(0.0f, 0.0f, 1.0f),
-			100.0f,
-			hit
-		);
+		bool hasHit =
+			physics.raycast(scene, Core::Vector3(0.0f, 0.0f, 0.0f), Core::Vector3(0.0f, 0.0f, 1.0f), 100.0f, hit);
 
 		CHECK(hasHit == true);
 		CHECK(hit.entity == targetEntity);

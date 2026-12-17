@@ -168,7 +168,8 @@ namespace Editor
 
 	void PlaySession::onFixedUpdate(std::shared_ptr<Core::Scene>& activeScene, float fixedDeltaTime)
 	{
-		if ((m_editorMode == EditorMode::Play || m_editorMode == EditorMode::Simulate) && m_playState == PlayState::Playing)
+		if ((m_editorMode == EditorMode::Play || m_editorMode == EditorMode::Simulate) &&
+			m_playState == PlayState::Playing)
 		{
 			if (activeScene)
 			{
@@ -214,7 +215,6 @@ namespace Editor
 			Audio::AudioSystem::Get().update(*activeScene, deltaTime);
 		}
 	}
-
 
 	bool PlaySession::hasRunningInstances() const
 	{
@@ -286,12 +286,8 @@ namespace Editor
 			{
 				JOBOBJECT_EXTENDED_LIMIT_INFORMATION jeli{};
 				jeli.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
-				SetInformationJobObject(
-					static_cast<HANDLE>(m_jobObjectHandle),
-					JobObjectExtendedLimitInformation,
-					&jeli,
-					sizeof(jeli)
-				);
+				SetInformationJobObject(static_cast<HANDLE>(m_jobObjectHandle), JobObjectExtendedLimitInformation,
+					&jeli, sizeof(jeli));
 			}
 		}
 #endif
@@ -315,6 +311,7 @@ namespace Editor
 #endif
 		}
 
-		Core::Log::Get().info("Editor", "Launched {} multi-instance PIE sessions in isolated job object.", m_spawnedProcessHandles.size());
+		Core::Log::Get().info("Editor", "Launched {} multi-instance PIE sessions in isolated job object.",
+			m_spawnedProcessHandles.size());
 	}
 }

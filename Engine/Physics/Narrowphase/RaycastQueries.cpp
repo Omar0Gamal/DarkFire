@@ -12,15 +12,8 @@
 
 namespace Physics
 {
-	bool RaycastCollider(
-		const Core::ColliderComponent& col,
-		const Core::TransformComponent& trans,
-		const Vector3& origin,
-		const Vector3& normalizedDir,
-		float maxDist,
-		float& outT,
-		Vector3& outNormal
-	)
+	bool RaycastCollider(const Core::ColliderComponent& col, const Core::TransformComponent& trans,
+		const Vector3& origin, const Vector3& normalizedDir, float maxDist, float& outT, Vector3& outNormal)
 	{
 		if (col.shape == Core::ColliderShape::Sphere)
 		{
@@ -58,10 +51,8 @@ namespace Physics
 				outT = t;
 				Vector3 hitPoint = origin + normalizedDir * t;
 				outNormal = hitPoint - trans.position;
-				if (outNormal.LengthSquared() > 1e-6f)
-					outNormal.Normalize();
-				else
-					outNormal = -normalizedDir;
+				if (outNormal.LengthSquared() > 1e-6f) outNormal.Normalize();
+				else outNormal = -normalizedDir;
 				return true;
 			}
 			return false;
@@ -75,9 +66,8 @@ namespace Physics
 
 			Vector3 halfSize = col.size * 0.5f;
 
-			if (std::abs(localOrigin.x) <= halfSize.x &&
-			    std::abs(localOrigin.y) <= halfSize.y &&
-			    std::abs(localOrigin.z) <= halfSize.z)
+			if (std::abs(localOrigin.x) <= halfSize.x && std::abs(localOrigin.y) <= halfSize.y &&
+				std::abs(localOrigin.z) <= halfSize.z)
 			{
 				outT = 0.0f;
 				outNormal = -normalizedDir;
@@ -94,9 +84,9 @@ namespace Physics
 			for (int i = 0; i < 3; ++i)
 			{
 				float origComp = (i == 0) ? localOrigin.x : (i == 1 ? localOrigin.y : localOrigin.z);
-				float dirComp  = (i == 0) ? localDir.x    : (i == 1 ? localDir.y    : localDir.z);
-				float minComp  = (i == 0) ? minPt.x       : (i == 1 ? minPt.y       : minPt.z);
-				float maxComp  = (i == 0) ? maxPt.x       : (i == 1 ? maxPt.y       : maxPt.z);
+				float dirComp = (i == 0) ? localDir.x : (i == 1 ? localDir.y : localDir.z);
+				float minComp = (i == 0) ? minPt.x : (i == 1 ? minPt.y : minPt.z);
+				float maxComp = (i == 0) ? maxPt.x : (i == 1 ? maxPt.y : maxPt.z);
 
 				if (std::abs(dirComp) < 0.00001f)
 				{
@@ -188,7 +178,8 @@ namespace Physics
 							{
 								closestT = t0;
 								foundHit = true;
-								hitLocalNormal = Vector3(localOrigin.x + t0 * localDir.x, 0.0f, localOrigin.z + t0 * localDir.z);
+								hitLocalNormal =
+									Vector3(localOrigin.x + t0 * localDir.x, 0.0f, localOrigin.z + t0 * localDir.z);
 								hitLocalNormal.Normalize();
 							}
 						}
@@ -199,7 +190,8 @@ namespace Physics
 							{
 								closestT = t1;
 								foundHit = true;
-								hitLocalNormal = Vector3(localOrigin.x + t1 * localDir.x, 0.0f, localOrigin.z + t1 * localDir.z);
+								hitLocalNormal =
+									Vector3(localOrigin.x + t1 * localDir.x, 0.0f, localOrigin.z + t1 * localDir.z);
 								hitLocalNormal.Normalize();
 							}
 						}
@@ -224,10 +216,8 @@ namespace Physics
 						closestT = tTop;
 						foundHit = true;
 						hitLocalNormal = pt - topCenter;
-						if (hitLocalNormal.LengthSquared() > 1e-6f)
-							hitLocalNormal.Normalize();
-						else
-							hitLocalNormal = Vector3(0.0f, 1.0f, 0.0f);
+						if (hitLocalNormal.LengthSquared() > 1e-6f) hitLocalNormal.Normalize();
+						else hitLocalNormal = Vector3(0.0f, 1.0f, 0.0f);
 					}
 				}
 			}
@@ -249,10 +239,8 @@ namespace Physics
 						closestT = tBot;
 						foundHit = true;
 						hitLocalNormal = pt - botCenter;
-						if (hitLocalNormal.LengthSquared() > 1e-6f)
-							hitLocalNormal.Normalize();
-						else
-							hitLocalNormal = Vector3(0.0f, -1.0f, 0.0f);
+						if (hitLocalNormal.LengthSquared() > 1e-6f) hitLocalNormal.Normalize();
+						else hitLocalNormal = Vector3(0.0f, -1.0f, 0.0f);
 					}
 				}
 			}

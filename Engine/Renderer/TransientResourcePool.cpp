@@ -11,21 +11,13 @@ namespace Core::Renderer
 
 	bool TransientResourcePool::isMatchingDesc(const RHI::GpuTextureDesc& a, const RHI::GpuTextureDesc& b) noexcept
 	{
-		return a.width == b.width &&
-			a.height == b.height &&
-			a.depth == b.depth &&
-			a.mipLevels == b.mipLevels &&
-			a.arraySize == b.arraySize &&
-			a.format == b.format &&
-			a.bindFlags == b.bindFlags &&
-			a.usage == b.usage &&
-			a.sampleCount == b.sampleCount;
+		return a.width == b.width && a.height == b.height && a.depth == b.depth && a.mipLevels == b.mipLevels &&
+			   a.arraySize == b.arraySize && a.format == b.format && a.bindFlags == b.bindFlags && a.usage == b.usage &&
+			   a.sampleCount == b.sampleCount;
 	}
 
-	std::shared_ptr<RHI::IGpuTexture> TransientResourcePool::acquire(
-		const RHI::GpuTextureDesc& desc,
-		uint32_t firstPass,
-		uint32_t lastPass)
+	std::shared_ptr<RHI::IGpuTexture> TransientResourcePool::acquire(const RHI::GpuTextureDesc& desc,
+		uint32_t firstPass, uint32_t lastPass)
 	{
 		for (auto& item : m_pool)
 		{

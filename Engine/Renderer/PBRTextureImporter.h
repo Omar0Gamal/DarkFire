@@ -43,17 +43,10 @@ namespace Core::Renderer
 
 		static PBRTextureSet scanDirectory(const std::filesystem::path& dirPath, const std::string& preferredName = "");
 
-		static bool packORM(
-			const std::filesystem::path& aoPath,
-			const std::filesystem::path& roughnessPath,
-			const std::filesystem::path& metallicPath,
-			const std::filesystem::path& outputPath
-		);
+		static bool packORM(const std::filesystem::path& aoPath, const std::filesystem::path& roughnessPath,
+			const std::filesystem::path& metallicPath, const std::filesystem::path& outputPath);
 
-		static std::shared_ptr<Material> importFromDirectory(
-			const std::filesystem::path& dirPath,
-			const std::filesystem::path& outputMatPath = "",
-			bool autoPackORM = true
-		);
+		static std::shared_ptr<Material> importFromDirectory(const std::filesystem::path& dirPath,
+			const std::filesystem::path& outputMatPath = "", bool autoPackORM = true);
 	};
 }

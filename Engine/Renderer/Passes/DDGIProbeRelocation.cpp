@@ -9,16 +9,14 @@ namespace Core::Renderer::Detail
 	{
 		Math::Vector3 mulMat(const Math::Vector4& v, const Math::Matrix& m)
 		{
-			return Math::Vector3(
-				v.x * m._11 + v.y * m._21 + v.z * m._31 + v.w * m._41,
+			return Math::Vector3(v.x * m._11 + v.y * m._21 + v.z * m._31 + v.w * m._41,
 				v.x * m._12 + v.y * m._22 + v.z * m._32 + v.w * m._42,
 				v.x * m._13 + v.y * m._23 + v.z * m._33 + v.w * m._43);
 		}
 
 		Math::Vector3 mulNormalInvT(const Math::Vector3& nL, const Math::Matrix& invM)
 		{
-			Math::Vector3 nW(
-				nL.x * invM._11 + nL.y * invM._12 + nL.z * invM._13,
+			Math::Vector3 nW(nL.x * invM._11 + nL.y * invM._12 + nL.z * invM._13,
 				nL.x * invM._21 + nL.y * invM._22 + nL.z * invM._23,
 				nL.x * invM._31 + nL.y * invM._32 + nL.z * invM._33);
 			if (nW.LengthSquared() > 1e-8f) nW.Normalize();
@@ -26,16 +24,9 @@ namespace Core::Renderer::Detail
 		}
 	}
 
-	std::vector<Math::Vector4> ComputeDDGIProbeOffsets(
-		const Math::Vector3& origin,
-		uint32_t countX,
-		uint32_t countY,
-		uint32_t countZ,
-		float spacing,
-		std::span<const DDGIScenePrimitive> primitives,
-		const std::vector<DDGIBVHNode>& bvhNodes,
-		const std::vector<DDGITriangle>& bvhTris,
-		uint32_t maxProbes)
+	std::vector<Math::Vector4> ComputeDDGIProbeOffsets(const Math::Vector3& origin, uint32_t countX, uint32_t countY,
+		uint32_t countZ, float spacing, std::span<const DDGIScenePrimitive> primitives,
+		const std::vector<DDGIBVHNode>& bvhNodes, const std::vector<DDGITriangle>& bvhTris, uint32_t maxProbes)
 	{
 		std::vector<Math::Vector4> probeOffsets(maxProbes, Math::Vector4(0.0f, 0.0f, 0.0f, 1.0f));
 		const uint32_t primCount = static_cast<uint32_t>(primitives.size());
@@ -56,7 +47,9 @@ namespace Core::Renderer::Detail
 			rayDirs[d] = Math::Vector3(std::cos(phi) * r, y, std::sin(phi) * r);
 		}
 
-		auto traceProbe = [&](const Math::Vector3& pos, bool& outInside, uint32_t& outBackfaces, float& outClosestBack, Math::Vector3& outBackDir, float& outClosestFront, Math::Vector3& outFrontN) {
+		auto traceProbe = [&](const Math::Vector3& pos, bool& outInside, uint32_t& outBackfaces, float& outClosestBack,
+							  Math::Vector3& outBackDir, float& outClosestFront, Math::Vector3& outFrontN)
+		{
 			outInside = false;
 			outBackfaces = 0;
 			outClosestBack = 1e9f;
@@ -99,14 +92,15 @@ namespace Core::Renderer::Detail
 						{
 							outInside = true;
 						}
-						Math::Vector3 invD(
-							std::abs(dirL.x) > 1e-6f ? (1.0f / dirL.x) : 1e8f,
+						Math::Vector3 invD(std::abs(dirL.x) > 1e-6f ? (1.0f / dirL.x) : 1e8f,
 							std::abs(dirL.y) > 1e-6f ? (1.0f / dirL.y) : 1e8f,
 							std::abs(dirL.z) > 1e-6f ? (1.0f / dirL.z) : 1e8f);
-						Math::Vector3 t0((-0.5f - origL.x) * invD.x, (-0.5f - origL.y) * invD.y, (-0.5f - origL.z) * invD.z);
-						Math::Vector3 t1((0.5f - origL.x) * invD.x, (0.5f - origL.y) * invD.y, (0.5f - origL.z) * invD.z);
-						float tEnter = std::max({ std::min(t0.x, t1.x), std::min(t0.y, t1.y), std::min(t0.z, t1.z) });
-						float tExit = std::min({ std::max(t0.x, t1.x), std::max(t0.y, t1.y), std::max(t0.z, t1.z) });
+						Math::Vector3 t0((-0.5f - origL.x) * invD.x, (-0.5f - origL.y) * invD.y,
+							(-0.5f - origL.z) * invD.z);
+						Math::Vector3 t1((0.5f - origL.x) * invD.x, (0.5f - origL.y) * invD.y,
+							(0.5f - origL.z) * invD.z);
+						float tEnter = std::max({std::min(t0.x, t1.x), std::min(t0.y, t1.y), std::min(t0.z, t1.z)});
+						float tExit = std::min({std::max(t0.x, t1.x), std::max(t0.y, t1.y), std::max(t0.z, t1.z)});
 						if (tEnter <= tExit && tExit > 0.001f)
 						{
 							bool isBack = (tEnter <= 0.001f);
@@ -115,7 +109,8 @@ namespace Core::Renderer::Detail
 							{
 								Math::Vector3 hitL = origL + dirL * tCand;
 								Math::Vector3 nL(0.0f, 0.0f, 0.0f);
-								if (std::abs(hitL.x) >= std::abs(hitL.y) && std::abs(hitL.x) >= std::abs(hitL.z)) nL.x = hitL.x >= 0.0f ? 1.0f : -1.0f;
+								if (std::abs(hitL.x) >= std::abs(hitL.y) && std::abs(hitL.x) >= std::abs(hitL.z))
+									nL.x = hitL.x >= 0.0f ? 1.0f : -1.0f;
 								else if (std::abs(hitL.y) >= std::abs(hitL.z)) nL.y = hitL.y >= 0.0f ? 1.0f : -1.0f;
 								else nL.z = hitL.z >= 0.0f ? 1.0f : -1.0f;
 								bestHit = true;
@@ -195,23 +190,26 @@ namespace Core::Renderer::Detail
 					for (int cx = -1; cx <= 1; cx += 2)
 					{
 						Math::Vector3 w = mulMat(Math::Vector4(cx * 0.5f, cy * 0.5f, cz * 0.5f, 1.0f), p.worldMatrix);
-						bMin.x = std::min(bMin.x, w.x); bMin.y = std::min(bMin.y, w.y); bMin.z = std::min(bMin.z, w.z);
-						bMax.x = std::max(bMax.x, w.x); bMax.y = std::max(bMax.y, w.y); bMax.z = std::max(bMax.z, w.z);
+						bMin.x = std::min(bMin.x, w.x);
+						bMin.y = std::min(bMin.y, w.y);
+						bMin.z = std::min(bMin.z, w.z);
+						bMax.x = std::max(bMax.x, w.x);
+						bMax.y = std::max(bMax.y, w.y);
+						bMax.z = std::max(bMax.z, w.z);
 					}
 				}
 			}
-			expandedBoxes.push_back({
-				Math::Vector3(bMin.x - kBoxProbeMargin, bMin.y - kBoxProbeMargin, bMin.z - kBoxProbeMargin),
-				Math::Vector3(bMax.x + kBoxProbeMargin, bMax.y + kBoxProbeMargin, bMax.z + kBoxProbeMargin)
-			});
+			expandedBoxes.push_back(
+				{Math::Vector3(bMin.x - kBoxProbeMargin, bMin.y - kBoxProbeMargin, bMin.z - kBoxProbeMargin),
+					Math::Vector3(bMax.x + kBoxProbeMargin, bMax.y + kBoxProbeMargin, bMax.z + kBoxProbeMargin)});
 		}
 
-		auto findExpandedBoxIdx = [&](const Math::Vector3& pt) -> int {
+		auto findExpandedBoxIdx = [&](const Math::Vector3& pt) -> int
+		{
 			for (size_t bi = 0; bi < expandedBoxes.size(); ++bi)
 			{
 				const auto& eb = expandedBoxes[bi];
-				if (pt.x > eb.minPt.x && pt.x < eb.maxPt.x &&
-					pt.y > eb.minPt.y && pt.y < eb.maxPt.y &&
+				if (pt.x > eb.minPt.x && pt.x < eb.maxPt.x && pt.y > eb.minPt.y && pt.y < eb.maxPt.y &&
 					pt.z > eb.minPt.z && pt.z < eb.maxPt.z)
 				{
 					return static_cast<int>(bi);
@@ -227,10 +225,10 @@ namespace Core::Renderer::Detail
 			uint32_t rem = probeIdx % (countX * countY);
 			uint32_t py = rem / countX;
 			uint32_t px = rem % countX;
-			Math::Vector3 basePos = origin + Math::Vector3(
-				(static_cast<float>(px) - static_cast<float>(countX) * 0.5f + 0.5f) * spacing,
-				(static_cast<float>(py) - static_cast<float>(countY) * 0.5f + 0.5f) * spacing,
-				(static_cast<float>(pz) - static_cast<float>(countZ) * 0.5f + 0.5f) * spacing);
+			Math::Vector3 basePos =
+				origin + Math::Vector3((static_cast<float>(px) - static_cast<float>(countX) * 0.5f + 0.5f) * spacing,
+							 (static_cast<float>(py) - static_cast<float>(countY) * 0.5f + 0.5f) * spacing,
+							 (static_cast<float>(pz) - static_cast<float>(countZ) * 0.5f + 0.5f) * spacing);
 
 			Math::Vector3 offset(0.0f, 0.0f, 0.0f);
 			float active = 1.0f;
@@ -294,14 +292,12 @@ namespace Core::Renderer::Detail
 				{
 					const auto& eb = expandedBoxes[ebIdx];
 					Math::Vector3 cur = basePos + offset;
-					const Math::Vector3 pushCands[6] = {
-						Math::Vector3(eb.maxPt.x + 0.01f - cur.x, 0.0f, 0.0f),
+					const Math::Vector3 pushCands[6] = {Math::Vector3(eb.maxPt.x + 0.01f - cur.x, 0.0f, 0.0f),
 						Math::Vector3(eb.minPt.x - 0.01f - cur.x, 0.0f, 0.0f),
 						Math::Vector3(0.0f, eb.maxPt.y + 0.01f - cur.y, 0.0f),
 						Math::Vector3(0.0f, eb.minPt.y - 0.01f - cur.y, 0.0f),
 						Math::Vector3(0.0f, 0.0f, eb.maxPt.z + 0.01f - cur.z),
-						Math::Vector3(0.0f, 0.0f, eb.minPt.z - 0.01f - cur.z)
-					};
+						Math::Vector3(0.0f, 0.0f, eb.minPt.z - 0.01f - cur.z)};
 					bool relocated = false;
 					float bestLen = 1e9f;
 					Math::Vector3 bestOffset = offset;

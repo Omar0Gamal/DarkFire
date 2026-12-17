@@ -15,13 +15,12 @@
 
 namespace Physics
 {
-	void PhysicsWorld::dispatchEvents(
-		Core::Scene& scene,
+	void PhysicsWorld::dispatchEvents(Core::Scene& scene,
 		std::span<const std::pair<uint64_t, uint64_t>> currentCollisions,
-		std::span<const std::pair<uint64_t, uint64_t>> currentTriggers
-	)
+		std::span<const std::pair<uint64_t, uint64_t>> currentTriggers)
 	{
-		auto dispatchScriptPair = [&](uint64_t uuid1, uint64_t uuid2, bool isCollision, bool isEnter) {
+		auto dispatchScriptPair = [&](uint64_t uuid1, uint64_t uuid2, bool isCollision, bool isEnter)
+		{
 			Core::Entity entity1 = FindEntityByCanonicalUUID(scene, uuid1);
 			Core::Entity entity2 = FindEntityByCanonicalUUID(scene, uuid2);
 
@@ -30,7 +29,8 @@ namespace Physics
 				return;
 			}
 
-			auto invokeScripts = [&](Core::Entity self, Core::Entity other) {
+			auto invokeScripts = [&](Core::Entity self, Core::Entity other)
+			{
 				auto* sc = self.tryGetComponent<Core::ScriptsComponent>();
 				if (sc)
 				{
@@ -109,9 +109,8 @@ namespace Physics
 			bodies.push_back(entity);
 		}
 
-		std::sort(bodies.begin(), bodies.end(), [&](entt::entity a, entt::entity b) {
-			return GetEntityCanonicalUUID(reg, a) < GetEntityCanonicalUUID(reg, b);
-		});
+		std::sort(bodies.begin(), bodies.end(), [&](entt::entity a, entt::entity b)
+			{ return GetEntityCanonicalUUID(reg, a) < GetEntityCanonicalUUID(reg, b); });
 
 		snapshot.bodies.reserve(bodies.size());
 		for (auto entity : bodies)
@@ -198,7 +197,8 @@ namespace Physics
 		constexpr uint64_t FNV_OFFSET_BASIS = 14695981039346656037ULL;
 		constexpr uint64_t FNV_PRIME = 1099511628211ULL;
 
-		auto hashBytes = [](uint64_t hash, const void* data, size_t size) -> uint64_t {
+		auto hashBytes = [](uint64_t hash, const void* data, size_t size) -> uint64_t
+		{
 			const uint8_t* ptr = static_cast<const uint8_t*>(data);
 			for (size_t i = 0; i < size; ++i)
 			{
@@ -208,14 +208,13 @@ namespace Physics
 			return hash;
 		};
 
-		auto hashFloat = [&](uint64_t hash, float val) -> uint64_t {
+		auto hashFloat = [&](uint64_t hash, float val) -> uint64_t
+		{
 			if (std::abs(val) < 1e-7f) val = 0.0f;
 			return hashBytes(hash, &val, sizeof(float));
 		};
 
-		auto hashU64 = [&](uint64_t hash, uint64_t val) -> uint64_t {
-			return hashBytes(hash, &val, sizeof(uint64_t));
-		};
+		auto hashU64 = [&](uint64_t hash, uint64_t val) -> uint64_t { return hashBytes(hash, &val, sizeof(uint64_t)); };
 
 		uint64_t hash = FNV_OFFSET_BASIS;
 		hash = hashU64(hash, m_tickIndex);
@@ -229,9 +228,8 @@ namespace Physics
 			bodies.push_back(entity);
 		}
 
-		std::sort(bodies.begin(), bodies.end(), [&](entt::entity a, entt::entity b) {
-			return GetEntityCanonicalUUID(reg, a) < GetEntityCanonicalUUID(reg, b);
-		});
+		std::sort(bodies.begin(), bodies.end(), [&](entt::entity a, entt::entity b)
+			{ return GetEntityCanonicalUUID(reg, a) < GetEntityCanonicalUUID(reg, b); });
 
 		for (auto entity : bodies)
 		{
@@ -268,11 +266,13 @@ namespace Physics
 		std::pmr::vector<JointConstraint> sortedJoints(arenaRes);
 		sortedJoints.reserve(m_joints.size());
 		sortedJoints.assign(m_joints.begin(), m_joints.end());
-		std::sort(sortedJoints.begin(), sortedJoints.end(), [](const JointConstraint& a, const JointConstraint& b) {
-			if (a.entityAUuid != b.entityAUuid) return a.entityAUuid < b.entityAUuid;
-			if (a.entityBUuid != b.entityBUuid) return a.entityBUuid < b.entityBUuid;
-			return a.jointId < b.jointId;
-		});
+		std::sort(sortedJoints.begin(), sortedJoints.end(),
+			[](const JointConstraint& a, const JointConstraint& b)
+			{
+				if (a.entityAUuid != b.entityAUuid) return a.entityAUuid < b.entityAUuid;
+				if (a.entityBUuid != b.entityBUuid) return a.entityBUuid < b.entityBUuid;
+				return a.jointId < b.jointId;
+			});
 
 		for (const auto& j : sortedJoints)
 		{

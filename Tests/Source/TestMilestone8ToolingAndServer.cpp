@@ -119,17 +119,16 @@ TEST_CASE("Milestone 8.5: Quadric Error Metric (QEM) Mesh LOD Generation")
 	// Create a simple box mesh with 8 vertices and 12 triangles (36 indices)
 	std::vector<float> positions = {
 		-1.0f, -1.0f, -1.0f, // 0
-		 1.0f, -1.0f, -1.0f, // 1
-		 1.0f,  1.0f, -1.0f, // 2
-		-1.0f,  1.0f, -1.0f, // 3
-		-1.0f, -1.0f,  1.0f, // 4
-		 1.0f, -1.0f,  1.0f, // 5
-		 1.0f,  1.0f,  1.0f, // 6
-		-1.0f,  1.0f,  1.0f  // 7
+		1.0f, -1.0f, -1.0f,  // 1
+		1.0f, 1.0f, -1.0f,   // 2
+		-1.0f, 1.0f, -1.0f,  // 3
+		-1.0f, -1.0f, 1.0f,  // 4
+		1.0f, -1.0f, 1.0f,   // 5
+		1.0f, 1.0f, 1.0f,    // 6
+		-1.0f, 1.0f, 1.0f    // 7
 	};
 
-	std::vector<uint32_t> indicesLOD0 = {
-		// Front
+	std::vector<uint32_t> indicesLOD0 = {// Front
 		0, 1, 2, 0, 2, 3,
 		// Back
 		5, 4, 7, 5, 7, 6,
@@ -140,8 +139,7 @@ TEST_CASE("Milestone 8.5: Quadric Error Metric (QEM) Mesh LOD Generation")
 		// Top
 		3, 2, 6, 3, 6, 7,
 		// Bottom
-		4, 5, 1, 4, 1, 0
-	};
+		4, 5, 1, 4, 1, 0};
 	REQUIRE(indicesLOD0.size() == 36);
 
 	// Simplify to 50% (LOD1)
@@ -227,13 +225,15 @@ TEST_CASE("Milestone 8.5: Multi-Instance PIE Launch Arguments & Directory Isolat
 
 	// 1. SinglePlayer -> 0 extra instances
 	std::vector<std::filesystem::path> userDirsSingle;
-	auto singleArgs = Editor::PlaySession::buildInstanceLaunchArgs(projectPath, Editor::PIEMode::SinglePlayer, userDirsSingle);
+	auto singleArgs =
+		Editor::PlaySession::buildInstanceLaunchArgs(projectPath, Editor::PIEMode::SinglePlayer, userDirsSingle);
 	CHECK(singleArgs.empty());
 	CHECK(userDirsSingle.empty());
 
 	// 2. ServerAnd1Client -> 2 instances (Instance 0 = Server, Instance 1 = Client)
 	std::vector<std::filesystem::path> userDirs1Client;
-	auto args1Client = Editor::PlaySession::buildInstanceLaunchArgs(projectPath, Editor::PIEMode::ServerAnd1Client, userDirs1Client);
+	auto args1Client =
+		Editor::PlaySession::buildInstanceLaunchArgs(projectPath, Editor::PIEMode::ServerAnd1Client, userDirs1Client);
 	REQUIRE(args1Client.size() == 2);
 	REQUIRE(userDirs1Client.size() == 2);
 
@@ -251,7 +251,8 @@ TEST_CASE("Milestone 8.5: Multi-Instance PIE Launch Arguments & Directory Isolat
 
 	// 3. ServerAnd2Clients -> 3 instances (1 server + 2 clients)
 	std::vector<std::filesystem::path> userDirs2Clients;
-	auto args2Clients = Editor::PlaySession::buildInstanceLaunchArgs(projectPath, Editor::PIEMode::ServerAnd2Clients, userDirs2Clients);
+	auto args2Clients =
+		Editor::PlaySession::buildInstanceLaunchArgs(projectPath, Editor::PIEMode::ServerAnd2Clients, userDirs2Clients);
 	REQUIRE(args2Clients.size() == 3);
 	REQUIRE(userDirs2Clients.size() == 3);
 
@@ -280,16 +281,9 @@ TEST_CASE("Milestone 8.5: Deterministic Seeded Network Impairment Simulator")
 	Editor::NetworkImpairmentSimulator simA(cfg);
 	Editor::NetworkImpairmentSimulator simB(cfg);
 
-	std::vector<std::vector<uint8_t>> testPackets = {
-		{ 0x01, 0x02, 0x03, 0x04 },
-		{ 0xAA, 0xBB, 0xCC, 0xDD },
-		{ 0x11, 0x22, 0x33, 0x44 },
-		{ 0x55, 0x66, 0x77, 0x88 },
-		{ 0xDE, 0xAD, 0xBE, 0xEF },
-		{ 0xCA, 0xFE, 0xBA, 0xBE },
-		{ 0x10, 0x20, 0x30, 0x40 },
-		{ 0x99, 0x88, 0x77, 0x66 }
-	};
+	std::vector<std::vector<uint8_t>> testPackets = {{0x01, 0x02, 0x03, 0x04}, {0xAA, 0xBB, 0xCC, 0xDD},
+		{0x11, 0x22, 0x33, 0x44}, {0x55, 0x66, 0x77, 0x88}, {0xDE, 0xAD, 0xBE, 0xEF}, {0xCA, 0xFE, 0xBA, 0xBE},
+		{0x10, 0x20, 0x30, 0x40}, {0x99, 0x88, 0x77, 0x66}};
 
 	for (size_t i = 0; i < testPackets.size(); ++i)
 	{
@@ -330,7 +324,7 @@ TEST_CASE("Milestone 8.5: Deterministic Seeded Network Impairment Simulator")
 	latCfg.jitterMs = 0.0f;
 	Editor::NetworkImpairmentSimulator latSim(latCfg);
 
-	std::vector<uint8_t> ping = { 0x42 };
+	std::vector<uint8_t> ping = {0x42};
 	latSim.sendPacket(ping, 100.0);
 
 	CHECK(latSim.receiveReadyPackets(149.0).empty());

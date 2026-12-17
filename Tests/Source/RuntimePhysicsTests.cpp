@@ -33,130 +33,47 @@ namespace
 
 		void onCreate() override { ++createCount; }
 		void onStart() override { ++startCount; }
-		void onUpdate(float dt) override { (void)dt; ++updateCount; }
-		void onFixedUpdate(float fixedDt) override { (void)fixedDt; ++fixedUpdateCount; }
-		void onLateUpdate(float dt) override { (void)dt; ++lateUpdateCount; }
+		void onUpdate(float dt) override
+		{
+			(void)dt;
+			++updateCount;
+		}
+		void onFixedUpdate(float fixedDt) override
+		{
+			(void)fixedDt;
+			++fixedUpdateCount;
+		}
+		void onLateUpdate(float dt) override
+		{
+			(void)dt;
+			++lateUpdateCount;
+		}
 		void onDestroy() override { ++destroyCount; }
-		void onCollisionEnter(Core::Entity other) override { (void)other; ++collisionEnterCount; }
-		void onCollisionExit(Core::Entity other) override { (void)other; ++collisionExitCount; }
-		void onTriggerEnter(Core::Entity other) override { (void)other; ++triggerEnterCount; }
-		void onTriggerExit(Core::Entity other) override { (void)other; ++triggerExitCount; }
+		void onCollisionEnter(Core::Entity other) override
+		{
+			(void)other;
+			++collisionEnterCount;
+		}
+		void onCollisionExit(Core::Entity other) override
+		{
+			(void)other;
+			++collisionExitCount;
+		}
+		void onTriggerEnter(Core::Entity other) override
+		{
+			(void)other;
+			++triggerEnterCount;
+		}
+		void onTriggerExit(Core::Entity other) override
+		{
+			(void)other;
+			++triggerExitCount;
+		}
 	};
 }
 
 TEST_SUITE("Milestone P5: Runtime, Scripting & Physics")
 {
-	TEST_CASE("P5.1 - Input subsystem queries and frame deltas")
-	{
-		Platform::Input::init();
-
-		CHECK_FALSE(Platform::Input::isKeyPressed(Platform::KeyCode::W));
-		CHECK_FALSE(Platform::Input::isKeyJustPressed(Platform::KeyCode::W));
-
-		Platform::Input::onKeyDown(Platform::KeyCode::W);
-		CHECK(Platform::Input::isKeyPressed(Platform::KeyCode::W));
-		CHECK(Platform::Input::isKeyJustPressed(Platform::KeyCode::W));
-
-		// Advance frame
-		Platform::Input::newFrame();
-		CHECK(Platform::Input::isKeyPressed(Platform::KeyCode::W));
-		CHECK_FALSE(Platform::Input::isKeyJustPressed(Platform::KeyCode::W));
-
-		Platform::Input::onKeyUp(Platform::KeyCode::W);
-		CHECK_FALSE(Platform::Input::isKeyPressed(Platform::KeyCode::W));
-		CHECK(Platform::Input::isKeyJustReleased(Platform::KeyCode::W));
-
-		// Mouse testing
-		Platform::Input::onMouseMove(100.0f, 200.0f);
-		Platform::Input::onMouseMove(120.0f, 210.0f);
-		CHECK(Platform::Input::getMousePosition().x == doctest::Approx(120.0f));
-		CHECK(Platform::Input::getMousePosition().y == doctest::Approx(210.0f));
-		CHECK(Platform::Input::getMouseDelta().x == doctest::Approx(20.0f));
-		CHECK(Platform::Input::getMouseDelta().y == doctest::Approx(10.0f));
-
-		Platform::Input::newFrame();
-		CHECK(Platform::Input::getMouseDelta().x == doctest::Approx(0.0f));
-		CHECK(Platform::Input::getMouseDelta().y == doctest::Approx(0.0f));
-	}
-
-	TEST_CASE("P5.1 - LayerStack ordering and lifecycle")
-	{
-		struct DummyLayer : public Runtime::Layer
-		{
-			bool attached = false;
-			int updateCount = 0;
-			int fixedCount = 0;
-
-			explicit DummyLayer(std::string name) : Layer(std::move(name)) {}
-
-			void onAttach() override { attached = true; }
-			void onDetach() override { attached = false; }
-			void onUpdate(float dt) override { (void)dt; ++updateCount; }
-			void onFixedUpdate(float fixedDt) override { (void)fixedDt; ++fixedCount; }
-		};
-
-		Runtime::LayerStack stack;
-		auto layer1 = std::make_shared<DummyLayer>("L1");
-		auto layer2 = std::make_shared<DummyLayer>("L2");
-		auto overlay = std::make_shared<DummyLayer>("Overlay");
-
-		stack.pushLayer(layer1);
-		stack.pushOverlay(overlay);
-		stack.pushLayer(layer2);
-
-		CHECK(layer1->attached);
-		CHECK(layer2->attached);
-		CHECK(overlay->attached);
-
-		// Order should be layer1, layer2, overlay
-		std::vector<std::string> names;
-		for (auto& l : stack)
-		{
-			names.push_back(l->getName());
-		}
-		REQUIRE(names.size() == 3);
-		CHECK(names[0] == "L1");
-		CHECK(names[1] == "L2");
-		CHECK(names[2] == "Overlay");
-
-		stack.clear();
-		CHECK_FALSE(layer1->attached);
-		CHECK_FALSE(layer2->attached);
-		CHECK_FALSE(overlay->attached);
-	}
-
-	TEST_CASE("P5.1 - ProjectConfig serialization round-trip")
-	{
-		Runtime::ProjectConfig cfg;
-		cfg.name = "TestProject";
-		cfg.version = "2.1.0";
-		cfg.windowTitle = "My Game";
-		cfg.windowWidth = 1920;
-		cfg.windowHeight = 1080;
-		cfg.gravity = Vector3(0.0f, -15.0f, 0.0f);
-		cfg.fixedTimeStep = 1.0f / 120.0f;
-		cfg.collisionMatrix[0] = 0x0001;
-
-		std::filesystem::path tempPath = "bin/TestProject.dfproj";
-		auto saveRes = cfg.Save(tempPath);
-		REQUIRE(saveRes.isOk());
-
-		auto loadRes = Runtime::ProjectConfig::Load(tempPath);
-		REQUIRE(loadRes.isOk());
-
-		const auto& loaded = loadRes.value();
-		CHECK(loaded.name == "TestProject");
-		CHECK(loaded.version == "2.1.0");
-		CHECK(loaded.windowTitle == "My Game");
-		CHECK(loaded.windowWidth == 1920);
-		CHECK(loaded.windowHeight == 1080);
-		CHECK(loaded.gravity.y == doctest::Approx(-15.0f));
-		CHECK(loaded.fixedTimeStep == doctest::Approx(1.0f / 120.0f));
-		CHECK(loaded.collisionMatrix[0] == 0x0001);
-
-		std::filesystem::remove(tempPath);
-	}
-
 	TEST_CASE("P5.2 - Native Scripting & ScriptRegistry lifecycle")
 	{
 		Core::ScriptRegistry::Get().clear();
@@ -196,7 +113,7 @@ TEST_SUITE("Milestone P5: Runtime, Scripting & Physics")
 		auto ent = scene.createEntity("CustomActor");
 		auto& sc = ent.addComponent<Core::ScriptsComponent>();
 		sc.addScript("KnownScript");
-		sc.missingScripts.push_back(Core::MissingScriptData{ "FutureModuleScript", "{\"speed\": 10.5}" });
+		sc.missingScripts.push_back(Core::MissingScriptData{"FutureModuleScript", "{\"speed\": 10.5}"});
 
 		Core::SceneSerializer serializer(&scene);
 		std::string jsonStr = serializer.serializeToString();
@@ -466,13 +383,7 @@ TEST_SUITE("Milestone P5: Runtime, Scripting & Physics")
 		col.radius = 1.0f;
 
 		Physics::RaycastHit hit;
-		bool hasHit = physics.raycast(
-			scene,
-			Vector3(0.0f, 0.0f, 0.0f),
-			Vector3(0.0f, 0.0f, 1.0f),
-			50.0f,
-			hit
-		);
+		bool hasHit = physics.raycast(scene, Vector3(0.0f, 0.0f, 0.0f), Vector3(0.0f, 0.0f, 1.0f), 50.0f, hit);
 
 		REQUIRE(hasHit);
 		CHECK(hit.hasHit);

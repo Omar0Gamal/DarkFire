@@ -3,7 +3,7 @@
 #include "Engine/Core/VFS/AssetPathResolver.h"
 
 #pragma warning(push)
-#pragma warning(disable: 4244 4267 4456 4457 4701 4702)
+#pragma warning(disable : 4244 4267 4456 4457 4701 4702)
 #include <ufbx.h>
 #pragma warning(pop)
 
@@ -58,9 +58,11 @@ namespace Core::Renderer
 				{
 					resolvedPath = "Assets/" + filePath;
 				}
-				else if (std::filesystem::exists("Templates/GraphicsTest3D/Assets/Models/Sponza/" + std::filesystem::path(filePath).filename().string()))
+				else if (std::filesystem::exists("Templates/GraphicsTest3D/Assets/Models/Sponza/" +
+												 std::filesystem::path(filePath).filename().string()))
 				{
-					resolvedPath = "Templates/GraphicsTest3D/Assets/Models/Sponza/" + std::filesystem::path(filePath).filename().string();
+					resolvedPath = "Templates/GraphicsTest3D/Assets/Models/Sponza/" +
+								   std::filesystem::path(filePath).filename().string();
 				}
 			}
 			scene = ufbx_load_file(resolvedPath.c_str(), &opts, &error);
@@ -76,8 +78,8 @@ namespace Core::Renderer
 		std::filesystem::path fbxDir = resolvedP.parent_path();
 		std::string assetParent = std::filesystem::path(filePath).parent_path().generic_string();
 		std::string parentVirtualDir = (resolved.has_value() && resolved->isVFS)
-			? std::filesystem::path(resolved->virtualPath).parent_path().generic_string()
-			: assetParent;
+										   ? std::filesystem::path(resolved->virtualPath).parent_path().generic_string()
+										   : assetParent;
 		while (parentVirtualDir.starts_with("/"))
 		{
 			parentVirtualDir = parentVirtualDir.substr(1);
@@ -109,7 +111,8 @@ namespace Core::Renderer
 			}
 		}
 
-		auto findInLookup = [&](const std::string& name) -> std::string {
+		auto findInLookup = [&](const std::string& name) -> std::string
+		{
 			if (name.empty()) return "";
 			auto it = dirLookup.find(ToLower(name));
 			if (it != dirLookup.end()) return it->second;
@@ -123,7 +126,8 @@ namespace Core::Renderer
 
 			std::filesystem::path candPath(candidate);
 			const std::string extLower = ToLower(candPath.extension().string());
-			if (extLower == ".png" || extLower == ".jpg" || extLower == ".jpeg" || extLower == ".tga" || extLower == ".bmp")
+			if (extLower == ".png" || extLower == ".jpg" || extLower == ".jpeg" || extLower == ".tga" ||
+				extLower == ".bmp")
 			{
 				candPath.replace_extension(".dds");
 				const std::string ddsCand = candPath.generic_string();
@@ -153,7 +157,7 @@ namespace Core::Renderer
 				double c0 = normMat.m00 * normMat.m00 + normMat.m10 * normMat.m10 + normMat.m20 * normMat.m20;
 				double c1 = normMat.m01 * normMat.m01 + normMat.m11 * normMat.m11 + normMat.m21 * normMat.m21;
 				double c2 = normMat.m02 * normMat.m02 + normMat.m12 * normMat.m12 + normMat.m22 * normMat.m22;
-				double maxColSq = std::max({ c0, c1, c2 });
+				double maxColSq = std::max({c0, c1, c2});
 				if (maxColSq > 1e-30)
 				{
 					ufbx_real invScale = static_cast<ufbx_real>(1.0 / std::sqrt(maxColSq));
@@ -173,8 +177,10 @@ namespace Core::Renderer
 				sub.startIndexLocation = static_cast<uint32_t>(data.indices.size());
 				sub.baseVertexLocation = 0;
 
-				const ufbx_material* mat = (part.index < node->materials.count) ? node->materials.data[part.index] : nullptr;
-				std::string matName = mat ? std::string(mat->name.data, mat->name.length) : ("submesh_" + std::to_string(part.index));
+				const ufbx_material* mat =
+					(part.index < node->materials.count) ? node->materials.data[part.index] : nullptr;
+				std::string matName =
+					mat ? std::string(mat->name.data, mat->name.length) : ("submesh_" + std::to_string(part.index));
 				sub.name = matName;
 
 				std::vector<uint32_t> triIndices(mesh->max_face_triangles * 3);
@@ -195,7 +201,7 @@ namespace Core::Renderer
 						uint32_t c1 = flipWinding ? triIndices[t * 3 + 2] : triIndices[t * 3 + 1];
 						uint32_t c2 = flipWinding ? triIndices[t * 3 + 1] : triIndices[t * 3 + 2];
 
-						uint32_t triCorners[3] = { c0, c1, c2 };
+						uint32_t triCorners[3] = {c0, c1, c2};
 						for (uint32_t corner : triCorners)
 						{
 							if (partVertexMap[corner] != UINT32_MAX)
@@ -208,7 +214,8 @@ namespace Core::Renderer
 
 								ufbx_vec3 pos = mesh->vertex_position[corner];
 								ufbx_vec3 worldPos = ufbx_transform_position(&node->geometry_to_world, pos);
-								v.position = Math::Vector3(static_cast<float>(worldPos.x), static_cast<float>(worldPos.y), static_cast<float>(worldPos.z));
+								v.position = Math::Vector3(static_cast<float>(worldPos.x),
+									static_cast<float>(worldPos.y), static_cast<float>(worldPos.z));
 
 								subMin = Math::Vector3::Min(subMin, v.position);
 								subMax = Math::Vector3::Max(subMax, v.position);
@@ -217,7 +224,8 @@ namespace Core::Renderer
 								{
 									ufbx_vec3 norm = mesh->vertex_normal[corner];
 									ufbx_vec3 worldNorm = ufbx_transform_direction(&normMat, norm);
-									Math::Vector3 nVec(static_cast<float>(worldNorm.x), static_cast<float>(worldNorm.y), static_cast<float>(worldNorm.z));
+									Math::Vector3 nVec(static_cast<float>(worldNorm.x), static_cast<float>(worldNorm.y),
+										static_cast<float>(worldNorm.z));
 									if (nVec.LengthSquared() > 1e-20f) nVec.Normalize();
 									else nVec = Math::Vector3(0.0f, 1.0f, 0.0f);
 									v.normal = nVec;
@@ -230,7 +238,8 @@ namespace Core::Renderer
 								if (mesh->vertex_uv.exists)
 								{
 									ufbx_vec2 uv = mesh->vertex_uv[corner];
-									v.texcoord = Math::Vector2(static_cast<float>(uv.x), 1.0f - static_cast<float>(uv.y));
+									v.texcoord =
+										Math::Vector2(static_cast<float>(uv.x), 1.0f - static_cast<float>(uv.y));
 								}
 								else
 								{
@@ -241,9 +250,13 @@ namespace Core::Renderer
 								{
 									ufbx_vec3 tan = mesh->vertex_tangent[corner];
 									ufbx_vec3 worldTan = ufbx_transform_direction(&node->geometry_to_world, tan);
-									Math::Vector3 tanVec(static_cast<float>(worldTan.x), static_cast<float>(worldTan.y), static_cast<float>(worldTan.z));
+									Math::Vector3 tanVec(static_cast<float>(worldTan.x), static_cast<float>(worldTan.y),
+										static_cast<float>(worldTan.z));
 									if (tanVec.LengthSquared() > 1e-20f) tanVec.Normalize();
-									else tanVec = (std::abs(v.normal.y) < 0.99f) ? v.normal.Cross(Math::Vector3(0.0f, 1.0f, 0.0f)) : v.normal.Cross(Math::Vector3(1.0f, 0.0f, 0.0f));
+									else
+										tanVec = (std::abs(v.normal.y) < 0.99f)
+													 ? v.normal.Cross(Math::Vector3(0.0f, 1.0f, 0.0f))
+													 : v.normal.Cross(Math::Vector3(1.0f, 0.0f, 0.0f));
 
 									Math::Vector3 orthoTan = tanVec - v.normal * v.normal.Dot(tanVec);
 									if (orthoTan.LengthSquared() > 1e-12f)
@@ -253,7 +266,9 @@ namespace Core::Renderer
 									}
 									else
 									{
-										tanVec = (std::abs(v.normal.y) < 0.99f) ? v.normal.Cross(Math::Vector3(0.0f, 1.0f, 0.0f)) : v.normal.Cross(Math::Vector3(1.0f, 0.0f, 0.0f));
+										tanVec = (std::abs(v.normal.y) < 0.99f)
+													 ? v.normal.Cross(Math::Vector3(0.0f, 1.0f, 0.0f))
+													 : v.normal.Cross(Math::Vector3(1.0f, 0.0f, 0.0f));
 										tanVec.Normalize();
 									}
 
@@ -261,8 +276,10 @@ namespace Core::Renderer
 									if (mesh->vertex_bitangent.exists)
 									{
 										ufbx_vec3 bitan = mesh->vertex_bitangent[corner];
-										ufbx_vec3 worldBitan = ufbx_transform_direction(&node->geometry_to_world, bitan);
-										Math::Vector3 bitanVec(static_cast<float>(worldBitan.x), static_cast<float>(worldBitan.y), static_cast<float>(worldBitan.z));
+										ufbx_vec3 worldBitan =
+											ufbx_transform_direction(&node->geometry_to_world, bitan);
+										Math::Vector3 bitanVec(static_cast<float>(worldBitan.x),
+											static_cast<float>(worldBitan.y), static_cast<float>(worldBitan.z));
 										if (v.normal.Cross(tanVec).Dot(bitanVec) < 0.0f)
 										{
 											handedness = -1.0f;
@@ -295,8 +312,10 @@ namespace Core::Renderer
 				// Generate missing tangents via Lengyel's accumulation if tangent not in file
 				if (!mesh->vertex_tangent.exists && data.vertices.size() > subFirstVert)
 				{
-					std::vector<Math::Vector3> tan1(data.vertices.size() - subFirstVert, Math::Vector3(0.0f, 0.0f, 0.0f));
-					std::vector<Math::Vector3> tan2(data.vertices.size() - subFirstVert, Math::Vector3(0.0f, 0.0f, 0.0f));
+					std::vector<Math::Vector3> tan1(data.vertices.size() - subFirstVert,
+						Math::Vector3(0.0f, 0.0f, 0.0f));
+					std::vector<Math::Vector3> tan2(data.vertices.size() - subFirstVert,
+						Math::Vector3(0.0f, 0.0f, 0.0f));
 
 					size_t triCount = sub.indexCount / 3;
 					for (size_t t = 0; t < triCount; ++t)
@@ -343,7 +362,9 @@ namespace Core::Renderer
 
 						if (t.LengthSquared() < 1e-16f)
 						{
-							Math::Vector3 arbT = (std::abs(norm.y) < 0.99f) ? norm.Cross(Math::Vector3(0.0f, 1.0f, 0.0f)) : norm.Cross(Math::Vector3(1.0f, 0.0f, 0.0f));
+							Math::Vector3 arbT = (std::abs(norm.y) < 0.99f)
+													 ? norm.Cross(Math::Vector3(0.0f, 1.0f, 0.0f))
+													 : norm.Cross(Math::Vector3(1.0f, 0.0f, 0.0f));
 							arbT.Normalize();
 							vert.tangent = Math::Vector4(arbT.x, arbT.y, arbT.z, 1.0f);
 						}
@@ -356,7 +377,8 @@ namespace Core::Renderer
 							}
 							else
 							{
-								orthoT = (std::abs(norm.y) < 0.99f) ? norm.Cross(Math::Vector3(0.0f, 1.0f, 0.0f)) : norm.Cross(Math::Vector3(1.0f, 0.0f, 0.0f));
+								orthoT = (std::abs(norm.y) < 0.99f) ? norm.Cross(Math::Vector3(0.0f, 1.0f, 0.0f))
+																	: norm.Cross(Math::Vector3(1.0f, 0.0f, 0.0f));
 								orthoT.Normalize();
 							}
 							float handedness = (norm.Cross(orthoT).Dot(b) < 0.0f) ? -1.0f : 1.0f;
@@ -365,8 +387,8 @@ namespace Core::Renderer
 					}
 				}
 
-						ResolveFbxSubmeshMaterial(mat, matName, findInLookup, sub);
-						data.submeshes.push_back(sub);
+				ResolveFbxSubmeshMaterial(mat, matName, findInLookup, sub);
+				data.submeshes.push_back(sub);
 			}
 		}
 

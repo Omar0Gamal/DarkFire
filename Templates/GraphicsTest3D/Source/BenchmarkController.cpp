@@ -20,8 +20,8 @@
 
 namespace GraphicsTest3D
 {
-	using Core::Vector3;
 	using Core::Vector2;
+	using Core::Vector3;
 
 	void BenchmarkController::onCreate()
 	{
@@ -29,7 +29,8 @@ namespace GraphicsTest3D
 
 	void BenchmarkController::onStart()
 	{
-		Core::Log::Get().info("BenchmarkController", "BenchmarkController initialized on entity '{}'", getEntity().getName());
+		Core::Log::Get().info("BenchmarkController", "BenchmarkController initialized on entity '{}'",
+			getEntity().getName());
 		m_lastBannerText.reserve(512);
 		if (m_scene)
 		{
@@ -52,13 +53,15 @@ namespace GraphicsTest3D
 		if (const auto pinned = app.getLaunchOption("demo.time"))
 		{
 			m_demoPinnedTime = std::strtof(pinned->c_str(), nullptr);
-			Core::Log::Get().info("BenchmarkController", "Demo camera pinned at t={:.2f}s of {:.1f}s.", *m_demoPinnedTime, m_demoPath.duration());
+			Core::Log::Get().info("BenchmarkController", "Demo camera pinned at t={:.2f}s of {:.1f}s.",
+				*m_demoPinnedTime, m_demoPath.duration());
 		}
 		else if (const auto play = app.getLaunchOption("demo.play"); play && *play != "0")
 		{
 			m_demoPlaying = true;
 			m_demoTime = 0.0f;
-			Core::Log::Get().info("BenchmarkController", "Demo fly-through started ({:.1f}s loop). Press P to pause.", m_demoPath.duration());
+			Core::Log::Get().info("BenchmarkController", "Demo fly-through started ({:.1f}s loop). Press P to pause.",
+				m_demoPath.duration());
 		}
 
 		// Deterministic playback for frame-sequence captures: start at demo.start, advance demo.step seconds per frame.
@@ -151,7 +154,8 @@ namespace GraphicsTest3D
 		}
 
 		// 1. Hotkey & InputActionMap Checks
-		if (m_milestones.getInputMap().isActionJustPressed("SwitchScene") || Platform::Input::isKeyJustPressed(Platform::KeyCode::F1))
+		if (m_milestones.getInputMap().isActionJustPressed("SwitchScene") ||
+			Platform::Input::isKeyJustPressed(Platform::KeyCode::F1))
 		{
 			loadSceneFile("Scenes/SponzaAtrium.scene");
 			return;
@@ -182,18 +186,22 @@ namespace GraphicsTest3D
 				auto& pp = ppView.get<Core::PostProcessingComponent>(e);
 				if (Platform::Input::isKeyJustPressed(Platform::KeyCode::F3)) pp.enableShadows = !pp.enableShadows;
 				if (Platform::Input::isKeyJustPressed(Platform::KeyCode::F4)) pp.enableSSAO = !pp.enableSSAO;
-				if (m_milestones.getInputMap().isActionJustPressed("ToggleRenderPath") || Platform::Input::isKeyJustPressed(Platform::KeyCode::F5))
+				if (m_milestones.getInputMap().isActionJustPressed("ToggleRenderPath") ||
+					Platform::Input::isKeyJustPressed(Platform::KeyCode::F5))
 				{
 					pp.renderPipeline = (pp.renderPipeline == 0) ? 1 : 0;
 				}
 				if (Platform::Input::isKeyJustPressed(Platform::KeyCode::F6)) pp.enablePCSS = !pp.enablePCSS;
-				if (Platform::Input::isKeyJustPressed(Platform::KeyCode::F7)) pp.enableTessellation = !pp.enableTessellation;
+				if (Platform::Input::isKeyJustPressed(Platform::KeyCode::F7))
+					pp.enableTessellation = !pp.enableTessellation;
 				if (Platform::Input::isKeyJustPressed(Platform::KeyCode::F8)) pp.enableBloom = !pp.enableBloom;
-				if (m_milestones.getInputMap().isActionJustPressed("CycleEnvironment") || Platform::Input::isKeyJustPressed(Platform::KeyCode::F9))
+				if (m_milestones.getInputMap().isActionJustPressed("CycleEnvironment") ||
+					Platform::Input::isKeyJustPressed(Platform::KeyCode::F9))
 				{
 					pp.enableSSR = !pp.enableSSR;
 				}
-				if (Platform::Input::isKeyJustPressed(Platform::KeyCode::F10)) pp.enableTonemapping = !pp.enableTonemapping;
+				if (Platform::Input::isKeyJustPressed(Platform::KeyCode::F10))
+					pp.enableTonemapping = !pp.enableTonemapping;
 				if (Platform::Input::isKeyJustPressed(Platform::KeyCode::F11)) pp.enableFXAA = !pp.enableFXAA;
 				if (Platform::Input::isKeyJustPressed(Platform::KeyCode::F12)) pp.enableTAA = !pp.enableTAA;
 
@@ -241,9 +249,9 @@ namespace GraphicsTest3D
 			const char* sceneStr = "Crytek Sponza Atrium";
 
 			char buf[384];
-			std::snprintf(buf, sizeof(buf), "[%s] FPS: %.0f (1%% Low: %.0f) | %.2f ms | Stream: %zu KB | PhysHash: %llu | Grounded: %s",
-				sceneStr, rollingFps, low1Fps, avgFt * 1000.0f,
-				m_milestones.getActiveStreamBytes() / 1024,
+			std::snprintf(buf, sizeof(buf),
+				"[%s] FPS: %.0f (1%% Low: %.0f) | %.2f ms | Stream: %zu KB | PhysHash: %llu | Grounded: %s", sceneStr,
+				rollingFps, low1Fps, avgFt * 1000.0f, m_milestones.getActiveStreamBytes() / 1024,
 				static_cast<unsigned long long>(m_milestones.getPhysicsStateHash()),
 				m_milestones.isCharacterGrounded() ? "YES" : "NO");
 
@@ -278,7 +286,8 @@ namespace GraphicsTest3D
 			t.setEulerDegrees(degs);
 
 			float speed = 12.0f;
-			if (Platform::Input::isKeyPressed(Platform::KeyCode::LeftShift) || Platform::Input::isKeyPressed(Platform::KeyCode::RightShift))
+			if (Platform::Input::isKeyPressed(Platform::KeyCode::LeftShift) ||
+				Platform::Input::isKeyPressed(Platform::KeyCode::RightShift))
 			{
 				speed = 36.0f;
 			}

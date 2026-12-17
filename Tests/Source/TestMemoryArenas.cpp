@@ -1,5 +1,5 @@
 #ifdef _MSC_VER
-#pragma warning(disable: 5285)
+#pragma warning(disable : 5285)
 #endif
 #include "doctest/doctest.h"
 
@@ -107,7 +107,8 @@ TEST_SUITE("Memory Subsystem & Profiling Architecture")
 		}
 	}
 
-	TEST_CASE("FrameArena - Monotonic Bump Allocation, Power-of-2 & DX12 Alignments, create<T>, PMR, and High-Water Mark")
+	TEST_CASE(
+		"FrameArena - Monotonic Bump Allocation, Power-of-2 & DX12 Alignments, create<T>, PMR, and High-Water Mark")
 	{
 		SUBCASE("Monotonic Bump Allocation and Power-of-2 Alignments")
 		{
@@ -116,7 +117,7 @@ TEST_SUITE("Memory Subsystem & Profiling Architecture")
 			CHECK(arena.getHighWaterMark() == 0);
 			CHECK(arena.getCapacity() >= 1024 * 1024);
 
-			for (size_t align : { 1ULL, 2ULL, 4ULL, 8ULL, 16ULL, 32ULL, 64ULL, 128ULL })
+			for (size_t align : {1ULL, 2ULL, 4ULL, 8ULL, 16ULL, 32ULL, 64ULL, 128ULL})
 			{
 				void* p = arena.allocate(24, align);
 				REQUIRE(p != nullptr);
@@ -249,7 +250,8 @@ TEST_SUITE("Memory Subsystem & Profiling Architecture")
 		}
 	}
 
-	TEST_CASE("PoolAllocator - O(1) Intrusive Free-List, Block Reuse, Dynamic Growth, create/destroy, Poisoning, and PMR Adapter")
+	TEST_CASE("PoolAllocator - O(1) Intrusive Free-List, Block Reuse, Dynamic Growth, create/destroy, Poisoning, and "
+			  "PMR Adapter")
 	{
 		SUBCASE("O(1) Intrusive Free-List Allocation and Block Reuse Without Fragmentation")
 		{
@@ -310,7 +312,11 @@ TEST_SUITE("Memory Subsystem & Profiling Architecture")
 				int* dtorTracker;
 				int payload;
 
-				TestObject(int* tracker, int val) : dtorTracker(tracker), payload(val) {}
+				TestObject(int* tracker, int val)
+					: dtorTracker(tracker)
+					, payload(val)
+				{
+				}
 				~TestObject()
 				{
 					if (dtorTracker)
@@ -369,11 +375,10 @@ TEST_SUITE("Memory Subsystem & Profiling Architecture")
 			std::pmr::vector<Item> items(pool.resource());
 			for (uint32_t i = 0; i < 10; ++i)
 			{
-				items.push_back({ i, i * 2 });
+				items.push_back({i, i * 2});
 			}
 			CHECK(items.size() == 10);
 			CHECK(items[5].b == 10);
 		}
 	}
-
 }

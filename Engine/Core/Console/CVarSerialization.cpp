@@ -24,9 +24,7 @@ namespace Core
 				sortedVars.emplace_back(name, &cvar);
 			}
 		}
-		std::sort(sortedVars.begin(), sortedVars.end(), [](const auto& a, const auto& b) {
-			return a.first < b.first;
-		});
+		std::sort(sortedVars.begin(), sortedVars.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
 
 		if (path.extension() == ".json")
 		{
@@ -158,7 +156,8 @@ namespace Core
 				val = val.substr(valStart, valEnd - valStart + 1);
 			}
 
-			if (val.size() >= 2 && ((val.front() == '"' && val.back() == '"') || (val.front() == '\'' && val.back() == '\'')))
+			if (val.size() >= 2 &&
+				((val.front() == '"' && val.back() == '"') || (val.front() == '\'' && val.back() == '\'')))
 			{
 				val = val.substr(1, val.size() - 2);
 			}

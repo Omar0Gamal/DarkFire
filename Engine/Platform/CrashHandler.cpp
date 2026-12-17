@@ -29,19 +29,12 @@ namespace Platform
 		SYSTEMTIME st;
 		GetLocalTime(&st);
 		char dumpPath[128];
-		sprintf_s(dumpPath, "Build/Saved/Crashes/Crash_%04d-%02d-%02d_%02d-%02d-%02d.dmp",
-			st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
+		sprintf_s(dumpPath, "Build/Saved/Crashes/Crash_%04d-%02d-%02d_%02d-%02d-%02d.dmp", st.wYear, st.wMonth, st.wDay,
+			st.wHour, st.wMinute, st.wSecond);
 
 		// 1. Write MiniDump
-		HANDLE hDumpFile = CreateFileA(
-			dumpPath,
-			GENERIC_WRITE,
-			0,
-			nullptr,
-			CREATE_ALWAYS,
-			FILE_ATTRIBUTE_NORMAL,
-			nullptr
-		);
+		HANDLE hDumpFile =
+			CreateFileA(dumpPath, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
 
 		if (hDumpFile != INVALID_HANDLE_VALUE)
 		{
@@ -50,15 +43,8 @@ namespace Platform
 			dumpInfo.ExceptionPointers = pExceptionPointers;
 			dumpInfo.ClientPointers = FALSE;
 
-			MiniDumpWriteDump(
-				GetCurrentProcess(),
-				GetCurrentProcessId(),
-				hDumpFile,
-				MiniDumpNormal,
-				&dumpInfo,
-				nullptr,
-				nullptr
-			);
+			MiniDumpWriteDump(GetCurrentProcess(), GetCurrentProcessId(), hDumpFile, MiniDumpNormal, &dumpInfo, nullptr,
+				nullptr);
 			CloseHandle(hDumpFile);
 		}
 
@@ -68,7 +54,8 @@ namespace Platform
 		{
 			crashLog << "=== DarkFire Engine Crash Report ===\n";
 			crashLog << "Exception Code: 0x" << std::hex << pExceptionPointers->ExceptionRecord->ExceptionCode << "\n";
-			crashLog << "Exception Address: 0x" << pExceptionPointers->ExceptionRecord->ExceptionAddress << std::dec << "\n\n";
+			crashLog << "Exception Address: 0x" << pExceptionPointers->ExceptionRecord->ExceptionAddress << std::dec
+					 << "\n\n";
 
 			crashLog << "--- Callstack ---\n";
 			SymInitialize(GetCurrentProcess(), nullptr, TRUE);
@@ -84,7 +71,8 @@ namespace Platform
 				DWORD64 displacement = 0;
 				if (SymFromAddr(GetCurrentProcess(), (DWORD64)backtrace[i], &displacement, symbol))
 				{
-					crashLog << "[" << i << "] " << symbol->Name << " + 0x" << std::hex << displacement << std::dec << "\n";
+					crashLog << "[" << i << "] " << symbol->Name << " + 0x" << std::hex << displacement << std::dec
+							 << "\n";
 				}
 				else
 				{
@@ -103,7 +91,8 @@ namespace Platform
 			crashLog.close();
 		}
 
-		std::cerr << "\n[CRITICAL] DarkFire Engine has crashed! MiniDump saved to " << dumpPath << ", crash log written to Build/Saved/Crashes/crash.log.\n";
+		std::cerr << "\n[CRITICAL] DarkFire Engine has crashed! MiniDump saved to " << dumpPath
+				  << ", crash log written to Build/Saved/Crashes/crash.log.\n";
 
 		return EXCEPTION_CONTINUE_SEARCH;
 	}

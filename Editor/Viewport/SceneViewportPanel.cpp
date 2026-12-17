@@ -8,24 +8,20 @@
 
 namespace Editor
 {
-	void SceneViewportPanel::onImGuiRender(
-		std::shared_ptr<Core::Scene>& activeScene,
+	void SceneViewportPanel::onImGuiRender(std::shared_ptr<Core::Scene>& activeScene,
 		std::shared_ptr<Core::RHI::IGpuTexture> viewportTexture,
-		std::shared_ptr<Core::RHI::IGpuTexture> gameViewportTexture,
-		EditorCamera& camera,
-		SelectionContext& selectionContext,
-		CommandHistory& commandHistory,
-		bool* p_open)
+		std::shared_ptr<Core::RHI::IGpuTexture> gameViewportTexture, EditorCamera& camera,
+		SelectionContext& selectionContext, CommandHistory& commandHistory, bool* p_open)
 	{
-		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{ 0, 0 });
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{0, 0});
 		ImGui::Begin(UI::PanelNames::Viewport3D, p_open);
 
 		// Viewport Sub-header / In-viewport toolbar overlay
 		ImVec2 cursorScreenPos = ImGui::GetCursorScreenPos();
 		ImVec2 viewportSize = ImGui::GetContentRegionAvail();
 
-		m_viewportBounds[0] = { cursorScreenPos.x, cursorScreenPos.y };
-		m_viewportBounds[1] = { cursorScreenPos.x + viewportSize.x, cursorScreenPos.y + viewportSize.y };
+		m_viewportBounds[0] = {cursorScreenPos.x, cursorScreenPos.y};
+		m_viewportBounds[1] = {cursorScreenPos.x + viewportSize.x, cursorScreenPos.y + viewportSize.y};
 
 		m_viewportFocused = ImGui::IsWindowFocused();
 		m_viewportHovered = ImGui::IsWindowHovered();
@@ -41,10 +37,7 @@ namespace Editor
 
 		if (viewportTexture && viewportTexture->getShaderResourceView())
 		{
-			ImGui::Image(
-				(ImTextureID)viewportTexture->getShaderResourceView(),
-				viewportSize
-			);
+			ImGui::Image((ImTextureID)viewportTexture->getShaderResourceView(), viewportSize);
 		}
 
 		const auto& viewProj = camera.getViewProjectionMatrix();
@@ -52,31 +45,18 @@ namespace Editor
 		// 1. Draw 3D Ground Grid
 		if (m_showGrid)
 		{
-			ViewportOverlays::DrawGrid3D(
-				viewProj,
-				camera.getPosition(),
-				m_viewportBounds[0].x, m_viewportBounds[0].y,
-				static_cast<float>(m_viewportWidth), static_cast<float>(m_viewportHeight)
-			);
+			ViewportOverlays::DrawGrid3D(viewProj, camera.getPosition(), m_viewportBounds[0].x, m_viewportBounds[0].y,
+				static_cast<float>(m_viewportWidth), static_cast<float>(m_viewportHeight));
 		}
 
 		// 2. Draw Viewport Icons (Camera, Lights)
-		ViewportOverlays::DrawViewportIcons(
-			activeScene.get(),
-			selectionContext,
-			viewProj,
-			m_viewportBounds[0].x, m_viewportBounds[0].y,
-			static_cast<float>(m_viewportWidth), static_cast<float>(m_viewportHeight),
-			m_viewportHovered
-		);
+		ViewportOverlays::DrawViewportIcons(activeScene.get(), selectionContext, viewProj, m_viewportBounds[0].x,
+			m_viewportBounds[0].y, static_cast<float>(m_viewportWidth), static_cast<float>(m_viewportHeight),
+			m_viewportHovered);
 
 		// 3. Draw Selection Wireframe
-		ViewportOverlays::DrawSelectionWireframes(
-			selectionContext,
-			viewProj,
-			m_viewportBounds[0].x, m_viewportBounds[0].y,
-			static_cast<float>(m_viewportWidth), static_cast<float>(m_viewportHeight)
-		);
+		ViewportOverlays::DrawSelectionWireframes(selectionContext, viewProj, m_viewportBounds[0].x,
+			m_viewportBounds[0].y, static_cast<float>(m_viewportWidth), static_cast<float>(m_viewportHeight));
 
 		// 4. Draw ImGuizmo
 		drawGizmo(activeScene, camera, selectionContext, commandHistory);
@@ -129,11 +109,8 @@ namespace Editor
 		ImGui::PopStyleColor();
 
 		// 6. Orientation Gizmo (top-right)
-		ViewportOverlays::DrawOrientationGizmo(
-			camera.getViewMatrix(),
-			m_viewportBounds[0],
-			Core::Vector2(viewportSize.x, viewportSize.y)
-		);
+		ViewportOverlays::DrawOrientationGizmo(camera.getViewMatrix(), m_viewportBounds[0],
+			Core::Vector2(viewportSize.x, viewportSize.y));
 
 		// 7. Camera PiP Preview (bottom-right) - only when a Camera entity is selected
 		if (m_viewportFocused)
@@ -157,11 +134,8 @@ namespace Editor
 			Core::Entity selectedEntity = selectionContext.getPrimary();
 			if (selectedEntity.isValid() && selectedEntity.hasComponent<Core::CameraComponent>())
 			{
-				ViewportOverlays::DrawCameraPiP(
-					gameViewportTexture,
-					m_viewportBounds[0],
-					Core::Vector2(viewportSize.x, viewportSize.y)
-				);
+				ViewportOverlays::DrawCameraPiP(gameViewportTexture, m_viewportBounds[0],
+					Core::Vector2(viewportSize.x, viewportSize.y));
 			}
 		}
 
@@ -197,11 +171,8 @@ namespace Editor
 		ImGui::PopStyleVar();
 	}
 
-	void SceneViewportPanel::drawGizmo(
-		std::shared_ptr<Core::Scene>& activeScene,
-		EditorCamera& camera,
-		SelectionContext& selectionContext,
-		CommandHistory& commandHistory)
+	void SceneViewportPanel::drawGizmo(std::shared_ptr<Core::Scene>& activeScene, EditorCamera& camera,
+		SelectionContext& selectionContext, CommandHistory& commandHistory)
 	{
 		if (m_gizmoType == -1 || !selectionContext.hasSelection()) return;
 
@@ -210,7 +181,8 @@ namespace Editor
 
 		ImGuizmo::SetOrthographic(false);
 		ImGuizmo::SetDrawlist();
-		ImGuizmo::SetRect(m_viewportBounds[0].x, m_viewportBounds[0].y, static_cast<float>(m_viewportWidth), static_cast<float>(m_viewportHeight));
+		ImGuizmo::SetRect(m_viewportBounds[0].x, m_viewportBounds[0].y, static_cast<float>(m_viewportWidth),
+			static_cast<float>(m_viewportHeight));
 
 		auto viewMat = camera.getViewMatrix();
 		auto projMat = camera.getProjectionMatrix();
@@ -224,19 +196,12 @@ namespace Editor
 
 		ImGuizmo::MODE mode = (m_gizmoMode == 1) ? ImGuizmo::WORLD : ImGuizmo::LOCAL;
 
-		float snapValues[3] = { m_snapTranslation, m_snapTranslation, m_snapTranslation };
+		float snapValues[3] = {m_snapTranslation, m_snapTranslation, m_snapTranslation};
 		if (m_gizmoType == 1) snapValues[0] = snapValues[1] = snapValues[2] = m_snapRotation;
 		else if (m_gizmoType == 2) snapValues[0] = snapValues[1] = snapValues[2] = m_snapScale;
 
-		ImGuizmo::Manipulate(
-			reinterpret_cast<const float*>(&viewMat),
-			reinterpret_cast<const float*>(&projMat),
-			op,
-			mode,
-			reinterpret_cast<float*>(&worldMat),
-			nullptr,
-			m_snapEnabled ? snapValues : nullptr
-		);
+		ImGuizmo::Manipulate(reinterpret_cast<const float*>(&viewMat), reinterpret_cast<const float*>(&projMat), op,
+			mode, reinterpret_cast<float*>(&worldMat), nullptr, m_snapEnabled ? snapValues : nullptr);
 
 		if (ImGuizmo::IsUsing())
 		{
@@ -256,13 +221,8 @@ namespace Editor
 		}
 		else if (m_gizmoWasUsing)
 		{
-			commandHistory.execute<ModifyTransformCommand>(
-				activeScene.get(),
-				selectedEntity.getUUID(),
-				m_gizmoInitialTransform,
-				tc,
-				false
-			);
+			commandHistory.execute<ModifyTransformCommand>(activeScene.get(), selectedEntity.getUUID(),
+				m_gizmoInitialTransform, tc, false);
 			m_gizmoWasUsing = false;
 		}
 	}

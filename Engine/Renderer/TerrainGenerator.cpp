@@ -27,7 +27,8 @@ namespace Core::Renderer
 		float u = sx * sx * sx * (sx * (sx * 6.0f - 15.0f) + 10.0f);
 		float v = sz * sz * sz * (sz * (sz * 6.0f - 15.0f) + 10.0f);
 
-		auto gradDot = [&](int32_t ix, int32_t iz, float dx, float dz) {
+		auto gradDot = [&](int32_t ix, int32_t iz, float dx, float dz)
+		{
 			float h = hash21(static_cast<float>(ix), static_cast<float>(iz), seed) * 6.283185307f;
 			return dx * std::cos(h) + dz * std::sin(h);
 		};
@@ -44,7 +45,8 @@ namespace Core::Renderer
 		return std::clamp(val * 0.7071f + 0.5f, 0.0f, 1.0f);
 	}
 
-	float TerrainGenerator::fbm(float x, float z, uint32_t seed, uint32_t octaves, float persistence, float lacunarity) noexcept
+	float TerrainGenerator::fbm(float x, float z, uint32_t seed, uint32_t octaves, float persistence,
+		float lacunarity) noexcept
 	{
 		float total = 0.0f;
 		float frequency = 1.0f;
@@ -62,7 +64,8 @@ namespace Core::Renderer
 		return maxValue > 0.0f ? (total / maxValue) : 0.5f;
 	}
 
-	float TerrainGenerator::ridgedMultifractal(float x, float z, uint32_t seed, uint32_t octaves, float persistence, float lacunarity) noexcept
+	float TerrainGenerator::ridgedMultifractal(float x, float z, uint32_t seed, uint32_t octaves, float persistence,
+		float lacunarity) noexcept
 	{
 		float total = 0.0f;
 		float frequency = 1.0f;
@@ -89,7 +92,8 @@ namespace Core::Renderer
 
 	float TerrainGenerator::sampleHeight(const TerrainComponent& tc, float localX, float localZ) noexcept
 	{
-		if (!tc.customHeights.empty() && tc.resolution >= 2 && tc.customHeights.size() >= static_cast<size_t>(tc.resolution) * tc.resolution)
+		if (!tc.customHeights.empty() && tc.resolution >= 2 &&
+			tc.customHeights.size() >= static_cast<size_t>(tc.resolution) * tc.resolution)
 		{
 			float halfSize = tc.worldSize * 0.5f;
 			float u = std::clamp((localX + halfSize) / std::max(tc.worldSize, 1e-4f), 0.0f, 1.0f);
@@ -119,8 +123,10 @@ namespace Core::Renderer
 		float warpedZ = localZ + (qz * 2.0f - 1.0f) * warpAmp;
 
 		// Warped multi-octave fBm + ridged multifractal
-		float baseNoise = fbm(warpedX * tc.frequency, warpedZ * tc.frequency, tc.seed, tc.octaves, tc.persistence, tc.lacunarity);
-		float ridgeNoise = ridgedMultifractal(warpedX * tc.frequency * 1.5f, warpedZ * tc.frequency * 1.5f, tc.seed + 500u, std::min(tc.octaves, 4u), tc.persistence, tc.lacunarity);
+		float baseNoise =
+			fbm(warpedX * tc.frequency, warpedZ * tc.frequency, tc.seed, tc.octaves, tc.persistence, tc.lacunarity);
+		float ridgeNoise = ridgedMultifractal(warpedX * tc.frequency * 1.5f, warpedZ * tc.frequency * 1.5f,
+			tc.seed + 500u, std::min(tc.octaves, 4u), tc.persistence, tc.lacunarity);
 		float combinedNoise = std::lerp(baseNoise, ridgeNoise, std::clamp(tc.ridgeWeight, 0.0f, 1.0f));
 		combinedNoise = std::clamp(combinedNoise, 0.0f, 1.0f);
 

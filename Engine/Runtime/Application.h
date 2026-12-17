@@ -31,7 +31,10 @@ namespace Runtime
 		double presentCompleteTimeMs = 0.0;
 
 		[[nodiscard]] double frameTimeMs() const noexcept { return presentCompleteTimeMs - waitCompleteTimeMs; }
-		[[nodiscard]] double inputToPresentLatencyMs() const noexcept { return presentCompleteTimeMs - inputSampleTimeMs; }
+		[[nodiscard]] double inputToPresentLatencyMs() const noexcept
+		{
+			return presentCompleteTimeMs - inputSampleTimeMs;
+		}
 		[[nodiscard]] double simulationCpuTimeMs() const noexcept { return simEndTimeMs - simStartTimeMs; }
 		[[nodiscard]] double renderCpuTimeMs() const noexcept { return presentCompleteTimeMs - simEndTimeMs; }
 
@@ -43,9 +46,9 @@ namespace Runtime
 
 	struct FrameLatencyStats
 	{
-		float medianFrameTimeMs = 0.0f;			// P50
-		float p95FrameTimeMs = 0.0f;			// 95th percentile
-		float p99FrameTimeMs = 0.0f;			// 99th percentile / worst-case
+		float medianFrameTimeMs = 0.0f; // P50
+		float p95FrameTimeMs = 0.0f;    // 95th percentile
+		float p99FrameTimeMs = 0.0f;    // 99th percentile / worst-case
 		float medianInputToPresentMs = 0.0f;
 		float p95InputToPresentMs = 0.0f;
 		float p99InputToPresentMs = 0.0f;
@@ -182,4 +185,3 @@ namespace Runtime
 		void endImGuiFrame();
 	};
 }
-

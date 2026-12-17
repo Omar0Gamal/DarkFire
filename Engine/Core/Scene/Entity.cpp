@@ -60,7 +60,7 @@ namespace Core
 		{
 			return Entity{};
 		}
-		return Entity{ h.parent, m_scene };
+		return Entity{h.parent, m_scene};
 	}
 
 	std::vector<Entity> Entity::getChildren() const

@@ -15,11 +15,8 @@
 
 namespace Physics
 {
-	float ComputeSpringDamperForce(
-		const SpringDamperParams& params,
-		float currentLength,
-		float compressionVelocity
-	) noexcept
+	float ComputeSpringDamperForce(const SpringDamperParams& params, float currentLength,
+		float compressionVelocity) noexcept
 	{
 		float x = params.restLength - currentLength;
 		float c = (compressionVelocity >= 0.0f) ? params.bumpDamping : params.reboundDamping;
@@ -43,13 +40,8 @@ namespace Physics
 		return force;
 	}
 
-	void ComputeAntiRollForces(
-		float leftCompression,
-		float rightCompression,
-		float antiRollStiffness,
-		float& outLeftDeltaForce,
-		float& outRightDeltaForce
-	) noexcept
+	void ComputeAntiRollForces(float leftCompression, float rightCompression, float antiRollStiffness,
+		float& outLeftDeltaForce, float& outRightDeltaForce) noexcept
 	{
 		float rollForce = (leftCompression - rightCompression) * antiRollStiffness;
 		outLeftDeltaForce = rollForce;
@@ -69,13 +61,8 @@ namespace Physics
 		return std::atan2(groundLateralSpeed, denom);
 	}
 
-	TireForceResult ComputeCombinedTireForces(
-		const TireSlipParams& params,
-		float normalLoad,
-		float slipRatio,
-		float slipAngleRad,
-		float surfaceFriction
-	) noexcept
+	TireForceResult ComputeCombinedTireForces(const TireSlipParams& params, float normalLoad, float slipRatio,
+		float slipAngleRad, float surfaceFriction) noexcept
 	{
 		TireForceResult result{};
 		if (normalLoad <= 0.0f || surfaceFriction <= 0.0f)
@@ -122,11 +109,8 @@ namespace Physics
 		return result;
 	}
 
-	AerodynamicWrench ComputeAerodynamicWrench(
-		const AerodynamicsParams& params,
-		const Vector3& worldVelocity,
-		const Quaternion& bodyRotation
-	) noexcept
+	AerodynamicWrench ComputeAerodynamicWrench(const AerodynamicsParams& params, const Vector3& worldVelocity,
+		const Quaternion& bodyRotation) noexcept
 	{
 		AerodynamicWrench wrench{};
 		float speedSq = worldVelocity.LengthSquared();
@@ -152,14 +136,8 @@ namespace Physics
 		return wrench;
 	}
 
-	void SolveMultiPointGroundContacts(
-		Core::Scene& scene,
-		IPhysicsWorld& physics,
-		Core::Entity bodyEntity,
-		std::vector<GroundContactMount>& mounts,
-		float fixedDt,
-		uint16_t groundLayerMask
-	)
+	void SolveMultiPointGroundContacts(Core::Scene& scene, IPhysicsWorld& physics, Core::Entity bodyEntity,
+		std::vector<GroundContactMount>& mounts, float fixedDt, uint16_t groundLayerMask)
 	{
 		DF_PROFILE_SCOPE("SolveMultiPointGroundContacts");
 		if (!bodyEntity.isValid())
@@ -178,15 +156,19 @@ namespace Physics
 		auto& state = reg.get<Core::RigidbodyRuntimeState>(handle);
 
 		Vector3 bodyUp = Vector3::Transform(Vector3(0.0f, 1.0f, 0.0f), trans.rotation);
-		if (bodyUp.LengthSquared() > 1e-5f) bodyUp.Normalize(); else bodyUp = Vector3(0.0f, 1.0f, 0.0f);
+		if (bodyUp.LengthSquared() > 1e-5f) bodyUp.Normalize();
+		else bodyUp = Vector3(0.0f, 1.0f, 0.0f);
 
 		Vector3 bodyForward = Vector3::Transform(Vector3(0.0f, 0.0f, 1.0f), trans.rotation);
-		if (bodyForward.LengthSquared() > 1e-5f) bodyForward.Normalize(); else bodyForward = Vector3(0.0f, 0.0f, 1.0f);
+		if (bodyForward.LengthSquared() > 1e-5f) bodyForward.Normalize();
+		else bodyForward = Vector3(0.0f, 0.0f, 1.0f);
 
 		Vector3 bodyRight = Vector3::Transform(Vector3(1.0f, 0.0f, 0.0f), trans.rotation);
-		if (bodyRight.LengthSquared() > 1e-5f) bodyRight.Normalize(); else bodyRight = Vector3(1.0f, 0.0f, 0.0f);
+		if (bodyRight.LengthSquared() > 1e-5f) bodyRight.Normalize();
+		else bodyRight = Vector3(1.0f, 0.0f, 0.0f);
 
-		// Pass 1: Raycast and compute suspension compression (reusable thread-local buffer to eliminate per-frame allocations)
+		// Pass 1: Raycast and compute suspension compression (reusable thread-local buffer to eliminate per-frame
+		// allocations)
 		thread_local std::vector<RaycastHit> tl_mountHits;
 		tl_mountHits.reserve(16);
 
@@ -196,7 +178,8 @@ namespace Physics
 			float maxRayDist = mount.suspension.maxLength + mount.wheelRadius;
 
 			tl_mountHits.clear();
-			physics.raycastAll(scene, worldMount, -bodyUp, maxRayDist, tl_mountHits, groundLayerMask, QueryTriggerInteraction::Ignore);
+			physics.raycastAll(scene, worldMount, -bodyUp, maxRayDist, tl_mountHits, groundLayerMask,
+				QueryTriggerInteraction::Ignore);
 
 			bool hasHit = false;
 			RaycastHit closestHit{};
@@ -250,7 +233,8 @@ namespace Physics
 			}
 
 			// Anti-roll bar vertical force adjustment
-			if (mount.pairedAntiRollMountIndex >= 0 && mount.pairedAntiRollMountIndex < static_cast<int32_t>(mounts.size()))
+			if (mount.pairedAntiRollMountIndex >= 0 &&
+				mount.pairedAntiRollMountIndex < static_cast<int32_t>(mounts.size()))
 			{
 				const auto& paired = mounts[mount.pairedAntiRollMountIndex];
 				if (paired.grounded)

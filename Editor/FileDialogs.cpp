@@ -35,16 +35,18 @@ namespace Editor
 	static std::string WideToUtf8(std::wstring_view wideStr)
 	{
 		if (wideStr.empty()) return "";
-		int sizeNeeded = WideCharToMultiByte(CP_UTF8, 0, wideStr.data(), static_cast<int>(wideStr.size()), nullptr, 0, nullptr, nullptr);
+		int sizeNeeded = WideCharToMultiByte(CP_UTF8, 0, wideStr.data(), static_cast<int>(wideStr.size()), nullptr, 0,
+			nullptr, nullptr);
 		std::string result(sizeNeeded, 0);
-		WideCharToMultiByte(CP_UTF8, 0, wideStr.data(), static_cast<int>(wideStr.size()), result.data(), sizeNeeded, nullptr, nullptr);
+		WideCharToMultiByte(CP_UTF8, 0, wideStr.data(), static_cast<int>(wideStr.size()), result.data(), sizeNeeded,
+			nullptr, nullptr);
 		return result;
 	}
 
 	std::string FileDialogs::OpenFile(const char* filter)
 	{
 		OPENFILENAMEW ofn{};
-		wchar_t szFile[MAX_PATH] = { 0 };
+		wchar_t szFile[MAX_PATH] = {0};
 
 		ofn.lStructSize = sizeof(OPENFILENAMEW);
 		ofn.hwndOwner = Runtime::Application::Get().getWindow().getNativeHandle();
@@ -67,7 +69,7 @@ namespace Editor
 	std::string FileDialogs::SaveFile(const char* filter)
 	{
 		OPENFILENAMEW ofn{};
-		wchar_t szFile[MAX_PATH] = { 0 };
+		wchar_t szFile[MAX_PATH] = {0};
 
 		ofn.lStructSize = sizeof(OPENFILENAMEW);
 		ofn.hwndOwner = Runtime::Application::Get().getWindow().getNativeHandle();
@@ -94,7 +96,8 @@ namespace Editor
 		const bool needUninit = SUCCEEDED(hr);
 
 		IFileOpenDialog* pFileOpen = nullptr;
-		hr = CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_ALL, IID_IFileOpenDialog, reinterpret_cast<void**>(&pFileOpen));
+		hr = CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_ALL, IID_IFileOpenDialog,
+			reinterpret_cast<void**>(&pFileOpen));
 		if (SUCCEEDED(hr))
 		{
 			DWORD dwOptions = 0;

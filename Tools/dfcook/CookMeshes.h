@@ -18,12 +18,8 @@ namespace dfcook
 	};
 
 	// Quadric Error Metric (QEM) Decimation
-	bool SimplifyMeshQEM(
-		const std::vector<float>& positions,
-		const std::vector<uint32_t>& inputIndices,
-		float targetRatio,
-		std::vector<uint32_t>& outputIndices
-	);
+	bool SimplifyMeshQEM(const std::vector<float>& positions, const std::vector<uint32_t>& inputIndices,
+		float targetRatio, std::vector<uint32_t>& outputIndices);
 
 	// Linear / Tipsy-style Vertex Cache Optimization (Roadmap 8.6)
 	void OptimizeVertexCache(std::vector<uint32_t>& indices, size_t vertexCount);

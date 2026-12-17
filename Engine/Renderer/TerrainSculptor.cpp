@@ -21,7 +21,8 @@ namespace Core::Renderer
 		return (1.0f - clampedFalloff) * sharpFalloff + clampedFalloff * smoothFalloff;
 	}
 
-	void TerrainSculptor::applyBrush(TerrainComponent& terrain, const Vector3& worldHitPoint, const TerrainBrushSettings& settings, float dt)
+	void TerrainSculptor::applyBrush(TerrainComponent& terrain, const Vector3& worldHitPoint,
+		const TerrainBrushSettings& settings, float dt)
 	{
 		(void)worldHitPoint;
 		// Procedural terrain parameter modification fallback
@@ -52,10 +53,14 @@ namespace Core::Renderer
 		const float minZ = worldHitPoint.z - settings.radius;
 		const float maxZ = worldHitPoint.z + settings.radius;
 
-		const int gridMinX = std::clamp(static_cast<int>(std::floor((minX + halfW) / cellSize)), 0, static_cast<int>(width - 1));
-		const int gridMaxX = std::clamp(static_cast<int>(std::ceil((maxX + halfW) / cellSize)), 0, static_cast<int>(width - 1));
-		const int gridMinZ = std::clamp(static_cast<int>(std::floor((minZ + halfD) / cellSize)), 0, static_cast<int>(depth - 1));
-		const int gridMaxZ = std::clamp(static_cast<int>(std::ceil((maxZ + halfD) / cellSize)), 0, static_cast<int>(depth - 1));
+		const int gridMinX =
+			std::clamp(static_cast<int>(std::floor((minX + halfW) / cellSize)), 0, static_cast<int>(width - 1));
+		const int gridMaxX =
+			std::clamp(static_cast<int>(std::ceil((maxX + halfW) / cellSize)), 0, static_cast<int>(width - 1));
+		const int gridMinZ =
+			std::clamp(static_cast<int>(std::floor((minZ + halfD) / cellSize)), 0, static_cast<int>(depth - 1));
+		const int gridMaxZ =
+			std::clamp(static_cast<int>(std::ceil((maxZ + halfD) / cellSize)), 0, static_cast<int>(depth - 1));
 
 		for (int z = gridMinZ; z <= gridMaxZ; ++z)
 		{
@@ -77,30 +82,46 @@ namespace Core::Renderer
 
 				switch (settings.mode)
 				{
-				case TerrainBrushMode::Raise:
-					heights[index] += delta;
-					break;
+					case TerrainBrushMode::Raise:
+						heights[index] += delta;
+						break;
 
-				case TerrainBrushMode::Lower:
-					heights[index] -= delta;
-					break;
+					case TerrainBrushMode::Lower:
+						heights[index] -= delta;
+						break;
 
-				case TerrainBrushMode::Flatten:
+					case TerrainBrushMode::Flatten:
 					{
 						const float alpha = std::clamp(factor * settings.strength * dt, 0.0f, 1.0f);
 						heights[index] = std::lerp(heights[index], settings.targetHeight, alpha);
 					}
 					break;
 
-				case TerrainBrushMode::Smooth:
+					case TerrainBrushMode::Smooth:
 					{
 						float sum = heights[index];
 						int count = 1;
 
-						if (x > 0) { sum += heights[z * width + (x - 1)]; ++count; }
-						if (x + 1 < static_cast<int>(width)) { sum += heights[z * width + (x + 1)]; ++count; }
-						if (z > 0) { sum += heights[(z - 1) * width + x]; ++count; }
-						if (z + 1 < static_cast<int>(depth)) { sum += heights[(z + 1) * width + x]; ++count; }
+						if (x > 0)
+						{
+							sum += heights[z * width + (x - 1)];
+							++count;
+						}
+						if (x + 1 < static_cast<int>(width))
+						{
+							sum += heights[z * width + (x + 1)];
+							++count;
+						}
+						if (z > 0)
+						{
+							sum += heights[(z - 1) * width + x];
+							++count;
+						}
+						if (z + 1 < static_cast<int>(depth))
+						{
+							sum += heights[(z + 1) * width + x];
+							++count;
+						}
 
 						const float avg = sum / static_cast<float>(count);
 						const float alpha = std::clamp(factor * settings.strength * dt, 0.0f, 1.0f);
@@ -108,7 +129,7 @@ namespace Core::Renderer
 					}
 					break;
 
-				case TerrainBrushMode::Noise:
+					case TerrainBrushMode::Noise:
 					{
 						const float pseudoRand = std::sin(static_cast<float>(x * 127 + z * 311)) * 43758.5453f;
 						const float nVal = (pseudoRand - std::floor(pseudoRand)) * 2.0f - 1.0f;

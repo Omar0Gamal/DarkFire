@@ -12,7 +12,8 @@ namespace Editor
 	{
 		m_discoveredProjects.clear();
 
-		auto scanDir = [&](const std::filesystem::path& dir) {
+		auto scanDir = [&](const std::filesystem::path& dir)
+		{
 			if (!std::filesystem::exists(dir)) return;
 
 			for (const auto& entry : std::filesystem::recursive_directory_iterator(dir))
@@ -27,7 +28,11 @@ namespace Editor
 					bool exists = false;
 					for (const auto& p : m_discoveredProjects)
 					{
-						if (p.path == item.path) { exists = true; break; }
+						if (p.path == item.path)
+						{
+							exists = true;
+							break;
+						}
 					}
 					if (!exists)
 					{
@@ -79,7 +84,8 @@ namespace Editor
 		ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
 		ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
 
-		ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings;
+		ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize |
+								 ImGuiWindowFlags_NoSavedSettings;
 		ImGui::Begin("##ProjectManagerScreen", nullptr, flags);
 
 		// Header Banner
@@ -120,7 +126,8 @@ namespace Editor
 
 		ImGui::SameLine();
 		ImGui::SetNextItemWidth(300.0f);
-		ImGui::InputTextWithHint("##ProjFilter", "Filter projects...", m_projectSearchFilter, sizeof(m_projectSearchFilter));
+		ImGui::InputTextWithHint("##ProjFilter", "Filter projects...", m_projectSearchFilter,
+			sizeof(m_projectSearchFilter));
 
 		ImGui::Separator();
 
@@ -191,7 +198,8 @@ namespace Editor
 		ImGui::NextColumn();
 		ImGui::BeginChild("##PMActionsChild", ImVec2(0, contentHeight), false);
 
-		if (!m_discoveredProjects.empty() && m_selectedProjectIndex >= 0 && m_selectedProjectIndex < static_cast<int>(m_discoveredProjects.size()))
+		if (!m_discoveredProjects.empty() && m_selectedProjectIndex >= 0 &&
+			m_selectedProjectIndex < static_cast<int>(m_discoveredProjects.size()))
 		{
 			const auto& selProj = m_discoveredProjects[m_selectedProjectIndex];
 
@@ -251,7 +259,8 @@ namespace Editor
 			ImGui::OpenPopup("Create New DarkFire Project");
 		}
 
-		if (ImGui::BeginPopupModal("Create New DarkFire Project", &m_showNewProjectModal, ImGuiWindowFlags_AlwaysAutoResize))
+		if (ImGui::BeginPopupModal("Create New DarkFire Project", &m_showNewProjectModal,
+				ImGuiWindowFlags_AlwaysAutoResize))
 		{
 			ImGui::Text("Project Name:");
 			ImGui::SetNextItemWidth(350.0f);
@@ -299,13 +308,17 @@ namespace Editor
 					std::ofstream f(dfproj);
 					if (f.is_open())
 					{
-						std::string tmplName = (m_newProjectTemplate == 2) ? "GraphicsTest3D" : ((m_newProjectTemplate == 0) ? "Playground3D" : "Empty3D");
-						std::string startScene = (m_newProjectTemplate == 2) ? "Scenes/SponzaAtrium.scene" : "Scenes/Start.scene";
+						std::string tmplName = (m_newProjectTemplate == 2)
+												   ? "GraphicsTest3D"
+												   : ((m_newProjectTemplate == 0) ? "Playground3D" : "Empty3D");
+						std::string startScene =
+							(m_newProjectTemplate == 2) ? "Scenes/SponzaAtrium.scene" : "Scenes/Start.scene";
 						f << "{\n"
 						  << "  \"project_version\": 2,\n"
 						  << "  \"name\": \"" << m_newProjectName << "\",\n"
 						  << "  \"start_scene\": \"" << startScene << "\",\n"
-						  << "  \"module_path\": \"bin/%CONFIG%-windows-x86_64/Templates/" << tmplName << "/" << tmplName << ".dll\"\n"
+						  << "  \"module_path\": \"bin/%CONFIG%-windows-x86_64/Templates/" << tmplName << "/"
+						  << tmplName << ".dll\"\n"
 						  << "}\n";
 						f.flush();
 						f.close();

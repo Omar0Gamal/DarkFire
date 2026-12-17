@@ -23,7 +23,8 @@ namespace Editor
 #endif
 	}
 
-	std::vector<Core::Entity> Clipboard::Cut(const std::vector<Core::Entity>& entities, Core::Scene* scene, CommandHistory& history)
+	std::vector<Core::Entity> Clipboard::Cut(const std::vector<Core::Entity>& entities, Core::Scene* scene,
+		CommandHistory& history)
 	{
 		if (!scene || entities.empty()) return {};
 
@@ -76,7 +77,8 @@ namespace Editor
 		return pasted;
 	}
 
-	std::vector<Core::Entity> Clipboard::Duplicate(const std::vector<Core::Entity>& entities, Core::Scene* scene, CommandHistory& history)
+	std::vector<Core::Entity> Clipboard::Duplicate(const std::vector<Core::Entity>& entities, Core::Scene* scene,
+		CommandHistory& history)
 	{
 		if (!scene || entities.empty()) return {};
 

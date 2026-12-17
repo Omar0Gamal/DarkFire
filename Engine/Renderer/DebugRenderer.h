@@ -16,8 +16,10 @@ namespace Core::Renderer
 	{
 	public:
 		static void drawLine(const Math::Vector3& p0, const Math::Vector3& p1, const Math::Vector4& color);
-		static void drawBox(const Math::Vector3& center, const Math::Vector3& size, const Math::Quaternion& rotation, const Math::Vector4& color);
-		static void drawSphere(const Math::Vector3& center, float radius, const Math::Vector4& color, uint32_t segments = 16);
+		static void drawBox(const Math::Vector3& center, const Math::Vector3& size, const Math::Quaternion& rotation,
+			const Math::Vector4& color);
+		static void drawSphere(const Math::Vector3& center, float radius, const Math::Vector4& color,
+			uint32_t segments = 16);
 		static void clear();
 		static const std::vector<DebugVertex>& getVertices();
 	};

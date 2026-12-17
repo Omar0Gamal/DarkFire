@@ -5,7 +5,8 @@
 
 namespace Core::Network
 {
-	void NetworkClockSync::addSample(double t1_clientSend, double t2_serverRecv, double t3_serverSend, double t4_clientRecv)
+	void NetworkClockSync::addSample(double t1_clientSend, double t2_serverRecv, double t3_serverSend,
+		double t4_clientRecv)
 	{
 		DF_PROFILE_SCOPE("NetworkClockSync::AddSample");
 		double rtt = (t4_clientRecv - t1_clientSend) - (t3_serverSend - t2_serverRecv);
@@ -16,14 +17,7 @@ namespace Core::Network
 
 		double offset = ((t2_serverRecv - t1_clientSend) + (t3_serverSend - t4_clientRecv)) * 0.5;
 
-		m_samples[m_head] = Sample{
-			t1_clientSend,
-			t2_serverRecv,
-			t3_serverSend,
-			t4_clientRecv,
-			rtt,
-			offset
-		};
+		m_samples[m_head] = Sample{t1_clientSend, t2_serverRecv, t3_serverSend, t4_clientRecv, rtt, offset};
 		m_head = (m_head + 1) % kMaxSamples;
 		if (m_count < kMaxSamples)
 		{

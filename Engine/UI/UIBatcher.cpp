@@ -9,52 +9,53 @@ namespace Core::UI
 		t = std::clamp(t, 0.0f, 1.0f);
 		switch (type)
 		{
-		case UIEaseType::Linear:
-			return t;
-		case UIEaseType::EaseInQuad:
-			return t * t;
-		case UIEaseType::EaseOutCubic:
-		{
-			const float f = 1.0f - t;
-			return 1.0f - f * f * f;
-		}
-		case UIEaseType::Elastic:
-		{
-			if (t <= 0.0f) return 0.0f;
-			if (t >= 1.0f) return 1.0f;
-			constexpr float c4 = 2.0943951f; // (2 * PI) / 3
-			return std::pow(2.0f, -10.0f * t) * std::sin((t * 10.0f - 0.75f) * c4) + 1.0f;
-		}
-		case UIEaseType::Bounce:
-		{
-			constexpr float n1 = 7.5625f;
-			constexpr float d1 = 2.75f;
-			if (t < 1.0f / d1)
+			case UIEaseType::Linear:
+				return t;
+			case UIEaseType::EaseInQuad:
+				return t * t;
+			case UIEaseType::EaseOutCubic:
 			{
-				return n1 * t * t;
+				const float f = 1.0f - t;
+				return 1.0f - f * f * f;
 			}
-			else if (t < 2.0f / d1)
+			case UIEaseType::Elastic:
 			{
-				t -= 1.5f / d1;
-				return n1 * t * t + 0.75f;
+				if (t <= 0.0f) return 0.0f;
+				if (t >= 1.0f) return 1.0f;
+				constexpr float c4 = 2.0943951f; // (2 * PI) / 3
+				return std::pow(2.0f, -10.0f * t) * std::sin((t * 10.0f - 0.75f) * c4) + 1.0f;
 			}
-			else if (t < 2.5f / d1)
+			case UIEaseType::Bounce:
 			{
-				t -= 2.25f / d1;
-				return n1 * t * t + 0.9375f;
+				constexpr float n1 = 7.5625f;
+				constexpr float d1 = 2.75f;
+				if (t < 1.0f / d1)
+				{
+					return n1 * t * t;
+				}
+				else if (t < 2.0f / d1)
+				{
+					t -= 1.5f / d1;
+					return n1 * t * t + 0.75f;
+				}
+				else if (t < 2.5f / d1)
+				{
+					t -= 2.25f / d1;
+					return n1 * t * t + 0.9375f;
+				}
+				else
+				{
+					t -= 2.625f / d1;
+					return n1 * t * t + 0.984375f;
+				}
 			}
-			else
-			{
-				t -= 2.625f / d1;
-				return n1 * t * t + 0.984375f;
-			}
-		}
 		}
 		return t;
 	}
 
 	UIBatcher::UIBatcher(RHI::IRHIDevice& device, Renderer::ShaderLibrary& shaderLib)
-		: m_device(device), m_shaderLib(shaderLib)
+		: m_device(device)
+		, m_shaderLib(shaderLib)
 	{
 		// Pre-reserve to eliminate mid-frame steady-state heap allocations
 		m_vertexBuffer.reserve(16384);
@@ -68,24 +69,21 @@ namespace Core::UI
 		vbDesc.usage = RHI::BufferUsage::Dynamic;
 		vbDesc.bindFlags = RHI::BufferBindFlags::VertexBuffer;
 		auto vbRes = m_device.createBuffer(vbDesc);
-		if (vbRes)
-			m_gpuVertexBuffer = *vbRes;
+		if (vbRes) m_gpuVertexBuffer = *vbRes;
 
 		RHI::GpuBufferDesc ibDesc{};
 		ibDesc.size = 24576 * sizeof(uint32_t);
 		ibDesc.usage = RHI::BufferUsage::Dynamic;
 		ibDesc.bindFlags = RHI::BufferBindFlags::IndexBuffer;
 		auto ibRes = m_device.createBuffer(ibDesc);
-		if (ibRes)
-			m_gpuIndexBuffer = *ibRes;
+		if (ibRes) m_gpuIndexBuffer = *ibRes;
 
 		RHI::GpuBufferDesc cbDesc{};
 		cbDesc.size = 64;
 		cbDesc.usage = RHI::BufferUsage::Dynamic;
 		cbDesc.bindFlags = RHI::BufferBindFlags::ConstantBuffer;
 		auto cbRes = m_device.createBuffer(cbDesc);
-		if (cbRes)
-			m_gpuConstantBuffer = *cbRes;
+		if (cbRes) m_gpuConstantBuffer = *cbRes;
 
 		// Render states
 		RHI::BlendStateDesc blendDesc{};
@@ -118,23 +116,18 @@ namespace Core::UI
 
 		// Compile / retrieve UI batch shaders
 		auto vsRes = m_shaderLib.getOrCreateVertexShader("UIBatchVS.hlsl");
-		if (vsRes)
-			m_vertexShader = *vsRes;
+		if (vsRes) m_vertexShader = *vsRes;
 
 		auto psRes = m_shaderLib.getOrCreatePixelShader("UIBatchPS.hlsl");
-		if (psRes)
-			m_pixelShader = *psRes;
+		if (psRes) m_pixelShader = *psRes;
 
 		if (m_vertexShader)
 		{
-			std::vector<RHI::InputElementDesc> elements = {
-				{ "POSITION", 0, RHI::PixelFormat::R32G32_FLOAT, 0, 0, false },
-				{ "TEXCOORD", 0, RHI::PixelFormat::R32G32_FLOAT, 0, sizeof(Vector2), false },
-				{ "COLOR", 0, RHI::PixelFormat::R32G32B32A32_FLOAT, 0, sizeof(Vector2) + sizeof(Vector2), false }
-			};
+			std::vector<RHI::InputElementDesc> elements = {{"POSITION", 0, RHI::PixelFormat::R32G32_FLOAT, 0, 0, false},
+				{"TEXCOORD", 0, RHI::PixelFormat::R32G32_FLOAT, 0, sizeof(Vector2), false},
+				{"COLOR", 0, RHI::PixelFormat::R32G32B32A32_FLOAT, 0, sizeof(Vector2) + sizeof(Vector2), false}};
 			auto layoutRes = m_device.createInputLayout(elements, m_vertexShader->getBytecode());
-			if (layoutRes)
-				m_inputLayout = *layoutRes;
+			if (layoutRes) m_inputLayout = *layoutRes;
 		}
 	}
 
@@ -150,17 +143,19 @@ namespace Core::UI
 		m_clipStack.clear();
 		m_batches.clear();
 
-		m_clipStack.push_back(ComputedRect{ 0.0f, 0.0f, static_cast<float>(screenWidth), static_cast<float>(screenHeight) });
+		m_clipStack.push_back(
+			ComputedRect{0.0f, 0.0f, static_cast<float>(screenWidth), static_cast<float>(screenHeight)});
 	}
 
-	void UIBatcher::addQuad(const Vector2& p0, const Vector2& p1, const Vector2& uv0, const Vector2& uv1, const Color& tint)
+	void UIBatcher::addQuad(const Vector2& p0, const Vector2& p1, const Vector2& uv0, const Vector2& uv1,
+		const Color& tint)
 	{
 		const uint32_t baseVertex = static_cast<uint32_t>(m_vertexBuffer.size());
 
-		m_vertexBuffer.push_back(UIVertex{ Vector2(p0.x, p0.y), Vector2(uv0.x, uv0.y), tint });
-		m_vertexBuffer.push_back(UIVertex{ Vector2(p1.x, p0.y), Vector2(uv1.x, uv0.y), tint });
-		m_vertexBuffer.push_back(UIVertex{ Vector2(p1.x, p1.y), Vector2(uv1.x, uv1.y), tint });
-		m_vertexBuffer.push_back(UIVertex{ Vector2(p0.x, p1.y), Vector2(uv0.x, uv1.y), tint });
+		m_vertexBuffer.push_back(UIVertex{Vector2(p0.x, p0.y), Vector2(uv0.x, uv0.y), tint});
+		m_vertexBuffer.push_back(UIVertex{Vector2(p1.x, p0.y), Vector2(uv1.x, uv0.y), tint});
+		m_vertexBuffer.push_back(UIVertex{Vector2(p1.x, p1.y), Vector2(uv1.x, uv1.y), tint});
+		m_vertexBuffer.push_back(UIVertex{Vector2(p0.x, p1.y), Vector2(uv0.x, uv1.y), tint});
 
 		m_indexBuffer.push_back(baseVertex + 0);
 		m_indexBuffer.push_back(baseVertex + 1);
@@ -173,13 +168,11 @@ namespace Core::UI
 	void UIBatcher::drawSprite(const ComputedRect& rect, std::shared_ptr<RHI::IGpuTexture> texture, const Color& tint)
 	{
 		DF_PROFILE_SCOPE("UIBatcher::drawSprite");
-		if (rect.width <= 0.0f || rect.height <= 0.0f)
-			return;
+		if (rect.width <= 0.0f || rect.height <= 0.0f) return;
 
 		const ComputedRect currentClip = getCurrentClipRect();
 		const ComputedRect visibleRect = rect.intersect(currentClip);
-		if (visibleRect.width <= 0.0f || visibleRect.height <= 0.0f)
-			return;
+		if (visibleRect.width <= 0.0f || visibleRect.height <= 0.0f) return;
 
 		const uint32_t startIndex = static_cast<uint32_t>(m_indexBuffer.size());
 		if (m_batches.empty() || m_batches.back().texture != texture || m_batches.back().clipRect != currentClip)
@@ -193,8 +186,8 @@ namespace Core::UI
 			m_batches.push_back(cmd);
 		}
 
-		addQuad(Vector2(rect.x, rect.y), Vector2(rect.x + rect.width, rect.y + rect.height),
-			Vector2(0.0f, 0.0f), Vector2(1.0f, 1.0f), tint);
+		addQuad(Vector2(rect.x, rect.y), Vector2(rect.x + rect.width, rect.y + rect.height), Vector2(0.0f, 0.0f),
+			Vector2(1.0f, 1.0f), tint);
 
 		m_batches.back().indexCount += 6;
 	}
@@ -203,13 +196,11 @@ namespace Core::UI
 		const NineSliceBorder& border, const Color& tint, uint32_t texWidth, uint32_t texHeight)
 	{
 		DF_PROFILE_SCOPE("UIBatcher::drawNineSlice");
-		if (rect.width <= 0.0f || rect.height <= 0.0f || texWidth == 0 || texHeight == 0)
-			return;
+		if (rect.width <= 0.0f || rect.height <= 0.0f || texWidth == 0 || texHeight == 0) return;
 
 		const ComputedRect currentClip = getCurrentClipRect();
 		const ComputedRect visibleRect = rect.intersect(currentClip);
-		if (visibleRect.width <= 0.0f || visibleRect.height <= 0.0f)
-			return;
+		if (visibleRect.width <= 0.0f || visibleRect.height <= 0.0f) return;
 
 		const uint32_t startIndex = static_cast<uint32_t>(m_indexBuffer.size());
 		if (m_batches.empty() || m_batches.back().texture != texture || m_batches.back().clipRect != currentClip)
@@ -226,11 +217,13 @@ namespace Core::UI
 		const float tw = static_cast<float>(texWidth);
 		const float th = static_cast<float>(texHeight);
 
-		const float uCoords[4] = { 0.0f, border.left / tw, (tw - border.right) / tw, 1.0f };
-		const float vCoords[4] = { 0.0f, border.top / th, (th - border.bottom) / th, 1.0f };
+		const float uCoords[4] = {0.0f, border.left / tw, (tw - border.right) / tw, 1.0f};
+		const float vCoords[4] = {0.0f, border.top / th, (th - border.bottom) / th, 1.0f};
 
-		const float xCoords[4] = { rect.x, rect.x + border.left, rect.x + rect.width - border.right, rect.x + rect.width };
-		const float yCoords[4] = { rect.y, rect.y + border.top, rect.y + rect.height - border.bottom, rect.y + rect.height };
+		const float xCoords[4] = {rect.x, rect.x + border.left, rect.x + rect.width - border.right,
+			rect.x + rect.width};
+		const float yCoords[4] = {rect.y, rect.y + border.top, rect.y + rect.height - border.bottom,
+			rect.y + rect.height};
 
 		uint32_t quadCount = 0;
 		for (int row = 0; row < 3; ++row)
@@ -244,9 +237,8 @@ namespace Core::UI
 
 				if (x1 > x0 && y1 > y0)
 				{
-					addQuad(Vector2(x0, y0), Vector2(x1, y1),
-						Vector2(uCoords[col], vCoords[row]), Vector2(uCoords[col + 1], vCoords[row + 1]),
-						tint);
+					addQuad(Vector2(x0, y0), Vector2(x1, y1), Vector2(uCoords[col], vCoords[row]),
+						Vector2(uCoords[col + 1], vCoords[row + 1]), tint);
 					quadCount++;
 				}
 			}
@@ -283,12 +275,12 @@ namespace Core::UI
 
 	void UIBatcher::end(RHI::IDeviceContext& context)
 	{
-		if (m_batches.empty() || m_vertexBuffer.empty() || m_indexBuffer.empty())
-			return;
+		if (m_batches.empty() || m_vertexBuffer.empty() || m_indexBuffer.empty()) return;
 
 		if (m_gpuVertexBuffer)
 		{
-			context.updateSubresource(m_gpuVertexBuffer, m_vertexBuffer.data(), m_vertexBuffer.size() * sizeof(UIVertex));
+			context.updateSubresource(m_gpuVertexBuffer, m_vertexBuffer.data(),
+				m_vertexBuffer.size() * sizeof(UIVertex));
 		}
 		if (m_gpuIndexBuffer)
 		{
@@ -307,34 +299,22 @@ namespace Core::UI
 		}
 
 		context.setPrimitiveTopology(RHI::PrimitiveTopology::TriangleList);
-		if (m_inputLayout)
-			context.setInputLayout(m_inputLayout);
-		if (m_gpuVertexBuffer)
-			context.setVertexBuffer(0, m_gpuVertexBuffer, sizeof(UIVertex), 0);
-		if (m_gpuIndexBuffer)
-			context.setIndexBuffer(m_gpuIndexBuffer, RHI::PixelFormat::R32_UINT, 0);
-		if (m_vertexShader)
-			context.setVertexShader(m_vertexShader);
-		if (m_pixelShader)
-			context.setPixelShader(m_pixelShader);
-		if (m_blendState)
-			context.setBlendState(m_blendState);
-		if (m_rasterizerState)
-			context.setRasterizerState(m_rasterizerState);
-		if (m_depthStencilState)
-			context.setDepthStencilState(m_depthStencilState);
-		if (m_samplerState)
-			context.setSamplerPS(0, m_samplerState);
-		if (m_gpuConstantBuffer)
-			context.setConstantBufferVS(0, m_gpuConstantBuffer);
+		if (m_inputLayout) context.setInputLayout(m_inputLayout);
+		if (m_gpuVertexBuffer) context.setVertexBuffer(0, m_gpuVertexBuffer, sizeof(UIVertex), 0);
+		if (m_gpuIndexBuffer) context.setIndexBuffer(m_gpuIndexBuffer, RHI::PixelFormat::R32_UINT, 0);
+		if (m_vertexShader) context.setVertexShader(m_vertexShader);
+		if (m_pixelShader) context.setPixelShader(m_pixelShader);
+		if (m_blendState) context.setBlendState(m_blendState);
+		if (m_rasterizerState) context.setRasterizerState(m_rasterizerState);
+		if (m_depthStencilState) context.setDepthStencilState(m_depthStencilState);
+		if (m_samplerState) context.setSamplerPS(0, m_samplerState);
+		if (m_gpuConstantBuffer) context.setConstantBufferVS(0, m_gpuConstantBuffer);
 
 		for (const auto& batch : m_batches)
 		{
-			if (batch.indexCount == 0)
-				continue;
+			if (batch.indexCount == 0) continue;
 
-			if (batch.texture)
-				context.setShaderResourcePS(0, batch.texture);
+			if (batch.texture) context.setShaderResourcePS(0, batch.texture);
 
 			context.drawIndexed(batch.indexCount, batch.indexOffset, static_cast<int32_t>(batch.vertexOffset));
 		}

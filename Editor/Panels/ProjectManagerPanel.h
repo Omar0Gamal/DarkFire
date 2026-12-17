@@ -25,8 +25,14 @@ namespace Editor
 		void discoverProjects();
 		void draw();
 
-		void setOnOpenProject(std::function<bool(const std::filesystem::path&)> callback) { m_onOpenProject = std::move(callback); }
-		void setOnPlayStandalone(std::function<void(const std::filesystem::path&)> callback) { m_onPlayStandalone = std::move(callback); }
+		void setOnOpenProject(std::function<bool(const std::filesystem::path&)> callback)
+		{
+			m_onOpenProject = std::move(callback);
+		}
+		void setOnPlayStandalone(std::function<void(const std::filesystem::path&)> callback)
+		{
+			m_onPlayStandalone = std::move(callback);
+		}
 
 		const std::vector<ProjectItem>& getDiscoveredProjects() const noexcept { return m_discoveredProjects; }
 		int getSelectedProjectIndex() const noexcept { return m_selectedProjectIndex; }

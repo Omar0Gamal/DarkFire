@@ -38,7 +38,8 @@ namespace Core::Renderer
 		using ExecuteFn = std::function<void(SceneRenderer&, const RenderScene&, const RenderView&)>;
 
 		LambdaRenderPass(std::string name, ExecuteFn fn, bool enabled = true)
-			: m_name(std::move(name)), m_fn(std::move(fn))
+			: m_name(std::move(name))
+			, m_fn(std::move(fn))
 		{
 			m_enabled = enabled;
 		}
@@ -62,10 +63,15 @@ namespace Core::Renderer
 	{
 	public:
 		RenderPipeline() = default;
-		explicit RenderPipeline(std::string name) : m_name(std::move(name)) {}
+		explicit RenderPipeline(std::string name)
+			: m_name(std::move(name))
+		{
+		}
 		explicit RenderPipeline(RenderPipelineType type)
 			: m_type(type)
-			, m_name(type == RenderPipelineType::Deferred ? "Deferred" : (type == RenderPipelineType::Custom ? "Custom" : "Forward+"))
+			, m_name(type == RenderPipelineType::Deferred
+						 ? "Deferred"
+						 : (type == RenderPipelineType::Custom ? "Custom" : "Forward+"))
 		{
 		}
 
@@ -89,15 +95,9 @@ namespace Core::Renderer
 			return *this;
 		}
 
-		void clear() noexcept
-		{
-			m_passes.clear();
-		}
+		void clear() noexcept { m_passes.clear(); }
 
-		void clearPasses() noexcept
-		{
-			m_passes.clear();
-		}
+		void clearPasses() noexcept { m_passes.clear(); }
 
 		void execute(SceneRenderer& renderer, const RenderScene& scene, const RenderView& view);
 

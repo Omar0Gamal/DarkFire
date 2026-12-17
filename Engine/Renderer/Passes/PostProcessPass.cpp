@@ -6,15 +6,16 @@
 
 namespace Core::Renderer
 {
-	void SceneRenderer::passTonemap(const RenderScene& scene, const RenderView& view, const std::shared_ptr<RHI::IGpuTexture>& destination)
+	void SceneRenderer::passTonemap(const RenderScene& scene, const RenderView& view,
+		const std::shared_ptr<RHI::IGpuTexture>& destination)
 	{
 		if (!destination) return;
 		passLocalExposure(scene);
 
-		std::shared_ptr<RHI::IGpuTexture> rtvs[] = { destination };
+		std::shared_ptr<RHI::IGpuTexture> rtvs[] = {destination};
 		m_context->setRenderTargets(std::span(rtvs), nullptr);
 
-		RHI::Viewport vp{ 0.0f, 0.0f, static_cast<float>(view.width), static_cast<float>(view.height), 0.0f, 1.0f };
+		RHI::Viewport vp{0.0f, 0.0f, static_cast<float>(view.width), static_cast<float>(view.height), 0.0f, 1.0f};
 		m_context->setViewport(vp);
 
 		auto psToUse = m_psTonemap;
@@ -41,7 +42,8 @@ namespace Core::Renderer
 			std::shared_ptr<RHI::IGpuTexture> ssaoTex = m_whiteTexture;
 			if (scene.environment.debugView == 2)
 			{
-				ssaoTex = m_ssaoBlurredTexture ? m_ssaoBlurredTexture : (m_ssaoRawTexture ? m_ssaoRawTexture : m_whiteTexture);
+				ssaoTex = m_ssaoBlurredTexture ? m_ssaoBlurredTexture
+											   : (m_ssaoRawTexture ? m_ssaoRawTexture : m_whiteTexture);
 			}
 			else if (scene.environment.enableSSAO && m_ssaoBlurredTexture)
 			{
@@ -50,19 +52,23 @@ namespace Core::Renderer
 			if (ssaoTex) m_context->setShaderResourcePS(DF_SLOT_TEX_SSAO, ssaoTex);
 
 			// Bind Debug View & DDGI textures/CBs (slots 15, 16, 20, 21, 24, 26, 27, b1, b8)
-			if (m_normalRoughnessTexture) m_context->setShaderResourcePS(DF_SLOT_TEX_NORMAL_ROUGHNESS, m_normalRoughnessTexture);
-			if (m_albedoMetallicTexture) m_context->setShaderResourcePS(DF_SLOT_TEX_ALBEDO_METALLIC, m_albedoMetallicTexture);
+			if (m_normalRoughnessTexture)
+				m_context->setShaderResourcePS(DF_SLOT_TEX_NORMAL_ROUGHNESS, m_normalRoughnessTexture);
+			if (m_albedoMetallicTexture)
+				m_context->setShaderResourcePS(DF_SLOT_TEX_ALBEDO_METALLIC, m_albedoMetallicTexture);
 			if (m_colorLutTexture) m_context->setShaderResourcePS(DF_SLOT_TEX_COLOR_LUT, m_colorLutTexture);
 			if (m_velocityTexture) m_context->setShaderResourcePS(DF_SLOT_TEX_VELOCITY, m_velocityTexture);
 			if (m_ssrTexture) m_context->setShaderResourcePS(DF_SLOT_TEX_SSR, m_ssrTexture);
 			if (m_ddgiRadianceAtlas) m_context->setShaderResourcePS(DF_SLOT_TEX_DDGI_IRRADIANCE, m_ddgiRadianceAtlas);
 			if (m_ddgiDepthAtlas) m_context->setShaderResourcePS(DF_SLOT_TEX_DDGI_DEPTH, m_ddgiDepthAtlas);
-			if (m_bufDDGIProbeOffsets) m_context->setShaderResourceBufferPS(DF_SLOT_BUF_DDGI_OFFSETS, m_bufDDGIProbeOffsets);
+			if (m_bufDDGIProbeOffsets)
+				m_context->setShaderResourceBufferPS(DF_SLOT_BUF_DDGI_OFFSETS, m_bufDDGIProbeOffsets);
 			if (m_cbView) m_context->setConstantBufferPS(DF_SLOT_CB_PER_VIEW, m_cbView);
 			if (m_cbDDGI) m_context->setConstantBufferPS(DF_SLOT_CB_DDGI, m_cbDDGI);
 
 			// Local exposure pyramid: fine (1/16) and coarse (1/64) log-luminance levels on t17/t18
-			const bool useLocalExposure = scene.environment.localExposure > 0.001f && m_localExposureChain[2] && m_localExposureChain[4];
+			const bool useLocalExposure =
+				scene.environment.localExposure > 0.001f && m_localExposureChain[2] && m_localExposureChain[4];
 			if (useLocalExposure)
 			{
 				m_context->setShaderResourcePS(17, m_localExposureChain[2]);
@@ -84,9 +90,8 @@ namespace Core::Renderer
 			m_adaptedExposure = manualExposure;
 			cbPP.exposure = manualExposure;
 
-			cbPP.tonemapper = scene.environment.enableTonemapping
-				? static_cast<uint32_t>(scene.environment.tonemapper)
-				: static_cast<uint32_t>(TonemapperType::Linear);
+			cbPP.tonemapper = scene.environment.enableTonemapping ? static_cast<uint32_t>(scene.environment.tonemapper)
+																  : static_cast<uint32_t>(TonemapperType::Linear);
 			cbPP.contrast = scene.environment.contrast;
 			cbPP.saturation = scene.environment.saturation;
 			cbPP.vignetteIntensity = scene.environment.vignetteIntensity;
@@ -97,13 +102,13 @@ namespace Core::Renderer
 			float temp = std::clamp(scene.environment.colorTemperature, -1.0f, 1.0f);
 			cbPP.colorFilter = Math::Vector4(1.0f + temp * 0.14f, 1.0f + temp * 0.02f, 1.0f - temp * 0.16f, 1.0f);
 			cbPP.bloomTint = Math::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
-			cbPP.texelSize = Math::Vector2(
-				1.0f / (view.width > 0 ? static_cast<float>(view.width) : 1.0f),
-				1.0f / (view.height > 0 ? static_cast<float>(view.height) : 1.0f)
-			);
+			cbPP.texelSize = Math::Vector2(1.0f / (view.width > 0 ? static_cast<float>(view.width) : 1.0f),
+				1.0f / (view.height > 0 ? static_cast<float>(view.height) : 1.0f));
 			cbPP.gamma = scene.environment.gamma > 0.1f ? scene.environment.gamma : 2.2f;
 			cbPP.pad0 = useGpuAutoExposure ? 1.0f : 0.0f;
-			cbPP.localExposure = Math::Vector4(useLocalExposure ? std::clamp(scene.environment.localExposure, 0.0f, 1.0f) : 0.0f, 3.0f, 0.0f, 0.0f); // y: stops above surroundings at which shadow lift stops (halo guard)
+			cbPP.localExposure =
+				Math::Vector4(useLocalExposure ? std::clamp(scene.environment.localExposure, 0.0f, 1.0f) : 0.0f, 3.0f,
+					0.0f, 0.0f); // y: stops above surroundings at which shadow lift stops (halo guard)
 
 			if (m_cbPostProcess)
 			{
@@ -143,8 +148,8 @@ namespace Core::Renderer
 	{
 		DF_PROFILE_SCOPE("passTAA");
 		(void)scene;
-		if (!m_enableTAA || !m_psTAA || !m_hdrTexture || !m_velocityTexture || !m_depthTexture ||
-			!m_taaHistory[0] || !m_taaHistory[1] || !m_vsFullscreen)
+		if (!m_enableTAA || !m_psTAA || !m_hdrTexture || !m_velocityTexture || !m_depthTexture || !m_taaHistory[0] ||
+			!m_taaHistory[1] || !m_vsFullscreen)
 		{
 			return;
 		}
@@ -156,10 +161,10 @@ namespace Core::Renderer
 
 		if (!currentTarget || !prevHistory) return;
 
-		std::shared_ptr<RHI::IGpuTexture> rtvs[] = { currentTarget };
+		std::shared_ptr<RHI::IGpuTexture> rtvs[] = {currentTarget};
 		m_context->setRenderTargets(std::span(rtvs), nullptr);
 
-		RHI::Viewport vp{ 0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f };
+		RHI::Viewport vp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
 		m_context->setViewport(vp);
 
 		m_context->setPrimitiveTopology(RHI::PrimitiveTopology::TriangleList);
@@ -184,12 +189,9 @@ namespace Core::Renderer
 
 		CBTAA cbTAA{};
 		cbTAA.jitterAndBlend = Math::Vector4(m_jitterOffset.x, m_jitterOffset.y, 0.85f, m_isCameraMoving ? 1.0f : 0.0f);
-		cbTAA.resolution = Math::Vector4(
-			static_cast<float>(m_width),
-			static_cast<float>(m_height),
+		cbTAA.resolution = Math::Vector4(static_cast<float>(m_width), static_cast<float>(m_height),
 			1.0f / (m_width > 0 ? static_cast<float>(m_width) : 1.0f),
-			1.0f / (m_height > 0 ? static_cast<float>(m_height) : 1.0f)
-		);
+			1.0f / (m_height > 0 ? static_cast<float>(m_height) : 1.0f));
 
 		if (m_cbTAA)
 		{
@@ -214,7 +216,8 @@ namespace Core::Renderer
 		// Advance ping-pong history index
 		m_taaHistoryIndex = 1 - m_taaHistoryIndex;
 
-		// Copy current resolved history to m_hdrTexture so all downstream passes (Bloom, Tonemap) use the pristine TAA color
+		// Copy current resolved history to m_hdrTexture so all downstream passes (Bloom, Tonemap) use the pristine TAA
+		// color
 		auto* nativeCtx = static_cast<ID3D11DeviceContext*>(m_device.getNativeContext());
 		if (nativeCtx != nullptr && currentTarget != nullptr && m_hdrTexture != nullptr)
 		{
@@ -227,15 +230,16 @@ namespace Core::Renderer
 		}
 	}
 
-	void SceneRenderer::passFXAA(const RenderScene& scene, const std::shared_ptr<RHI::IGpuTexture>& source, const std::shared_ptr<RHI::IGpuTexture>& destination)
+	void SceneRenderer::passFXAA(const RenderScene& scene, const std::shared_ptr<RHI::IGpuTexture>& source,
+		const std::shared_ptr<RHI::IGpuTexture>& destination)
 	{
 		DF_PROFILE_SCOPE("passFXAA");
 		if (!source || !destination || !m_vsFullscreen || !m_psFXAA) return;
 
-		std::shared_ptr<RHI::IGpuTexture> rtvs[] = { destination };
+		std::shared_ptr<RHI::IGpuTexture> rtvs[] = {destination};
 		m_context->setRenderTargets(std::span(rtvs), nullptr);
 
-		RHI::Viewport vp{ 0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f };
+		RHI::Viewport vp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
 		m_context->setViewport(vp);
 
 		m_context->setPrimitiveTopology(RHI::PrimitiveTopology::TriangleList);
@@ -252,8 +256,10 @@ namespace Core::Renderer
 		CBFXAA cbFXAA{};
 		cbFXAA.texelSize = Math::Vector2(1.0f / m_width, 1.0f / m_height);
 		cbFXAA.subpix = scene.environment.fxaaSubpix > 0.001f ? scene.environment.fxaaSubpix : 0.75f;
-		cbFXAA.edgeThreshold = scene.environment.fxaaEdgeThreshold > 0.001f ? scene.environment.fxaaEdgeThreshold : 0.166f;
-		cbFXAA.edgeThresholdMin = scene.environment.fxaaEdgeThresholdMin > 0.001f ? scene.environment.fxaaEdgeThresholdMin : 0.0833f;
+		cbFXAA.edgeThreshold =
+			scene.environment.fxaaEdgeThreshold > 0.001f ? scene.environment.fxaaEdgeThreshold : 0.166f;
+		cbFXAA.edgeThresholdMin =
+			scene.environment.fxaaEdgeThresholdMin > 0.001f ? scene.environment.fxaaEdgeThresholdMin : 0.0833f;
 		cbFXAA.pad = Math::Vector3(scene.environment.casSharpening, 0.0f, 0.0f);
 		if (m_cbFXAA)
 		{
@@ -325,7 +331,8 @@ namespace Core::Renderer
 	void SceneRenderer::passMotionBlur(const RenderScene& scene, const RenderView& view)
 	{
 		DF_PROFILE_SCOPE("passMotionBlur");
-		if (!scene.environment.enableMotionBlur || !m_motionBlurTexture || !m_tileMaxTexture || !m_neighborMaxTexture || !m_velocityTexture || !m_hdrTexture || !m_psMotionBlur)
+		if (!scene.environment.enableMotionBlur || !m_motionBlurTexture || !m_tileMaxTexture || !m_neighborMaxTexture ||
+			!m_velocityTexture || !m_hdrTexture || !m_psMotionBlur)
 		{
 			return;
 		}
@@ -334,7 +341,10 @@ namespace Core::Renderer
 		uint32_t tileH = m_tileMaxTexture->getDesc().height;
 
 		// 1. TileMax reduction pass (20x20 thread group)
-		struct { uint32_t screenW, screenH, tileW, tileH; } cbTile{ m_width, m_height, tileW, tileH };
+		struct
+		{
+			uint32_t screenW, screenH, tileW, tileH;
+		} cbTile{m_width, m_height, tileW, tileH};
 		m_csTileMax.setConstants(*m_context, cbTile);
 		m_csTileMax.setInput(*m_context, 0, m_velocityTexture);
 		m_csTileMax.setOutput(*m_context, 0, m_tileMaxTexture);
@@ -344,7 +354,10 @@ namespace Core::Renderer
 		m_csTileMax.setInput(*m_context, 0, nullptr);
 
 		// 2. NeighborMax 3x3 filter pass (8x8 thread group)
-		struct { uint32_t tileCountX, tileCountY, pad0, pad1; } cbNeighbor{ tileW, tileH, 0, 0 };
+		struct
+		{
+			uint32_t tileCountX, tileCountY, pad0, pad1;
+		} cbNeighbor{tileW, tileH, 0, 0};
 		m_csNeighborMax.setConstants(*m_context, cbNeighbor);
 		m_csNeighborMax.setInput(*m_context, 0, m_tileMaxTexture);
 		m_csNeighborMax.setOutput(*m_context, 0, m_neighborMaxTexture);
@@ -354,9 +367,9 @@ namespace Core::Renderer
 		m_csNeighborMax.setInput(*m_context, 0, nullptr);
 
 		// 3. Motion blur reconstruction pixel shader pass
-		m_context->setRenderTargets({ m_motionBlurTexture }, nullptr);
+		m_context->setRenderTargets({m_motionBlurTexture}, nullptr);
 
-		RHI::Viewport vp{ 0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f };
+		RHI::Viewport vp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
 		m_context->setViewport(vp);
 
 		m_context->setPrimitiveTopology(RHI::PrimitiveTopology::TriangleList);
@@ -376,13 +389,11 @@ namespace Core::Renderer
 		if (m_samplerPointClamp) m_context->setSamplerPS(DF_SLOT_SMP_POINT_CLAMP, m_samplerPointClamp);
 
 		CBMotionBlur cbMB{};
-		cbMB.screenResolution = Math::Vector4(static_cast<float>(m_width), static_cast<float>(m_height), 1.0f / m_width, 1.0f / m_height);
+		cbMB.screenResolution =
+			Math::Vector4(static_cast<float>(m_width), static_cast<float>(m_height), 1.0f / m_width, 1.0f / m_height);
 		cbMB.motionBlurParams = Math::Vector4(
 			scene.environment.motionBlurShutterAngle > 0.001f ? scene.environment.motionBlurShutterAngle : 0.5f,
-			scene.environment.motionBlurMaxRadius > 1.0f ? scene.environment.motionBlurMaxRadius : 32.0f,
-			0.0f,
-			1.0f
-		);
+			scene.environment.motionBlurMaxRadius > 1.0f ? scene.environment.motionBlurMaxRadius : 32.0f, 0.0f, 1.0f);
 
 		if (m_cbMotionBlur)
 		{
@@ -414,18 +425,19 @@ namespace Core::Renderer
 	void SceneRenderer::passAutoExposure(const RenderScene& scene, const RenderView& view)
 	{
 		DF_PROFILE_SCOPE("passAutoExposure");
-		if (!scene.environment.enableAutoExposure || !m_hdrTexture || !m_bufLuminanceHistogram || !m_bufAdaptedLuminance || !m_csLuminanceHistogram.isValid() || !m_csLuminanceAverage.isValid())
+		if (!scene.environment.enableAutoExposure || !m_hdrTexture || !m_bufLuminanceHistogram ||
+			!m_bufAdaptedLuminance || !m_csLuminanceHistogram.isValid() || !m_csLuminanceAverage.isValid())
 		{
 			return;
 		}
 
 		// 1. Clear 64-bin histogram buffer with zeros
-		uint32_t zeros[64] = { 0 };
+		uint32_t zeros[64] = {0};
 		m_context->updateSubresource(m_bufLuminanceHistogram, zeros, sizeof(zeros));
 
 		// 2. Dispatch LuminanceHistogramCS
 		CBLuminanceHistogram cbHist{};
-		cbHist.dimensions = { m_width, m_height, 0, 0 };
+		cbHist.dimensions = {m_width, m_height, 0, 0};
 		float minEV = scene.environment.autoExposureMinEV;
 		float maxEV = scene.environment.autoExposureMaxEV;
 		if (maxEV - minEV < 0.1f) maxEV = minEV + 1.0f;
@@ -446,10 +458,11 @@ namespace Core::Renderer
 		cbAvg.evRange = Math::Vector4(minEV, maxEV, minExp, maxExp);
 		float dt = 0.01666f;
 		float speedUp = scene.environment.autoExposureSpeedUp > 0.01f ? scene.environment.autoExposureSpeedUp : 3.0f;
-		float speedDown = scene.environment.autoExposureSpeedDown > 0.01f ? scene.environment.autoExposureSpeedDown : 1.0f;
+		float speedDown =
+			scene.environment.autoExposureSpeedDown > 0.01f ? scene.environment.autoExposureSpeedDown : 1.0f;
 		float middleGrey = 0.18f;
 		cbAvg.adaptationParams = Math::Vector4(dt, speedUp, speedDown, middleGrey);
-		cbAvg.pixelCount = { m_width * m_height, 0, 0, 0 };
+		cbAvg.pixelCount = {m_width * m_height, 0, 0, 0};
 
 		m_csLuminanceAverage.setConstants(*m_context, cbAvg);
 		m_csLuminanceAverage.setInputBuffer(*m_context, 0, m_bufLuminanceHistogram);

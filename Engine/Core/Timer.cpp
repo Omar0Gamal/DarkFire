@@ -17,7 +17,8 @@ namespace Core
 	{
 		LARGE_INTEGER currentTime;
 		QueryPerformanceCounter(&currentTime);
-		return static_cast<double>(currentTime.QuadPart - m_startTime.QuadPart) / static_cast<double>(m_frequency.QuadPart);
+		return static_cast<double>(currentTime.QuadPart - m_startTime.QuadPart) /
+			   static_cast<double>(m_frequency.QuadPart);
 	}
 
 	double Timer::getElapsedMilliseconds() const

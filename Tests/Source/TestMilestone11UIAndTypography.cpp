@@ -52,7 +52,7 @@ TEST_SUITE("Milestone 11: In-Game UI, Typography & HUD Polish")
 		CHECK(safeRect.height == doctest::Approx(972.0f));
 
 		// 3. RectTransform Layout Solver
-		const ComputedRect parentRect{ 0.0f, 0.0f, 1920.0f, 1080.0f };
+		const ComputedRect parentRect{0.0f, 0.0f, 1920.0f, 1080.0f};
 
 		// Center anchor, fixed size (200x100)
 		RectTransform centerTransform{};
@@ -109,33 +109,33 @@ TEST_SUITE("Milestone 11: In-Game UI, Typography & HUD Polish")
 		batcher.begin(1920, 1080);
 
 		// 1. Draw 3 sprites sharing texA -> 1 batch with 18 indices
-		batcher.drawSprite(ComputedRect{ 0.0f, 0.0f, 100.0f, 100.0f }, texA);
-		batcher.drawSprite(ComputedRect{ 100.0f, 0.0f, 100.0f, 100.0f }, texA);
-		batcher.drawSprite(ComputedRect{ 200.0f, 0.0f, 100.0f, 100.0f }, texA);
+		batcher.drawSprite(ComputedRect{0.0f, 0.0f, 100.0f, 100.0f}, texA);
+		batcher.drawSprite(ComputedRect{100.0f, 0.0f, 100.0f, 100.0f}, texA);
+		batcher.drawSprite(ComputedRect{200.0f, 0.0f, 100.0f, 100.0f}, texA);
 
 		CHECK(batcher.getBatchCount() == 1);
 		CHECK(batcher.getVertexCount() == 12);
 		CHECK(batcher.getIndexCount() == 18);
 
 		// 2. Draw 1 sprite with texB -> creates a second batch
-		batcher.drawSprite(ComputedRect{ 300.0f, 0.0f, 100.0f, 100.0f }, texB);
+		batcher.drawSprite(ComputedRect{300.0f, 0.0f, 100.0f, 100.0f}, texB);
 		CHECK(batcher.getBatchCount() == 2);
 		CHECK(batcher.getVertexCount() == 16);
 		CHECK(batcher.getIndexCount() == 24);
 
 		// 3. Nine-slice border rendering (9 quads = 36 vertices, 54 indices)
-		NineSliceBorder border{ 16.0f, 16.0f, 16.0f, 16.0f };
+		NineSliceBorder border{16.0f, 16.0f, 16.0f, 16.0f};
 		const size_t vBefore = batcher.getVertexCount();
 		const size_t iBefore = batcher.getIndexCount();
-		batcher.drawNineSlice(ComputedRect{ 0.0f, 200.0f, 300.0f, 200.0f }, texB, border, Color(1, 1, 1, 1), 256, 256);
+		batcher.drawNineSlice(ComputedRect{0.0f, 200.0f, 300.0f, 200.0f}, texB, border, Color(1, 1, 1, 1), 256, 256);
 		CHECK(batcher.getVertexCount() - vBefore == 36);
 		CHECK(batcher.getIndexCount() - iBefore == 54);
 
 		// 4. Hierarchical Scissor Clipping Stack
-		batcher.pushClipRect(ComputedRect{ 50.0f, 50.0f, 400.0f, 400.0f });
+		batcher.pushClipRect(ComputedRect{50.0f, 50.0f, 400.0f, 400.0f});
 		CHECK(batcher.getCurrentClipRect() == ComputedRect(50.0f, 50.0f, 400.0f, 400.0f));
 
-		batcher.pushClipRect(ComputedRect{ 100.0f, 100.0f, 200.0f, 200.0f });
+		batcher.pushClipRect(ComputedRect{100.0f, 100.0f, 200.0f, 200.0f});
 		CHECK(batcher.getCurrentClipRect() == ComputedRect(100.0f, 100.0f, 200.0f, 200.0f));
 
 		batcher.popClipRect();
@@ -158,9 +158,9 @@ TEST_SUITE("Milestone 11: In-Game UI, Typography & HUD Polish")
 		{
 			ScopedZeroHeapScope zeroHeap(false);
 			batcher.begin(1920, 1080);
-			batcher.drawSprite(ComputedRect{ 10.0f, 10.0f, 50.0f, 50.0f }, texA);
-			batcher.pushClipRect(ComputedRect{ 0.0f, 0.0f, 500.0f, 500.0f });
-			batcher.drawNineSlice(ComputedRect{ 20.0f, 20.0f, 100.0f, 100.0f }, texA, border);
+			batcher.drawSprite(ComputedRect{10.0f, 10.0f, 50.0f, 50.0f}, texA);
+			batcher.pushClipRect(ComputedRect{0.0f, 0.0f, 500.0f, 500.0f});
+			batcher.drawNineSlice(ComputedRect{20.0f, 20.0f, 100.0f, 100.0f}, texA, border);
 			batcher.popClipRect();
 			CHECK_FALSE(zeroHeap.hasAllocations());
 		}
@@ -235,7 +235,7 @@ TEST_SUITE("Milestone 11: In-Game UI, Typography & HUD Polish")
 		locTable.setCulture("ja-JP");
 		CHECK(locTable.getString("HUD_SCORE") == "スコア");
 		// Falls back to en-US for HUD_HEALTH
-		std::string args[2] = { "75", "100" };
+		std::string args[2] = {"75", "100"};
 		CHECK(locTable.format("HUD_HEALTH", args) == "Health: 75/100");
 
 		// Unknown key returns raw key
@@ -250,11 +250,11 @@ TEST_SUITE("Milestone 11: In-Game UI, Typography & HUD Polish")
 		//            Widget 2 (Up)
 		// Widget 4 (Left) - Widget 1 (Center) - Widget 5 (Right)
 		//            Widget 3 (Down)
-		FocusWidget wCenter{ 1, ComputedRect{ 100.0f, 100.0f, 50.0f, 50.0f }, true, { 0, 0, 0, 0 } };
-		FocusWidget wUp{ 2, ComputedRect{ 100.0f, 20.0f, 50.0f, 50.0f }, true, { 0, 0, 0, 0 } };
-		FocusWidget wDown{ 3, ComputedRect{ 100.0f, 180.0f, 50.0f, 50.0f }, true, { 0, 0, 0, 0 } };
-		FocusWidget wLeft{ 4, ComputedRect{ 20.0f, 100.0f, 50.0f, 50.0f }, true, { 0, 0, 0, 0 } };
-		FocusWidget wRight{ 5, ComputedRect{ 180.0f, 100.0f, 50.0f, 50.0f }, true, { 0, 0, 0, 0 } };
+		FocusWidget wCenter{1, ComputedRect{100.0f, 100.0f, 50.0f, 50.0f}, true, {0, 0, 0, 0}};
+		FocusWidget wUp{2, ComputedRect{100.0f, 20.0f, 50.0f, 50.0f}, true, {0, 0, 0, 0}};
+		FocusWidget wDown{3, ComputedRect{100.0f, 180.0f, 50.0f, 50.0f}, true, {0, 0, 0, 0}};
+		FocusWidget wLeft{4, ComputedRect{20.0f, 100.0f, 50.0f, 50.0f}, true, {0, 0, 0, 0}};
+		FocusWidget wRight{5, ComputedRect{180.0f, 100.0f, 50.0f, 50.0f}, true, {0, 0, 0, 0}};
 
 		nav.registerWidget(wCenter);
 		nav.registerWidget(wUp);
@@ -279,7 +279,7 @@ TEST_SUITE("Milestone 11: In-Game UI, Typography & HUD Polish")
 		CHECK(nav.getFocusedWidget() == 1);
 
 		// Explicit link override
-		FocusWidget wSpecial{ 6, ComputedRect{ 100.0f, 100.0f, 50.0f, 50.0f }, true, { 0, 0, 0, 2 } }; // Right -> Up (2)
+		FocusWidget wSpecial{6, ComputedRect{100.0f, 100.0f, 50.0f, 50.0f}, true, {0, 0, 0, 2}}; // Right -> Up (2)
 		nav.registerWidget(wSpecial);
 		nav.setFocusedWidget(6);
 		CHECK(nav.navigate(NavDirection::Right));
@@ -337,7 +337,7 @@ TEST_SUITE("Milestone 11: In-Game UI, Typography & HUD Polish")
 			loc->setEntry("en-US", "TEST", "Value");
 
 			auto nav = std::make_unique<UIFocusNavigator>();
-			FocusWidget fw{ 1, ComputedRect{ 0.0f, 0.0f, 10.0f, 10.0f }, true, {} };
+			FocusWidget fw{1, ComputedRect{0.0f, 0.0f, 10.0f, 10.0f}, true, {}};
 			nav->registerWidget(fw);
 		}
 

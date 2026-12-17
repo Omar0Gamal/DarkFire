@@ -16,12 +16,15 @@ namespace Core::RHI
 		m_context->DrawIndexed(indexCount, startIndexLocation, baseVertexLocation);
 	}
 
-	void D3D11DeviceContext::drawIndexedInstanced(uint32_t indexCountPerInstance, uint32_t instanceCount, uint32_t startIndexLocation, int32_t baseVertexLocation, uint32_t startInstanceLocation)
+	void D3D11DeviceContext::drawIndexedInstanced(uint32_t indexCountPerInstance, uint32_t instanceCount,
+		uint32_t startIndexLocation, int32_t baseVertexLocation, uint32_t startInstanceLocation)
 	{
-		m_context->DrawIndexedInstanced(indexCountPerInstance, instanceCount, startIndexLocation, baseVertexLocation, startInstanceLocation);
+		m_context->DrawIndexedInstanced(indexCountPerInstance, instanceCount, startIndexLocation, baseVertexLocation,
+			startInstanceLocation);
 	}
 
-	void D3D11DeviceContext::drawIndexedInstancedIndirect(const std::shared_ptr<IGpuBuffer>& argumentBuffer, uint32_t offsetBytes)
+	void D3D11DeviceContext::drawIndexedInstancedIndirect(const std::shared_ptr<IGpuBuffer>& argumentBuffer,
+		uint32_t offsetBytes)
 	{
 		if (!argumentBuffer) return;
 		auto* nativeBuf = static_cast<D3D11Buffer*>(argumentBuffer.get())->getD3D11Buffer();
@@ -31,7 +34,8 @@ namespace Core::RHI
 		}
 	}
 
-	void D3D11DeviceContext::dispatch(uint32_t threadGroupCountX, uint32_t threadGroupCountY, uint32_t threadGroupCountZ)
+	void D3D11DeviceContext::dispatch(uint32_t threadGroupCountX, uint32_t threadGroupCountY,
+		uint32_t threadGroupCountZ)
 	{
 		m_context->Dispatch(threadGroupCountX, threadGroupCountY, threadGroupCountZ);
 	}

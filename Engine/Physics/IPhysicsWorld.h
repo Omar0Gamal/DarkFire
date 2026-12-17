@@ -16,8 +16,8 @@ namespace Core
 
 namespace Physics
 {
-	using Core::Vector3;
 	using Core::Quaternion;
+	using Core::Vector3;
 
 	enum class QueryTriggerInteraction : uint8_t
 	{
@@ -76,59 +76,26 @@ namespace Physics
 		virtual void init(const Vector3& gravity, float fixedTimeStep) = 0;
 		virtual void step(Core::Scene& scene, float fixedTimeStep) = 0;
 
-		virtual bool raycast(
-			Core::Scene& scene,
-			const Vector3& origin,
-			const Vector3& dir,
-			float maxDist,
-			RaycastHit& outHit,
-			uint16_t layerMask = 0xFFFF,
-			QueryTriggerInteraction triggerInteraction = QueryTriggerInteraction::Collide
-		) = 0;
+		virtual bool raycast(Core::Scene& scene, const Vector3& origin, const Vector3& dir, float maxDist,
+			RaycastHit& outHit, uint16_t layerMask = 0xFFFF,
+			QueryTriggerInteraction triggerInteraction = QueryTriggerInteraction::Collide) = 0;
 
-		virtual bool sphereCast(
-			Core::Scene& scene,
-			const Vector3& origin,
-			float radius,
-			const Vector3& dir,
-			float maxDist,
-			SweepHit& outHit,
-			uint16_t layerMask = 0xFFFF,
-			QueryTriggerInteraction triggerInteraction = QueryTriggerInteraction::Collide
-		) = 0;
+		virtual bool sphereCast(Core::Scene& scene, const Vector3& origin, float radius, const Vector3& dir,
+			float maxDist, SweepHit& outHit, uint16_t layerMask = 0xFFFF,
+			QueryTriggerInteraction triggerInteraction = QueryTriggerInteraction::Collide) = 0;
 
-		virtual bool boxCast(
-			Core::Scene& scene,
-			const Vector3& origin,
-			const Vector3& halfExtents,
-			const Quaternion& orientation,
-			const Vector3& dir,
-			float maxDist,
-			SweepHit& outHit,
+		virtual bool boxCast(Core::Scene& scene, const Vector3& origin, const Vector3& halfExtents,
+			const Quaternion& orientation, const Vector3& dir, float maxDist, SweepHit& outHit,
 			uint16_t layerMask = 0xFFFF,
-			QueryTriggerInteraction triggerInteraction = QueryTriggerInteraction::Collide
-		) = 0;
+			QueryTriggerInteraction triggerInteraction = QueryTriggerInteraction::Collide) = 0;
 
-		virtual void raycastAll(
-			Core::Scene& scene,
-			const Vector3& origin,
-			const Vector3& dir,
-			float maxDist,
-			std::vector<RaycastHit>& outHits,
-			uint16_t layerMask = 0xFFFF,
-			QueryTriggerInteraction triggerInteraction = QueryTriggerInteraction::Collide,
-			uint32_t maxHits = 64
-		) = 0;
+		virtual void raycastAll(Core::Scene& scene, const Vector3& origin, const Vector3& dir, float maxDist,
+			std::vector<RaycastHit>& outHits, uint16_t layerMask = 0xFFFF,
+			QueryTriggerInteraction triggerInteraction = QueryTriggerInteraction::Collide, uint32_t maxHits = 64) = 0;
 
-		virtual void overlapSphere(
-			Core::Scene& scene,
-			const Vector3& center,
-			float radius,
-			std::vector<Core::Entity>& outEntities,
-			uint16_t layerMask = 0xFFFF,
-			QueryTriggerInteraction triggerInteraction = QueryTriggerInteraction::Collide,
-			uint32_t maxHits = 64
-		) = 0;
+		virtual void overlapSphere(Core::Scene& scene, const Vector3& center, float radius,
+			std::vector<Core::Entity>& outEntities, uint16_t layerMask = 0xFFFF,
+			QueryTriggerInteraction triggerInteraction = QueryTriggerInteraction::Collide, uint32_t maxHits = 64) = 0;
 
 		virtual void setCollisionMatrix(const std::array<uint16_t, 16>& matrix) = 0;
 		virtual const std::array<uint16_t, 16>& getCollisionMatrix() const = 0;

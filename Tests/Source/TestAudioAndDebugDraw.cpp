@@ -11,7 +11,7 @@
 #include "Engine/RHI/Null/NullRHI.h"
 
 #ifdef _MSC_VER
-#pragma warning(disable: 5285)
+#pragma warning(disable : 5285)
 #endif
 #include "doctest/doctest.h"
 
@@ -89,7 +89,8 @@ TEST_SUITE("Phase 8: Audio, Debug Renderer & HUD Telemetry")
 		CHECK(DebugRenderer::getVertices().size() == 2);
 
 		// 2. Draw Box (12 line segments = 24 vertices)
-		DebugRenderer::drawBox(Vector3(0.0f, 0.0f, 0.0f), Vector3(2.0f, 2.0f, 2.0f), Quaternion(0.0f, 0.0f, 0.0f, 1.0f), Vector4(0.0f, 1.0f, 0.0f, 1.0f));
+		DebugRenderer::drawBox(Vector3(0.0f, 0.0f, 0.0f), Vector3(2.0f, 2.0f, 2.0f), Quaternion(0.0f, 0.0f, 0.0f, 1.0f),
+			Vector4(0.0f, 1.0f, 0.0f, 1.0f));
 		CHECK(DebugRenderer::getVertices().size() == 26);
 
 		// 3. Draw Sphere (3 rings x 16 segments x 2 vertices = 96 vertices)
@@ -102,7 +103,8 @@ TEST_SUITE("Phase 8: Audio, Debug Renderer & HUD Telemetry")
 
 		RenderScene renderScene;
 		renderScene.camera.aspect = 16.0f / 9.0f;
-		renderScene.camera.projMatrix = Math::perspectiveFovLH_ReversedZ(Math::toRadians(60.0f), renderScene.camera.aspect, 0.1f, 1000.0f);
+		renderScene.camera.projMatrix =
+			Math::perspectiveFovLH_ReversedZ(Math::toRadians(60.0f), renderScene.camera.aspect, 0.1f, 1000.0f);
 		renderScene.camera.viewMatrix = DirectX::XMMatrixIdentity();
 		renderScene.camera.viewProjMatrix = renderScene.camera.viewMatrix * renderScene.camera.projMatrix;
 

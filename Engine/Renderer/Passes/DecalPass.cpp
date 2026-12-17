@@ -38,9 +38,9 @@ namespace Core::Renderer
 		}
 
 		// Bind single target with nullptr DSV so depthSRV can be bound to PS slot 8 without D3D11 resource hazard
-		m_context->setRenderTargets({ targetRTV }, nullptr);
+		m_context->setRenderTargets({targetRTV}, nullptr);
 
-		RHI::Viewport vp{ 0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f };
+		RHI::Viewport vp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
 		m_context->setViewport(vp);
 
 		m_context->setPrimitiveTopology(RHI::PrimitiveTopology::TriangleList);
@@ -76,11 +76,14 @@ namespace Core::Renderer
 			auto alloc = m_uploadRing.allocate(sizeof(CBPerObject), &obj);
 			if (alloc.isValid())
 			{
-				m_context->setConstantBufferSubrangeVS(DF_SLOT_CB_PER_OBJECT, alloc.buffer, alloc.firstConstant16, alloc.numConstants16);
-				m_context->setConstantBufferSubrangePS(DF_SLOT_CB_PER_OBJECT, alloc.buffer, alloc.firstConstant16, alloc.numConstants16);
+				m_context->setConstantBufferSubrangeVS(DF_SLOT_CB_PER_OBJECT, alloc.buffer, alloc.firstConstant16,
+					alloc.numConstants16);
+				m_context->setConstantBufferSubrangePS(DF_SLOT_CB_PER_OBJECT, alloc.buffer, alloc.firstConstant16,
+					alloc.numConstants16);
 			}
 
-			// CBPerMaterial: baseColorFactor = decal.color, roughnessFactor = decal.roughness, normalScale = decal.normalStrength
+			// CBPerMaterial: baseColorFactor = decal.color, roughnessFactor = decal.roughness, normalScale =
+			// decal.normalStrength
 			CBPerMaterial mat{};
 			mat.baseColorFactor = decal.color;
 			mat.roughnessFactor = decal.roughness;
@@ -94,7 +97,8 @@ namespace Core::Renderer
 			}
 
 			// Bind decal albedo texture or white texture fallback
-			auto albedoTex = decal.albedoTexturePath.empty() ? m_whiteTexture : getOrCreateTexture(decal.albedoTexturePath, true);
+			auto albedoTex =
+				decal.albedoTexturePath.empty() ? m_whiteTexture : getOrCreateTexture(decal.albedoTexturePath, true);
 			if (!albedoTex) albedoTex = m_whiteTexture;
 			if (albedoTex)
 			{

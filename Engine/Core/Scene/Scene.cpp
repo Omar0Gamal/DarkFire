@@ -191,7 +191,7 @@ namespace Core
 			const auto& h = view.get<HierarchyComponent>(entity);
 			if (h.parent == entt::null)
 			{
-				worklist.push_back({ identity, entity });
+				worklist.push_back({identity, entity});
 			}
 		}
 
@@ -225,7 +225,7 @@ namespace Core
 					entt::entity child = *it;
 					if (m_registry.valid(child))
 					{
-						worklist.push_back({ currentWorld, child });
+						worklist.push_back({currentWorld, child});
 					}
 				}
 			}

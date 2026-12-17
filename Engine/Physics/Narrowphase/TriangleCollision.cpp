@@ -14,13 +14,8 @@ namespace Physics
 {
 	namespace
 	{
-		inline bool RayTriangleMT(
-			const Vector3& orig,
-			const Vector3& dir,
-			const Vector3& v0,
-			const Vector3& v1,
-			const Vector3& v2,
-			float& outT)
+		inline bool RayTriangleMT(const Vector3& orig, const Vector3& dir, const Vector3& v0, const Vector3& v1,
+			const Vector3& v2, float& outT)
 		{
 			const float EPSILON = 1e-7f;
 			Vector3 edge1 = v1 - v0;
@@ -96,10 +91,8 @@ namespace Physics
 		return a + ab * v + ac * w;
 	}
 
-	bool TestSphereTriangle(
-		const Vector3& sphereCenter, float sphereRadius,
-		const Vector3& a, const Vector3& b, const Vector3& c,
-		Vector3& outNormal, float& outPenetration)
+	bool TestSphereTriangle(const Vector3& sphereCenter, float sphereRadius, const Vector3& a, const Vector3& b,
+		const Vector3& c, Vector3& outNormal, float& outPenetration)
 	{
 		Vector3 closest = ClosestPointOnTriangle(sphereCenter, a, b, c);
 		Vector3 diff = sphereCenter - closest;
@@ -127,17 +120,15 @@ namespace Physics
 		return true;
 	}
 
-	bool TestOBBTriangle(
-		const OBB& obb,
-		const Vector3& a, const Vector3& b, const Vector3& c,
-		Vector3& outNormal, float& outPenetration)
+	bool TestOBBTriangle(const OBB& obb, const Vector3& a, const Vector3& b, const Vector3& c, Vector3& outNormal,
+		float& outPenetration)
 	{
 		Vector3 triNormal = (b - a).Cross(c - a);
 		float triNormLen = triNormal.Length();
 		if (triNormLen < 1e-6f) return false;
 		triNormal /= triNormLen;
 
-		Vector3 edges[3] = { b - a, c - b, a - c };
+		Vector3 edges[3] = {b - a, c - b, a - c};
 
 		Vector3 axes[13];
 		int axisCount = 0;
@@ -175,8 +166,8 @@ namespace Physics
 
 			float obbCenterProj = obb.center.Dot(axis);
 			float obbRadius = obb.extents.x * std::abs(obb.axes[0].Dot(axis)) +
-			                  obb.extents.y * std::abs(obb.axes[1].Dot(axis)) +
-			                  obb.extents.z * std::abs(obb.axes[2].Dot(axis));
+							  obb.extents.y * std::abs(obb.axes[1].Dot(axis)) +
+							  obb.extents.z * std::abs(obb.axes[2].Dot(axis));
 
 			float oMin = obbCenterProj - obbRadius;
 			float oMax = obbCenterProj + obbRadius;
@@ -203,10 +194,8 @@ namespace Physics
 		return true;
 	}
 
-	bool TestCapsuleTriangle(
-		const Vector3& capP0, const Vector3& capP1, float capRadius,
-		const Vector3& a, const Vector3& b, const Vector3& c,
-		Vector3& outNormal, float& outPenetration)
+	bool TestCapsuleTriangle(const Vector3& capP0, const Vector3& capP1, float capRadius, const Vector3& a,
+		const Vector3& b, const Vector3& c, Vector3& outNormal, float& outPenetration)
 	{
 		Vector3 bestSegPt = capP0;
 		float minDistanceSq = std::numeric_limits<float>::max();
@@ -249,7 +238,7 @@ namespace Physics
 			float segLenSq = segDir.LengthSquared();
 			if (segLenSq > 1e-6f)
 			{
-				const Vector3 triVerts[3] = { a, b, c };
+				const Vector3 triVerts[3] = {a, b, c};
 				for (int i = 0; i < 3; ++i)
 				{
 					float param = std::clamp((triVerts[i] - capP0).Dot(segDir) / segLenSq, 0.0f, 1.0f);
@@ -263,7 +252,7 @@ namespace Physics
 				}
 
 				// Candidates 6-8: Segment vs 3 triangle edges
-				const Vector3 edges[3][2] = { { a, b }, { b, c }, { c, a } };
+				const Vector3 edges[3][2] = {{a, b}, {b, c}, {c, a}};
 				for (int i = 0; i < 3; ++i)
 				{
 					float s = 0.0f;

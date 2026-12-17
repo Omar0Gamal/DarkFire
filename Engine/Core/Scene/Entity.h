@@ -15,7 +15,10 @@ namespace Core
 	public:
 		Entity() = default;
 		Entity(entt::entity handle, Scene* scene)
-			: m_handle(handle), m_scene(scene) {}
+			: m_handle(handle)
+			, m_scene(scene)
+		{
+		}
 		Entity(const Entity&) = default;
 		Entity& operator=(const Entity&) = default;
 
@@ -62,11 +65,14 @@ namespace Core
 		entt::entity getHandle() const noexcept { return m_handle; }
 		Scene* getScene() const noexcept { return m_scene; }
 
-		bool operator==(const Entity& other) const noexcept { return m_handle == other.m_handle && m_scene == other.m_scene; }
+		bool operator==(const Entity& other) const noexcept
+		{
+			return m_handle == other.m_handle && m_scene == other.m_scene;
+		}
 		bool operator!=(const Entity& other) const noexcept { return !(*this == other); }
 
 	private:
-		entt::entity m_handle{ entt::null };
-		Scene* m_scene{ nullptr };
+		entt::entity m_handle{entt::null};
+		Scene* m_scene{nullptr};
 	};
 }

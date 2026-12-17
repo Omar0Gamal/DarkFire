@@ -253,7 +253,8 @@ namespace Core::Renderer
 			float sinTheta = std::sqrt(std::max(0.0f, 1.0f - cosTheta * cosTheta));
 
 			Math::Vector3 H(std::cos(phi) * sinTheta, std::sin(phi) * sinTheta, cosTheta);
-			Math::Vector3 up = std::abs(N.z) < 0.999f ? Math::Vector3(0.0f, 0.0f, 1.0f) : Math::Vector3(1.0f, 0.0f, 0.0f);
+			Math::Vector3 up =
+				std::abs(N.z) < 0.999f ? Math::Vector3(0.0f, 0.0f, 1.0f) : Math::Vector3(1.0f, 0.0f, 0.0f);
 			Math::Vector3 tangent = up.Cross(N);
 			tangent.Normalize();
 			Math::Vector3 bitangent = N.Cross(tangent);
@@ -345,23 +346,27 @@ namespace Core::Renderer
 			uint32_t endY = std::min(size, startY + rowsPerThread);
 			if (startY >= size) break;
 
-			workers.emplace_back([&lutData, startY, endY, size]() {
-				for (uint32_t y = startY; y < endY; ++y)
+			workers.emplace_back(
+				[&lutData, startY, endY, size]()
 				{
-					float roughness = std::clamp((static_cast<float>(y) + 0.5f) / static_cast<float>(size), 0.001f, 1.0f);
-					for (uint32_t x = 0; x < size; ++x)
+					for (uint32_t y = startY; y < endY; ++y)
 					{
-						float NoV = std::clamp((static_cast<float>(x) + 0.5f) / static_cast<float>(size), 0.001f, 1.0f);
-						Math::Vector2 res = IntegrateBRDF(NoV, roughness);
+						float roughness =
+							std::clamp((static_cast<float>(y) + 0.5f) / static_cast<float>(size), 0.001f, 1.0f);
+						for (uint32_t x = 0; x < size; ++x)
+						{
+							float NoV =
+								std::clamp((static_cast<float>(x) + 0.5f) / static_cast<float>(size), 0.001f, 1.0f);
+							Math::Vector2 res = IntegrateBRDF(NoV, roughness);
 
-						size_t idx = (y * size + x) * 4;
-						lutData[idx + 0] = FloatToHalf(res.x);
-						lutData[idx + 1] = FloatToHalf(res.y);
-						lutData[idx + 2] = FloatToHalf(0.0f);
-						lutData[idx + 3] = FloatToHalf(1.0f);
+							size_t idx = (y * size + x) * 4;
+							lutData[idx + 0] = FloatToHalf(res.x);
+							lutData[idx + 1] = FloatToHalf(res.y);
+							lutData[idx + 2] = FloatToHalf(0.0f);
+							lutData[idx + 3] = FloatToHalf(1.0f);
+						}
 					}
-				}
-			});
+				});
 		}
 
 		for (auto& w : workers)

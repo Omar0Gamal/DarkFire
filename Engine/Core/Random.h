@@ -19,10 +19,7 @@ namespace Core
 		int32_t nextIntRange(int32_t min, int32_t max);
 
 	private:
-		static uint64_t rotl(uint64_t x, int k) noexcept
-		{
-			return (x << k) | (x >> (64 - k));
-		}
+		static uint64_t rotl(uint64_t x, int k) noexcept { return (x << k) | (x >> (64 - k)); }
 
 		uint64_t m_s[4]{};
 	};

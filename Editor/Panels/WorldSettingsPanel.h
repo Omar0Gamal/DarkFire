@@ -11,10 +11,7 @@ namespace Editor
 	public:
 		WorldSettingsPanel() = default;
 
-		void setScene(std::shared_ptr<Core::Scene> scene)
-		{
-			m_scene = std::move(scene);
-		}
+		void setScene(std::shared_ptr<Core::Scene> scene) { m_scene = std::move(scene); }
 
 		void onImGuiRender(bool* p_open = nullptr);
 

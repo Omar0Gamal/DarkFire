@@ -12,15 +12,8 @@ namespace Core
 		static FrameArena s_frameArena;
 		static DoubleBufferedArena s_doubleBufferedArena;
 
-		static EngineContext s_context{
-			Log::Get(),
-			s_vfs,
-			s_threadPool,
-			s_random,
-			s_frameArena,
-			s_doubleBufferedArena,
-			MemorySystem::Get()
-		};
+		static EngineContext s_context{Log::Get(), s_vfs, s_threadPool, s_random, s_frameArena, s_doubleBufferedArena,
+			MemorySystem::Get()};
 		return s_context;
 	}
 

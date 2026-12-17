@@ -19,8 +19,14 @@ namespace Core
 		Cheat = 1 << 2
 	};
 
-	inline CVarFlags operator|(CVarFlags a, CVarFlags b) noexcept { return static_cast<CVarFlags>(static_cast<uint32_t>(a) | static_cast<uint32_t>(b)); }
-	inline bool operator&(CVarFlags a, CVarFlags b) noexcept { return (static_cast<uint32_t>(a) & static_cast<uint32_t>(b)) != 0; }
+	inline CVarFlags operator|(CVarFlags a, CVarFlags b) noexcept
+	{
+		return static_cast<CVarFlags>(static_cast<uint32_t>(a) | static_cast<uint32_t>(b));
+	}
+	inline bool operator&(CVarFlags a, CVarFlags b) noexcept
+	{
+		return (static_cast<uint32_t>(a) & static_cast<uint32_t>(b)) != 0;
+	}
 
 	using CVarValue = std::variant<int32_t, float, bool, std::string>;
 
@@ -59,51 +65,22 @@ namespace Core
 	public:
 		static CVarSystem& Get();
 
-		CVar* registerCVar(
-			std::string_view name,
-			std::string_view description,
-			int32_t defaultValue,
-			CVarFlags flags = CVarFlags::None,
-			std::function<void(const CVarValue&)> onChange = nullptr
-		);
+		CVar* registerCVar(std::string_view name, std::string_view description, int32_t defaultValue,
+			CVarFlags flags = CVarFlags::None, std::function<void(const CVarValue&)> onChange = nullptr);
 
-		CVar* registerCVar(
-			std::string_view name,
-			std::string_view description,
-			float defaultValue,
-			CVarFlags flags = CVarFlags::None,
-			std::function<void(const CVarValue&)> onChange = nullptr
-		);
+		CVar* registerCVar(std::string_view name, std::string_view description, float defaultValue,
+			CVarFlags flags = CVarFlags::None, std::function<void(const CVarValue&)> onChange = nullptr);
 
-		CVar* registerCVar(
-			std::string_view name,
-			std::string_view description,
-			bool defaultValue,
-			CVarFlags flags = CVarFlags::None,
-			std::function<void(const CVarValue&)> onChange = nullptr
-		);
+		CVar* registerCVar(std::string_view name, std::string_view description, bool defaultValue,
+			CVarFlags flags = CVarFlags::None, std::function<void(const CVarValue&)> onChange = nullptr);
 
-		CVar* registerCVar(
-			std::string_view name,
-			std::string_view description,
-			std::string_view defaultValue,
-			CVarFlags flags = CVarFlags::None,
-			std::function<void(const CVarValue&)> onChange = nullptr
-		);
+		CVar* registerCVar(std::string_view name, std::string_view description, std::string_view defaultValue,
+			CVarFlags flags = CVarFlags::None, std::function<void(const CVarValue&)> onChange = nullptr);
 
-		CVar* registerCVar(
-			std::string_view name,
-			std::string_view description,
-			const char* defaultValue,
-			CVarFlags flags = CVarFlags::None,
-			std::function<void(const CVarValue&)> onChange = nullptr
-		);
+		CVar* registerCVar(std::string_view name, std::string_view description, const char* defaultValue,
+			CVarFlags flags = CVarFlags::None, std::function<void(const CVarValue&)> onChange = nullptr);
 
-		void registerCommand(
-			std::string_view name,
-			std::string_view description,
-			CVarCommandFunc callback
-		);
+		void registerCommand(std::string_view name, std::string_view description, CVarCommandFunc callback);
 
 		CVar* findCVar(std::string_view name);
 		const CVar* findCVar(std::string_view name) const;

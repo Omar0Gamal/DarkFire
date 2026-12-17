@@ -13,10 +13,10 @@ namespace Platform
 {
 	enum class InputModifierFlags : uint8_t
 	{
-		None  = 0,
-		Ctrl  = 1 << 0,
+		None = 0,
+		Ctrl = 1 << 0,
 		Shift = 1 << 1,
-		Alt   = 1 << 2
+		Alt = 1 << 2
 	};
 
 	inline InputModifierFlags operator|(InputModifierFlags a, InputModifierFlags b) noexcept
@@ -80,7 +80,8 @@ namespace Platform
 		[[nodiscard]] bool isActionPressed(std::string_view actionName, uint32_t playerIndex = 0) const noexcept;
 		[[nodiscard]] bool isActionJustPressed(std::string_view actionName, uint32_t playerIndex = 0) const noexcept;
 		[[nodiscard]] float getAxis(std::string_view axisName, uint32_t playerIndex = 0) const noexcept;
-		[[nodiscard]] Core::Vector2 getComposite2DAxis(std::string_view axisName, uint32_t playerIndex = 0) const noexcept;
+		[[nodiscard]] Core::Vector2 getComposite2DAxis(std::string_view axisName,
+			uint32_t playerIndex = 0) const noexcept;
 
 		bool serializeJson(const std::filesystem::path& path) const;
 		bool deserializeJson(const std::filesystem::path& path);
@@ -89,7 +90,8 @@ namespace Platform
 
 	private:
 		static InputModifierFlags getActiveModifiers() noexcept;
-		static float applyAxisResponseCurve(float rawValue, float deadzone, float sensitivity, float exponent, bool invert) noexcept;
+		static float applyAxisResponseCurve(float rawValue, float deadzone, float sensitivity, float exponent,
+			bool invert) noexcept;
 
 		struct ActionEntry
 		{

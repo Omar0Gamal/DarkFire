@@ -161,7 +161,8 @@ namespace Core::RHI
 		}
 	}
 
-	void D3D11DeviceContext::setConstantBufferSubrangeVS(uint32_t slot, const std::shared_ptr<IGpuBuffer>& buffer, uint32_t firstConstant16, uint32_t numConstants16)
+	void D3D11DeviceContext::setConstantBufferSubrangeVS(uint32_t slot, const std::shared_ptr<IGpuBuffer>& buffer,
+		uint32_t firstConstant16, uint32_t numConstants16)
 	{
 		if (slot >= D3D11StateTracker::MAX_SLOTS) return;
 		ID3D11Buffer* d3dBuffer = buffer ? static_cast<D3D11Buffer*>(buffer.get())->getD3D11Buffer() : nullptr;
@@ -179,7 +180,8 @@ namespace Core::RHI
 		}
 	}
 
-	void D3D11DeviceContext::setConstantBufferSubrangePS(uint32_t slot, const std::shared_ptr<IGpuBuffer>& buffer, uint32_t firstConstant16, uint32_t numConstants16)
+	void D3D11DeviceContext::setConstantBufferSubrangePS(uint32_t slot, const std::shared_ptr<IGpuBuffer>& buffer,
+		uint32_t firstConstant16, uint32_t numConstants16)
 	{
 		if (slot >= D3D11StateTracker::MAX_SLOTS) return;
 		ID3D11Buffer* d3dBuffer = buffer ? static_cast<D3D11Buffer*>(buffer.get())->getD3D11Buffer() : nullptr;
@@ -197,7 +199,8 @@ namespace Core::RHI
 		}
 	}
 
-	void D3D11DeviceContext::setConstantBufferSubrangeDS(uint32_t slot, const std::shared_ptr<IGpuBuffer>& buffer, uint32_t firstConstant16, uint32_t numConstants16)
+	void D3D11DeviceContext::setConstantBufferSubrangeDS(uint32_t slot, const std::shared_ptr<IGpuBuffer>& buffer,
+		uint32_t firstConstant16, uint32_t numConstants16)
 	{
 		if (slot >= D3D11StateTracker::MAX_SLOTS) return;
 		ID3D11Buffer* d3dBuffer = buffer ? static_cast<D3D11Buffer*>(buffer.get())->getD3D11Buffer() : nullptr;
@@ -214,7 +217,8 @@ namespace Core::RHI
 		}
 	}
 
-	void D3D11DeviceContext::setConstantBufferSubrangeCS(uint32_t slot, const std::shared_ptr<IGpuBuffer>& buffer, uint32_t firstConstant16, uint32_t numConstants16)
+	void D3D11DeviceContext::setConstantBufferSubrangeCS(uint32_t slot, const std::shared_ptr<IGpuBuffer>& buffer,
+		uint32_t firstConstant16, uint32_t numConstants16)
 	{
 		if (slot >= D3D11StateTracker::MAX_SLOTS) return;
 		ID3D11Buffer* d3dBuffer = buffer ? static_cast<D3D11Buffer*>(buffer.get())->getD3D11Buffer() : nullptr;
@@ -359,7 +363,8 @@ namespace Core::RHI
 		m_stats.stateChanges++;
 	}
 
-	void D3D11DeviceContext::setUnorderedAccessViewCS(uint32_t slot, ID3D11UnorderedAccessView* uav, uint32_t initialCount)
+	void D3D11DeviceContext::setUnorderedAccessViewCS(uint32_t slot, ID3D11UnorderedAccessView* uav,
+		uint32_t initialCount)
 	{
 		if (slot >= D3D11StateTracker::MAX_SLOTS) return;
 		UINT initCount = initialCount;

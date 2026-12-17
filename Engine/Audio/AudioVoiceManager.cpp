@@ -7,17 +7,17 @@
 #include <windows.h>
 
 #if defined(_MSC_VER)
-	#pragma warning(push, 0)
-	#pragma warning(disable: 4100 4244 4245 4267 4310 4701 4706 4996 4189)
+#pragma warning(push, 0)
+#pragma warning(disable : 4100 4244 4245 4267 4310 4701 4706 4996 4189)
 #endif
 
 #define MINIAUDIO_IMPLEMENTATION
 #include <miniaudio.h>
 
 #if defined(_MSC_VER)
-	#pragma warning(pop)
+#pragma warning(pop)
 #if defined(CLSCTX_ALL)
-	#undef CLSCTX_ALL
+#undef CLSCTX_ALL
 #endif
 #endif
 
@@ -95,7 +95,8 @@ namespace Audio
 			}
 			s.isNoiseInit = true;
 
-			if (ma_sound_init_from_data_source(&engine, reinterpret_cast<ma_data_source*>(&s.noise.ds), flags, parentGroup, &s.sound) != MA_SUCCESS)
+			if (ma_sound_init_from_data_source(&engine, reinterpret_cast<ma_data_source*>(&s.noise.ds), flags,
+					parentGroup, &s.sound) != MA_SUCCESS)
 			{
 				cleanupSound(s);
 				return false;
@@ -112,7 +113,8 @@ namespace Audio
 			}
 			s.isNoiseInit = true;
 
-			if (ma_sound_init_from_data_source(&engine, reinterpret_cast<ma_data_source*>(&s.noise.ds), flags, parentGroup, &s.sound) != MA_SUCCESS)
+			if (ma_sound_init_from_data_source(&engine, reinterpret_cast<ma_data_source*>(&s.noise.ds), flags,
+					parentGroup, &s.sound) != MA_SUCCESS)
 			{
 				cleanupSound(s);
 				return false;
@@ -132,7 +134,8 @@ namespace Audio
 				}
 			}
 
-			ma_result sRes = ma_sound_init_from_file(&engine, resolvedPath.c_str(), flags, parentGroup, nullptr, &s.sound);
+			ma_result sRes =
+				ma_sound_init_from_file(&engine, resolvedPath.c_str(), flags, parentGroup, nullptr, &s.sound);
 			if (sRes != MA_SUCCESS)
 			{
 				// Fallback to procedural pink noise
@@ -140,7 +143,8 @@ namespace Audio
 				if (ma_noise_init(&nCfg, nullptr, &s.noise) == MA_SUCCESS)
 				{
 					s.isNoiseInit = true;
-					if (ma_sound_init_from_data_source(&engine, reinterpret_cast<ma_data_source*>(&s.noise.ds), flags, parentGroup, &s.sound) == MA_SUCCESS)
+					if (ma_sound_init_from_data_source(&engine, reinterpret_cast<ma_data_source*>(&s.noise.ds), flags,
+							parentGroup, &s.sound) == MA_SUCCESS)
 					{
 						s.isSoundInit = true;
 					}

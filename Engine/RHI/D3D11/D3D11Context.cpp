@@ -75,10 +75,8 @@ namespace Core::RHI
 
 	void D3D11DeviceContext::setViewport(const Viewport& viewport)
 	{
-		if (m_tracker.currentViewport.TopLeftX == viewport.x &&
-			m_tracker.currentViewport.TopLeftY == viewport.y &&
-			m_tracker.currentViewport.Width == viewport.width &&
-			m_tracker.currentViewport.Height == viewport.height &&
+		if (m_tracker.currentViewport.TopLeftX == viewport.x && m_tracker.currentViewport.TopLeftY == viewport.y &&
+			m_tracker.currentViewport.Width == viewport.width && m_tracker.currentViewport.Height == viewport.height &&
 			m_tracker.currentViewport.MinDepth == viewport.minDepth &&
 			m_tracker.currentViewport.MaxDepth == viewport.maxDepth)
 		{
@@ -110,7 +108,8 @@ namespace Core::RHI
 		m_context->RSSetScissorRects(1, &rect);
 	}
 
-	void D3D11DeviceContext::setRenderTargets(std::span<const std::shared_ptr<IGpuTexture>> rtvTextures, std::shared_ptr<IGpuTexture> dsvTexture)
+	void D3D11DeviceContext::setRenderTargets(std::span<const std::shared_ptr<IGpuTexture>> rtvTextures,
+		std::shared_ptr<IGpuTexture> dsvTexture)
 	{
 		ID3D11RenderTargetView* rtvs[8] = {};
 		const UINT count = static_cast<UINT>(std::min<size_t>(rtvTextures.size(), 8));
@@ -166,12 +165,13 @@ namespace Core::RHI
 		auto* d3dTex = static_cast<D3D11Texture*>(texture.get());
 		if (auto* rtv = d3dTex->getD3D11RTV())
 		{
-			const float clearColor[4] = { color.x, color.y, color.z, color.w };
+			const float clearColor[4] = {color.x, color.y, color.z, color.w};
 			m_context->ClearRenderTargetView(rtv, clearColor);
 		}
 	}
 
-	void D3D11DeviceContext::clearDepthStencil(const std::shared_ptr<IGpuTexture>& texture, float depth, uint8_t stencil)
+	void D3D11DeviceContext::clearDepthStencil(const std::shared_ptr<IGpuTexture>& texture, float depth,
+		uint8_t stencil)
 	{
 		if (!texture)
 		{
@@ -201,7 +201,8 @@ namespace Core::RHI
 
 	void D3D11DeviceContext::setInputLayout(const std::shared_ptr<IInputLayout>& layout)
 	{
-		ID3D11InputLayout* d3dLayout = layout ? static_cast<D3D11InputLayout*>(layout.get())->getD3D11Layout() : nullptr;
+		ID3D11InputLayout* d3dLayout =
+			layout ? static_cast<D3D11InputLayout*>(layout.get())->getD3D11Layout() : nullptr;
 		if (m_tracker.currentInputLayout != d3dLayout)
 		{
 			m_context->IASetInputLayout(d3dLayout);
@@ -214,11 +215,13 @@ namespace Core::RHI
 		}
 	}
 
-	void D3D11DeviceContext::setVertexBuffer(uint32_t slot, const std::shared_ptr<IGpuBuffer>& buffer, uint32_t stride, uint32_t offset)
+	void D3D11DeviceContext::setVertexBuffer(uint32_t slot, const std::shared_ptr<IGpuBuffer>& buffer, uint32_t stride,
+		uint32_t offset)
 	{
 		if (slot >= D3D11StateTracker::MAX_SLOTS) return;
 		ID3D11Buffer* d3dBuffer = buffer ? static_cast<D3D11Buffer*>(buffer.get())->getD3D11Buffer() : nullptr;
-		if (m_tracker.currentVBs[slot] != d3dBuffer || m_tracker.currentVBStrides[slot] != stride || m_tracker.currentVBOffsets[slot] != offset)
+		if (m_tracker.currentVBs[slot] != d3dBuffer || m_tracker.currentVBStrides[slot] != stride ||
+			m_tracker.currentVBOffsets[slot] != offset)
 		{
 			UINT d3dStride = stride;
 			UINT d3dOffset = offset;
@@ -234,11 +237,13 @@ namespace Core::RHI
 		}
 	}
 
-	void D3D11DeviceContext::setIndexBuffer(const std::shared_ptr<IGpuBuffer>& buffer, PixelFormat format, uint32_t offset)
+	void D3D11DeviceContext::setIndexBuffer(const std::shared_ptr<IGpuBuffer>& buffer, PixelFormat format,
+		uint32_t offset)
 	{
 		ID3D11Buffer* d3dBuffer = buffer ? static_cast<D3D11Buffer*>(buffer.get())->getD3D11Buffer() : nullptr;
 		const DXGI_FORMAT dxgiFormat = ToDXGIFormat(format);
-		if (m_tracker.currentIB != d3dBuffer || m_tracker.currentIBFormat != dxgiFormat || m_tracker.currentIBOffset != offset)
+		if (m_tracker.currentIB != d3dBuffer || m_tracker.currentIBFormat != dxgiFormat ||
+			m_tracker.currentIBOffset != offset)
 		{
 			m_context->IASetIndexBuffer(d3dBuffer, dxgiFormat, offset);
 			m_tracker.currentIB = d3dBuffer;
@@ -251,7 +256,6 @@ namespace Core::RHI
 			m_stats.redundantBindsSkipped++;
 		}
 	}
-
 
 	void D3D11DeviceContext::setRasterizerState(const std::shared_ptr<IRasterizerState>& state)
 	{
@@ -270,7 +274,8 @@ namespace Core::RHI
 
 	void D3D11DeviceContext::setDepthStencilState(const std::shared_ptr<IDepthStencilState>& state, uint32_t stencilRef)
 	{
-		ID3D11DepthStencilState* dss = state ? static_cast<D3D11DepthStencilState*>(state.get())->getD3D11State() : nullptr;
+		ID3D11DepthStencilState* dss =
+			state ? static_cast<D3D11DepthStencilState*>(state.get())->getD3D11State() : nullptr;
 		if (m_tracker.currentDSS != dss || m_tracker.currentStencilRef != stencilRef)
 		{
 			m_context->OMSetDepthStencilState(dss, stencilRef);
@@ -287,7 +292,7 @@ namespace Core::RHI
 	void D3D11DeviceContext::setBlendState(const std::shared_ptr<IBlendState>& state, const float blendFactor[4])
 	{
 		ID3D11BlendState* bs = state ? static_cast<D3D11BlendState*>(state.get())->getD3D11State() : nullptr;
-		float bf[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
+		float bf[4] = {1.0f, 1.0f, 1.0f, 1.0f};
 		if (blendFactor)
 		{
 			bf[0] = blendFactor[0];
@@ -296,10 +301,8 @@ namespace Core::RHI
 			bf[3] = blendFactor[3];
 		}
 
-		if (m_tracker.currentBS != bs ||
-			m_tracker.currentBlendFactor[0] != bf[0] ||
-			m_tracker.currentBlendFactor[1] != bf[1] ||
-			m_tracker.currentBlendFactor[2] != bf[2] ||
+		if (m_tracker.currentBS != bs || m_tracker.currentBlendFactor[0] != bf[0] ||
+			m_tracker.currentBlendFactor[1] != bf[1] || m_tracker.currentBlendFactor[2] != bf[2] ||
 			m_tracker.currentBlendFactor[3] != bf[3])
 		{
 			m_context->OMSetBlendState(bs, bf, 0xFFFFFFFF);

@@ -43,7 +43,7 @@ namespace Core::Systems
 			const Vector3 emitterWorldPos = Math::getTranslation(transform.worldMatrix);
 
 			// 1. Update existing active particles
-			for (int i = 0; i < state.activeCount; )
+			for (int i = 0; i < state.activeCount;)
 			{
 				auto& p = state.particles[i];
 				p.age += dt;
@@ -64,12 +64,10 @@ namespace Core::Systems
 				float t = std::clamp(p.age / std::max(p.lifetime, 0.0001f), 0.0f, 1.0f);
 				p.size = std::lerp(emitter.startSize, emitter.endSize, t);
 
-				p.color = Color(
-					std::lerp(emitter.startColor.R(), emitter.endColor.R(), t),
+				p.color = Color(std::lerp(emitter.startColor.R(), emitter.endColor.R(), t),
 					std::lerp(emitter.startColor.G(), emitter.endColor.G(), t),
 					std::lerp(emitter.startColor.B(), emitter.endColor.B(), t),
-					std::lerp(emitter.startColor.A(), emitter.endColor.A(), t)
-				);
+					std::lerp(emitter.startColor.A(), emitter.endColor.A(), t));
 
 				++i;
 			}

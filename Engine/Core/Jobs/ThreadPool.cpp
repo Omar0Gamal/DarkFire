@@ -13,24 +13,25 @@ namespace Core
 		m_workers.reserve(threadCount);
 		for (uint32_t i = 0; i < threadCount; ++i)
 		{
-			m_workers.emplace_back([this]()
-			{
-				while (true)
+			m_workers.emplace_back(
+				[this]()
 				{
-					std::function<void()> task;
+					while (true)
 					{
-						std::unique_lock<std::mutex> lock(m_queueMutex);
-						m_cv.wait(lock, [this]() { return m_stop || !m_tasks.empty(); });
-						if (m_stop && m_tasks.empty())
+						std::function<void()> task;
 						{
-							return;
+							std::unique_lock<std::mutex> lock(m_queueMutex);
+							m_cv.wait(lock, [this]() { return m_stop || !m_tasks.empty(); });
+							if (m_stop && m_tasks.empty())
+							{
+								return;
+							}
+							task = std::move(m_tasks.front());
+							m_tasks.pop();
 						}
-						task = std::move(m_tasks.front());
-						m_tasks.pop();
+						task();
 					}
-					task();
-				}
-			});
+				});
 		}
 	}
 
@@ -117,17 +118,18 @@ namespace Core
 
 			for (size_t t = 0; t < numTasks; ++t)
 			{
-				m_tasks.emplace([&executeChunks, &completionMutex, &activeWorkers, &completionCv]()
-				{
-					executeChunks();
+				m_tasks.emplace(
+					[&executeChunks, &completionMutex, &activeWorkers, &completionCv]()
 					{
-						std::lock_guard<std::mutex> lock(completionMutex);
-						if (--activeWorkers == 0)
+						executeChunks();
 						{
-							completionCv.notify_one();
+							std::lock_guard<std::mutex> lock(completionMutex);
+							if (--activeWorkers == 0)
+							{
+								completionCv.notify_one();
+							}
 						}
-					}
-				});
+					});
 			}
 		}
 		m_cv.notify_all();
@@ -138,10 +140,7 @@ namespace Core
 		// Wait for all worker tasks to complete
 		{
 			std::unique_lock<std::mutex> lock(completionMutex);
-			completionCv.wait(lock, [&activeWorkers]()
-			{
-				return activeWorkers.load(std::memory_order_relaxed) == 0;
-			});
+			completionCv.wait(lock, [&activeWorkers]() { return activeWorkers.load(std::memory_order_relaxed) == 0; });
 		}
 	}
 }

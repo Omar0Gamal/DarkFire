@@ -4,7 +4,8 @@
 
 namespace Core::UI
 {
-	std::shared_ptr<MsdfFont> MsdfFont::load(const std::filesystem::path& atlasPath, const std::filesystem::path& metricsPath)
+	std::shared_ptr<MsdfFont> MsdfFont::load(const std::filesystem::path& atlasPath,
+		const std::filesystem::path& metricsPath)
 	{
 		(void)atlasPath;
 		auto font = std::make_shared<MsdfFont>();
@@ -23,10 +24,8 @@ namespace Core::UI
 						for (const auto& item : j["glyphs"])
 						{
 							GlyphMetric gm{};
-							if (item.contains("unicode"))
-								gm.codepoint = item["unicode"].get<uint32_t>();
-							if (item.contains("advance"))
-								gm.advance = item["advance"].get<float>();
+							if (item.contains("unicode")) gm.codepoint = item["unicode"].get<uint32_t>();
+							if (item.contains("advance")) gm.advance = item["advance"].get<float>();
 
 							if (item.contains("planeBounds") && item["planeBounds"].is_object())
 							{
@@ -169,7 +168,8 @@ namespace Core::UI
 					const uint8_t b3 = static_cast<uint8_t>(utf8Text[i + 3]);
 					if ((b1 & 0xC0) == 0x80 && (b2 & 0xC0) == 0x80 && (b3 & 0xC0) == 0x80)
 					{
-						const uint32_t cp = ((b0 & 0x07) << 18) | ((b1 & 0x3F) << 12) | ((b2 & 0x3F) << 6) | (b3 & 0x3F);
+						const uint32_t cp =
+							((b0 & 0x07) << 18) | ((b1 & 0x3F) << 12) | ((b2 & 0x3F) << 6) | (b3 & 0x3F);
 						if (cp >= 0x10000 && cp <= 0x10FFFF)
 						{
 							outCodepoints.push_back(cp);

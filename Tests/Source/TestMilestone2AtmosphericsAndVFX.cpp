@@ -70,7 +70,8 @@ TEST_SUITE("Milestone 2: Atmospheric Lighting, Volumetrics & Camera VFX")
 		tileGrid[2 * gridW + 2] = centerMax;
 
 		// Boundary invariant check: Corner tile (0, 0) sees tiles in [0..1] x [0..1]
-		auto evaluateNeighborMax = [&](int tx, int ty) -> Math::Vector2 {
+		auto evaluateNeighborMax = [&](int tx, int ty) -> Math::Vector2
+		{
 			Math::Vector2 maxV(0.0f, 0.0f);
 			float maxMagSq = 0.0f;
 			for (int dy = -1; dy <= 1; ++dy)
@@ -220,7 +221,8 @@ TEST_SUITE("Milestone 2: Atmospheric Lighting, Volumetrics & Camera VFX")
 	TEST_CASE("2.4: Dual-Paraboloid Omni-Directional Projective Coordinates & Depth Encoding")
 	{
 		// Test dual-paraboloid hemisphere projection formula
-		auto projectParaboloid = [](const Math::Vector3& dir, float zSign) -> Math::Vector2 {
+		auto projectParaboloid = [](const Math::Vector3& dir, float zSign) -> Math::Vector2
+		{
 			Math::Vector3 P = dir;
 			P.z *= zSign;
 			return Math::Vector2(P.x / (P.z + 1.0f), P.y / (P.z + 1.0f));
@@ -268,7 +270,8 @@ TEST_SUITE("Milestone 2: Atmospheric Lighting, Volumetrics & Camera VFX")
 		const float maxEV = 10.0f;
 		const float invRange = 1.0f / (maxEV - minEV);
 
-		auto mapLumaToBin = [&](float luma) -> uint32_t {
+		auto mapLumaToBin = [&](float luma) -> uint32_t
+		{
 			float logLuma = std::log2(std::max(luma, 0.0001f));
 			float norm = std::clamp((logLuma - minEV) * invRange, 0.0f, 1.0f);
 			return std::clamp(static_cast<uint32_t>(norm * 64.0f), 0u, 63u);
@@ -294,7 +297,7 @@ TEST_SUITE("Milestone 2: Atmospheric Lighting, Volumetrics & Camera VFX")
 		// 100 pixels in extreme sun glare bin 63 (10% of pixels)
 		hist[63] = 100;
 
-		uint32_t lowCutoff = static_cast<uint32_t>(kTotalPixels * 0.05f); // 50 pixels
+		uint32_t lowCutoff = static_cast<uint32_t>(kTotalPixels * 0.05f);  // 50 pixels
 		uint32_t highCutoff = static_cast<uint32_t>(kTotalPixels * 0.95f); // 950 pixels
 
 		uint32_t cumulative = 0;
@@ -338,15 +341,13 @@ TEST_SUITE("Milestone 2: Atmospheric Lighting, Volumetrics & Camera VFX")
 		CHECK(adaptedLuma == doctest::Approx(1.146f).epsilon(0.05f));
 
 		// 4. Reinhard-Jodie Tonemapping Math
-		auto tonemapReinhardJodie = [](const Math::Vector3& hdr) -> Math::Vector3 {
+		auto tonemapReinhardJodie = [](const Math::Vector3& hdr) -> Math::Vector3
+		{
 			float luma = hdr.x * 0.2126f + hdr.y * 0.7152f + hdr.z * 0.0722f;
 			Math::Vector3 tv = Math::Vector3(hdr.x / (1.0f + hdr.x), hdr.y / (1.0f + hdr.y), hdr.z / (1.0f + hdr.z));
 			Math::Vector3 reinhard = hdr / (1.0f + luma);
-			return Math::Vector3(
-				std::lerp(reinhard.x, tv.x, tv.x),
-				std::lerp(reinhard.y, tv.y, tv.y),
-				std::lerp(reinhard.z, tv.z, tv.z)
-			);
+			return Math::Vector3(std::lerp(reinhard.x, tv.x, tv.x), std::lerp(reinhard.y, tv.y, tv.y),
+				std::lerp(reinhard.z, tv.z, tv.z));
 		};
 
 		Math::Vector3 daylight(2.0f, 1.5f, 1.0f);
@@ -363,7 +364,8 @@ TEST_SUITE("Milestone 2: Atmospheric Lighting, Volumetrics & Camera VFX")
 	TEST_CASE("2.6: Dual-Cascade Ocean Spectrum, Wave Subsurface Scattering & Jacobian Crest Foam")
 	{
 		// 1. Dual-cascade 8-wave Gerstner parameters
-		struct GerstnerWave {
+		struct GerstnerWave
+		{
 			Math::Vector2 dir;
 			float amplitude;
 			float frequency;
@@ -372,18 +374,16 @@ TEST_SUITE("Milestone 2: Atmospheric Lighting, Volumetrics & Camera VFX")
 		};
 
 		// 4 Swell waves + 4 Chop waves
-		std::vector<GerstnerWave> waves = {
-			// Cascade 0: Primary swell
-			{ Math::Vector2(1.0f, 0.0f), 0.60f, 0.08f, 1.2f, 0.45f },
-			{ Math::Vector2(0.92f, 0.38f), 0.35f, 0.14f, 1.5f, 0.40f },
-			{ Math::Vector2(0.86f, -0.50f), 0.25f, 0.22f, 1.8f, 0.35f },
-			{ Math::Vector2(0.70f, 0.71f), 0.15f, 0.35f, 2.2f, 0.30f },
+		std::vector<GerstnerWave> waves = {// Cascade 0: Primary swell
+			{Math::Vector2(1.0f, 0.0f), 0.60f, 0.08f, 1.2f, 0.45f},
+			{Math::Vector2(0.92f, 0.38f), 0.35f, 0.14f, 1.5f, 0.40f},
+			{Math::Vector2(0.86f, -0.50f), 0.25f, 0.22f, 1.8f, 0.35f},
+			{Math::Vector2(0.70f, 0.71f), 0.15f, 0.35f, 2.2f, 0.30f},
 			// Cascade 1: High-frequency wind chop
-			{ Math::Vector2(0.98f, 0.17f), 0.08f, 0.70f, 3.2f, 0.25f },
-			{ Math::Vector2(0.81f, -0.58f), 0.05f, 1.20f, 4.0f, 0.20f },
-			{ Math::Vector2(0.50f, 0.86f), 0.03f, 2.10f, 5.5f, 0.15f },
-			{ Math::Vector2(-0.25f, 0.96f), 0.02f, 3.50f, 7.0f, 0.10f }
-		};
+			{Math::Vector2(0.98f, 0.17f), 0.08f, 0.70f, 3.2f, 0.25f},
+			{Math::Vector2(0.81f, -0.58f), 0.05f, 1.20f, 4.0f, 0.20f},
+			{Math::Vector2(0.50f, 0.86f), 0.03f, 2.10f, 5.5f, 0.15f},
+			{Math::Vector2(-0.25f, 0.96f), 0.02f, 3.50f, 7.0f, 0.10f}};
 
 		// Evaluate wave displacement & horizontal derivatives for Jacobian at crest
 		Math::Vector2 pos(0.0f, 0.0f);

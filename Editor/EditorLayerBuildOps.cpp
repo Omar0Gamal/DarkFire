@@ -59,7 +59,8 @@ namespace Editor
 		}
 
 		// 3. Reload Game Module
-		std::filesystem::path projectDir = m_currentProjectPath.empty() ? std::filesystem::current_path() : m_currentProjectPath.parent_path();
+		std::filesystem::path projectDir =
+			m_currentProjectPath.empty() ? std::filesystem::current_path() : m_currentProjectPath.parent_path();
 		std::string modPathStr = m_projectConfig.modulePath;
 		size_t pos = modPathStr.find("%CONFIG%");
 		if (pos != std::string::npos)
@@ -74,11 +75,13 @@ namespace Editor
 		}
 		if (!std::filesystem::exists(modPath) || std::filesystem::is_directory(modPath))
 		{
-			modPath = "bin/" + configName + "-windows-x86_64/Templates/" + m_projectConfig.name + "/" + m_projectConfig.name + ".dll";
+			modPath = "bin/" + configName + "-windows-x86_64/Templates/" + m_projectConfig.name + "/" +
+					  m_projectConfig.name + ".dll";
 		}
 		if (!std::filesystem::exists(modPath) || std::filesystem::is_directory(modPath))
 		{
-			modPath = "bin/" + configName + "-windows-x86_64/" + m_projectConfig.name + "/" + m_projectConfig.name + ".dll";
+			modPath =
+				"bin/" + configName + "-windows-x86_64/" + m_projectConfig.name + "/" + m_projectConfig.name + ".dll";
 		}
 
 		if (std::filesystem::exists(modPath) && !std::filesystem::is_directory(modPath))

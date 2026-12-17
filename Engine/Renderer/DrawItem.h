@@ -52,11 +52,7 @@ namespace Core::Renderer
 		const GpuMesh* resolvedMesh = nullptr;
 		Material* resolvedMaterial = nullptr;
 
-		static uint64_t makeSortKey(
-			RenderLayer layer,
-			uint32_t shaderVariantId,
-			uint32_t materialId,
-			uint32_t meshId,
+		static uint64_t makeSortKey(RenderLayer layer, uint32_t shaderVariantId, uint32_t materialId, uint32_t meshId,
 			float depth) noexcept
 		{
 			const uint64_t l = static_cast<uint64_t>(layer) & 0xFULL;
@@ -70,10 +66,7 @@ namespace Core::Renderer
 			return (l << 60) | (s << 48) | (m << 32) | (g << 16) | d;
 		}
 
-		bool operator<(const DrawItem& other) const noexcept
-		{
-			return sortKey < other.sortKey;
-		}
+		bool operator<(const DrawItem& other) const noexcept { return sortKey < other.sortKey; }
 	};
 
 	struct BatchedDrawCall
@@ -90,9 +83,7 @@ namespace Core::Renderer
 		Material* resolvedMaterial = nullptr;
 	};
 
-	inline void BatchDrawItems(
-		std::span<const DrawItem> sortedItems,
-		std::vector<InstanceData>& outInstances,
+	inline void BatchDrawItems(std::span<const DrawItem> sortedItems, std::vector<InstanceData>& outInstances,
 		std::vector<BatchedDrawCall>& outBatches)
 	{
 		outBatches.clear();
@@ -118,10 +109,8 @@ namespace Core::Renderer
 
 		for (const auto& item : sortedItems)
 		{
-			if (item.shaderVariantId == currentBatch.shaderVariantId &&
-				item.materialId == currentBatch.materialId &&
-				item.meshId == currentBatch.meshId &&
-				item.indexCount == currentBatch.indexCount &&
+			if (item.shaderVariantId == currentBatch.shaderVariantId && item.materialId == currentBatch.materialId &&
+				item.meshId == currentBatch.meshId && item.indexCount == currentBatch.indexCount &&
 				item.startIndexLocation == currentBatch.startIndexLocation &&
 				item.baseVertexLocation == currentBatch.baseVertexLocation)
 			{
@@ -152,8 +141,7 @@ namespace Core::Renderer
 		}
 	}
 
-	inline std::vector<BatchedDrawCall> BatchDrawItems(
-		std::span<const DrawItem> sortedItems,
+	inline std::vector<BatchedDrawCall> BatchDrawItems(std::span<const DrawItem> sortedItems,
 		std::vector<InstanceData>& outInstances)
 	{
 		std::vector<BatchedDrawCall> batches;

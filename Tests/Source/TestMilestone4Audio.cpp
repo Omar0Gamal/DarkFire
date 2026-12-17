@@ -165,11 +165,11 @@ TEST_CASE("Milestone 4.4: Data-Driven Mix Buses & Cyclic Routing Rejection")
 	CHECK(audio.registerBus("Explosions", "Weapons") == true);
 
 	// Cycle rejection & invalid parent validation
-	CHECK(audio.registerBus("SFX", "SFX") == false);              // Self-parenting
-	CHECK(audio.registerBus("Weapons", "Weapons") == false);      // Self-parenting
-	CHECK(audio.registerBus("Master", "Weapons") == false);       // Cycle: Weapons -> SFX -> Master
-	CHECK(audio.registerBus("SFX", "Explosions") == false);       // Cycle: Explosions -> Weapons -> SFX
-	CHECK(audio.registerBus("Weapons", "Explosions") == false);   // Cycle: Explosions -> Weapons
+	CHECK(audio.registerBus("SFX", "SFX") == false);                  // Self-parenting
+	CHECK(audio.registerBus("Weapons", "Weapons") == false);          // Self-parenting
+	CHECK(audio.registerBus("Master", "Weapons") == false);           // Cycle: Weapons -> SFX -> Master
+	CHECK(audio.registerBus("SFX", "Explosions") == false);           // Cycle: Explosions -> Weapons -> SFX
+	CHECK(audio.registerBus("Weapons", "Explosions") == false);       // Cycle: Explosions -> Weapons
 	CHECK(audio.registerBus("Orphan", "NonExistentParent") == false); // Non-existent parent
 
 	// Volume controls on custom buses

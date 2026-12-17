@@ -17,14 +17,14 @@
 #include <vector>
 
 #if defined(_MSC_VER)
-	#pragma warning(push, 0)
-	#pragma warning(disable: 4100 4244 4245 4267 4310 4701 4706 4996 4189)
+#pragma warning(push, 0)
+#pragma warning(disable : 4100 4244 4245 4267 4310 4701 4706 4996 4189)
 #endif
 
 #include <miniaudio.h>
 
 #if defined(_MSC_VER)
-	#pragma warning(pop)
+#pragma warning(pop)
 #endif
 
 namespace Audio
@@ -41,12 +41,18 @@ namespace Audio
 	{
 		switch (bus)
 		{
-		case Core::AudioBus::Master: return "Master";
-		case Core::AudioBus::SFX: return "SFX";
-		case Core::AudioBus::Ambient: return "Ambient";
-		case Core::AudioBus::Engine: return "Engine";
-		case Core::AudioBus::Music: return "Music";
-		default: return "SFX";
+			case Core::AudioBus::Master:
+				return "Master";
+			case Core::AudioBus::SFX:
+				return "SFX";
+			case Core::AudioBus::Ambient:
+				return "Ambient";
+			case Core::AudioBus::Engine:
+				return "Engine";
+			case Core::AudioBus::Music:
+				return "Music";
+			default:
+				return "SFX";
 		}
 	}
 
@@ -127,13 +133,8 @@ namespace Audio
 
 		// Spatializer & listener/source queries
 		void updateListener(Core::Scene& scene, float deltaTime);
-		void updateSpatialSource(
-			entt::entity handle,
-			ActiveSound& active,
-			Core::AudioSourceComponent& comp,
-			Core::Scene& scene,
-			float deltaTime
-		);
+		void updateSpatialSource(entt::entity handle, ActiveSound& active, Core::AudioSourceComponent& comp,
+			Core::Scene& scene, float deltaTime);
 		float getSourceVolume(entt::entity entity) const noexcept;
 		float getSourcePitch(entt::entity entity) const noexcept;
 		Core::Vector3 getSourceVelocity(entt::entity entity) const noexcept;

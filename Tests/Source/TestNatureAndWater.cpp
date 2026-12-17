@@ -13,7 +13,7 @@
 #include "Engine/Shaders/Shared/Bindings.h"
 
 #ifdef _MSC_VER
-#pragma warning(disable: 5285)
+#pragma warning(disable : 5285)
 #endif
 #include "doctest/doctest.h"
 

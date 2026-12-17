@@ -78,11 +78,16 @@ namespace Editor::UI
 	{
 		switch (ws)
 		{
-		case Workspace::Viewport3D: return ImHashStr("DF_DockSpace_3D");
-		case Workspace::Game:       return ImHashStr("DF_DockSpace_Game");
-		case Workspace::Script:     return ImHashStr("DF_DockSpace_Script");
-		case Workspace::Profiler:   return ImHashStr("DF_DockSpace_Profiler");
-		default:                    return ImHashStr("DF_DockSpace_Default");
+			case Workspace::Viewport3D:
+				return ImHashStr("DF_DockSpace_3D");
+			case Workspace::Game:
+				return ImHashStr("DF_DockSpace_Game");
+			case Workspace::Script:
+				return ImHashStr("DF_DockSpace_Script");
+			case Workspace::Profiler:
+				return ImHashStr("DF_DockSpace_Profiler");
+			default:
+				return ImHashStr("DF_DockSpace_Default");
 		}
 	}
 
@@ -111,8 +116,9 @@ namespace Editor::UI
 		ImGui::SetNextWindowViewport(vp->ID);
 
 		ImGuiWindowFlags hostFlags = ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoTitleBar |
-			ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
-			ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNavFocus | ImGuiWindowFlags_NoBackground;
+									 ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
+									 ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNavFocus |
+									 ImGuiWindowFlags_NoBackground;
 
 		ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
 		ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
@@ -127,7 +133,8 @@ namespace Editor::UI
 
 		// Check if layout needs initial creation or reset
 		ImGuiDockNode* node = ImGui::DockBuilderGetNode(dsId);
-		bool needRebuild = (node == nullptr || node->IsEmpty() || m_resetRequested[static_cast<size_t>(activeWorkspace)]);
+		bool needRebuild =
+			(node == nullptr || node->IsEmpty() || m_resetRequested[static_cast<size_t>(activeWorkspace)]);
 
 		if (needRebuild)
 		{

@@ -46,8 +46,10 @@ namespace Core
 	{
 		if (m_assertOnDestruct && hasAllocations())
 		{
-			Log::Get().error("Memory", "ScopedZeroHeapScope violated! {} heap allocations occurred in zero-heap scope!", getAllocationDelta());
-			DF_ASSERT(!hasAllocations(), "ScopedZeroHeapScope violated: unexpected heap allocations during zero-allocation hot path!");
+			Log::Get().error("Memory", "ScopedZeroHeapScope violated! {} heap allocations occurred in zero-heap scope!",
+				getAllocationDelta());
+			DF_ASSERT(!hasAllocations(),
+				"ScopedZeroHeapScope violated: unexpected heap allocations during zero-allocation hot path!");
 		}
 	}
 
@@ -65,6 +67,7 @@ namespace Core
 
 	void ScopedZeroHeapScope::assertZeroAllocations() const
 	{
-		DF_ASSERT(!hasAllocations(), "ScopedZeroHeapScope violated: unexpected heap allocations during zero-allocation hot path!");
+		DF_ASSERT(!hasAllocations(),
+			"ScopedZeroHeapScope violated: unexpected heap allocations during zero-allocation hot path!");
 	}
 }

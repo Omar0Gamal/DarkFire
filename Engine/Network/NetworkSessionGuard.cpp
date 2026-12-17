@@ -54,16 +54,13 @@ namespace Core::Network
 		static uint64_t counter = 1001;
 		ClientHelloMsg msg;
 		auto now = std::chrono::steady_clock::now().time_since_epoch();
-		msg.clientNonce = static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(now).count()) ^ (++counter * 0x9E3779B97F4A7C15ULL);
+		msg.clientNonce = static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(now).count()) ^
+						  (++counter * 0x9E3779B97F4A7C15ULL);
 		return msg;
 	}
 
-	std::array<uint8_t, 16> HandshakeManager::generateCookie(
-		uint64_t clientEndpointId,
-		uint64_t clientNonce,
-		uint64_t serverNonce,
-		uint32_t timestampSec
-	) const
+	std::array<uint8_t, 16> HandshakeManager::generateCookie(uint64_t clientEndpointId, uint64_t clientNonce,
+		uint64_t serverNonce, uint32_t timestampSec) const
 	{
 		uint8_t cookieInput[28];
 		store64Le(cookieInput, clientEndpointId);
@@ -76,12 +73,8 @@ namespace Core::Network
 		return cookieTag;
 	}
 
-	SessionKey256 HandshakeManager::deriveSessionKey(
-		uint64_t clientNonce,
-		uint64_t serverNonce,
-		const std::array<uint8_t, 16>& cookie,
-		const std::string& publicIdentity
-	) const
+	SessionKey256 HandshakeManager::deriveSessionKey(uint64_t clientNonce, uint64_t serverNonce,
+		const std::array<uint8_t, 16>& cookie, const std::string& publicIdentity) const
 	{
 		SessionKey256 key;
 		std::vector<uint8_t> kdfInput;
@@ -100,8 +93,8 @@ namespace Core::Network
 			kdfKey[i] = static_cast<uint8_t>((cookie[i % 16] ^ static_cast<uint8_t>(i * 73 + 0x3C)) + 0x5A);
 		}
 
-		uint8_t nonce[12] = { 'D', 'F', '_', 'K', 'D', 'F', '_', 'S', 'E', 'S', 'S', 0 };
-		uint8_t zeros[32] = { 0 };
+		uint8_t nonce[12] = {'D', 'F', '_', 'K', 'D', 'F', '_', 'S', 'E', 'S', 'S', 0};
+		uint8_t zeros[32] = {0};
 		PacketCipherAEAD::chacha20(kdfKey, 1, nonce, zeros, key.key.data(), 32);
 
 		// XOR with KDF input digest
@@ -120,36 +113,30 @@ namespace Core::Network
 		return key;
 	}
 
-	SessionKey256 HandshakeManager::deriveClientSessionKey(
-		uint64_t clientNonce,
-		uint64_t serverNonce,
-		const std::array<uint8_t, 16>& cookie,
-		const std::string& publicIdentity
-	)
+	SessionKey256 HandshakeManager::deriveClientSessionKey(uint64_t clientNonce, uint64_t serverNonce,
+		const std::array<uint8_t, 16>& cookie, const std::string& publicIdentity)
 	{
 		return deriveSessionKey(clientNonce, serverNonce, cookie, publicIdentity);
 	}
 
-	HandshakeManager::ServerChallengeMsg HandshakeManager::handleClientHello(
-		const ClientHelloMsg& hello,
-		uint64_t clientEndpointId,
-		uint32_t currentTimestampSec
-	)
+	HandshakeManager::ServerChallengeMsg HandshakeManager::handleClientHello(const ClientHelloMsg& hello,
+		uint64_t clientEndpointId, uint32_t currentTimestampSec)
 	{
 		static uint64_t serverCounter = 5001;
 		ServerChallengeMsg challenge;
 		challenge.clientNonce = hello.clientNonce;
 		auto now = std::chrono::steady_clock::now().time_since_epoch();
-		challenge.serverNonce = static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(now).count()) ^ (++serverCounter * 0x517CC1B727220A95ULL);
+		challenge.serverNonce =
+			static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(now).count()) ^
+			(++serverCounter * 0x517CC1B727220A95ULL);
 		challenge.timestampSec = currentTimestampSec;
-		challenge.cookie = generateCookie(clientEndpointId, challenge.clientNonce, challenge.serverNonce, currentTimestampSec);
+		challenge.cookie =
+			generateCookie(clientEndpointId, challenge.clientNonce, challenge.serverNonce, currentTimestampSec);
 		return challenge;
 	}
 
-	HandshakeManager::ClientAuthRequestMsg HandshakeManager::createAuthRequest(
-		const ServerChallengeMsg& challenge,
-		const std::string& publicIdentity
-	)
+	HandshakeManager::ClientAuthRequestMsg HandshakeManager::createAuthRequest(const ServerChallengeMsg& challenge,
+		const std::string& publicIdentity)
 	{
 		ClientAuthRequestMsg req;
 		req.clientNonce = challenge.clientNonce;
@@ -160,25 +147,25 @@ namespace Core::Network
 		return req;
 	}
 
-	Core::Result<std::pair<HandshakeManager::ServerAuthResponseMsg, SessionKey256>, std::string> HandshakeManager::handleAuthRequest(
-		const ClientAuthRequestMsg& req,
-		uint64_t clientEndpointId,
-		uint32_t currentTimestampSec,
-		uint32_t cookieMaxAgeSec
-	)
+	Core::Result<std::pair<HandshakeManager::ServerAuthResponseMsg, SessionKey256>, std::string>
+	HandshakeManager::handleAuthRequest(const ClientAuthRequestMsg& req, uint64_t clientEndpointId,
+		uint32_t currentTimestampSec, uint32_t cookieMaxAgeSec)
 	{
 		if (currentTimestampSec < req.timestampSec || (currentTimestampSec - req.timestampSec) > cookieMaxAgeSec)
 		{
-			return Core::Result<std::pair<ServerAuthResponseMsg, SessionKey256>, std::string>::Err("Handshake cookie expired");
+			return Core::Result<std::pair<ServerAuthResponseMsg, SessionKey256>, std::string>::Err(
+				"Handshake cookie expired");
 		}
 
 		auto expectedCookie = generateCookie(clientEndpointId, req.clientNonce, req.serverNonce, req.timestampSec);
 		if (!PacketCipherAEAD::constantTimeEqual16(expectedCookie.data(), req.cookie.data()))
 		{
-			return Core::Result<std::pair<ServerAuthResponseMsg, SessionKey256>, std::string>::Err("Invalid or forged handshake cookie");
+			return Core::Result<std::pair<ServerAuthResponseMsg, SessionKey256>, std::string>::Err(
+				"Invalid or forged handshake cookie");
 		}
 
-		SessionKey256 sessionKey = deriveSessionKey(req.clientNonce, req.serverNonce, req.cookie, req.clientPublicIdentity);
+		SessionKey256 sessionKey =
+			deriveSessionKey(req.clientNonce, req.serverNonce, req.cookie, req.clientPublicIdentity);
 
 		ServerAuthResponseMsg resp;
 		resp.success = true;
@@ -186,8 +173,7 @@ namespace Core::Network
 		resp.serverAck = 1;
 
 		return Core::Result<std::pair<ServerAuthResponseMsg, SessionKey256>, std::string>::Ok(
-			std::make_pair(resp, sessionKey)
-		);
+			std::make_pair(resp, sessionKey));
 	}
 
 	// -------------------------------------------------------------------------
@@ -307,30 +293,24 @@ namespace Core::Network
 		return true;
 	}
 
-	Core::Result<void, std::string> ClientAbuseGuard::validateClientInput(
-		PlayerInputCommand& cmd,
-		double currentServerTimeSec,
-		bool checkTimestamp
-	)
+	Core::Result<void, std::string> ClientAbuseGuard::validateClientInput(PlayerInputCommand& cmd,
+		double currentServerTimeSec, bool checkTimestamp)
 	{
-		auto isBadFloat = [](float val) noexcept
-		{
-			return std::isnan(val) || std::isinf(val);
-		};
+		auto isBadFloat = [](float val) noexcept { return std::isnan(val) || std::isinf(val); };
 
 		if (isBadFloat(cmd.moveInput.x) || isBadFloat(cmd.moveInput.y) || isBadFloat(cmd.moveInput.z))
 		{
 			return Core::Result<void, std::string>::Err("Move input contains NaN or Inf");
 		}
 
-		if (isBadFloat(cmd.viewRotation.x) || isBadFloat(cmd.viewRotation.y)
-			|| isBadFloat(cmd.viewRotation.z) || isBadFloat(cmd.viewRotation.w))
+		if (isBadFloat(cmd.viewRotation.x) || isBadFloat(cmd.viewRotation.y) || isBadFloat(cmd.viewRotation.z) ||
+			isBadFloat(cmd.viewRotation.w))
 		{
 			return Core::Result<void, std::string>::Err("View rotation contains NaN or Inf");
 		}
 
-		if (isBadFloat(cmd.clientClaimedPosition.x) || isBadFloat(cmd.clientClaimedPosition.y)
-			|| isBadFloat(cmd.clientClaimedPosition.z))
+		if (isBadFloat(cmd.clientClaimedPosition.x) || isBadFloat(cmd.clientClaimedPosition.y) ||
+			isBadFloat(cmd.clientClaimedPosition.z))
 		{
 			return Core::Result<void, std::string>::Err("Claimed position contains NaN or Inf");
 		}
@@ -346,10 +326,8 @@ namespace Core::Network
 		cmd.moveInput.z = std::clamp(cmd.moveInput.z, -1.0f, 1.0f);
 
 		// Validate quaternion normalization
-		float lenSq = cmd.viewRotation.x * cmd.viewRotation.x
-			+ cmd.viewRotation.y * cmd.viewRotation.y
-			+ cmd.viewRotation.z * cmd.viewRotation.z
-			+ cmd.viewRotation.w * cmd.viewRotation.w;
+		float lenSq = cmd.viewRotation.x * cmd.viewRotation.x + cmd.viewRotation.y * cmd.viewRotation.y +
+					  cmd.viewRotation.z * cmd.viewRotation.z + cmd.viewRotation.w * cmd.viewRotation.w;
 
 		if (lenSq < 0.25f || lenSq > 4.0f)
 		{

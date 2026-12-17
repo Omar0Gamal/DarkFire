@@ -16,24 +16,22 @@ namespace Editor
 	EditorLayer::EditorLayer()
 		: Layer("EditorLayer")
 	{
-		m_projectManagerPanel.setOnOpenProject([this](const std::filesystem::path& p) {
-			return openProject(p);
-		});
-		m_projectManagerPanel.setOnPlayStandalone([this](const std::filesystem::path& p) {
-			m_currentProjectPath = p;
-			onPlayStandalone();
-		});
+		m_projectManagerPanel.setOnOpenProject([this](const std::filesystem::path& p) { return openProject(p); });
+		m_projectManagerPanel.setOnPlayStandalone(
+			[this](const std::filesystem::path& p)
+			{
+				m_currentProjectPath = p;
+				onPlayStandalone();
+			});
 
-		m_sceneViewportPanel.setOnOpenScene([this](const std::filesystem::path& p) {
-			openScene(p);
-		});
-		m_sceneViewportPanel.setOnNewSandboxScene([this]() {
-			newSandboxScene();
-		});
-		m_sceneViewportPanel.setOnSceneModified([this]() {
-			m_isSceneDirty = true;
-			updateWindowTitle();
-		});
+		m_sceneViewportPanel.setOnOpenScene([this](const std::filesystem::path& p) { openScene(p); });
+		m_sceneViewportPanel.setOnNewSandboxScene([this]() { newSandboxScene(); });
+		m_sceneViewportPanel.setOnSceneModified(
+			[this]()
+			{
+				m_isSceneDirty = true;
+				updateWindowTitle();
+			});
 	}
 
 	EditorLayer::~EditorLayer()
@@ -147,8 +145,10 @@ namespace Editor
 		m_playSession.onUpdate(m_activeScene, deltaTime);
 
 		// Keyboard Shortcuts
-		bool ctrlHeld = Platform::Input::isKeyPressed(Platform::KeyCode::LeftControl) || Platform::Input::isKeyPressed(Platform::KeyCode::RightControl);
-		bool shiftHeld = Platform::Input::isKeyPressed(Platform::KeyCode::LeftShift) || Platform::Input::isKeyPressed(Platform::KeyCode::RightShift);
+		bool ctrlHeld = Platform::Input::isKeyPressed(Platform::KeyCode::LeftControl) ||
+						Platform::Input::isKeyPressed(Platform::KeyCode::RightControl);
+		bool shiftHeld = Platform::Input::isKeyPressed(Platform::KeyCode::LeftShift) ||
+						 Platform::Input::isKeyPressed(Platform::KeyCode::RightShift);
 		bool textInputActive = ImGui::GetIO().WantTextInput;
 
 		if (!textInputActive)
@@ -241,9 +241,11 @@ namespace Editor
 		}
 
 		// Render Game Viewport / Camera View
-		// In Edit mode, optimize secondary viewport by reusing primary shadow maps and throttling to avoid halving framerate
+		// In Edit mode, optimize secondary viewport by reusing primary shadow maps and throttling to avoid halving
+		// framerate
 		static uint32_t s_gameViewportThrottle = 0;
-		bool shouldRenderGame = m_showGameViewport && (m_playSession.isPlaying() || (++s_gameViewportThrottle % 2 == 0));
+		bool shouldRenderGame =
+			m_showGameViewport && (m_playSession.isPlaying() || (++s_gameViewportThrottle % 2 == 0));
 		if (m_activeScene && m_gameViewportTexture && shouldRenderGame)
 		{
 			uint32_t gw = m_gameViewportPanel.getWidth();

@@ -32,8 +32,7 @@ namespace Core::UI
 	bool UIFocusNavigator::navigate(NavDirection direction) noexcept
 	{
 		DF_PROFILE_SCOPE("UIFocusNavigator::navigate");
-		if (m_widgets.empty())
-			return false;
+		if (m_widgets.empty()) return false;
 
 		// 1. Locate currently focused widget
 		const FocusWidget* current = nullptr;
@@ -86,8 +85,7 @@ namespace Core::UI
 
 		for (const auto& candidate : m_widgets)
 		{
-			if (candidate.widgetId == current->widgetId || !candidate.isFocusable)
-				continue;
+			if (candidate.widgetId == current->widgetId || !candidate.isFocusable) continue;
 
 			const float candCenterX = candidate.bounds.x + candidate.bounds.width * 0.5f;
 			const float candCenterY = candidate.bounds.y + candidate.bounds.height * 0.5f;
@@ -101,38 +99,38 @@ namespace Core::UI
 
 			switch (direction)
 			{
-			case NavDirection::Up:
-				if (dy < -0.001f)
-				{
-					inDirection = true;
-					deltaPrimary = -dy;
-					deltaPerp = std::abs(dx);
-				}
-				break;
-			case NavDirection::Down:
-				if (dy > 0.001f)
-				{
-					inDirection = true;
-					deltaPrimary = dy;
-					deltaPerp = std::abs(dx);
-				}
-				break;
-			case NavDirection::Left:
-				if (dx < -0.001f)
-				{
-					inDirection = true;
-					deltaPrimary = -dx;
-					deltaPerp = std::abs(dy);
-				}
-				break;
-			case NavDirection::Right:
-				if (dx > 0.001f)
-				{
-					inDirection = true;
-					deltaPrimary = dx;
-					deltaPerp = std::abs(dy);
-				}
-				break;
+				case NavDirection::Up:
+					if (dy < -0.001f)
+					{
+						inDirection = true;
+						deltaPrimary = -dy;
+						deltaPerp = std::abs(dx);
+					}
+					break;
+				case NavDirection::Down:
+					if (dy > 0.001f)
+					{
+						inDirection = true;
+						deltaPrimary = dy;
+						deltaPerp = std::abs(dx);
+					}
+					break;
+				case NavDirection::Left:
+					if (dx < -0.001f)
+					{
+						inDirection = true;
+						deltaPrimary = -dx;
+						deltaPerp = std::abs(dy);
+					}
+					break;
+				case NavDirection::Right:
+					if (dx > 0.001f)
+					{
+						inDirection = true;
+						deltaPrimary = dx;
+						deltaPerp = std::abs(dy);
+					}
+					break;
 			}
 
 			if (inDirection)
@@ -177,29 +175,29 @@ namespace Core::UI
 	{
 		switch (mode)
 		{
-		case ColorblindMode::None:
-			return input;
-		case ColorblindMode::Protanopia:
-		{
-			const float r = input.x * 0.56667f + input.y * 0.43333f;
-			const float g = input.x * 0.55833f + input.y * 0.44167f;
-			const float b = input.y * 0.24167f + input.z * 0.75833f;
-			return Color(r, g, b, input.w);
-		}
-		case ColorblindMode::Deuteranopia:
-		{
-			const float r = input.x * 0.62500f + input.y * 0.37500f;
-			const float g = input.x * 0.70000f + input.y * 0.30000f;
-			const float b = input.y * 0.30000f + input.z * 0.70000f;
-			return Color(r, g, b, input.w);
-		}
-		case ColorblindMode::Tritanopia:
-		{
-			const float r = input.x * 0.95000f + input.y * 0.05000f;
-			const float g = input.y * 0.43333f + input.z * 0.56667f;
-			const float b = input.y * 0.47500f + input.z * 0.52500f;
-			return Color(r, g, b, input.w);
-		}
+			case ColorblindMode::None:
+				return input;
+			case ColorblindMode::Protanopia:
+			{
+				const float r = input.x * 0.56667f + input.y * 0.43333f;
+				const float g = input.x * 0.55833f + input.y * 0.44167f;
+				const float b = input.y * 0.24167f + input.z * 0.75833f;
+				return Color(r, g, b, input.w);
+			}
+			case ColorblindMode::Deuteranopia:
+			{
+				const float r = input.x * 0.62500f + input.y * 0.37500f;
+				const float g = input.x * 0.70000f + input.y * 0.30000f;
+				const float b = input.y * 0.30000f + input.z * 0.70000f;
+				return Color(r, g, b, input.w);
+			}
+			case ColorblindMode::Tritanopia:
+			{
+				const float r = input.x * 0.95000f + input.y * 0.05000f;
+				const float g = input.y * 0.43333f + input.z * 0.56667f;
+				const float b = input.y * 0.47500f + input.z * 0.52500f;
+				return Color(r, g, b, input.w);
+			}
 		}
 		return input;
 	}

@@ -13,7 +13,7 @@
 #include <cmath>
 #include <algorithm>
 #ifdef _MSC_VER
-#pragma warning(disable: 5285)
+#pragma warning(disable : 5285)
 #endif
 #include "doctest/doctest.h"
 
@@ -206,7 +206,7 @@ TEST_SUITE("SceneRendererPasses")
 	{
 		const float nearZ = 0.1f;
 		const float farZ = 80.0f;
-		float splits[5] = { nearZ, 0.0f, 0.0f, 0.0f, farZ };
+		float splits[5] = {nearZ, 0.0f, 0.0f, 0.0f, farZ};
 
 		const float lambda = 0.75f;
 		for (int i = 1; i <= 4; ++i)
@@ -239,7 +239,8 @@ TEST_SUITE("SceneRendererPasses")
 	{
 		// Constant white sky (radiance = 1.0 in all directions)
 		// Projected into L2 Spherical Harmonics
-		auto evalSHBasis = [](const Vector3& dir, float outY[9]) {
+		auto evalSHBasis = [](const Vector3& dir, float outY[9])
+		{
 			outY[0] = 0.282095f;
 			outY[1] = 0.488603f * dir.y;
 			outY[2] = 0.488603f * dir.z;
@@ -251,11 +252,9 @@ TEST_SUITE("SceneRendererPasses")
 			outY[8] = 0.546274f * (dir.x * dir.x - dir.y * dir.y);
 		};
 
-		static const Vector3 cubeDirs[6] = {
-			Vector3( 1.0f,  0.0f,  0.0f), Vector3(-1.0f,  0.0f,  0.0f),
-			Vector3( 0.0f,  1.0f,  0.0f), Vector3( 0.0f, -1.0f,  0.0f),
-			Vector3( 0.0f,  0.0f,  1.0f), Vector3( 0.0f,  0.0f, -1.0f)
-		};
+		static const Vector3 cubeDirs[6] = {Vector3(1.0f, 0.0f, 0.0f), Vector3(-1.0f, 0.0f, 0.0f),
+			Vector3(0.0f, 1.0f, 0.0f), Vector3(0.0f, -1.0f, 0.0f), Vector3(0.0f, 0.0f, 1.0f),
+			Vector3(0.0f, 0.0f, -1.0f)};
 		const float cubeWeight = (4.0f * 3.14159265f) / 6.0f;
 
 		float coeffs[9] = {};
@@ -283,7 +282,8 @@ TEST_SUITE("SceneRendererPasses")
 	TEST_CASE("PBR.BRDF: Split-Sum GGX LUT Bounds and Edge Behavior")
 	{
 		// Van der Corput + Hammersley
-		auto RadicalInverse_VdC = [](uint32_t bits) {
+		auto RadicalInverse_VdC = [](uint32_t bits)
+		{
 			bits = (bits << 16u) | (bits >> 16u);
 			bits = ((bits & 0x55555555u) << 1u) | ((bits & 0xAAAAAAAAu) >> 1u);
 			bits = ((bits & 0x33333333u) << 2u) | ((bits & 0xCCCCCCCCu) >> 2u);
@@ -292,7 +292,8 @@ TEST_SUITE("SceneRendererPasses")
 			return static_cast<float>(bits) * 2.3283064365386963e-10f;
 		};
 
-		auto IntegrateBRDF = [&](float NoV, float roughness) {
+		auto IntegrateBRDF = [&](float NoV, float roughness)
+		{
 			Vector3 V(std::sqrt(std::max(0.0f, 1.0f - NoV * NoV)), 0.0f, NoV);
 			Vector3 N(0.0f, 0.0f, 1.0f);
 			float A = 0.0f, B = 0.0f;

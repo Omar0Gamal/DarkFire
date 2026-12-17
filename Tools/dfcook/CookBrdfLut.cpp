@@ -56,7 +56,7 @@ namespace dfcook
 					B += Fc * G_Vis;
 				}
 			}
-			return { A / static_cast<float>(numSamples), B / static_cast<float>(numSamples) };
+			return {A / static_cast<float>(numSamples), B / static_cast<float>(numSamples)};
 		}
 	}
 
@@ -88,31 +88,35 @@ namespace dfcook
 			uint32_t endY = std::min(lutSize, startY + rowsPerThread);
 			if (startY >= lutSize) break;
 
-			workers.emplace_back([lutImg, startY, endY, lutSize]() {
-				for (uint32_t y = startY; y < endY; ++y)
+			workers.emplace_back(
+				[lutImg, startY, endY, lutSize]()
 				{
-					float roughness = std::clamp((static_cast<float>(y) + 0.5f) / static_cast<float>(lutSize), 0.001f, 1.0f);
-					uint16_t* row = reinterpret_cast<uint16_t*>(lutImg->pixels + y * lutImg->rowPitch);
-
-					for (uint32_t x = 0; x < lutSize; ++x)
+					for (uint32_t y = startY; y < endY; ++y)
 					{
-						float NoV = std::clamp((static_cast<float>(x) + 0.5f) / static_cast<float>(lutSize), 0.001f, 1.0f);
-						Vec2 res = IntegrateBRDF(NoV, roughness, 64);
+						float roughness =
+							std::clamp((static_cast<float>(y) + 0.5f) / static_cast<float>(lutSize), 0.001f, 1.0f);
+						uint16_t* row = reinterpret_cast<uint16_t*>(lutImg->pixels + y * lutImg->rowPitch);
 
-						row[x * 4 + 0] = FloatToHalf(res.x);
-						row[x * 4 + 1] = FloatToHalf(res.y);
-						row[x * 4 + 2] = FloatToHalf(0.0f);
-						row[x * 4 + 3] = FloatToHalf(1.0f);
+						for (uint32_t x = 0; x < lutSize; ++x)
+						{
+							float NoV =
+								std::clamp((static_cast<float>(x) + 0.5f) / static_cast<float>(lutSize), 0.001f, 1.0f);
+							Vec2 res = IntegrateBRDF(NoV, roughness, 64);
+
+							row[x * 4 + 0] = FloatToHalf(res.x);
+							row[x * 4 + 1] = FloatToHalf(res.y);
+							row[x * 4 + 2] = FloatToHalf(0.0f);
+							row[x * 4 + 3] = FloatToHalf(1.0f);
+						}
 					}
-				}
-			});
+				});
 		}
-		for (auto& w : workers) if (w.joinable()) w.join();
+		for (auto& w : workers)
+			if (w.joinable()) w.join();
 		workers.clear();
 
 		std::filesystem::path brdfPath = outBakedDir / "BrdfLut.dds";
-		hr = DirectX::SaveToDDSFile(
-			lutScratch.GetImages(), lutScratch.GetImageCount(), lutScratch.GetMetadata(),
+		hr = DirectX::SaveToDDSFile(lutScratch.GetImages(), lutScratch.GetImageCount(), lutScratch.GetMetadata(),
 			DirectX::DDS_FLAGS_NONE, brdfPath.c_str());
 
 		if (FAILED(hr))
@@ -153,12 +157,14 @@ namespace dfcook
 			}
 		}
 		std::filesystem::path lut3dPath = outBakedDir / "ColorLut.dds";
-		DirectX::SaveToDDSFile(lut3dScratch.GetImages(), lut3dScratch.GetImageCount(), lut3dScratch.GetMetadata(), DirectX::DDS_FLAGS_NONE, lut3dPath.c_str());
+		DirectX::SaveToDDSFile(lut3dScratch.GetImages(), lut3dScratch.GetImageCount(), lut3dScratch.GetMetadata(),
+			DirectX::DDS_FLAGS_NONE, lut3dPath.c_str());
 		std::cout << "[dfcook] Baked 3D Color LUT -> ColorLut.dds" << std::endl;
 		return true;
 	}
 
-	bool ConvolveProbeHDR(const std::filesystem::path& inHdrPath, const std::filesystem::path& outDdsPath, BakeQuality quality)
+	bool ConvolveProbeHDR(const std::filesystem::path& inHdrPath, const std::filesystem::path& outDdsPath,
+		BakeQuality quality)
 	{
 		if (!std::filesystem::exists(inHdrPath)) return false;
 
@@ -173,7 +179,8 @@ namespace dfcook
 		uint32_t outWidth = (quality == BakeQuality::Production) ? 1024 : 512;
 		uint32_t outHeight = outWidth / 2;
 		uint32_t mipCount = 6;
-		uint32_t ggxSamples = (quality == BakeQuality::Production) ? 512 : (quality == BakeQuality::Balanced ? 128 : 64);
+		uint32_t ggxSamples =
+			(quality == BakeQuality::Production) ? 512 : (quality == BakeQuality::Balanced ? 128 : 64);
 
 		DirectX::ScratchImage specScratch;
 		hr = specScratch.Initialize2D(DXGI_FORMAT_R16G16B16A16_FLOAT, outWidth, outHeight, 1, mipCount);
@@ -185,14 +192,16 @@ namespace dfcook
 		const uint32_t maxSrcX = static_cast<uint32_t>(srcImg->width - 1);
 		const uint32_t maxSrcY = static_cast<uint32_t>(srcImg->height - 1);
 
-		auto sampleSrcHDR = [srcImg, srcW, srcH, maxSrcX, maxSrcY](const Vec3& dir) -> Vec3 {
+		auto sampleSrcHDR = [srcImg, srcW, srcH, maxSrcX, maxSrcY](const Vec3& dir) -> Vec3
+		{
 			float phi = std::atan2(dir.z, dir.x);
 			float theta = std::asin(std::clamp(dir.y, -1.0f, 1.0f));
 			float u = phi * (0.5f / PI) + 0.5f;
 			float v = 0.5f - theta * (1.0f / PI);
 			uint32_t px = std::clamp(static_cast<uint32_t>(u * srcW), 0u, maxSrcX);
 			uint32_t py = std::clamp(static_cast<uint32_t>(v * srcH), 0u, maxSrcY);
-			const float* pix = reinterpret_cast<const float*>(srcImg->pixels + py * srcImg->rowPitch + px * sizeof(float) * 4);
+			const float* pix =
+				reinterpret_cast<const float*>(srcImg->pixels + py * srcImg->rowPitch + px * sizeof(float) * 4);
 			return Vec3(pix[0], pix[1], pix[2]);
 		};
 
@@ -215,56 +224,59 @@ namespace dfcook
 				uint32_t endY = std::min(h, startY + mipRows);
 				if (startY >= h) break;
 
-				workers.emplace_back([img, startY, endY, w, h, roughness, ggxSamples, &sampleSrcHDR]() {
-					for (uint32_t y = startY; y < endY; ++y)
+				workers.emplace_back(
+					[img, startY, endY, w, h, roughness, ggxSamples, &sampleSrcHDR]()
 					{
-						float v = (static_cast<float>(y) + 0.5f) / static_cast<float>(h);
-						float theta = (0.5f - v) * PI;
-						float sinTheta = std::sin(theta);
-						float cosTheta = std::cos(theta);
-						uint16_t* row = reinterpret_cast<uint16_t*>(img->pixels + y * img->rowPitch);
-
-						for (uint32_t x = 0; x < w; ++x)
+						for (uint32_t y = startY; y < endY; ++y)
 						{
-							float u = (static_cast<float>(x) + 0.5f) / static_cast<float>(w);
-							float phi = (u - 0.5f) * 2.0f * PI;
-							Vec3 N(cosTheta * std::cos(phi), sinTheta, cosTheta * std::sin(phi));
-							N.Normalize();
+							float v = (static_cast<float>(y) + 0.5f) / static_cast<float>(h);
+							float theta = (0.5f - v) * PI;
+							float sinTheta = std::sin(theta);
+							float cosTheta = std::cos(theta);
+							uint16_t* row = reinterpret_cast<uint16_t*>(img->pixels + y * img->rowPitch);
 
-							Vec3 prefilteredColor(0.0f, 0.0f, 0.0f);
-							if (roughness <= 0.001f)
+							for (uint32_t x = 0; x < w; ++x)
 							{
-								prefilteredColor = sampleSrcHDR(N);
-							}
-							else
-							{
-								float totalWeight = 0.0f;
-								Vec3 V = N;
-								for (uint32_t i = 0; i < ggxSamples; ++i)
+								float u = (static_cast<float>(x) + 0.5f) / static_cast<float>(w);
+								float phi = (u - 0.5f) * 2.0f * PI;
+								Vec3 N(cosTheta * std::cos(phi), sinTheta, cosTheta * std::sin(phi));
+								N.Normalize();
+
+								Vec3 prefilteredColor(0.0f, 0.0f, 0.0f);
+								if (roughness <= 0.001f)
 								{
-									Vec2 Xi = Hammersley(i, ggxSamples);
-									Vec3 H = ImportanceSampleGGX(Xi, N, roughness);
-									Vec3 L = H * (2.0f * V.Dot(H)) - V;
-									float NoL = std::max(N.Dot(L), 0.0f);
-									if (NoL > 0.0f)
-									{
-										prefilteredColor += sampleSrcHDR(L) * NoL;
-										totalWeight += NoL;
-									}
+									prefilteredColor = sampleSrcHDR(N);
 								}
-								if (totalWeight > 0.0f) prefilteredColor *= (1.0f / totalWeight);
-							}
+								else
+								{
+									float totalWeight = 0.0f;
+									Vec3 V = N;
+									for (uint32_t i = 0; i < ggxSamples; ++i)
+									{
+										Vec2 Xi = Hammersley(i, ggxSamples);
+										Vec3 H = ImportanceSampleGGX(Xi, N, roughness);
+										Vec3 L = H * (2.0f * V.Dot(H)) - V;
+										float NoL = std::max(N.Dot(L), 0.0f);
+										if (NoL > 0.0f)
+										{
+											prefilteredColor += sampleSrcHDR(L) * NoL;
+											totalWeight += NoL;
+										}
+									}
+									if (totalWeight > 0.0f) prefilteredColor *= (1.0f / totalWeight);
+								}
 
-							row[x * 4 + 0] = FloatToHalf(prefilteredColor.x);
-							row[x * 4 + 1] = FloatToHalf(prefilteredColor.y);
-							row[x * 4 + 2] = FloatToHalf(prefilteredColor.z);
-							row[x * 4 + 3] = FloatToHalf(1.0f);
+								row[x * 4 + 0] = FloatToHalf(prefilteredColor.x);
+								row[x * 4 + 1] = FloatToHalf(prefilteredColor.y);
+								row[x * 4 + 2] = FloatToHalf(prefilteredColor.z);
+								row[x * 4 + 3] = FloatToHalf(1.0f);
+							}
 						}
-					}
-				});
+					});
 			}
 
-			for (auto& worker : workers) if (worker.joinable()) worker.join();
+			for (auto& worker : workers)
+				if (worker.joinable()) worker.join();
 			workers.clear();
 		}
 
@@ -273,12 +285,15 @@ namespace dfcook
 			std::error_code ec;
 			std::filesystem::create_directories(outDdsPath.parent_path(), ec);
 		}
-		hr = DirectX::SaveToDDSFile(specScratch.GetImages(), specScratch.GetImageCount(), specScratch.GetMetadata(), DirectX::DDS_FLAGS_NONE, outDdsPath.c_str());
-		if (SUCCEEDED(hr)) std::cout << "[dfcook] Convolved HDR probe -> " << outDdsPath.filename().string() << std::endl;
+		hr = DirectX::SaveToDDSFile(specScratch.GetImages(), specScratch.GetImageCount(), specScratch.GetMetadata(),
+			DirectX::DDS_FLAGS_NONE, outDdsPath.c_str());
+		if (SUCCEEDED(hr))
+			std::cout << "[dfcook] Convolved HDR probe -> " << outDdsPath.filename().string() << std::endl;
 
 		std::string irradStr = outDdsPath.string();
 		size_t dotPos = irradStr.rfind('.');
-		irradStr = (dotPos != std::string::npos) ? (irradStr.substr(0, dotPos) + "_Irradiance.dds") : (irradStr + "_Irradiance.dds");
+		irradStr = (dotPos != std::string::npos) ? (irradStr.substr(0, dotPos) + "_Irradiance.dds")
+												 : (irradStr + "_Irradiance.dds");
 
 		DirectX::ScratchImage irradScratch;
 		hr = irradScratch.Initialize2D(DXGI_FORMAT_R16G16B16A16_FLOAT, 128, 64, 1, 1);
@@ -305,49 +320,54 @@ namespace dfcook
 				const uint32_t endY = std::min(64u, startY + rowsPerDiffThread);
 				if (startY >= 64u) break;
 
-				diffWorkers.emplace_back([irradImg, startY, endY, diffSamples, &localRays, &sampleSrcHDR]() {
-					for (uint32_t y = startY; y < endY; ++y)
+				diffWorkers.emplace_back(
+					[irradImg, startY, endY, diffSamples, &localRays, &sampleSrcHDR]()
 					{
-						float v = (static_cast<float>(y) + 0.5f) / 64.0f;
-						float theta = (0.5f - v) * PI;
-						float sinTheta = std::sin(theta);
-						float cosTheta = std::cos(theta);
-						uint16_t* row = reinterpret_cast<uint16_t*>(irradImg->pixels + y * irradImg->rowPitch);
-
-						for (uint32_t x = 0; x < 128; ++x)
+						for (uint32_t y = startY; y < endY; ++y)
 						{
-							float u = (static_cast<float>(x) + 0.5f) / 128.0f;
-							float phi = (u - 0.5f) * 2.0f * PI;
-							Vec3 N(cosTheta * std::cos(phi), sinTheta, cosTheta * std::sin(phi));
-							N.Normalize();
+							float v = (static_cast<float>(y) + 0.5f) / 64.0f;
+							float theta = (0.5f - v) * PI;
+							float sinTheta = std::sin(theta);
+							float cosTheta = std::cos(theta);
+							uint16_t* row = reinterpret_cast<uint16_t*>(irradImg->pixels + y * irradImg->rowPitch);
 
-							Vec3 irradiance(0.0f, 0.0f, 0.0f);
-							Vec3 up = std::abs(N.z) < 0.999f ? Vec3(0.0f, 0.0f, 1.0f) : Vec3(1.0f, 0.0f, 0.0f);
-							Vec3 right = up.Cross(N);
-							right.Normalize();
-							Vec3 forward = N.Cross(right);
-
-							for (uint32_t s = 0; s < diffSamples; ++s)
+							for (uint32_t x = 0; x < 128; ++x)
 							{
-								const Vec3& lr = localRays[s];
-								Vec3 sampleRay = right * lr.x + N * lr.y + forward * lr.z;
-								irradiance += sampleSrcHDR(sampleRay);
-							}
-							irradiance *= (1.0f / static_cast<float>(diffSamples));
+								float u = (static_cast<float>(x) + 0.5f) / 128.0f;
+								float phi = (u - 0.5f) * 2.0f * PI;
+								Vec3 N(cosTheta * std::cos(phi), sinTheta, cosTheta * std::sin(phi));
+								N.Normalize();
 
-							row[x * 4 + 0] = FloatToHalf(irradiance.x);
-							row[x * 4 + 1] = FloatToHalf(irradiance.y);
-							row[x * 4 + 2] = FloatToHalf(irradiance.z);
-							row[x * 4 + 3] = FloatToHalf(1.0f);
+								Vec3 irradiance(0.0f, 0.0f, 0.0f);
+								Vec3 up = std::abs(N.z) < 0.999f ? Vec3(0.0f, 0.0f, 1.0f) : Vec3(1.0f, 0.0f, 0.0f);
+								Vec3 right = up.Cross(N);
+								right.Normalize();
+								Vec3 forward = N.Cross(right);
+
+								for (uint32_t s = 0; s < diffSamples; ++s)
+								{
+									const Vec3& lr = localRays[s];
+									Vec3 sampleRay = right * lr.x + N * lr.y + forward * lr.z;
+									irradiance += sampleSrcHDR(sampleRay);
+								}
+								irradiance *= (1.0f / static_cast<float>(diffSamples));
+
+								row[x * 4 + 0] = FloatToHalf(irradiance.x);
+								row[x * 4 + 1] = FloatToHalf(irradiance.y);
+								row[x * 4 + 2] = FloatToHalf(irradiance.z);
+								row[x * 4 + 3] = FloatToHalf(1.0f);
+							}
 						}
-					}
-				});
+					});
 			}
-			for (auto& w : diffWorkers) if (w.joinable()) w.join();
+			for (auto& w : diffWorkers)
+				if (w.joinable()) w.join();
 
 			std::filesystem::path irradPath(irradStr);
-			hr = DirectX::SaveToDDSFile(irradScratch.GetImages(), irradScratch.GetImageCount(), irradScratch.GetMetadata(), DirectX::DDS_FLAGS_NONE, irradPath.c_str());
-			if (SUCCEEDED(hr)) std::cout << "[dfcook] Convolved Diffuse Irradiance -> " << irradPath.filename().string() << std::endl;
+			hr = DirectX::SaveToDDSFile(irradScratch.GetImages(), irradScratch.GetImageCount(),
+				irradScratch.GetMetadata(), DirectX::DDS_FLAGS_NONE, irradPath.c_str());
+			if (SUCCEEDED(hr))
+				std::cout << "[dfcook] Convolved Diffuse Irradiance -> " << irradPath.filename().string() << std::endl;
 			else std::cerr << "[dfcook] Failed to save Diffuse Irradiance DDS: " << irradPath.string() << std::endl;
 		}
 

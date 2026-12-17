@@ -1,5 +1,5 @@
 #ifdef _MSC_VER
-#pragma warning(disable: 5285)
+#pragma warning(disable : 5285)
 #endif
 #include "doctest/doctest.h"
 #include "Templates/GraphicsTest3D/Source/DemoCameraPath.h"
@@ -20,10 +20,10 @@ namespace
 TEST_CASE("DemoCameraPath: endpoints, holds and clamping")
 {
 	const DemoCameraPath path({
-		{ 0.0f, Core::Vector3(0.0f, 0.0f, 0.0f), 0.0f, 0.0f },
-		{ 2.0f, Core::Vector3(0.0f, 0.0f, 0.0f), 0.0f, 0.0f },   // hold
-		{ 6.0f, Core::Vector3(8.0f, 2.0f, 0.0f), -10.0f, 90.0f },
-		{ 10.0f, Core::Vector3(8.0f, 2.0f, 8.0f), 0.0f, 180.0f },
+		{0.0f, Core::Vector3(0.0f, 0.0f, 0.0f), 0.0f, 0.0f},
+		{2.0f, Core::Vector3(0.0f, 0.0f, 0.0f), 0.0f, 0.0f}, // hold
+		{6.0f, Core::Vector3(8.0f, 2.0f, 0.0f), -10.0f, 90.0f},
+		{10.0f, Core::Vector3(8.0f, 2.0f, 8.0f), 0.0f, 180.0f},
 	});
 
 	CHECK(path.duration() == doctest::Approx(10.0f));

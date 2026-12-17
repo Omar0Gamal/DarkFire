@@ -172,16 +172,8 @@ TEST_CASE("Milestone 5.1: Versioned BitStream Serialization, Sequence/Ack & MTU 
 			uint16_t fragPayloadSize = r.readUInt16().value();
 			auto payloadBytes = r.readBytes(fragPayloadSize).value();
 
-			auto res = fragmenter.reassembleFragment(
-				clientId,
-				fId,
-				fIdx,
-				fCount,
-				totalSize,
-				payloadBytes.data(),
-				payloadBytes.size(),
-				10.0
-			);
+			auto res = fragmenter.reassembleFragment(clientId, fId, fIdx, fCount, totalSize, payloadBytes.data(),
+				payloadBytes.size(), 10.0);
 
 			REQUIRE(res.isOk());
 			if (res.value().has_value())
@@ -246,12 +238,8 @@ TEST_CASE("Milestone 5.2: 4-Way Handshake, ChaCha20-Poly1305 AEAD, Anti-Replay &
 		CHECK(respMsg.assignedClientId >= 1000);
 
 		// Client derives session key
-		auto clientSessionKey = client.deriveClientSessionKey(
-			authReq.clientNonce,
-			authReq.serverNonce,
-			authReq.cookie,
-			identity
-		);
+		auto clientSessionKey =
+			client.deriveClientSessionKey(authReq.clientNonce, authReq.serverNonce, authReq.cookie, identity);
 		CHECK(clientSessionKey == serverSessionKey);
 
 		// Verify forged cookie is rejected
@@ -268,30 +256,26 @@ TEST_CASE("Milestone 5.2: 4-Way Handshake, ChaCha20-Poly1305 AEAD, Anti-Replay &
 	// 2. RFC 8439 ChaCha20 and Poly1305 Standard Test Vectors
 	{
 		// Poly1305 Test Vector (RFC 8439 Section 2.5.2)
-		uint8_t polyKey[32] = {
-			0x85, 0xd6, 0xbe, 0x78, 0x57, 0x55, 0x6d, 0x33,
-			0x7f, 0x44, 0x52, 0xfe, 0x42, 0xd5, 0x06, 0xa8,
-			0x01, 0x03, 0x80, 0x8a, 0xfb, 0x0d, 0xb2, 0xfd,
-			0x4a, 0xbf, 0xf6, 0xaf, 0x41, 0x49, 0xf5, 0x1b
-		};
+		uint8_t polyKey[32] = {0x85, 0xd6, 0xbe, 0x78, 0x57, 0x55, 0x6d, 0x33, 0x7f, 0x44, 0x52, 0xfe, 0x42, 0xd5, 0x06,
+			0xa8, 0x01, 0x03, 0x80, 0x8a, 0xfb, 0x0d, 0xb2, 0xfd, 0x4a, 0xbf, 0xf6, 0xaf, 0x41, 0x49, 0xf5, 0x1b};
 		const char* polyMsg = "Cryptographic Forum Research Group";
-		uint8_t expectedTag[16] = {
-			0xa8, 0x06, 0x1d, 0xc1, 0x30, 0x51, 0x36, 0xc6,
-			0xc2, 0x2b, 0x8b, 0xaf, 0x0c, 0x01, 0x27, 0xa9
-		};
-		uint8_t computedTag[16] = { 0 };
-		PacketCipherAEAD::poly1305(polyKey, reinterpret_cast<const uint8_t*>(polyMsg), std::strlen(polyMsg), computedTag);
+		uint8_t expectedTag[16] = {0xa8, 0x06, 0x1d, 0xc1, 0x30, 0x51, 0x36, 0xc6, 0xc2, 0x2b, 0x8b, 0xaf, 0x0c, 0x01,
+			0x27, 0xa9};
+		uint8_t computedTag[16] = {0};
+		PacketCipherAEAD::poly1305(polyKey, reinterpret_cast<const uint8_t*>(polyMsg), std::strlen(polyMsg),
+			computedTag);
 		CHECK(std::memcmp(computedTag, expectedTag, 16) == 0);
 
 		// ChaCha20 stream cipher round-trip
-		uint8_t chachaKey[32] = { 0 };
-		uint8_t nonce[12] = { 0 };
+		uint8_t chachaKey[32] = {0};
+		uint8_t nonce[12] = {0};
 		const char* plaintext = "DarkFire authoritative networked physics and prediction engine.";
 		size_t ptLen = std::strlen(plaintext);
 		std::vector<uint8_t> cipher(ptLen);
 		std::vector<uint8_t> decrypted(ptLen);
 
-		PacketCipherAEAD::chacha20(chachaKey, 1, nonce, reinterpret_cast<const uint8_t*>(plaintext), cipher.data(), ptLen);
+		PacketCipherAEAD::chacha20(chachaKey, 1, nonce, reinterpret_cast<const uint8_t*>(plaintext), cipher.data(),
+			ptLen);
 		PacketCipherAEAD::chacha20(chachaKey, 1, nonce, cipher.data(), decrypted.data(), ptLen);
 		CHECK(std::memcmp(decrypted.data(), plaintext, ptLen) == 0);
 	}
@@ -302,76 +286,40 @@ TEST_CASE("Milestone 5.2: 4-Way Handshake, ChaCha20-Poly1305 AEAD, Anti-Replay &
 		for (size_t i = 0; i < 32; ++i) sessionKey.key[i] = static_cast<uint8_t>((i * 13 + 7) & 0xFF);
 
 		uint64_t sequenceNonce = 1042;
-		std::vector<uint8_t> aad = { 0xDF, 0x35, 0x01, 0x02, 0x00, 0x00, 0x04, 0x12 };
+		std::vector<uint8_t> aad = {0xDF, 0x35, 0x01, 0x02, 0x00, 0x00, 0x04, 0x12};
 		std::string payloadStr = "StateSnapshot:Position=(10.0, 2.5, -4.0),Velocity=(0, 0, 0)";
 		std::vector<uint8_t> plaintext(payloadStr.begin(), payloadStr.end());
 
 		std::vector<uint8_t> ciphertext;
 		std::array<uint8_t, 16> tag{};
-		PacketCipherAEAD::encrypt(
-			sessionKey,
-			sequenceNonce,
-			aad.data(),
-			aad.size(),
-			plaintext.data(),
-			plaintext.size(),
-			ciphertext,
-			tag
-		);
+		PacketCipherAEAD::encrypt(sessionKey, sequenceNonce, aad.data(), aad.size(), plaintext.data(), plaintext.size(),
+			ciphertext, tag);
 
 		// Clean decrypt
-		auto decRes = PacketCipherAEAD::decrypt(
-			sessionKey,
-			sequenceNonce,
-			aad.data(),
-			aad.size(),
-			ciphertext.data(),
-			ciphertext.size(),
-			tag
-		);
+		auto decRes = PacketCipherAEAD::decrypt(sessionKey, sequenceNonce, aad.data(), aad.size(), ciphertext.data(),
+			ciphertext.size(), tag);
 		REQUIRE(decRes.isOk());
 		CHECK(decRes.value() == plaintext);
 
 		// 1-Bit Flip in AAD header fails MAC verification
 		auto corruptedAad = aad;
 		corruptedAad[2] ^= 0x01;
-		auto failAad = PacketCipherAEAD::decrypt(
-			sessionKey,
-			sequenceNonce,
-			corruptedAad.data(),
-			corruptedAad.size(),
-			ciphertext.data(),
-			ciphertext.size(),
-			tag
-		);
+		auto failAad = PacketCipherAEAD::decrypt(sessionKey, sequenceNonce, corruptedAad.data(), corruptedAad.size(),
+			ciphertext.data(), ciphertext.size(), tag);
 		CHECK(!failAad.isOk());
 
 		// 1-Bit Flip in Ciphertext payload fails MAC verification
 		auto corruptedCt = ciphertext;
 		corruptedCt[corruptedCt.size() / 2] ^= 0x80;
-		auto failCt = PacketCipherAEAD::decrypt(
-			sessionKey,
-			sequenceNonce,
-			aad.data(),
-			aad.size(),
-			corruptedCt.data(),
-			corruptedCt.size(),
-			tag
-		);
+		auto failCt = PacketCipherAEAD::decrypt(sessionKey, sequenceNonce, aad.data(), aad.size(), corruptedCt.data(),
+			corruptedCt.size(), tag);
 		CHECK(!failCt.isOk());
 
 		// 1-Bit Flip in Tag fails MAC verification
 		auto corruptedTag = tag;
 		corruptedTag[7] ^= 0x04;
-		auto failTag = PacketCipherAEAD::decrypt(
-			sessionKey,
-			sequenceNonce,
-			aad.data(),
-			aad.size(),
-			ciphertext.data(),
-			ciphertext.size(),
-			corruptedTag
-		);
+		auto failTag = PacketCipherAEAD::decrypt(sessionKey, sequenceNonce, aad.data(), aad.size(), ciphertext.data(),
+			ciphertext.size(), corruptedTag);
 		CHECK(!failTag.isOk());
 	}
 
@@ -380,31 +328,38 @@ TEST_CASE("Milestone 5.2: 4-Way Handshake, ChaCha20-Poly1305 AEAD, Anti-Replay &
 		ReplayWindow window;
 
 		// Initial sequential packets
-		CHECK(window.checkSequence(1)); window.updateWindow(1);
-		CHECK(window.checkSequence(2)); window.updateWindow(2);
-		CHECK(window.checkSequence(3)); window.updateWindow(3);
+		CHECK(window.checkSequence(1));
+		window.updateWindow(1);
+		CHECK(window.checkSequence(2));
+		window.updateWindow(2);
+		CHECK(window.checkSequence(3));
+		window.updateWindow(3);
 
 		// Replay of sequence 2 must be rejected
 		CHECK(!window.checkSequence(2));
 		CHECK(!window.checkSequence(1));
 
 		// Advance to sequence 60
-		CHECK(window.checkSequence(60)); window.updateWindow(60);
+		CHECK(window.checkSequence(60));
+		window.updateWindow(60);
 
 		// Out-of-order sequence 10 is within 64-window (60 - 10 = 50 < 64) -> accepted
-		CHECK(window.checkSequence(10)); window.updateWindow(10);
+		CHECK(window.checkSequence(10));
+		window.updateWindow(10);
 		// Duplicate of 10 -> rejected
 		CHECK(!window.checkSequence(10));
 
 		// Advance to sequence 100
-		CHECK(window.checkSequence(100)); window.updateWindow(100);
+		CHECK(window.checkSequence(100));
+		window.updateWindow(100);
 
 		// Sequence 35 is now outside 64-window (100 - 35 = 65 >= 64) -> rejected
 		CHECK(!window.checkSequence(35));
 		CHECK(!window.checkSequence(20));
 
 		// Sequence 70 is inside 64-window (100 - 70 = 30 < 64) -> accepted
-		CHECK(window.checkSequence(70)); window.updateWindow(70);
+		CHECK(window.checkSequence(70));
+		window.updateWindow(70);
 		CHECK(!window.checkSequence(70));
 	}
 
@@ -446,16 +401,8 @@ TEST_CASE("Milestone 5.2: 4-Way Handshake, ChaCha20-Poly1305 AEAD, Anti-Replay &
 				uint8_t fIdx = fuzzedBuffer[2];
 				uint8_t fCount = fuzzedBuffer[3];
 				uint16_t totalSize = static_cast<uint16_t>(fuzzedBuffer[4] | (fuzzedBuffer[5] << 8));
-				(void)fragmenter.reassembleFragment(
-					999,
-					fragId,
-					fIdx,
-					fCount,
-					totalSize,
-					fuzzedBuffer.data() + 6,
-					bufLen - 6,
-					100.0
-				);
+				(void)fragmenter.reassembleFragment(999, fragId, fIdx, fCount, totalSize, fuzzedBuffer.data() + 6,
+					bufLen - 6, 100.0);
 			}
 
 			// Fuzz ClientAbuseGuard input validation with random / NaN / Inf floats

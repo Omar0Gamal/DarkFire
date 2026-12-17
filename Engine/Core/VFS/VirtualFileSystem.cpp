@@ -9,10 +9,10 @@ namespace Core
 #pragma pack(push, 1)
 	struct PakHeaderOnDisk
 	{
-		char magic[4];          // "DFPK"
-		uint32_t version;       // 1
-		uint32_t entryCount;    // Number of entries
-		uint64_t tableOffset;   // Offset to entry table
+		char magic[4];        // "DFPK"
+		uint32_t version;     // 1
+		uint32_t entryCount;  // Number of entries
+		uint64_t tableOffset; // Offset to entry table
 	};
 
 	struct PakEntryOnDisk
@@ -170,9 +170,8 @@ namespace Core
 	{
 		std::unique_lock lock(m_mutex);
 		auto absPath = std::filesystem::absolute(pakPath);
-		m_pakArchives.erase(
-			std::remove_if(m_pakArchives.begin(), m_pakArchives.end(),
-				[&](const PakArchive& a) { return a.pakFilePath == absPath; }),
+		m_pakArchives.erase(std::remove_if(m_pakArchives.begin(), m_pakArchives.end(),
+								[&](const PakArchive& a) { return a.pakFilePath == absPath; }),
 			m_pakArchives.end());
 	}
 
@@ -252,19 +251,22 @@ namespace Core
 				std::ifstream file(archive.pakFilePath, std::ios::binary);
 				if (!file.is_open())
 				{
-					return Result<std::vector<uint8_t>>::Err("Failed to open pak file: " + archive.pakFilePath.string());
+					return Result<std::vector<uint8_t>>::Err(
+						"Failed to open pak file: " + archive.pakFilePath.string());
 				}
 
 				file.seekg(it->second.offset, std::ios::beg);
 				if (!file.good())
 				{
-					return Result<std::vector<uint8_t>>::Err("Failed to seek to pak entry offset: " + it->second.virtualPath);
+					return Result<std::vector<uint8_t>>::Err(
+						"Failed to seek to pak entry offset: " + it->second.virtualPath);
 				}
 
 				std::vector<uint8_t> buffer(static_cast<size_t>(it->second.size));
 				if (!file.read(reinterpret_cast<char*>(buffer.data()), it->second.size))
 				{
-					return Result<std::vector<uint8_t>>::Err("Failed to read pak entry data: " + it->second.virtualPath);
+					return Result<std::vector<uint8_t>>::Err(
+						"Failed to read pak entry data: " + it->second.virtualPath);
 				}
 
 				return Result<std::vector<uint8_t>>::Ok(std::move(buffer));
@@ -326,8 +328,7 @@ namespace Core
 		return Result<std::string>::Ok(std::string(bytes.begin(), bytes.end()));
 	}
 
-	bool VirtualFileSystem::CreatePakArchive(
-		const std::filesystem::path& pakPath,
+	bool VirtualFileSystem::CreatePakArchive(const std::filesystem::path& pakPath,
 		const std::vector<std::pair<std::string, std::vector<uint8_t>>>& files)
 	{
 		std::filesystem::create_directories(pakPath.parent_path());
@@ -373,7 +374,7 @@ namespace Core
 				outFile.write(reinterpret_cast<const char*>(data.data()), size);
 			}
 
-			entries.push_back({ hash, offset, size, norm });
+			entries.push_back({hash, offset, size, norm});
 		}
 
 		// Write entry table

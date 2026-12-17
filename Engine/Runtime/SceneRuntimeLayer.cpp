@@ -88,7 +88,8 @@ namespace Runtime
 	bool SceneRuntimeLayer::loadSceneImmediate(const std::filesystem::path& scenePath)
 	{
 		const std::string sceneFile = scenePath.filename().string();
-		const bool hasApp = Application::HasInstance() && !Application::Get().getConfig().headless && Application::Get().hasWindow();
+		const bool hasApp =
+			Application::HasInstance() && !Application::Get().getConfig().headless && Application::Get().hasWindow();
 		const float baseProg = (hasApp && Application::Get().getLoadingScreen().isActive()) ? 0.65f : 0.0f;
 		if (hasApp)
 		{
@@ -96,7 +97,8 @@ namespace Runtime
 			Application::Get().updateLoadingProgress(baseProg, "Scene & Scripts", sceneFile.c_str(), true);
 		}
 
-		auto finishPreload = [&]() {
+		auto finishPreload = [&]()
+		{
 			if (!hasApp || !m_scene)
 			{
 				return;
@@ -108,9 +110,8 @@ namespace Runtime
 			Core::ExtractRenderScene(*m_scene, m_renderScene, aspect, 1.0f);
 			const float assetStart = (baseProg > 0.0f) ? 0.70f : 0.10f;
 			const float assetSpan = 0.99f - assetStart;
-			app.getRenderer().preloadSceneAssets(m_renderScene, [&](float frac, const char* stage, const char* detail) {
-				app.updateLoadingProgress(assetStart + frac * assetSpan, stage, detail);
-			});
+			app.getRenderer().preloadSceneAssets(m_renderScene, [&](float frac, const char* stage, const char* detail)
+				{ app.updateLoadingProgress(assetStart + frac * assetSpan, stage, detail); });
 			app.updateLoadingProgress(1.0f, "Ready", sceneFile.c_str(), true);
 			app.finishLoadingScreen();
 		};
@@ -297,11 +298,8 @@ namespace Runtime
 			if (m_validationSceneDirty || std::abs(m_validationBuiltAspect - aspect) > 0.01f)
 			{
 				Core::Renderer::Validation::GraphicsValidationSuite::BuildTestScene(
-					static_cast<uint32_t>(m_activeValidationTestId),
-					Application::Get().getRenderer(),
-					m_renderScene,
-					vpW,
-					vpH);
+					static_cast<uint32_t>(m_activeValidationTestId), Application::Get().getRenderer(), m_renderScene,
+					vpW, vpH);
 				Application::Get().getRenderer().resetDDGIHistory();
 				m_validationSceneDirty = false;
 				m_validationBuiltAspect = aspect;
@@ -313,8 +311,10 @@ namespace Runtime
 			Core::ExtractRenderScene(*m_scene, m_renderScene, aspect, alpha);
 			m_renderScene.camera.aspect = aspect;
 			m_renderScene.camera.projMatrix = (m_renderScene.camera.isOrthographic)
-				? Core::Math::orthographicLH_ReversedZ(10.0f, 10.0f / aspect, m_renderScene.camera.nearZ, m_renderScene.camera.farZ)
-				: Core::Math::perspectiveFovLH_ReversedZ(m_renderScene.camera.fov, aspect, m_renderScene.camera.nearZ, m_renderScene.camera.farZ);
+												  ? Core::Math::orthographicLH_ReversedZ(10.0f, 10.0f / aspect,
+														m_renderScene.camera.nearZ, m_renderScene.camera.farZ)
+												  : Core::Math::perspectiveFovLH_ReversedZ(m_renderScene.camera.fov,
+														aspect, m_renderScene.camera.nearZ, m_renderScene.camera.farZ);
 			m_renderScene.camera.viewProjMatrix = m_renderScene.camera.viewMatrix * m_renderScene.camera.projMatrix;
 			m_renderScene.camera.invProjMatrix = m_renderScene.camera.projMatrix.Invert();
 			m_renderScene.camera.invViewProjMatrix = m_renderScene.camera.viewProjMatrix.Invert();

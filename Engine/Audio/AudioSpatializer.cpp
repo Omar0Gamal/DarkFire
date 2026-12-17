@@ -95,13 +95,8 @@ namespace Audio
 		}
 	}
 
-	void AudioSystemImpl::updateSpatialSource(
-		entt::entity handle,
-		ActiveSound& active,
-		Core::AudioSourceComponent& comp,
-		Core::Scene& scene,
-		float deltaTime
-	)
+	void AudioSystemImpl::updateSpatialSource(entt::entity handle, ActiveSound& active,
+		Core::AudioSourceComponent& comp, Core::Scene& scene, float deltaTime)
 	{
 		active.accumulatedTime += deltaTime;
 
@@ -154,8 +149,8 @@ namespace Audio
 
 		// Parameter smoothing (exponential slew rate)
 		float vAlpha = (comp.volumeSlewRateHz > 0.0f && deltaTime > 0.0f)
-			? (1.0f - std::exp(-deltaTime * comp.volumeSlewRateHz))
-			: 1.0f;
+						   ? (1.0f - std::exp(-deltaTime * comp.volumeSlewRateHz))
+						   : 1.0f;
 		active.currentVolume += (comp.targetVolume - active.currentVolume) * std::clamp(vAlpha, 0.0f, 1.0f);
 		if (!std::isfinite(active.currentVolume))
 		{
@@ -165,8 +160,8 @@ namespace Audio
 		comp.volume = active.currentVolume;
 
 		float pAlpha = (comp.pitchSlewRateHz > 0.0f && deltaTime > 0.0f)
-			? (1.0f - std::exp(-deltaTime * comp.pitchSlewRateHz))
-			: 1.0f;
+						   ? (1.0f - std::exp(-deltaTime * comp.pitchSlewRateHz))
+						   : 1.0f;
 		active.currentPitch += (comp.targetPitch - active.currentPitch) * std::clamp(pAlpha, 0.0f, 1.0f);
 		if (!std::isfinite(active.currentPitch))
 		{
@@ -184,7 +179,8 @@ namespace Audio
 		}
 		else if (active.type == SoundSourceType::ProceduralWind)
 		{
-			float gust = 0.75f + 0.25f * std::sin(active.accumulatedTime * 1.3f) * std::cos(active.accumulatedTime * 0.5f);
+			float gust =
+				0.75f + 0.25f * std::sin(active.accumulatedTime * 1.3f) * std::cos(active.accumulatedTime * 0.5f);
 			modVolume *= gust;
 		}
 

@@ -8,22 +8,12 @@
 
 namespace Core::Network
 {
-	void ClientPredictionEngine::recordPredictedTick(
-		uint64_t tickIndex,
-		const PlayerInputFrame& input,
-		const Physics::PhysicsStateSnapshot& snapshot,
-		uint64_t stateHash
-	)
+	void ClientPredictionEngine::recordPredictedTick(uint64_t tickIndex, const PlayerInputFrame& input,
+		const Physics::PhysicsStateSnapshot& snapshot, uint64_t stateHash)
 	{
 		DF_PROFILE_SCOPE("ClientPredictionEngine::RecordPredictedTick");
 		size_t idx = tickIndex % kRingBufferSize;
-		m_ringBuffer[idx] = PredictedFrameRecord{
-			tickIndex,
-			input,
-			snapshot,
-			stateHash,
-			true
-		};
+		m_ringBuffer[idx] = PredictedFrameRecord{tickIndex, input, snapshot, stateHash, true};
 
 		if (tickIndex > m_currentPredictedTick)
 		{
@@ -31,10 +21,8 @@ namespace Core::Network
 		}
 	}
 
-	std::vector<PlayerInputFrame> ClientPredictionEngine::buildRedundantInputPayload(
-		uint64_t upToTick,
-		uint32_t count
-	) const
+	std::vector<PlayerInputFrame> ClientPredictionEngine::buildRedundantInputPayload(uint64_t upToTick,
+		uint32_t count) const
 	{
 		std::vector<PlayerInputFrame> payload;
 		if (count == 0)
@@ -63,13 +51,8 @@ namespace Core::Network
 	}
 
 	ClientPredictionEngine::ReconciliationResult ClientPredictionEngine::reconcileWithAuthoritativeSnapshot(
-		Core::Scene& scene,
-		Physics::PhysicsWorld& physics,
-		const Physics::PhysicsStateSnapshot& serverSnapshot,
-		InputApplyCallback applyInputFn,
-		float fixedDt,
-		float positionErrorTolerance
-	)
+		Core::Scene& scene, Physics::PhysicsWorld& physics, const Physics::PhysicsStateSnapshot& serverSnapshot,
+		InputApplyCallback applyInputFn, float fixedDt, float positionErrorTolerance)
 	{
 		DF_PROFILE_SCOPE("ClientPredictionEngine::ReconcileWithAuthoritativeSnapshot");
 		ReconciliationResult result;

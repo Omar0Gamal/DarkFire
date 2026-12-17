@@ -13,11 +13,9 @@
 
 namespace Physics
 {
-	bool TestSphereTriangleMesh(
-		const Core::ColliderComponent& sphereCol, const Core::TransformComponent& sphereTrans,
-		const Core::ColliderComponent& meshCol, const Core::TransformComponent& meshTrans,
-		Vector3& outNormal, float& outPenetration
-	)
+	bool TestSphereTriangleMesh(const Core::ColliderComponent& sphereCol, const Core::TransformComponent& sphereTrans,
+		const Core::ColliderComponent& meshCol, const Core::TransformComponent& meshTrans, Vector3& outNormal,
+		float& outPenetration)
 	{
 		if (!meshCol.collisionMesh || !meshCol.collisionMesh->bvh) return false;
 
@@ -60,11 +58,9 @@ namespace Physics
 		return hit;
 	}
 
-	bool TestOBBTriangleMesh(
-		const Core::ColliderComponent& boxCol, const Core::TransformComponent& boxTrans,
-		const Core::ColliderComponent& meshCol, const Core::TransformComponent& meshTrans,
-		Vector3& outNormal, float& outPenetration
-	)
+	bool TestOBBTriangleMesh(const Core::ColliderComponent& boxCol, const Core::TransformComponent& boxTrans,
+		const Core::ColliderComponent& meshCol, const Core::TransformComponent& meshTrans, Vector3& outNormal,
+		float& outPenetration)
 	{
 		if (!meshCol.collisionMesh || !meshCol.collisionMesh->bvh) return false;
 
@@ -80,22 +76,27 @@ namespace Physics
 			float len = localOBB.axes[i].Length();
 			if (len > 1e-6f) localOBB.axes[i] /= len;
 		}
-		localOBB.extents = Vector3(
-			obb.extents.x / std::max(meshTrans.scale.x, 1e-4f),
-			obb.extents.y / std::max(meshTrans.scale.y, 1e-4f),
-			obb.extents.z / std::max(meshTrans.scale.z, 1e-4f)
-		);
+		localOBB.extents = Vector3(obb.extents.x / std::max(meshTrans.scale.x, 1e-4f),
+			obb.extents.y / std::max(meshTrans.scale.y, 1e-4f), obb.extents.z / std::max(meshTrans.scale.z, 1e-4f));
 
-		Vector3 localOBBAABBMin(
-			localOBB.center.x - (std::abs(localOBB.axes[0].x) * localOBB.extents.x + std::abs(localOBB.axes[1].x) * localOBB.extents.y + std::abs(localOBB.axes[2].x) * localOBB.extents.z),
-			localOBB.center.y - (std::abs(localOBB.axes[0].y) * localOBB.extents.x + std::abs(localOBB.axes[1].y) * localOBB.extents.y + std::abs(localOBB.axes[2].y) * localOBB.extents.z),
-			localOBB.center.z - (std::abs(localOBB.axes[0].z) * localOBB.extents.x + std::abs(localOBB.axes[1].z) * localOBB.extents.y + std::abs(localOBB.axes[2].z) * localOBB.extents.z)
-		);
-		Vector3 localOBBAABBMax(
-			localOBB.center.x + (std::abs(localOBB.axes[0].x) * localOBB.extents.x + std::abs(localOBB.axes[1].x) * localOBB.extents.y + std::abs(localOBB.axes[2].x) * localOBB.extents.z),
-			localOBB.center.y + (std::abs(localOBB.axes[0].y) * localOBB.extents.x + std::abs(localOBB.axes[1].y) * localOBB.extents.y + std::abs(localOBB.axes[2].y) * localOBB.extents.z),
-			localOBB.center.z + (std::abs(localOBB.axes[0].z) * localOBB.extents.x + std::abs(localOBB.axes[1].z) * localOBB.extents.y + std::abs(localOBB.axes[2].z) * localOBB.extents.z)
-		);
+		Vector3 localOBBAABBMin(localOBB.center.x - (std::abs(localOBB.axes[0].x) * localOBB.extents.x +
+														std::abs(localOBB.axes[1].x) * localOBB.extents.y +
+														std::abs(localOBB.axes[2].x) * localOBB.extents.z),
+			localOBB.center.y -
+				(std::abs(localOBB.axes[0].y) * localOBB.extents.x + std::abs(localOBB.axes[1].y) * localOBB.extents.y +
+					std::abs(localOBB.axes[2].y) * localOBB.extents.z),
+			localOBB.center.z -
+				(std::abs(localOBB.axes[0].z) * localOBB.extents.x + std::abs(localOBB.axes[1].z) * localOBB.extents.y +
+					std::abs(localOBB.axes[2].z) * localOBB.extents.z));
+		Vector3 localOBBAABBMax(localOBB.center.x + (std::abs(localOBB.axes[0].x) * localOBB.extents.x +
+														std::abs(localOBB.axes[1].x) * localOBB.extents.y +
+														std::abs(localOBB.axes[2].x) * localOBB.extents.z),
+			localOBB.center.y +
+				(std::abs(localOBB.axes[0].y) * localOBB.extents.x + std::abs(localOBB.axes[1].y) * localOBB.extents.y +
+					std::abs(localOBB.axes[2].y) * localOBB.extents.z),
+			localOBB.center.z +
+				(std::abs(localOBB.axes[0].z) * localOBB.extents.x + std::abs(localOBB.axes[1].z) * localOBB.extents.y +
+					std::abs(localOBB.axes[2].z) * localOBB.extents.z));
 
 		std::vector<uint32_t> candidateTris;
 		meshCol.collisionMesh->bvh->queryAABB(localOBBAABBMin, localOBBAABBMax, candidateTris);
@@ -130,10 +131,9 @@ namespace Physics
 		return hit;
 	}
 
-	bool TestCapsuleTriangleMesh(
-		const Core::ColliderComponent& capCol, const Core::TransformComponent& capTrans,
-		const Core::ColliderComponent& meshCol, const Core::TransformComponent& meshTrans,
-		Vector3& outNormal, float& outPenetration)
+	bool TestCapsuleTriangleMesh(const Core::ColliderComponent& capCol, const Core::TransformComponent& capTrans,
+		const Core::ColliderComponent& meshCol, const Core::TransformComponent& meshTrans, Vector3& outNormal,
+		float& outPenetration)
 	{
 		if (!meshCol.collisionMesh || !meshCol.collisionMesh->bvh) return false;
 
@@ -151,16 +151,8 @@ namespace Physics
 		float avgScale = (meshTrans.scale.x + meshTrans.scale.y + meshTrans.scale.z) / 3.0f;
 		float localRadius = capCol.radius / (avgScale > 1e-4f ? avgScale : 1.0f);
 
-		Vector3 minSeg(
-			std::min(localP0.x, localP1.x),
-			std::min(localP0.y, localP1.y),
-			std::min(localP0.z, localP1.z)
-		);
-		Vector3 maxSeg(
-			std::max(localP0.x, localP1.x),
-			std::max(localP0.y, localP1.y),
-			std::max(localP0.z, localP1.z)
-		);
+		Vector3 minSeg(std::min(localP0.x, localP1.x), std::min(localP0.y, localP1.y), std::min(localP0.z, localP1.z));
+		Vector3 maxSeg(std::max(localP0.x, localP1.x), std::max(localP0.y, localP1.y), std::max(localP0.z, localP1.z));
 		Vector3 rVec(localRadius, localRadius, localRadius);
 		Vector3 boxMin = minSeg - rVec;
 		Vector3 boxMax = maxSeg + rVec;

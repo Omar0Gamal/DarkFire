@@ -14,12 +14,8 @@ namespace Core::Renderer
 	{
 	public:
 		ComputeKernel() = default;
-		ComputeKernel(
-			RHI::IGpuDevice& device,
-			ShaderLibrary& shaderLib,
-			const std::string& name,
-			const std::filesystem::path& shaderPath,
-			uint32_t constantBufferSize = 0);
+		ComputeKernel(RHI::IGpuDevice& device, ShaderLibrary& shaderLib, const std::string& name,
+			const std::filesystem::path& shaderPath, uint32_t constantBufferSize = 0);
 		~ComputeKernel() = default;
 
 		ComputeKernel(const ComputeKernel&) = default;
@@ -27,12 +23,8 @@ namespace Core::Renderer
 		ComputeKernel(ComputeKernel&&) noexcept = default;
 		ComputeKernel& operator=(ComputeKernel&&) noexcept = default;
 
-		bool init(
-			RHI::IGpuDevice& device,
-			ShaderLibrary& shaderLib,
-			const std::string& name,
-			const std::filesystem::path& shaderPath,
-			uint32_t constantBufferSize = 0);
+		bool init(RHI::IGpuDevice& device, ShaderLibrary& shaderLib, const std::string& name,
+			const std::filesystem::path& shaderPath, uint32_t constantBufferSize = 0);
 
 		[[nodiscard]] bool isValid() const noexcept;
 
@@ -57,7 +49,8 @@ namespace Core::Renderer
 		}
 
 		void setOutput(RHI::IGpuContext& ctx, uint32_t slot, RHI::IGpuTexture* uavTex, uint32_t mipSlice = 0);
-		void setOutput(RHI::IGpuContext& ctx, uint32_t slot, const std::shared_ptr<RHI::IGpuTexture>& uavTex, uint32_t mipSlice = 0)
+		void setOutput(RHI::IGpuContext& ctx, uint32_t slot, const std::shared_ptr<RHI::IGpuTexture>& uavTex,
+			uint32_t mipSlice = 0)
 		{
 			setOutput(ctx, slot, uavTex.get(), mipSlice);
 		}
@@ -76,18 +69,15 @@ namespace Core::Renderer
 
 		void dispatchGroups(RHI::IGpuContext& ctx, uint32_t groupsX, uint32_t groupsY, uint32_t groupsZ = 1);
 
-		void dispatchThreads(
-			RHI::IGpuContext& ctx,
-			uint32_t threadsX,
-			uint32_t threadsY,
-			uint32_t threadsZ = 1,
-			uint32_t groupSizeX = 8,
-			uint32_t groupSizeY = 8,
-			uint32_t groupSizeZ = 1);
+		void dispatchThreads(RHI::IGpuContext& ctx, uint32_t threadsX, uint32_t threadsY, uint32_t threadsZ = 1,
+			uint32_t groupSizeX = 8, uint32_t groupSizeY = 8, uint32_t groupSizeZ = 1);
 
 		[[nodiscard]] const std::string& getName() const noexcept { return m_name; }
 		[[nodiscard]] const std::shared_ptr<RHI::IComputeShader>& getShader() const noexcept { return m_shader; }
-		[[nodiscard]] const std::shared_ptr<RHI::IGpuBuffer>& getConstantBuffer() const noexcept { return m_constantBuffer; }
+		[[nodiscard]] const std::shared_ptr<RHI::IGpuBuffer>& getConstantBuffer() const noexcept
+		{
+			return m_constantBuffer;
+		}
 
 	private:
 		std::string m_name;

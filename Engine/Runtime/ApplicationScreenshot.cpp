@@ -5,7 +5,7 @@ namespace Runtime
 {
 	void Application::requestScreenshot(const std::string& path, ScreenshotCallback onComplete, int atFrame)
 	{
-		m_pendingScreenshots.push_back(PendingScreenshot{ path, std::move(onComplete), atFrame });
+		m_pendingScreenshots.push_back(PendingScreenshot{path, std::move(onComplete), atFrame});
 	}
 
 	// Called from run() after every layer's onUpdate (scene fully rendered) and before ImGui + Present.

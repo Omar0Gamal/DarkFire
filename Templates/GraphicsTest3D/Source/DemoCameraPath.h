@@ -10,10 +10,10 @@ namespace GraphicsTest3D
 	// Two keys with the same pose produce a hold; the first and last keys ease in/out.
 	struct DemoCameraKey
 	{
-		float time = 0.0f;              // seconds from the start of the path
+		float time = 0.0f; // seconds from the start of the path
 		Core::Vector3 position;
-		float pitchDegrees = 0.0f;      // negative looks up (matches TransformComponent euler X)
-		float yawDegrees = 0.0f;        // 90 looks down +X (the classic Sponza nave)
+		float pitchDegrees = 0.0f; // negative looks up (matches TransformComponent euler X)
+		float yawDegrees = 0.0f;   // 90 looks down +X (the classic Sponza nave)
 	};
 
 	struct DemoCameraPose

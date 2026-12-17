@@ -4,8 +4,7 @@
 
 namespace Core::Renderer
 {
-	std::vector<FoliageInstance> FoliagePainter::paintInstances(
-		const Vector3& brushCenter,
+	std::vector<FoliageInstance> FoliagePainter::paintInstances(const Vector3& brushCenter,
 		const FoliagePaintSettings& settings,
 		const std::function<bool(const Vector3& testPos, Vector3& outSurfacePoint, Vector3& outNormal)>& surfaceQuery)
 	{
@@ -20,7 +19,8 @@ namespace Core::Renderer
 		instances.reserve(candidateCount);
 
 		uint32_t rng = (settings.seed != 0) ? settings.seed : 1337u;
-		auto nextFloat = [&rng]() noexcept -> float {
+		auto nextFloat = [&rng]() noexcept -> float
+		{
 			rng = rng * 1664525u + 1013904223u;
 			return static_cast<float>(rng & 0x00FFFFFF) / static_cast<float>(0x01000000);
 		};
@@ -69,7 +69,7 @@ namespace Core::Renderer
 			const float yaw = nextFloat() * Math::TWO_PI;
 			const Quaternion rot = Quaternion::CreateFromAxisAngle(surfaceNormal, yaw);
 
-			instances.push_back({ surfacePoint, rot, Vector3(s, s, s) });
+			instances.push_back({surfacePoint, rot, Vector3(s, s, s)});
 		}
 
 		return instances;
@@ -87,7 +87,7 @@ namespace Core::Renderer
 
 		for (const auto& inst : instances)
 		{
-			const float maxDim = (std::max)({ inst.scale.x, inst.scale.y, inst.scale.z });
+			const float maxDim = (std::max)({inst.scale.x, inst.scale.y, inst.scale.z});
 			const Vector3 extents(maxDim, maxDim, maxDim);
 
 			minPoint = Vector3::Min(minPoint, inst.position - extents);

@@ -14,19 +14,20 @@ namespace Core
 
 	bool PrefabOverrideMap::hasOverride(const UUID& uuid, std::string_view comp, std::string_view prop) const
 	{
-		PropertyOverrideKey key{ uuid, std::string(comp), std::string(prop) };
+		PropertyOverrideKey key{uuid, std::string(comp), std::string(prop)};
 		return overrides.find(key) != overrides.end();
 	}
 
-	void PrefabOverrideMap::setOverride(const UUID& uuid, std::string_view comp, std::string_view prop, std::string_view jsonValue)
+	void PrefabOverrideMap::setOverride(const UUID& uuid, std::string_view comp, std::string_view prop,
+		std::string_view jsonValue)
 	{
-		PropertyOverrideKey key{ uuid, std::string(comp), std::string(prop) };
-		overrides[key] = PropertyOverrideValue{ std::string(jsonValue) };
+		PropertyOverrideKey key{uuid, std::string(comp), std::string(prop)};
+		overrides[key] = PropertyOverrideValue{std::string(jsonValue)};
 	}
 
 	void PrefabOverrideMap::removeOverride(const UUID& uuid, std::string_view comp, std::string_view prop)
 	{
-		PropertyOverrideKey key{ uuid, std::string(comp), std::string(prop) };
+		PropertyOverrideKey key{uuid, std::string(comp), std::string(prop)};
 		overrides.erase(key);
 	}
 
@@ -93,7 +94,7 @@ namespace Core
 		}
 
 		std::unordered_set<AssetGuid> visited;
-		std::vector<AssetGuid> queue = { candidateChildGuid };
+		std::vector<AssetGuid> queue = {candidateChildGuid};
 		visited.insert(candidateChildGuid);
 
 		while (!queue.empty())
@@ -125,11 +126,8 @@ namespace Core
 		return false;
 	}
 
-	Result<Entity, std::string> NestedPrefabSystem::instantiatePrefab(
-		Scene& scene,
-		AssetGuid prefabGuid,
-		const PrefabOverrideMap* overrides,
-		Entity parent)
+	Result<Entity, std::string> NestedPrefabSystem::instantiatePrefab(Scene& scene, AssetGuid prefabGuid,
+		const PrefabOverrideMap* overrides, Entity parent)
 	{
 		std::string jsonStr;
 		const std::string* inMemory = getPrefabTemplate(prefabGuid);
@@ -218,14 +216,17 @@ namespace Core
 					}
 					else if (key.propertyName == "rotation")
 					{
-						t.rotation = Quaternion(j[0].get<float>(), j[1].get<float>(), j[2].get<float>(), j[3].get<float>());
+						t.rotation =
+							Quaternion(j[0].get<float>(), j[1].get<float>(), j[2].get<float>(), j[3].get<float>());
 					}
 					else if (key.propertyName == "scale")
 					{
 						t.scale = Vector3(j[0].get<float>(), j[1].get<float>(), j[2].get<float>());
 					}
 				}
-				catch (...) {}
+				catch (...)
+				{
+				}
 			}
 			else
 			{
@@ -245,7 +246,9 @@ namespace Core
 							}
 						}
 					}
-					catch (...) {}
+					catch (...)
+					{
+					}
 				}
 			}
 		}
@@ -279,9 +282,7 @@ namespace Core
 		return true;
 	}
 
-	bool NestedPrefabSystem::repairMovedAssetReference(
-		AssetGuid guid,
-		const std::filesystem::path& oldPath,
+	bool NestedPrefabSystem::repairMovedAssetReference(AssetGuid guid, const std::filesystem::path& oldPath,
 		const std::filesystem::path& newPath)
 	{
 		(void)guid;

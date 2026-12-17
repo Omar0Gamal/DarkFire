@@ -32,7 +32,9 @@ namespace Editor
 						m_projectName = j["Project"]["Name"].get<std::string>();
 					}
 				}
-				catch (...) {}
+				catch (...)
+				{
+				}
 			}
 		}
 
@@ -56,65 +58,70 @@ namespace Editor
 		std::filesystem::path stagingDir = std::filesystem::path(m_outputDir) / m_projectName / "Package";
 		m_finalOutputDir = stagingDir.string();
 
-		std::thread([this, stagingDir, configName]() {
-			try
+		std::thread(
+			[this, stagingDir, configName]()
 			{
-				std::error_code ec;
-				std::filesystem::create_directories(stagingDir, ec);
-
-				// Step 1: Run dfcook to cook incrementally, create .paks, and stage runtime files by hash
-				m_progress = 0.25f;
-				m_statusMessage = "Cooking assets, building PAK archives & staging...";
-
-				std::string dfcookPath = "bin/" + configName + "-windows-x86_64/Tools/dfcook/dfcook.exe";
-				if (!std::filesystem::exists(dfcookPath))
+				try
 				{
-					dfcookPath = "bin/Debug-windows-x86_64/Tools/dfcook/dfcook.exe";
+					std::error_code ec;
+					std::filesystem::create_directories(stagingDir, ec);
+
+					// Step 1: Run dfcook to cook incrementally, create .paks, and stage runtime files by hash
+					m_progress = 0.25f;
+					m_statusMessage = "Cooking assets, building PAK archives & staging...";
+
+					std::string dfcookPath = "bin/" + configName + "-windows-x86_64/Tools/dfcook/dfcook.exe";
+					if (!std::filesystem::exists(dfcookPath))
+					{
+						dfcookPath = "bin/Debug-windows-x86_64/Tools/dfcook/dfcook.exe";
+					}
+
+					if (!std::filesystem::exists(dfcookPath))
+					{
+						throw std::runtime_error("dfcook.exe not found. Please build Tools/dfcook first.");
+					}
+
+					std::string cmd = "\"" + dfcookPath + "\" --project \"" + m_projectPath.string() +
+									  "\" --output \"" + stagingDir.string() + "\" --all --stage " + configName;
+					cmd += m_useCookCache ? " --cache" : " --force";
+
+					STARTUPINFOA si{};
+					si.cb = sizeof(si);
+					si.dwFlags |= STARTF_USESHOWWINDOW;
+					si.wShowWindow = SW_HIDE;
+					PROCESS_INFORMATION pi{};
+
+					if (!CreateProcessA(nullptr, cmd.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr,
+							nullptr, &si, &pi))
+					{
+						throw std::runtime_error("Failed to launch dfcook.exe.");
+					}
+
+					WaitForSingleObject(pi.hProcess, INFINITE);
+					DWORD exitCode = 1;
+					GetExitCodeProcess(pi.hProcess, &exitCode);
+					CloseHandle(pi.hProcess);
+					CloseHandle(pi.hThread);
+
+					if (exitCode != 0)
+					{
+						throw std::runtime_error("dfcook failed with exit code " + std::to_string(exitCode));
+					}
+
+					m_progress = 1.0f;
+					m_statusMessage = "Packaging finished successfully!";
+					m_packagingSuccess = true;
+				}
+				catch (const std::exception& e)
+				{
+					m_statusMessage = std::string("Packaging error: ") + e.what();
+					m_packagingSuccess = false;
 				}
 
-				if (!std::filesystem::exists(dfcookPath))
-				{
-					throw std::runtime_error("dfcook.exe not found. Please build Tools/dfcook first.");
-				}
-
-				std::string cmd = "\"" + dfcookPath + "\" --project \"" + m_projectPath.string() + "\" --output \"" + stagingDir.string() + "\" --all --stage " + configName;
-				cmd += m_useCookCache ? " --cache" : " --force";
-
-				STARTUPINFOA si{};
-				si.cb = sizeof(si);
-				si.dwFlags |= STARTF_USESHOWWINDOW;
-				si.wShowWindow = SW_HIDE;
-				PROCESS_INFORMATION pi{};
-
-				if (!CreateProcessA(nullptr, cmd.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi))
-				{
-					throw std::runtime_error("Failed to launch dfcook.exe.");
-				}
-
-				WaitForSingleObject(pi.hProcess, INFINITE);
-				DWORD exitCode = 1;
-				GetExitCodeProcess(pi.hProcess, &exitCode);
-				CloseHandle(pi.hProcess);
-				CloseHandle(pi.hThread);
-
-				if (exitCode != 0)
-				{
-					throw std::runtime_error("dfcook failed with exit code " + std::to_string(exitCode));
-				}
-
-				m_progress = 1.0f;
-				m_statusMessage = "Packaging finished successfully!";
-				m_packagingSuccess = true;
-			}
-			catch (const std::exception& e)
-			{
-				m_statusMessage = std::string("Packaging error: ") + e.what();
-				m_packagingSuccess = false;
-			}
-
-			m_isPackaging = false;
-			m_packagingFinished = true;
-		}).detach();
+				m_isPackaging = false;
+				m_packagingFinished = true;
+			})
+			.detach();
 	}
 
 	void PackagingModal::draw()
@@ -130,7 +137,7 @@ namespace Editor
 			ImGui::Text("Project File: %s", m_projectPath.string().c_str());
 			ImGui::Separator();
 
-			const char* configs[] = { "Release", "Debug", "Dist (Shipping)" };
+			const char* configs[] = {"Release", "Debug", "Dist (Shipping)"};
 			ImGui::Combo("Build Configuration", &m_configIndex, configs, IM_ARRAYSIZE(configs));
 
 			char outBuf[256]{};

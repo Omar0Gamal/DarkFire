@@ -97,7 +97,7 @@ namespace Core::Renderer::Validation
 		const uint32_t skyY0 = static_cast<uint32_t>(options.skyRect.y0 * height);
 		const uint32_t skyY1 = static_cast<uint32_t>(options.skyRect.y1 * height);
 		double skySum = 0.0;
-		double skyRgbSum[3] = { 0.0, 0.0, 0.0 };
+		double skyRgbSum[3] = {0.0, 0.0, 0.0};
 		uint64_t skyCount = 0;
 
 		double lumSum = 0.0;
@@ -160,7 +160,8 @@ namespace Core::Renderer::Validation
 		return s;
 	}
 
-	bool ImageMetrics::LoadRGBA8(const std::string& path, std::vector<uint8_t>& outPixels, uint32_t& outWidth, uint32_t& outHeight)
+	bool ImageMetrics::LoadRGBA8(const std::string& path, std::vector<uint8_t>& outPixels, uint32_t& outWidth,
+		uint32_t& outHeight)
 	{
 #ifdef _WIN32
 		EnsureComInitialized();
@@ -177,7 +178,8 @@ namespace Core::Renderer::Validation
 		DirectX::ScratchImage converted;
 		if (img->format != DXGI_FORMAT_R8G8B8A8_UNORM)
 		{
-			hr = DirectX::Convert(*img, DXGI_FORMAT_R8G8B8A8_UNORM, DirectX::TEX_FILTER_DEFAULT, DirectX::TEX_THRESHOLD_DEFAULT, converted);
+			hr = DirectX::Convert(*img, DXGI_FORMAT_R8G8B8A8_UNORM, DirectX::TEX_FILTER_DEFAULT,
+				DirectX::TEX_THRESHOLD_DEFAULT, converted);
 			if (FAILED(hr))
 			{
 				return false;
@@ -195,7 +197,10 @@ namespace Core::Renderer::Validation
 		}
 		return true;
 #else
-		(void)path; (void)outPixels; (void)outWidth; (void)outHeight;
+		(void)path;
+		(void)outPixels;
+		(void)outWidth;
+		(void)outHeight;
 		return false;
 #endif
 	}
@@ -219,8 +224,8 @@ namespace Core::Renderer::Validation
 		return c;
 	}
 
-	std::optional<ImageComparison> ImageMetrics::CompareFiles(const std::string& oursPath, const std::string& referencePath,
-		std::string* error, const ImageStatsOptions& options)
+	std::optional<ImageComparison> ImageMetrics::CompareFiles(const std::string& oursPath,
+		const std::string& referencePath, std::string* error, const ImageStatsOptions& options)
 	{
 		std::vector<uint8_t> a, b;
 		uint32_t aw = 0, ah = 0, bw = 0, bh = 0;
@@ -236,14 +241,17 @@ namespace Core::Renderer::Validation
 		}
 		if (aw != bw || ah != bh)
 		{
-			if (error) *error = "size mismatch: " + std::to_string(aw) + "x" + std::to_string(ah) + " vs " + std::to_string(bw) + "x" + std::to_string(bh);
+			if (error)
+				*error = "size mismatch: " + std::to_string(aw) + "x" + std::to_string(ah) + " vs " +
+						 std::to_string(bw) + "x" + std::to_string(bh);
 			return std::nullopt;
 		}
 		return Compare(Compute(a.data(), aw, ah, static_cast<size_t>(aw) * 4, options),
 			Compute(b.data(), bw, bh, static_cast<size_t>(bw) * 4, options));
 	}
 
-	std::vector<ValidationCheckResult> ImageMetrics::Evaluate(const ImageComparison& c, const ReferenceMatchThresholds& t)
+	std::vector<ValidationCheckResult> ImageMetrics::Evaluate(const ImageComparison& c,
+		const ReferenceMatchThresholds& t)
 	{
 		std::vector<ValidationCheckResult> checks;
 		checks.push_back(RangeCheck("Median luminance ratio", c.medianRatio, t.medianRatioMin, t.medianRatioMax));
@@ -264,10 +272,12 @@ namespace Core::Renderer::Validation
 				worstIdx = i;
 			}
 		}
-		ValidationCheckResult regions = RangeCheck("Worst region luminance ratio", worst, t.regionRatioMin, t.regionRatioMax);
+		ValidationCheckResult regions =
+			RangeCheck("Worst region luminance ratio", worst, t.regionRatioMin, t.regionRatioMax);
 		const uint32_t cols = std::max(c.ours.gridCols, 1u);
 		regions.details = std::to_string(outOfRange) + " of " + std::to_string(c.regionRatio.size()) +
-			" regions out of range; worst at row " + std::to_string(worstIdx / cols) + ", col " + std::to_string(worstIdx % cols);
+						  " regions out of range; worst at row " + std::to_string(worstIdx / cols) + ", col " +
+						  std::to_string(worstIdx % cols);
 		checks.push_back(regions);
 		return checks;
 	}
@@ -276,33 +286,25 @@ namespace Core::Renderer::Validation
 	{
 		auto statsJson = [](const ImageStats& s)
 		{
-			return nlohmann::json{
-				{ "width", s.width }, { "height", s.height },
-				{ "meanLuminance", s.meanLuminance },
-				{ "p5", s.p5 }, { "p25", s.p25 }, { "p50", s.p50 }, { "p75", s.p75 }, { "p95", s.p95 },
-				{ "nearBlackPercent", s.nearBlackPercent },
-				{ "meanSaturation", s.meanSaturation },
-				{ "skyLuminance", s.skyLuminance },
-				{ "skySrgb", { s.skySrgb[0], s.skySrgb[1], s.skySrgb[2] } },
-				{ "gridRows", s.gridRows }, { "gridCols", s.gridCols },
-				{ "regionLuminance", s.regionLuminance }
-			};
+			return nlohmann::json{{"width", s.width}, {"height", s.height}, {"meanLuminance", s.meanLuminance},
+				{"p5", s.p5}, {"p25", s.p25}, {"p50", s.p50}, {"p75", s.p75}, {"p95", s.p95},
+				{"nearBlackPercent", s.nearBlackPercent}, {"meanSaturation", s.meanSaturation},
+				{"skyLuminance", s.skyLuminance}, {"skySrgb", {s.skySrgb[0], s.skySrgb[1], s.skySrgb[2]}},
+				{"gridRows", s.gridRows}, {"gridCols", s.gridCols}, {"regionLuminance", s.regionLuminance}};
 		};
 
 		nlohmann::json j;
 		j["ours"] = statsJson(c.ours);
 		j["reference"] = statsJson(c.reference);
-		j["ratios"] = {
-			{ "mean", c.meanRatio }, { "median", c.medianRatio }, { "p25", c.p25Ratio },
-			{ "p95", c.p95Ratio }, { "sky", c.skyRatio }, { "regions", c.regionRatio }
-		};
+		j["ratios"] = {{"mean", c.meanRatio}, {"median", c.medianRatio}, {"p25", c.p25Ratio}, {"p95", c.p95Ratio},
+			{"sky", c.skyRatio}, {"regions", c.regionRatio}};
 		bool allPassed = true;
 		nlohmann::json checksJson = nlohmann::json::array();
 		for (const auto& chk : checks)
 		{
 			allPassed = allPassed && chk.passed;
-			checksJson.push_back({ { "name", chk.name }, { "passed", chk.passed },
-				{ "measured", chk.measuredValue }, { "expected", chk.expectedRange }, { "details", chk.details } });
+			checksJson.push_back({{"name", chk.name}, {"passed", chk.passed}, {"measured", chk.measuredValue},
+				{"expected", chk.expectedRange}, {"details", chk.details}});
 		}
 		j["checks"] = checksJson;
 		j["passed"] = allPassed;
@@ -313,13 +315,20 @@ namespace Core::Renderer::Validation
 	{
 		std::ostringstream o;
 		o << "Reference comparison (ratios are ours/reference; 1.00 = match)\n";
-		o << "  mean lum     ours " << Fmt(c.ours.meanLuminance, 4) << "  ref " << Fmt(c.reference.meanLuminance, 4) << "  ratio " << Fmt(c.meanRatio, 2) << "\n";
-		o << "  median lum   ours " << Fmt(c.ours.p50, 4) << "  ref " << Fmt(c.reference.p50, 4) << "  ratio " << Fmt(c.medianRatio, 2) << "\n";
-		o << "  p25 lum      ours " << Fmt(c.ours.p25, 4) << "  ref " << Fmt(c.reference.p25, 4) << "  ratio " << Fmt(c.p25Ratio, 2) << "\n";
-		o << "  p95 lum      ours " << Fmt(c.ours.p95, 4) << "  ref " << Fmt(c.reference.p95, 4) << "  ratio " << Fmt(c.p95Ratio, 2) << "\n";
-		o << "  near-black%  ours " << Fmt(c.ours.nearBlackPercent, 1) << "  ref " << Fmt(c.reference.nearBlackPercent, 1) << "\n";
-		o << "  saturation   ours " << Fmt(c.ours.meanSaturation, 3) << "  ref " << Fmt(c.reference.meanSaturation, 3) << "\n";
-		o << "  sky lum      ours " << Fmt(c.ours.skyLuminance, 4) << "  ref " << Fmt(c.reference.skyLuminance, 4) << "  ratio " << Fmt(c.skyRatio, 2) << "\n";
+		o << "  mean lum     ours " << Fmt(c.ours.meanLuminance, 4) << "  ref " << Fmt(c.reference.meanLuminance, 4)
+		  << "  ratio " << Fmt(c.meanRatio, 2) << "\n";
+		o << "  median lum   ours " << Fmt(c.ours.p50, 4) << "  ref " << Fmt(c.reference.p50, 4) << "  ratio "
+		  << Fmt(c.medianRatio, 2) << "\n";
+		o << "  p25 lum      ours " << Fmt(c.ours.p25, 4) << "  ref " << Fmt(c.reference.p25, 4) << "  ratio "
+		  << Fmt(c.p25Ratio, 2) << "\n";
+		o << "  p95 lum      ours " << Fmt(c.ours.p95, 4) << "  ref " << Fmt(c.reference.p95, 4) << "  ratio "
+		  << Fmt(c.p95Ratio, 2) << "\n";
+		o << "  near-black%  ours " << Fmt(c.ours.nearBlackPercent, 1) << "  ref "
+		  << Fmt(c.reference.nearBlackPercent, 1) << "\n";
+		o << "  saturation   ours " << Fmt(c.ours.meanSaturation, 3) << "  ref " << Fmt(c.reference.meanSaturation, 3)
+		  << "\n";
+		o << "  sky lum      ours " << Fmt(c.ours.skyLuminance, 4) << "  ref " << Fmt(c.reference.skyLuminance, 4)
+		  << "  ratio " << Fmt(c.skyRatio, 2) << "\n";
 		o << "  region ratios (" << c.ours.gridRows << "x" << c.ours.gridCols << "):\n";
 		const uint32_t cols = std::max(c.ours.gridCols, 1u);
 		for (size_t i = 0; i < c.regionRatio.size(); ++i)
@@ -332,7 +341,7 @@ namespace Core::Renderer::Validation
 		{
 			allPassed = allPassed && chk.passed;
 			o << "  [" << (chk.passed ? "PASS" : "FAIL") << "] " << chk.name << ": " << chk.measuredValue
-				<< " expected " << chk.expectedRange << (chk.details.empty() ? "" : " (" + chk.details + ")") << "\n";
+			  << " expected " << chk.expectedRange << (chk.details.empty() ? "" : " (" + chk.details + ")") << "\n";
 		}
 		o << "  RESULT: " << (allPassed ? "PASS" : "FAIL") << "\n";
 		return o.str();

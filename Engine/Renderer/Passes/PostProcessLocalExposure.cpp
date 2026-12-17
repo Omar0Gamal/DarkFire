@@ -8,7 +8,8 @@ namespace Core::Renderer
 	void SceneRenderer::passLocalExposure(const RenderScene& scene)
 	{
 		DF_PROFILE_SCOPE("passLocalExposure");
-		if (scene.environment.localExposure <= 0.001f || !m_psLocalExposureLuma || !m_psLocalExposureDown || !m_localExposureChain[0])
+		if (scene.environment.localExposure <= 0.001f || !m_psLocalExposureLuma || !m_psLocalExposureDown ||
+			!m_localExposureChain[0])
 		{
 			return;
 		}
@@ -27,9 +28,9 @@ namespace Core::Renderer
 			const auto& target = m_localExposureChain[i];
 			if (!target) break;
 			const auto& desc = target->getDesc();
-			RHI::Viewport vp{ 0.0f, 0.0f, static_cast<float>(desc.width), static_cast<float>(desc.height), 0.0f, 1.0f };
+			RHI::Viewport vp{0.0f, 0.0f, static_cast<float>(desc.width), static_cast<float>(desc.height), 0.0f, 1.0f};
 			m_context->setViewport(vp);
-			m_context->setRenderTargets({ target }, nullptr);
+			m_context->setRenderTargets({target}, nullptr);
 			m_context->setPixelShader(i == 0 ? m_psLocalExposureLuma : m_psLocalExposureDown);
 			m_context->setShaderResourcePS(0, i == 0 ? m_hdrTexture : m_localExposureChain[i - 1]);
 			m_context->draw(3, 0);

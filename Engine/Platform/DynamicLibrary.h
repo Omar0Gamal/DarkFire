@@ -12,7 +12,10 @@ namespace Platform
 	{
 	public:
 		DynamicLibrary() = default;
-		explicit DynamicLibrary(HMODULE handle) : m_handle(handle) {}
+		explicit DynamicLibrary(HMODULE handle)
+			: m_handle(handle)
+		{
+		}
 		~DynamicLibrary();
 
 		DynamicLibrary(const DynamicLibrary&) = delete;

@@ -83,7 +83,8 @@ TEST_SUITE("Milestones 5, 6, 7 & 8: Profiler, Tracy, Zero-Allocation and Memory 
 			{
 				Core::ScopedZeroHeapScope zeroHeap(false);
 				physics.step(scene, 1.0f / 60.0f);
-				CHECK_MESSAGE(zeroHeap.getAllocationDelta() == 0, "PhysicsWorld::step allocated memory on heap in steady state!");
+				CHECK_MESSAGE(zeroHeap.getAllocationDelta() == 0,
+					"PhysicsWorld::step allocated memory on heap in steady state!");
 				CHECK_FALSE(zeroHeap.hasAllocations());
 			}
 		}
@@ -177,17 +178,19 @@ TEST_SUITE("Milestones 5, 6, 7 & 8: Profiler, Tracy, Zero-Allocation and Memory 
 			// PacketCipherAEAD encrypt/decrypt with pre-allocated buffer
 			Core::Network::SessionKey256 sessionKey{};
 			sessionKey.key.fill(0x7A);
-			std::vector<uint8_t> plaintext = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 };
+			std::vector<uint8_t> plaintext = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16};
 			std::vector<uint8_t> ciphertext;
 			ciphertext.reserve(128);
 			std::array<uint8_t, 16> tag{};
 
 			// Warmup
-			Core::Network::PacketCipherAEAD::encrypt(sessionKey, 1, nullptr, 0, plaintext.data(), plaintext.size(), ciphertext, tag);
+			Core::Network::PacketCipherAEAD::encrypt(sessionKey, 1, nullptr, 0, plaintext.data(), plaintext.size(),
+				ciphertext, tag);
 
 			{
 				Core::ScopedZeroHeapScope zeroHeap(false);
-				Core::Network::PacketCipherAEAD::encrypt(sessionKey, 2, nullptr, 0, plaintext.data(), plaintext.size(), ciphertext, tag);
+				Core::Network::PacketCipherAEAD::encrypt(sessionKey, 2, nullptr, 0, plaintext.data(), plaintext.size(),
+					ciphertext, tag);
 				CHECK_MESSAGE(zeroHeap.getAllocationDelta() == 0, "PacketCipherAEAD::encrypt allocated on heap!");
 			}
 		}
@@ -209,10 +212,10 @@ TEST_SUITE("Milestones 5, 6, 7 & 8: Profiler, Tracy, Zero-Allocation and Memory 
 
 			// Frame 1: Initial allocations
 			auto hTex1 = graph.declareTransientTexture("Color1", desc);
-			graph.addPass("Pass1", true,
+			graph.addPass(
+				"Pass1", true,
 				[&](Core::Renderer::RGPassBuilder& b) { b.writeTexture(hTex1, Core::Renderer::RGResourceAccess::RTV); },
-				[](Core::Renderer::RGPassContext&) {}
-			);
+				[](Core::Renderer::RGPassContext&) {});
 			graph.compile();
 			graph.execute(*context);
 			uint32_t baselineAllocCount = pool.getAllocatedTextureCount();
@@ -221,10 +224,10 @@ TEST_SUITE("Milestones 5, 6, 7 & 8: Profiler, Tracy, Zero-Allocation and Memory 
 			// Frame 2: Reset & reuse without new physical allocations
 			graph.reset();
 			auto hTex2 = graph.declareTransientTexture("Color2", desc);
-			graph.addPass("Pass2", true,
+			graph.addPass(
+				"Pass2", true,
 				[&](Core::Renderer::RGPassBuilder& b) { b.writeTexture(hTex2, Core::Renderer::RGResourceAccess::RTV); },
-				[](Core::Renderer::RGPassContext&) {}
-			);
+				[](Core::Renderer::RGPassContext&) {});
 			graph.compile();
 			graph.execute(*context);
 
@@ -282,7 +285,7 @@ TEST_SUITE("Milestones 5, 6, 7 & 8: Profiler, Tracy, Zero-Allocation and Memory 
 				Core::Network::ClientPredictionEngine prediction;
 				for (uint64_t t = 1; t <= 10; ++t)
 				{
-					Core::Network::PlayerInputFrame input{ t, Core::Vector3(1.0f, 0.0f, 0.0f), 0 };
+					Core::Network::PlayerInputFrame input{t, Core::Vector3(1.0f, 0.0f, 0.0f), 0};
 					Physics::PhysicsStateSnapshot snap{};
 					snap.tickIndex = t;
 					prediction.recordPredictedTick(t, input, snap, 0x1234);
@@ -309,7 +312,10 @@ TEST_SUITE("Milestones 5, 6, 7 & 8: Profiler, Tracy, Zero-Allocation and Memory 
 				desc.format = Core::RHI::PixelFormat::R8G8B8A8_UNORM;
 				desc.bindFlags = Core::RHI::BufferBindFlags::RenderTarget | Core::RHI::BufferBindFlags::ShaderResource;
 				auto t1 = rg.declareTransientTexture("T1", desc);
-				rg.addPass("P1", false, [&](Core::Renderer::RGPassBuilder& b) { b.writeTexture(t1, Core::Renderer::RGResourceAccess::RTV); }, [](Core::Renderer::RGPassContext&) {});
+				rg.addPass(
+					"P1", false, [&](Core::Renderer::RGPassBuilder& b)
+					{ b.writeTexture(t1, Core::Renderer::RGResourceAccess::RTV); },
+					[](Core::Renderer::RGPassContext&) {});
 				rg.compile();
 				rg.execute(*ctx);
 				rg.reset();
@@ -320,7 +326,8 @@ TEST_SUITE("Milestones 5, 6, 7 & 8: Profiler, Tracy, Zero-Allocation and Memory 
 		size_t afterActiveAllocs = Core::MemoryTracker::getActiveAllocationCount();
 		size_t afterActiveBytes = Core::MemoryTracker::getActiveBytes();
 
-		CHECK_MESSAGE(afterActiveAllocs == baselineActiveAllocs, "Active allocation count leaked memory after teardown!");
+		CHECK_MESSAGE(afterActiveAllocs == baselineActiveAllocs,
+			"Active allocation count leaked memory after teardown!");
 		CHECK_MESSAGE(afterActiveBytes == baselineActiveBytes, "Active bytes leaked memory after teardown!");
 	}
 

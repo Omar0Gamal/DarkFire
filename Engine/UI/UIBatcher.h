@@ -60,9 +60,11 @@ namespace Core::UI
 		UIBatcher& operator=(UIBatcher&&) noexcept = default;
 
 		void begin(uint32_t screenWidth, uint32_t screenHeight);
-		void drawSprite(const ComputedRect& rect, std::shared_ptr<RHI::IGpuTexture> texture, const Color& tint = Color(1.0f, 1.0f, 1.0f, 1.0f));
-		void drawNineSlice(const ComputedRect& rect, std::shared_ptr<RHI::IGpuTexture> texture, const NineSliceBorder& border,
-			const Color& tint = Color(1.0f, 1.0f, 1.0f, 1.0f), uint32_t texWidth = 256, uint32_t texHeight = 256);
+		void drawSprite(const ComputedRect& rect, std::shared_ptr<RHI::IGpuTexture> texture,
+			const Color& tint = Color(1.0f, 1.0f, 1.0f, 1.0f));
+		void drawNineSlice(const ComputedRect& rect, std::shared_ptr<RHI::IGpuTexture> texture,
+			const NineSliceBorder& border, const Color& tint = Color(1.0f, 1.0f, 1.0f, 1.0f), uint32_t texWidth = 256,
+			uint32_t texHeight = 256);
 		void pushClipRect(const ComputedRect& clipRect);
 		void popClipRect();
 		void end(RHI::IDeviceContext& context);

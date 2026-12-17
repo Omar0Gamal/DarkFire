@@ -14,13 +14,8 @@ namespace Physics
 {
 	namespace
 	{
-		inline bool RayAABB(
-			const Vector3& origin,
-			const Vector3& invDir,
-			const Vector3& boxMin,
-			const Vector3& boxMax,
-			float maxDist,
-			float& outNear)
+		inline bool RayAABB(const Vector3& origin, const Vector3& invDir, const Vector3& boxMin, const Vector3& boxMax,
+			float maxDist, float& outNear)
 		{
 			float t1 = (boxMin.x - origin.x) * invDir.x;
 			float t2 = (boxMax.x - origin.x) * invDir.x;
@@ -40,13 +35,8 @@ namespace Physics
 			return true;
 		}
 
-		inline bool RayTriangleMT(
-			const Vector3& orig,
-			const Vector3& dir,
-			const Vector3& v0,
-			const Vector3& v1,
-			const Vector3& v2,
-			float& outT)
+		inline bool RayTriangleMT(const Vector3& orig, const Vector3& dir, const Vector3& v0, const Vector3& v1,
+			const Vector3& v2, float& outT)
 		{
 			const float EPSILON = 1e-7f;
 			Vector3 edge1 = v1 - v0;
@@ -74,9 +64,7 @@ namespace Physics
 			return false;
 		}
 
-		inline bool AABBOverlap(
-			const Vector3& aMin, const Vector3& aMax,
-			const Vector3& bMin, const Vector3& bMax)
+		inline bool AABBOverlap(const Vector3& aMin, const Vector3& aMax, const Vector3& bMin, const Vector3& bMax)
 		{
 			if (aMax.x < bMin.x || aMin.x > bMax.x) return false;
 			if (aMax.y < bMin.y || aMin.y > bMax.y) return false;
@@ -181,9 +169,7 @@ namespace Physics
 		if (cExtent.y > cExtent.x && cExtent.y > cExtent.z) axis = 1;
 		else if (cExtent.z > cExtent.x && cExtent.z > cExtent.y) axis = 2;
 
-		float splitPos = 0.5f * (
-			(axis == 0 ? cMin.x + cMax.x : (axis == 1 ? cMin.y + cMax.y : cMin.z + cMax.z))
-		);
+		float splitPos = 0.5f * ((axis == 0 ? cMin.x + cMax.x : (axis == 1 ? cMin.y + cMax.y : cMin.z + cMax.z)));
 
 		// Partition triangles
 		uint32_t mid = start;
@@ -222,22 +208,14 @@ namespace Physics
 		buildNode(rightIndex, mid, rightCount, depth + 1);
 	}
 
-	bool BVH::raycast(
-		const Vector3& origin,
-		const Vector3& dir,
-		float maxDist,
-		float& outT,
-		Vector3& outNormal,
-		uint32_t& outTriangleIndex
-	) const
+	bool BVH::raycast(const Vector3& origin, const Vector3& dir, float maxDist, float& outT, Vector3& outNormal,
+		uint32_t& outTriangleIndex) const
 	{
 		if (m_nodes.empty() || m_triangles.empty()) return false;
 
-		Vector3 invDir(
-			std::abs(dir.x) > 1e-7f ? 1.0f / dir.x : (dir.x >= 0 ? 1e7f : -1e7f),
+		Vector3 invDir(std::abs(dir.x) > 1e-7f ? 1.0f / dir.x : (dir.x >= 0 ? 1e7f : -1e7f),
 			std::abs(dir.y) > 1e-7f ? 1.0f / dir.y : (dir.y >= 0 ? 1e7f : -1e7f),
-			std::abs(dir.z) > 1e-7f ? 1.0f / dir.z : (dir.z >= 0 ? 1e7f : -1e7f)
-		);
+			std::abs(dir.z) > 1e-7f ? 1.0f / dir.z : (dir.z >= 0 ? 1e7f : -1e7f));
 
 		float closestT = maxDist;
 		bool hit = false;
@@ -291,11 +269,7 @@ namespace Physics
 		return hit;
 	}
 
-	void BVH::queryAABB(
-		const Vector3& boxMin,
-		const Vector3& boxMax,
-		std::vector<uint32_t>& outTriangleIndices
-	) const
+	void BVH::queryAABB(const Vector3& boxMin, const Vector3& boxMax, std::vector<uint32_t>& outTriangleIndices) const
 	{
 		if (m_nodes.empty() || m_triangles.empty()) return;
 
@@ -337,24 +311,14 @@ namespace Physics
 		}
 	}
 
-	void BVH::querySphere(
-		const Vector3& center,
-		float radius,
-		std::vector<uint32_t>& outTriangleIndices
-	) const
+	void BVH::querySphere(const Vector3& center, float radius, std::vector<uint32_t>& outTriangleIndices) const
 	{
 		Vector3 rVec(radius, radius, radius);
 		queryAABB(center - rVec, center + rVec, outTriangleIndices);
 	}
 
-	bool BVH::raycastBruteForce(
-		const Vector3& origin,
-		const Vector3& dir,
-		float maxDist,
-		float& outT,
-		Vector3& outNormal,
-		uint32_t& outTriangleIndex
-	) const
+	bool BVH::raycastBruteForce(const Vector3& origin, const Vector3& dir, float maxDist, float& outT,
+		Vector3& outNormal, uint32_t& outTriangleIndex) const
 	{
 		if (m_triangles.empty()) return false;
 

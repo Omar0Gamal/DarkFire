@@ -49,12 +49,10 @@ namespace Core::UI
 			std::string line;
 			while (std::getline(file, line))
 			{
-				if (line.empty() || line[0] == '#')
-					continue;
+				if (line.empty() || line[0] == '#') continue;
 
 				size_t sep = line.find(',');
-				if (sep == std::string::npos)
-					sep = line.find('=');
+				if (sep == std::string::npos) sep = line.find('=');
 
 				if (sep != std::string::npos)
 				{
@@ -62,11 +60,11 @@ namespace Core::UI
 					std::string val = line.substr(sep + 1);
 
 					// Trim whitespace
-					auto trim = [](std::string& s) {
+					auto trim = [](std::string& s)
+					{
 						while (!s.empty() && (s.front() == ' ' || s.front() == '\t' || s.front() == '\r'))
 							s.erase(s.begin());
-						while (!s.empty() && (s.back() == ' ' || s.back() == '\t' || s.back() == '\r'))
-							s.pop_back();
+						while (!s.empty() && (s.back() == ' ' || s.back() == '\t' || s.back() == '\r')) s.pop_back();
 					};
 					trim(key);
 					trim(val);

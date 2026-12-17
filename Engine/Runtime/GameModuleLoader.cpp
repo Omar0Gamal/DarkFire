@@ -33,10 +33,8 @@ namespace Runtime
 		return *this;
 	}
 
-	Core::Result<GameModuleLoader, std::string> GameModuleLoader::Load(
-		const std::filesystem::path& modulePath,
-		Core::EngineContext& ctx
-	)
+	Core::Result<GameModuleLoader, std::string> GameModuleLoader::Load(const std::filesystem::path& modulePath,
+		Core::EngineContext& ctx)
 	{
 		auto libRes = Platform::DynamicLibrary::Load(modulePath);
 		if (libRes.isErr())
@@ -54,17 +52,15 @@ namespace Runtime
 		if (!pfnGetInfo || !pfnOnLoad)
 		{
 			return Core::Result<GameModuleLoader, std::string>::Err(
-				"Game module is missing required entry points (DF_GetModuleInfo, DF_OnLoad)"
-			);
+				"Game module is missing required entry points (DF_GetModuleInfo, DF_OnLoad)");
 		}
 
 		Core::ModuleInfo info = pfnGetInfo();
 		if (info.apiVersion != Core::DARKFIRE_API_VERSION)
 		{
-			return Core::Result<GameModuleLoader, std::string>::Err(
-				"Game module API version mismatch! Expected " +
-				std::to_string(Core::DARKFIRE_API_VERSION) + ", got " + std::to_string(info.apiVersion)
-			);
+			return Core::Result<GameModuleLoader, std::string>::Err("Game module API version mismatch! Expected " +
+																	std::to_string(Core::DARKFIRE_API_VERSION) +
+																	", got " + std::to_string(info.apiVersion));
 		}
 
 		if (pfnRegisterTypes)

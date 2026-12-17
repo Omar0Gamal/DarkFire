@@ -104,42 +104,20 @@ namespace Editor
 	{
 		nlohmann::json j;
 
-		j["Project"] = {
-			{ "Name", m_projectName },
-			{ "Version", m_version },
-			{ "EngineVersion", m_engineVersion },
-			{ "AssetDirectory", m_assetDir },
-			{ "StartScene", m_startScene },
-			{ "Module", m_modulePath }
-		};
+		j["Project"] = {{"Name", m_projectName}, {"Version", m_version}, {"EngineVersion", m_engineVersion},
+			{"AssetDirectory", m_assetDir}, {"StartScene", m_startScene}, {"Module", m_modulePath}};
 
-		j["Window"] = {
-			{ "Title", m_windowTitle.empty() ? ("DarkFire - " + m_projectName) : m_windowTitle },
-			{ "Width", m_windowWidth },
-			{ "Height", m_windowHeight },
-			{ "VSync", m_vsync },
-			{ "Fullscreen", m_fullscreen }
-		};
+		j["Window"] = {{"Title", m_windowTitle.empty() ? ("DarkFire - " + m_projectName) : m_windowTitle},
+			{"Width", m_windowWidth}, {"Height", m_windowHeight}, {"VSync", m_vsync}, {"Fullscreen", m_fullscreen}};
 
-		j["Physics"] = {
-			{ "Gravity", { m_gravity[0], m_gravity[1], m_gravity[2] } },
-			{ "FixedTimeStep", m_fixedTimeStep },
-			{ "CollisionMatrix", m_collisionMatrix }
-		};
+		j["Physics"] = {{"Gravity", {m_gravity[0], m_gravity[1], m_gravity[2]}}, {"FixedTimeStep", m_fixedTimeStep},
+			{"CollisionMatrix", m_collisionMatrix}};
 
-		j["Networking"] = {
-			{ "TickRate", m_tickRate },
-			{ "BroadcastRate", m_broadcastRate },
-			{ "SimulatedLatency", m_simulatedLatency },
-			{ "SimulatedLoss", m_simulatedLoss }
-		};
+		j["Networking"] = {{"TickRate", m_tickRate}, {"BroadcastRate", m_broadcastRate},
+			{"SimulatedLatency", m_simulatedLatency}, {"SimulatedLoss", m_simulatedLoss}};
 
-		j["Audio"] = {
-			{ "MasterVolume", m_masterVolume },
-			{ "SFXVolume", m_sfxVolume },
-			{ "MusicVolume", m_musicVolume },
-			{ "DopplerFactor", m_dopplerFactor }
-		};
+		j["Audio"] = {{"MasterVolume", m_masterVolume}, {"SFXVolume", m_sfxVolume}, {"MusicVolume", m_musicVolume},
+			{"DopplerFactor", m_dopplerFactor}};
 
 		std::ofstream outFile(path);
 		if (!outFile.is_open())
@@ -152,7 +130,8 @@ namespace Editor
 		Core::Log::Get().info("ProjectSettings", "Saved project settings to {}", path.string());
 
 		// Apply immediately to active engine systems
-		Runtime::Application::Get().getPhysicsWorld().setGravity(Core::Vector3(m_gravity[0], m_gravity[1], m_gravity[2]));
+		Runtime::Application::Get().getPhysicsWorld().setGravity(
+			Core::Vector3(m_gravity[0], m_gravity[1], m_gravity[2]));
 		Runtime::Application::Get().getPhysicsWorld().setCollisionMatrix(m_collisionMatrix);
 		Audio::AudioSystem::Get().setBusVolume(Core::AudioBus::Master, m_masterVolume);
 		Audio::AudioSystem::Get().setBusVolume(Core::AudioBus::SFX, m_sfxVolume);
@@ -238,11 +217,13 @@ namespace Editor
 				if (ImGui::BeginTabItem("Physics"))
 				{
 					ImGui::DragFloat3("Gravity (m/s^2)", m_gravity, 0.1f, -50.0f, 50.0f);
-					ImGui::DragFloat("Fixed Timestep (s)", &m_fixedTimeStep, 0.001f, 0.001f, 0.1f, "%.4f (60 Hz = 0.0167s)");
+					ImGui::DragFloat("Fixed Timestep (s)", &m_fixedTimeStep, 0.001f, 0.001f, 0.1f,
+						"%.4f (60 Hz = 0.0167s)");
 
 					ImGui::Separator();
 					ImGui::Text("Collision Matrix (16x16 Layers):");
-					if (ImGui::BeginTable("##CollisionMatrixTable", 17, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingFixedFit))
+					if (ImGui::BeginTable("##CollisionMatrixTable", 17,
+							ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingFixedFit))
 					{
 						ImGui::TableNextRow();
 						ImGui::TableSetColumnIndex(0);

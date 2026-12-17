@@ -1,5 +1,5 @@
 #ifdef _MSC_VER
-#pragma warning(disable: 5285)
+#pragma warning(disable : 5285)
 #endif
 #include "doctest/doctest.h"
 #include "Engine/Renderer/Validation/ImageMetrics.h"
@@ -15,7 +15,10 @@ namespace
 		std::vector<uint8_t> px(static_cast<size_t>(w) * h * 4);
 		for (size_t i = 0; i < px.size(); i += 4)
 		{
-			px[i + 0] = r; px[i + 1] = g; px[i + 2] = b; px[i + 3] = 255;
+			px[i + 0] = r;
+			px[i + 1] = g;
+			px[i + 2] = b;
+			px[i + 3] = 255;
 		}
 		return px;
 	}
@@ -27,7 +30,8 @@ namespace
 
 	bool AllPassed(const std::vector<ValidationCheckResult>& checks)
 	{
-		for (const auto& c : checks) if (!c.passed) return false;
+		for (const auto& c : checks)
+			if (!c.passed) return false;
 		return true;
 	}
 }
@@ -62,7 +66,7 @@ TEST_CASE("ImageMetrics: region grid and sky rect")
 			for (int c = 0; c < 3; ++c) px[(static_cast<size_t>(y) * w + x) * 4 + c] = 255;
 
 	ImageStatsOptions opt;
-	opt.skyRect = { 0.0f, 0.0f, 0.25f, 0.25f }; // inside the white half
+	opt.skyRect = {0.0f, 0.0f, 0.25f, 0.25f}; // inside the white half
 	const auto s = ImageMetrics::Compute(px.data(), w, h, static_cast<size_t>(w) * 4, opt);
 	REQUIRE(s.regionLuminance.size() == 24u);
 	for (uint32_t r = 0; r < 4; ++r)

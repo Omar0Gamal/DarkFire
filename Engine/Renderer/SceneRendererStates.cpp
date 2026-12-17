@@ -197,7 +197,7 @@ namespace Core::Renderer
 		if (lumaAvgRes.isOk())
 		{
 			m_bufAdaptedLuminance = *lumaAvgRes;
-			const float initLuma[4] = { 0.18f, 1.0f, 0.0f, 0.0f };
+			const float initLuma[4] = {0.18f, 1.0f, 0.0f, 0.0f};
 			if (m_context) m_context->updateSubresource(m_bufAdaptedLuminance, initLuma, sizeof(initLuma));
 		}
 
@@ -273,19 +273,20 @@ namespace Core::Renderer
 		};
 
 		const ComputeKernelEntry kernels[] = {
-			{ &m_csClusterBuild,          "ClusterBuildAABBsCS",      "ClusterBuildAABBsCS.hlsl",      sizeof(CBClusterBuild) },
-			{ &m_csClusterAssign,         "ClusterLightAssignCS",     "ClusterLightAssignCS.hlsl",     sizeof(CBClusterAssign) },
-			{ &m_csCullInstances,         "CullInstancesCS",          "CullInstancesCS.hlsl",          sizeof(CBCullData) },
-			{ &m_csHiZBuild,              "HiZBuildCS",               "HiZBuildCS.hlsl",               sizeof(Math::Vector4) },
-			{ &m_csDDGIRadianceGather,    "DDGIRadianceGatherCS",     "DDGIRadianceGatherCS.hlsl",     sizeof(CBDDGI) },
-			{ &m_csDDGIDepthGather,       "DDGIDepthGatherCS",        "DDGIDepthGatherCS.hlsl",        sizeof(CBDDGI) },
-			{ &m_csTileMax,               "TileMaxCS",                "TileMaxCS.hlsl",                sizeof(uint32_t) * 4 },
-			{ &m_csNeighborMax,           "NeighborMaxCS",            "NeighborMaxCS.hlsl",            sizeof(uint32_t) * 4 },
-			{ &m_csVolumetricFog,         "VolumetricFogCS",          "VolumetricFogCS.hlsl",          sizeof(CBVolumetricFog) },
-			{ &m_csVolumetricFogIntegrate,"VolumetricFogIntegrateCS", "VolumetricFogIntegrateCS.hlsl", sizeof(CBVolumetricFogIntegrate) },
-			{ &m_csLuminanceHistogram,    "LuminanceHistogramCS",     "LuminanceHistogramCS.hlsl",     sizeof(CBLuminanceHistogram) },
-			{ &m_csLuminanceAverage,      "LuminanceAverageCS",       "LuminanceAverageCS.hlsl",       sizeof(CBLuminanceAverage) }
-		};
+			{&m_csClusterBuild, "ClusterBuildAABBsCS", "ClusterBuildAABBsCS.hlsl", sizeof(CBClusterBuild)},
+			{&m_csClusterAssign, "ClusterLightAssignCS", "ClusterLightAssignCS.hlsl", sizeof(CBClusterAssign)},
+			{&m_csCullInstances, "CullInstancesCS", "CullInstancesCS.hlsl", sizeof(CBCullData)},
+			{&m_csHiZBuild, "HiZBuildCS", "HiZBuildCS.hlsl", sizeof(Math::Vector4)},
+			{&m_csDDGIRadianceGather, "DDGIRadianceGatherCS", "DDGIRadianceGatherCS.hlsl", sizeof(CBDDGI)},
+			{&m_csDDGIDepthGather, "DDGIDepthGatherCS", "DDGIDepthGatherCS.hlsl", sizeof(CBDDGI)},
+			{&m_csTileMax, "TileMaxCS", "TileMaxCS.hlsl", sizeof(uint32_t) * 4},
+			{&m_csNeighborMax, "NeighborMaxCS", "NeighborMaxCS.hlsl", sizeof(uint32_t) * 4},
+			{&m_csVolumetricFog, "VolumetricFogCS", "VolumetricFogCS.hlsl", sizeof(CBVolumetricFog)},
+			{&m_csVolumetricFogIntegrate, "VolumetricFogIntegrateCS", "VolumetricFogIntegrateCS.hlsl",
+				sizeof(CBVolumetricFogIntegrate)},
+			{&m_csLuminanceHistogram, "LuminanceHistogramCS", "LuminanceHistogramCS.hlsl",
+				sizeof(CBLuminanceHistogram)},
+			{&m_csLuminanceAverage, "LuminanceAverageCS", "LuminanceAverageCS.hlsl", sizeof(CBLuminanceAverage)}};
 
 		constexpr size_t kernelCount = std::size(kernels);
 		for (size_t i = 0; i < kernelCount; ++i)
@@ -441,6 +442,5 @@ namespace Core::Renderer
 		smpShadow.borderColor[2] = 1.0f;
 		smpShadow.borderColor[3] = 1.0f;
 		m_samplerShadow = m_device.getOrCreateSamplerState(smpShadow);
-
 	}
 }

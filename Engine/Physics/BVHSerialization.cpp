@@ -13,22 +13,16 @@ namespace Physics
 {
 	bool BVH::serialize(std::vector<uint8_t>& outBytes) const
 	{
-		const uint8_t MAGIC[4] = { 'D', 'B', 'V', 'H' };
+		const uint8_t MAGIC[4] = {'D', 'B', 'V', 'H'};
 		const uint32_t version = 1;
 		const uint32_t nodeCount = static_cast<uint32_t>(m_nodes.size());
 		const uint32_t triangleCount = static_cast<uint32_t>(m_triangles.size());
 		const uint32_t indexCount = static_cast<uint32_t>(m_triangleIndices.size());
 
-		const size_t totalSize = 4
-			+ sizeof(uint32_t)
-			+ sizeof(Vector3)
-			+ sizeof(Vector3)
-			+ sizeof(uint32_t)
-			+ nodeCount * sizeof(BVHNode)
-			+ sizeof(uint32_t)
-			+ triangleCount * sizeof(Core::CollisionTriangle)
-			+ sizeof(uint32_t)
-			+ indexCount * sizeof(uint32_t);
+		const size_t totalSize = 4 + sizeof(uint32_t) + sizeof(Vector3) + sizeof(Vector3) + sizeof(uint32_t) +
+								 nodeCount * sizeof(BVHNode) + sizeof(uint32_t) +
+								 triangleCount * sizeof(Core::CollisionTriangle) + sizeof(uint32_t) +
+								 indexCount * sizeof(uint32_t);
 
 		outBytes.resize(totalSize);
 		uint8_t* ptr = outBytes.data();
@@ -114,8 +108,8 @@ namespace Physics
 		ptr += sizeof(Vector3);
 		remaining -= sizeof(Vector3);
 
-		if (!std::isfinite(bMin.x) || !std::isfinite(bMin.y) || !std::isfinite(bMin.z) ||
-			!std::isfinite(bMax.x) || !std::isfinite(bMax.y) || !std::isfinite(bMax.z))
+		if (!std::isfinite(bMin.x) || !std::isfinite(bMin.y) || !std::isfinite(bMin.z) || !std::isfinite(bMax.x) ||
+			!std::isfinite(bMax.y) || !std::isfinite(bMax.z))
 		{
 			return false;
 		}

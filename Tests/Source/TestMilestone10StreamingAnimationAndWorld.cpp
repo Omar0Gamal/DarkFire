@@ -20,7 +20,6 @@
 #include <vector>
 #include <array>
 
-
 TEST_SUITE("Milestone 10: Streaming, Animation, Characters, VFX & World Authoring")
 {
 	TEST_CASE("M10.1: Texture Streamer Mip Calculation & Zero-Allocation Updates")
@@ -66,7 +65,8 @@ TEST_SUITE("Milestone 10: Streaming, Animation, Characters, VFX & World Authorin
 		{
 			Core::ScopedZeroHeapScope zeroHeap(false);
 			streamer.update(Core::Vector3::Zero, 0.016f);
-			CHECK_MESSAGE(zeroHeap.getAllocationDelta() == 0, "TextureStreamer::update allocated heap memory in steady state!");
+			CHECK_MESSAGE(zeroHeap.getAllocationDelta() == 0,
+				"TextureStreamer::update allocated heap memory in steady state!");
 			CHECK_FALSE(zeroHeap.hasAllocations());
 		}
 	}
@@ -76,7 +76,8 @@ TEST_SUITE("Milestone 10: Streaming, Animation, Characters, VFX & World Authorin
 		// 2.1 Skeleton hierarchy & global bind poses
 		Core::Renderer::Skeleton skeleton;
 		uint32_t rootBone = skeleton.addBone("Root", -1, Core::Matrix4x4::CreateTranslation(0.0f, 1.0f, 0.0f));
-		uint32_t spineBone = skeleton.addBone("Spine", static_cast<int32_t>(rootBone), Core::Matrix4x4::CreateTranslation(0.0f, 1.0f, 0.0f));
+		uint32_t spineBone = skeleton.addBone("Spine", static_cast<int32_t>(rootBone),
+			Core::Matrix4x4::CreateTranslation(0.0f, 1.0f, 0.0f));
 		CHECK(spineBone == 1);
 
 		CHECK(skeleton.getBoneCount() == 2);
@@ -108,10 +109,8 @@ TEST_SUITE("Milestone 10: Streaming, Animation, Characters, VFX & World Authorin
 		inV.weights = Core::Vector4(1.0f, 0.0f, 0.0f, 0.0f);
 		inV.boneIndices[0] = 1;
 
-		std::vector<Core::Matrix4x4> palette = {
-			Core::Matrix4x4::Identity,
-			Core::Matrix4x4::CreateTranslation(10.0f, 0.0f, 0.0f)
-		};
+		std::vector<Core::Matrix4x4> palette = {Core::Matrix4x4::Identity,
+			Core::Matrix4x4::CreateTranslation(10.0f, 0.0f, 0.0f)};
 
 		Core::Vector3 outPos, outNorm, outTan;
 		Core::Renderer::skinVertexCPU(inV, palette, outPos, outNorm, outTan);
@@ -127,8 +126,8 @@ TEST_SUITE("Milestone 10: Streaming, Animation, Characters, VFX & World Authorin
 		clipB->addPositionKey(0, 1.0f, Core::Vector3(0.0f, 1.2f, 0.0f));
 
 		Core::Renderer::AnimationStateMachine asmController;
-		asmController.addState({ "Idle", clipA, true, 1.0f });
-		asmController.addState({ "Walk", clipB, true, 1.0f });
+		asmController.addState({"Idle", clipA, true, 1.0f});
+		asmController.addState({"Walk", clipB, true, 1.0f});
 		asmController.setState("Idle", 0.0f);
 
 		std::vector<Core::Matrix4x4> outPalette(skeleton.getBoneCount());
@@ -144,7 +143,8 @@ TEST_SUITE("Milestone 10: Streaming, Animation, Characters, VFX & World Authorin
 		{
 			Core::ScopedZeroHeapScope zeroHeap(false);
 			asmController.update(0.016f, outPalette, skeleton);
-			CHECK_MESSAGE(zeroHeap.getAllocationDelta() == 0, "AnimationStateMachine::update allocated memory on heap!");
+			CHECK_MESSAGE(zeroHeap.getAllocationDelta() == 0,
+				"AnimationStateMachine::update allocated memory on heap!");
 			CHECK_FALSE(zeroHeap.hasAllocations());
 		}
 	}
@@ -205,7 +205,8 @@ TEST_SUITE("Milestone 10: Streaming, Animation, Characters, VFX & World Authorin
 		{
 			Core::ScopedZeroHeapScope zeroHeap(false);
 			controller.move(scene, physics, player, Core::Vector3(0.05f, 0.0f, 0.0f), 1.0f / 60.0f);
-			CHECK_MESSAGE(zeroHeap.getAllocationDelta() == 0, "KinematicCharacterController::move allocated memory on heap!");
+			CHECK_MESSAGE(zeroHeap.getAllocationDelta() == 0,
+				"KinematicCharacterController::move allocated memory on heap!");
 			CHECK_FALSE(zeroHeap.hasAllocations());
 		}
 	}
@@ -219,31 +220,37 @@ TEST_SUITE("Milestone 10: Streaming, Animation, Characters, VFX & World Authorin
 
 		// Numerical divergence check: div(v) = dVx/dx + dVy/dy + dVz/dz ~= 0
 		constexpr float eps = 1e-4f;
-		const Core::Vector3 cPx = Core::Renderer::GpuParticleSimulator::evaluateCurlNoise3D(samplePos + Core::Vector3(eps, 0, 0), 1.0f);
-		const Core::Vector3 cMx = Core::Renderer::GpuParticleSimulator::evaluateCurlNoise3D(samplePos - Core::Vector3(eps, 0, 0), 1.0f);
-		const Core::Vector3 cPy = Core::Renderer::GpuParticleSimulator::evaluateCurlNoise3D(samplePos + Core::Vector3(0, eps, 0), 1.0f);
-		const Core::Vector3 cMy = Core::Renderer::GpuParticleSimulator::evaluateCurlNoise3D(samplePos - Core::Vector3(0, eps, 0), 1.0f);
-		const Core::Vector3 cPz = Core::Renderer::GpuParticleSimulator::evaluateCurlNoise3D(samplePos + Core::Vector3(0, 0, eps), 1.0f);
-		const Core::Vector3 cMz = Core::Renderer::GpuParticleSimulator::evaluateCurlNoise3D(samplePos - Core::Vector3(0, 0, eps), 1.0f);
+		const Core::Vector3 cPx =
+			Core::Renderer::GpuParticleSimulator::evaluateCurlNoise3D(samplePos + Core::Vector3(eps, 0, 0), 1.0f);
+		const Core::Vector3 cMx =
+			Core::Renderer::GpuParticleSimulator::evaluateCurlNoise3D(samplePos - Core::Vector3(eps, 0, 0), 1.0f);
+		const Core::Vector3 cPy =
+			Core::Renderer::GpuParticleSimulator::evaluateCurlNoise3D(samplePos + Core::Vector3(0, eps, 0), 1.0f);
+		const Core::Vector3 cMy =
+			Core::Renderer::GpuParticleSimulator::evaluateCurlNoise3D(samplePos - Core::Vector3(0, eps, 0), 1.0f);
+		const Core::Vector3 cPz =
+			Core::Renderer::GpuParticleSimulator::evaluateCurlNoise3D(samplePos + Core::Vector3(0, 0, eps), 1.0f);
+		const Core::Vector3 cMz =
+			Core::Renderer::GpuParticleSimulator::evaluateCurlNoise3D(samplePos - Core::Vector3(0, 0, eps), 1.0f);
 
-		const float div = (cPx.x - cMx.x) / (2.0f * eps) + (cPy.y - cMy.y) / (2.0f * eps) + (cPz.z - cMz.z) / (2.0f * eps);
+		const float div =
+			(cPx.x - cMx.x) / (2.0f * eps) + (cPy.y - cMy.y) / (2.0f * eps) + (cPz.z - cMz.z) / (2.0f * eps);
 		CHECK(std::abs(div) < 1e-3f);
 
 		// 4.2 Reflection off surface
 		const Core::Vector3 vel(0.0f, -10.0f, 0.0f);
 		const Core::Vector3 norm(0.0f, 1.0f, 0.0f);
-		const Core::Vector3 rebound = Core::Renderer::GpuParticleSimulator::computeDepthCollisionReflection(vel, norm, 0.5f);
+		const Core::Vector3 rebound =
+			Core::Renderer::GpuParticleSimulator::computeDepthCollisionReflection(vel, norm, 0.5f);
 		CHECK(rebound.y == doctest::Approx(5.0f));
 
 		// 4.3 Ribbon Strip Generation
-		std::vector<Core::Vector3> trail = {
-			Core::Vector3(0.0f, 0.0f, 0.0f),
-			Core::Vector3(0.0f, 0.0f, 5.0f),
-			Core::Vector3(0.0f, 0.0f, 10.0f)
-		};
+		std::vector<Core::Vector3> trail = {Core::Vector3(0.0f, 0.0f, 0.0f), Core::Vector3(0.0f, 0.0f, 5.0f),
+			Core::Vector3(0.0f, 0.0f, 10.0f)};
 		std::vector<Core::Renderer::RibbonVertex> ribbonVerts;
 		std::vector<uint32_t> ribbonIndices;
-		Core::Renderer::GpuParticleSimulator::generateRibbonStrip(trail, Core::Vector3(0.0f, 10.0f, 5.0f), 0.5f, ribbonVerts, ribbonIndices);
+		Core::Renderer::GpuParticleSimulator::generateRibbonStrip(trail, Core::Vector3(0.0f, 10.0f, 5.0f), 0.5f,
+			ribbonVerts, ribbonIndices);
 		CHECK(ribbonVerts.size() == 6);
 		CHECK(ribbonIndices.size() == 12);
 
@@ -269,7 +276,8 @@ TEST_SUITE("Milestone 10: Streaming, Animation, Characters, VFX & World Authorin
 		{
 			Core::ScopedZeroHeapScope zeroHeap(false);
 			simulator.simulateStepCPU(0.016f, pParams);
-			CHECK_MESSAGE(zeroHeap.getAllocationDelta() == 0, "GpuParticleSimulator::simulateStepCPU allocated heap memory!");
+			CHECK_MESSAGE(zeroHeap.getAllocationDelta() == 0,
+				"GpuParticleSimulator::simulateStepCPU allocated heap memory!");
 			CHECK_FALSE(zeroHeap.hasAllocations());
 		}
 	}
@@ -278,11 +286,8 @@ TEST_SUITE("Milestone 10: Streaming, Animation, Characters, VFX & World Authorin
 	{
 		// 5.1 Spline Extrusion
 		auto circle = Core::Renderer::SplineCrossSection::createCircle(0.5f, 8);
-		std::vector<Core::Vector3> splinePoints = {
-			Core::Vector3(0.0f, 0.0f, 0.0f),
-			Core::Vector3(0.0f, 2.0f, 5.0f),
-			Core::Vector3(0.0f, 4.0f, 10.0f)
-		};
+		std::vector<Core::Vector3> splinePoints = {Core::Vector3(0.0f, 0.0f, 0.0f), Core::Vector3(0.0f, 2.0f, 5.0f),
+			Core::Vector3(0.0f, 4.0f, 10.0f)};
 
 		auto mesh = Core::Renderer::SplineMeshExtruder::extrude(splinePoints, circle, false, 8);
 		CHECK(mesh.vertices.size() > 0);
@@ -317,7 +322,8 @@ TEST_SUITE("Milestone 10: Streaming, Animation, Characters, VFX & World Authorin
 		fSettings.density = 1.0f;
 		fSettings.maxSlopeAngleDeg = 45.0f;
 
-		auto query = [](const Core::Vector3& testPos, Core::Vector3& outSurface, Core::Vector3& outNormal) -> bool {
+		auto query = [](const Core::Vector3& testPos, Core::Vector3& outSurface, Core::Vector3& outNormal) -> bool
+		{
 			outSurface = Core::Vector3(testPos.x, 0.0f, testPos.z);
 			outNormal = Core::Vector3::Up;
 			return true;

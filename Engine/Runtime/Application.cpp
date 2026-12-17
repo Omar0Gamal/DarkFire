@@ -37,7 +37,8 @@ namespace Runtime
 
 	bool Application::init()
 	{
-		Core::Log::Get().info("Runtime", "Initializing Application: '{}' (v{}) [Headless: {}]", m_config.name, m_config.version, m_config.headless ? "true" : "false");
+		Core::Log::Get().info("Runtime", "Initializing Application: '{}' (v{}) [Headless: {}]", m_config.name,
+			m_config.version, m_config.headless ? "true" : "false");
 
 		if (!m_config.headless)
 		{
@@ -56,13 +57,9 @@ namespace Runtime
 				return false;
 			}
 
-			m_window->setResizeCallback([this](uint32_t w, uint32_t h) {
-				onWindowResize(w, h);
-			});
+			m_window->setResizeCallback([this](uint32_t w, uint32_t h) { onWindowResize(w, h); });
 
-			m_window->setCloseCallback([this]() {
-				close();
-			});
+			m_window->setCloseCallback([this]() { close(); });
 
 			// 2. Initialize RHI Device
 			bool debugRHI = false;
@@ -80,7 +77,8 @@ namespace Runtime
 			// 3. Create SwapChain
 			if (m_device)
 			{
-				auto scRes = m_device->createSwapChain(m_window->getNativeHandle(), m_config.windowWidth, m_config.windowHeight);
+				auto scRes =
+					m_device->createSwapChain(m_window->getNativeHandle(), m_config.windowWidth, m_config.windowHeight);
 				if (scRes.isOk())
 				{
 					m_swapChain = std::move(scRes.value());
@@ -100,11 +98,9 @@ namespace Runtime
 			// 4. Initialize SceneRenderer
 			if (m_device)
 			{
-				m_sceneRenderer = std::make_unique<Core::Renderer::SceneRenderer>(
-					*m_device,
-					[this](float frac, const char* stage, const char* detail) {
-						updateLoadingProgress(0.10f + frac * 0.52f, stage, detail);
-					});
+				m_sceneRenderer = std::make_unique<Core::Renderer::SceneRenderer>(*m_device,
+					[this](float frac, const char* stage, const char* detail)
+					{ updateLoadingProgress(0.10f + frac * 0.52f, stage, detail); });
 				m_sceneRenderer->resize(m_config.windowWidth, m_config.windowHeight);
 			}
 		}
@@ -135,12 +131,7 @@ namespace Runtime
 		{
 			return;
 		}
-		m_loadingScreen.begin(
-			projectName,
-			m_window.get(),
-			m_device.get(),
-			m_swapChain.get(),
-			m_imguiInitialized,
+		m_loadingScreen.begin(projectName, m_window.get(), m_device.get(), m_swapChain.get(), m_imguiInitialized,
 			m_config.showLoadingScreen);
 	}
 
@@ -243,7 +234,8 @@ namespace Runtime
 
 			if (m_device)
 			{
-				m_device->setLowLatencyMarker(Core::RHI::LowLatencyMarker::InputSample, static_cast<uint64_t>(frameCount));
+				m_device->setLowLatencyMarker(Core::RHI::LowLatencyMarker::InputSample,
+					static_cast<uint64_t>(frameCount));
 			}
 
 			double currentTime = timer.getElapsedSeconds();
@@ -263,7 +255,8 @@ namespace Runtime
 
 			if (m_device)
 			{
-				m_device->setLowLatencyMarker(Core::RHI::LowLatencyMarker::SimulationStart, static_cast<uint64_t>(frameCount));
+				m_device->setLowLatencyMarker(Core::RHI::LowLatencyMarker::SimulationStart,
+					static_cast<uint64_t>(frameCount));
 			}
 			sample.simStartTimeMs = timer.getElapsedMilliseconds();
 			// 60 Hz Deterministic Fixed Update
@@ -278,14 +271,16 @@ namespace Runtime
 			sample.simEndTimeMs = timer.getElapsedMilliseconds();
 			if (m_device)
 			{
-				m_device->setLowLatencyMarker(Core::RHI::LowLatencyMarker::SimulationEnd, static_cast<uint64_t>(frameCount));
+				m_device->setLowLatencyMarker(Core::RHI::LowLatencyMarker::SimulationEnd,
+					static_cast<uint64_t>(frameCount));
 			}
 
 			m_frameAlpha = accumulator / fixedDeltaTime;
 
 			if (m_device)
 			{
-				m_device->setLowLatencyMarker(Core::RHI::LowLatencyMarker::RenderSubmitStart, static_cast<uint64_t>(frameCount));
+				m_device->setLowLatencyMarker(Core::RHI::LowLatencyMarker::RenderSubmitStart,
+					static_cast<uint64_t>(frameCount));
 			}
 			sample.renderSubmitTimeMs = timer.getElapsedMilliseconds();
 			// Variable Frame Update
@@ -309,12 +304,14 @@ namespace Runtime
 			}
 			if (m_device)
 			{
-				m_device->setLowLatencyMarker(Core::RHI::LowLatencyMarker::RenderSubmitEnd, static_cast<uint64_t>(frameCount));
+				m_device->setLowLatencyMarker(Core::RHI::LowLatencyMarker::RenderSubmitEnd,
+					static_cast<uint64_t>(frameCount));
 			}
 
 			if (m_device)
 			{
-				m_device->setLowLatencyMarker(Core::RHI::LowLatencyMarker::PresentStart, static_cast<uint64_t>(frameCount));
+				m_device->setLowLatencyMarker(Core::RHI::LowLatencyMarker::PresentStart,
+					static_cast<uint64_t>(frameCount));
 			}
 			// Present to display
 			if (m_swapChain)
@@ -324,7 +321,8 @@ namespace Runtime
 			sample.presentCompleteTimeMs = timer.getElapsedMilliseconds();
 			if (m_device)
 			{
-				m_device->setLowLatencyMarker(Core::RHI::LowLatencyMarker::PresentEnd, static_cast<uint64_t>(frameCount));
+				m_device->setLowLatencyMarker(Core::RHI::LowLatencyMarker::PresentEnd,
+					static_cast<uint64_t>(frameCount));
 			}
 
 			m_latencyTelemetry.pushSample(sample);
@@ -382,7 +380,7 @@ namespace Runtime
 		if (fontLoaded)
 		{
 			// Merge native Windows vector icon glyphs (Segoe Fluent / MDL2)
-			static const ImWchar iconRanges[] = { 0xE700, 0xF8FF, 0 };
+			static const ImWchar iconRanges[] = {0xE700, 0xF8FF, 0};
 			ImFontConfig iconCfg;
 			iconCfg.MergeMode = true;
 			iconCfg.PixelSnapH = true;
@@ -412,10 +410,8 @@ namespace Runtime
 		void* nativeCtx = m_device->getNativeContext();
 		if (nativeDev && nativeCtx)
 		{
-			ImGui_ImplDX11_Init(
-				reinterpret_cast<ID3D11Device*>(nativeDev),
-				reinterpret_cast<ID3D11DeviceContext*>(nativeCtx)
-			);
+			ImGui_ImplDX11_Init(reinterpret_cast<ID3D11Device*>(nativeDev),
+				reinterpret_cast<ID3D11DeviceContext*>(nativeCtx));
 			m_imguiInitialized = true;
 		}
 
@@ -460,7 +456,7 @@ namespace Runtime
 			auto backBuffer = m_swapChain->getBackBufferTexture();
 			if (backBuffer)
 			{
-				std::shared_ptr<Core::RHI::IGpuTexture> rtvs[] = { backBuffer };
+				std::shared_ptr<Core::RHI::IGpuTexture> rtvs[] = {backBuffer};
 				m_device->getImmediate()->setRenderTargets(rtvs, nullptr);
 				if (m_config.enableImGui)
 				{

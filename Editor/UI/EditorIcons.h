@@ -36,29 +36,28 @@ namespace Editor::Icons
 		drawList->AddRectFilled(pos, ImVec2(pos.x + size, pos.y + size), color, 2.0f);
 	}
 
-	inline void DrawSimulateIcon(ImDrawList* drawList, ImVec2 pos, float size, ImU32 color = IM_COL32(255, 146, 51, 255))
+	inline void DrawSimulateIcon(ImDrawList* drawList, ImVec2 pos, float size,
+		ImU32 color = IM_COL32(255, 146, 51, 255))
 	{
 		// Lightning bolt shape
-		ImVec2 pts[6] = {
-			ImVec2(pos.x + size * 0.55f, pos.y),
-			ImVec2(pos.x + size * 0.15f, pos.y + size * 0.55f),
-			ImVec2(pos.x + size * 0.45f, pos.y + size * 0.55f),
-			ImVec2(pos.x + size * 0.35f, pos.y + size),
-			ImVec2(pos.x + size * 0.85f, pos.y + size * 0.40f),
-			ImVec2(pos.x + size * 0.55f, pos.y + size * 0.40f)
-		};
+		ImVec2 pts[6] = {ImVec2(pos.x + size * 0.55f, pos.y), ImVec2(pos.x + size * 0.15f, pos.y + size * 0.55f),
+			ImVec2(pos.x + size * 0.45f, pos.y + size * 0.55f), ImVec2(pos.x + size * 0.35f, pos.y + size),
+			ImVec2(pos.x + size * 0.85f, pos.y + size * 0.40f), ImVec2(pos.x + size * 0.55f, pos.y + size * 0.40f)};
 		drawList->AddConvexPolyFilled(pts, 6, color);
 	}
 
-	inline void DrawStandaloneIcon(ImDrawList* drawList, ImVec2 pos, float size, ImU32 color = IM_COL32(71, 140, 191, 255))
+	inline void DrawStandaloneIcon(ImDrawList* drawList, ImVec2 pos, float size,
+		ImU32 color = IM_COL32(71, 140, 191, 255))
 	{
 		// Rocket shape
 		ImVec2 tip(pos.x + size * 0.5f, pos.y);
 		ImVec2 bLeft(pos.x + size * 0.25f, pos.y + size * 0.75f);
 		ImVec2 bRight(pos.x + size * 0.75f, pos.y + size * 0.75f);
 		drawList->AddTriangleFilled(tip, bLeft, bRight, color);
-		drawList->AddTriangleFilled(bLeft, ImVec2(pos.x + size * 0.1f, pos.y + size), ImVec2(pos.x + size * 0.35f, pos.y + size * 0.75f), color);
-		drawList->AddTriangleFilled(bRight, ImVec2(pos.x + size * 0.65f, pos.y + size * 0.75f), ImVec2(pos.x + size * 0.9f, pos.y + size), color);
+		drawList->AddTriangleFilled(bLeft, ImVec2(pos.x + size * 0.1f, pos.y + size),
+			ImVec2(pos.x + size * 0.35f, pos.y + size * 0.75f), color);
+		drawList->AddTriangleFilled(bRight, ImVec2(pos.x + size * 0.65f, pos.y + size * 0.75f),
+			ImVec2(pos.x + size * 0.9f, pos.y + size), color);
 	}
 
 	inline void DrawNode3DIcon(ImDrawList* drawList, ImVec2 pos, float size, ImU32 color = IM_COL32(252, 127, 127, 255))
@@ -98,12 +97,13 @@ namespace Editor::Icons
 		// Video camera outline
 		float bodyW = size * 0.65f;
 		float bodyH = size * 0.55f;
-		drawList->AddRectFilled(ImVec2(pos.x, pos.y + size * 0.25f), ImVec2(pos.x + bodyW, pos.y + size * 0.25f + bodyH), color, 2.0f);
+		drawList->AddRectFilled(ImVec2(pos.x, pos.y + size * 0.25f),
+			ImVec2(pos.x + bodyW, pos.y + size * 0.25f + bodyH), color, 2.0f);
 		ImVec2 lensP1(pos.x + bodyW, pos.y + size * 0.35f);
 		ImVec2 lensP2(pos.x + bodyW, pos.y + size * 0.70f);
 		ImVec2 lensP3(pos.x + size, pos.y + size * 0.85f);
 		ImVec2 lensP4(pos.x + size, pos.y + size * 0.20f);
-		ImVec2 lensPts[4] = { lensP1, lensP4, lensP3, lensP2 };
+		ImVec2 lensPts[4] = {lensP1, lensP4, lensP3, lensP2};
 		drawList->AddConvexPolyFilled(lensPts, 4, color);
 	}
 
@@ -121,15 +121,13 @@ namespace Editor::Icons
 			float angle = i * (3.14159265f / 4.0f);
 			float cosA = std::cos(angle);
 			float sinA = std::sin(angle);
-			drawList->AddLine(
-				ImVec2(cx + (r + 1.5f) * cosA, cy + (r + 1.5f) * sinA),
-				ImVec2(cx + rayLen * cosA, cy + rayLen * sinA),
-				color, 1.2f
-			);
+			drawList->AddLine(ImVec2(cx + (r + 1.5f) * cosA, cy + (r + 1.5f) * sinA),
+				ImVec2(cx + rayLen * cosA, cy + rayLen * sinA), color, 1.2f);
 		}
 	}
 
-	inline void DrawRigidBodyIcon(ImDrawList* drawList, ImVec2 pos, float size, ImU32 color = IM_COL32(141, 165, 243, 255))
+	inline void DrawRigidBodyIcon(ImDrawList* drawList, ImVec2 pos, float size,
+		ImU32 color = IM_COL32(141, 165, 243, 255))
 	{
 		// Physics sphere with equator ring
 		float cx = pos.x + size * 0.5f;
@@ -139,14 +137,12 @@ namespace Editor::Icons
 		drawList->AddEllipse(ImVec2(cx, cy), ImVec2(r, r * 0.4f), color, 0.0f, 16, 1.2f);
 	}
 
-	inline void DrawColliderIcon(ImDrawList* drawList, ImVec2 pos, float size, ImU32 color = IM_COL32(109, 224, 167, 255))
+	inline void DrawColliderIcon(ImDrawList* drawList, ImVec2 pos, float size,
+		ImU32 color = IM_COL32(109, 224, 167, 255))
 	{
 		// Dashed box
-		drawList->AddRect(
-			ImVec2(pos.x + 1.0f, pos.y + 1.0f),
-			ImVec2(pos.x + size - 1.0f, pos.y + size - 1.0f),
-			color, 2.0f, 0, 1.5f
-		);
+		drawList->AddRect(ImVec2(pos.x + 1.0f, pos.y + 1.0f), ImVec2(pos.x + size - 1.0f, pos.y + size - 1.0f), color,
+			2.0f, 0, 1.5f);
 	}
 
 	inline void DrawScriptIcon(ImDrawList* drawList, ImVec2 pos, float size, ImU32 color = IM_COL32(142, 239, 151, 255))
@@ -185,7 +181,7 @@ namespace Editor::Icons
 		float h = size * 0.9f;
 		drawList->AddRectFilled(ImVec2(x, y), ImVec2(x + w, y + h), color, 1.5f);
 		// Corner fold
-		ImVec2 fold[3] = { ImVec2(x + w * 0.6f, y), ImVec2(x + w, y + h * 0.35f), ImVec2(x + w * 0.6f, y + h * 0.35f) };
+		ImVec2 fold[3] = {ImVec2(x + w * 0.6f, y), ImVec2(x + w, y + h * 0.35f), ImVec2(x + w * 0.6f, y + h * 0.35f)};
 		drawList->AddTriangleFilled(fold[0], fold[1], fold[2], IM_COL32(160, 165, 175, 255));
 	}
 }

@@ -10,7 +10,7 @@ namespace Core::Renderer
 		DF_PROFILE_SCOPE("passSkybox");
 		if (!m_vsFullscreen || !m_psSky || !m_hdrTexture || !m_depthTexture) return;
 
-		std::shared_ptr<RHI::IGpuTexture> rtvs[] = { m_hdrTexture, m_entityIdTexture };
+		std::shared_ptr<RHI::IGpuTexture> rtvs[] = {m_hdrTexture, m_entityIdTexture};
 		m_context->setRenderTargets(std::span(rtvs), m_depthTexture);
 
 		m_context->setPrimitiveTopology(RHI::PrimitiveTopology::TriangleList);
@@ -88,7 +88,8 @@ namespace Core::Renderer
 		for (const auto& mesh : scene.meshes)
 		{
 			const auto mat = mesh.material ? mesh.material : getOrCreateMaterial(mesh.materialPath);
-			bool isTransparent = (mesh.layer == RenderLayer::Transparent) ||
+			bool isTransparent =
+				(mesh.layer == RenderLayer::Transparent) ||
 				(mat && (mat->getBlendMode() == BlendMode::Translucent || mat->getBlendMode() == BlendMode::Additive));
 			if (isTransparent)
 			{
@@ -102,11 +103,11 @@ namespace Core::Renderer
 		}
 
 		// Sort back-to-front (farthest first)
-		std::sort(m_cachedTransparentMeshes.begin(), m_cachedTransparentMeshes.end(), [](const RenderMeshInstance* a, const RenderMeshInstance* b) {
-			return a->distanceToCamera > b->distanceToCamera;
-		});
+		std::sort(m_cachedTransparentMeshes.begin(), m_cachedTransparentMeshes.end(),
+			[](const RenderMeshInstance* a, const RenderMeshInstance* b)
+			{ return a->distanceToCamera > b->distanceToCamera; });
 
-		std::shared_ptr<RHI::IGpuTexture> rtvs[] = { m_hdrTexture, m_entityIdTexture };
+		std::shared_ptr<RHI::IGpuTexture> rtvs[] = {m_hdrTexture, m_entityIdTexture};
 		m_context->setRenderTargets(std::span(rtvs), m_depthTexture);
 
 		m_context->setPrimitiveTopology(RHI::PrimitiveTopology::TriangleList);
@@ -188,7 +189,8 @@ namespace Core::Renderer
 
 				auto albedoTex = mat->getAlbedoTexture() ? mat->getAlbedoTexture() : m_whiteTexture;
 				auto normalTex = mat->getNormalTexture() ? mat->getNormalTexture() : m_flatNormalTexture;
-				auto mrTex = mat->getMetallicRoughnessTexture() ? mat->getMetallicRoughnessTexture() : m_defaultMRTexture;
+				auto mrTex =
+					mat->getMetallicRoughnessTexture() ? mat->getMetallicRoughnessTexture() : m_defaultMRTexture;
 				auto emissiveTex = mat->getEmissiveTexture() ? mat->getEmissiveTexture() : m_blackTexture;
 				auto occlusionTex = mat->getOcclusionTexture() ? mat->getOcclusionTexture() : m_whiteTexture;
 				auto detailTex = mat->getDetailTexture() ? mat->getDetailTexture() : m_flatNormalTexture;
@@ -216,7 +218,8 @@ namespace Core::Renderer
 			auto alloc = m_uploadRing.allocate(sizeof(CBPerObject), &obj);
 			if (alloc.isValid())
 			{
-				m_context->setConstantBufferSubrangeVS(DF_SLOT_CB_PER_OBJECT, alloc.buffer, alloc.firstConstant16, alloc.numConstants16);
+				m_context->setConstantBufferSubrangeVS(DF_SLOT_CB_PER_OBJECT, alloc.buffer, alloc.firstConstant16,
+					alloc.numConstants16);
 			}
 
 			m_context->drawIndexed(gpuMesh.indexCount, 0, 0);
@@ -226,9 +229,12 @@ namespace Core::Renderer
 		// Render Camera-Facing Billboard Particles
 		if (!scene.particles.empty() && m_billboardQuadMesh.vertexBuffer)
 		{
-			Math::Vector3 camR(scene.camera.invViewMatrix._11, scene.camera.invViewMatrix._12, scene.camera.invViewMatrix._13);
-			Math::Vector3 camU(scene.camera.invViewMatrix._21, scene.camera.invViewMatrix._22, scene.camera.invViewMatrix._23);
-			Math::Vector3 camF(scene.camera.invViewMatrix._31, scene.camera.invViewMatrix._32, scene.camera.invViewMatrix._33);
+			Math::Vector3 camR(scene.camera.invViewMatrix._11, scene.camera.invViewMatrix._12,
+				scene.camera.invViewMatrix._13);
+			Math::Vector3 camU(scene.camera.invViewMatrix._21, scene.camera.invViewMatrix._22,
+				scene.camera.invViewMatrix._23);
+			Math::Vector3 camF(scene.camera.invViewMatrix._31, scene.camera.invViewMatrix._32,
+				scene.camera.invViewMatrix._33);
 			if (camR.LengthSquared() > 1e-6f) camR.Normalize();
 			if (camU.LengthSquared() > 1e-6f) camU.Normalize();
 			if (camF.LengthSquared() > 1e-6f) camF.Normalize();
@@ -264,10 +270,18 @@ namespace Core::Renderer
 				}
 
 				Math::Matrix world = Math::Matrix::Identity;
-				world._11 = camR.x * p.size; world._12 = camR.y * p.size; world._13 = camR.z * p.size;
-				world._21 = camU.x * p.size; world._22 = camU.y * p.size; world._23 = camU.z * p.size;
-				world._31 = camF.x * p.size; world._32 = camF.y * p.size; world._33 = camF.z * p.size;
-				world._41 = p.position.x;    world._42 = p.position.y;    world._43 = p.position.z;
+				world._11 = camR.x * p.size;
+				world._12 = camR.y * p.size;
+				world._13 = camR.z * p.size;
+				world._21 = camU.x * p.size;
+				world._22 = camU.y * p.size;
+				world._23 = camU.z * p.size;
+				world._31 = camF.x * p.size;
+				world._32 = camF.y * p.size;
+				world._33 = camF.z * p.size;
+				world._41 = p.position.x;
+				world._42 = p.position.y;
+				world._43 = p.position.z;
 
 				CBPerObject obj{};
 				obj.worldMatrix = world;
@@ -277,7 +291,8 @@ namespace Core::Renderer
 				auto alloc = m_uploadRing.allocate(sizeof(CBPerObject), &obj);
 				if (alloc.isValid())
 				{
-					m_context->setConstantBufferSubrangeVS(DF_SLOT_CB_PER_OBJECT, alloc.buffer, alloc.firstConstant16, alloc.numConstants16);
+					m_context->setConstantBufferSubrangeVS(DF_SLOT_CB_PER_OBJECT, alloc.buffer, alloc.firstConstant16,
+						alloc.numConstants16);
 				}
 
 				m_context->drawIndexed(m_billboardQuadMesh.indexCount, 0, 0);

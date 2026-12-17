@@ -273,7 +273,8 @@ namespace Core::Renderer
 		bool enableBloom = true;
 		bool overrideShadows = false;
 		bool enableShadows = true;
-		uint32_t debugView = 0; // 0 = Lit, 1 = SSAO, 2 = Bloom, 3 = Shadows, 4 = Normals, 5 = Albedo, 6 = MetallicRoughness, 7 = SSR, 8 = SSGI
+		uint32_t debugView = 0; // 0 = Lit, 1 = SSAO, 2 = Bloom, 3 = Shadows, 4 = Normals, 5 = Albedo, 6 =
+								// MetallicRoughness, 7 = SSR, 8 = SSGI
 		bool overrideWireframe = false;
 		bool enableWireframe = false;
 	};

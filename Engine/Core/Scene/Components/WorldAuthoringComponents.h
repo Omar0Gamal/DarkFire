@@ -13,8 +13,8 @@ namespace Core
 	{
 		Physics::CharacterControllerParams params{};
 		bool isGrounded = false;
-		Vector3 groundNormal{ 0.0f, 1.0f, 0.0f };
-		Vector3 velocity{ 0.0f, 0.0f, 0.0f };
+		Vector3 groundNormal{0.0f, 1.0f, 0.0f};
+		Vector3 velocity{0.0f, 0.0f, 0.0f};
 	};
 
 	struct DF_API FoliageGroupComponent

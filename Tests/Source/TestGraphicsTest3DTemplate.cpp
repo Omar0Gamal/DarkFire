@@ -16,7 +16,7 @@
 #include <windows.h>
 
 #ifdef _MSC_VER
-#pragma warning(disable: 5285)
+#pragma warning(disable : 5285)
 #endif
 #include "doctest/doctest.h"
 
@@ -70,7 +70,8 @@ TEST_SUITE("Phase 9: GraphicsTest3D Dual Showcase Benchmark Scenes")
 		CHECK(camComp->fov == doctest::Approx(51.0f));
 
 		auto probeEntity = scene.findEntityByName("Sponza Central Reflection Probe");
-		if (!probeEntity.isValid()) {
+		if (!probeEntity.isValid())
+		{
 			probeEntity = scene.findEntityByName("Atrium Reflection Probe");
 		}
 		REQUIRE(probeEntity.isValid());
@@ -88,7 +89,8 @@ TEST_SUITE("Phase 9: GraphicsTest3D Dual Showcase Benchmark Scenes")
 		auto* ddgiComp = envEntity.tryGetComponent<DDGIProbeVolumeComponent>();
 		REQUIRE(ddgiComp != nullptr);
 		CHECK(ddgiComp->albedoBoost == doctest::Approx(1.0f)); // physical bounce: no albedo exaggeration
-		CHECK(ddgiComp->unoccludedSkyFraction == doctest::Approx(0.0f)); // physical: sky light only through DDGI visibility
+		CHECK(ddgiComp->unoccludedSkyFraction ==
+			  doctest::Approx(0.0f)); // physical: sky light only through DDGI visibility
 
 		auto sponzaEntity = scene.findEntityByName("Sponza Atrium Architecture");
 		REQUIRE(sponzaEntity.isValid());
@@ -166,8 +168,8 @@ TEST_SUITE("Phase 9: GraphicsTest3D Dual Showcase Benchmark Scenes")
 		// Debug-ASan run load the non-ASan Debug module and trip AddressSanitizer container checks.
 		wchar_t exePath[MAX_PATH] = {};
 		REQUIRE(GetModuleFileNameW(nullptr, exePath, MAX_PATH) > 0);
-		const std::filesystem::path modPath =
-			std::filesystem::path(exePath).parent_path().parent_path() / "Templates" / "GraphicsTest3D" / "GraphicsTest3D.dll";
+		const std::filesystem::path modPath = std::filesystem::path(exePath).parent_path().parent_path() / "Templates" /
+											  "GraphicsTest3D" / "GraphicsTest3D.dll";
 		HMODULE hMod = LoadLibraryW(modPath.c_str());
 		REQUIRE(hMod != nullptr);
 
@@ -209,7 +211,8 @@ TEST_SUITE("Phase 9: GraphicsTest3D Dual Showcase Benchmark Scenes")
 			{
 				Core::ScopedZeroHeapScope zeroHeap(false);
 				benchScript->onUpdate(0.016f);
-				CHECK_MESSAGE(zeroHeap.getAllocationDelta() == 0, "BenchmarkController::onUpdate allocated heap memory in steady state!");
+				CHECK_MESSAGE(zeroHeap.getAllocationDelta() == 0,
+					"BenchmarkController::onUpdate allocated heap memory in steady state!");
 				CHECK_FALSE(zeroHeap.hasAllocations());
 			}
 #else

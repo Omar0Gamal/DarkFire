@@ -17,11 +17,11 @@ namespace Core::UI
 
 	struct RectTransform
 	{
-		Vector2 anchorMin{ 0.5f, 0.5f };
-		Vector2 anchorMax{ 0.5f, 0.5f };
-		Vector2 pivot{ 0.5f, 0.5f };
-		Vector2 anchoredPosition{ 0.0f, 0.0f };
-		Vector2 sizeDelta{ 100.0f, 100.0f };
+		Vector2 anchorMin{0.5f, 0.5f};
+		Vector2 anchorMax{0.5f, 0.5f};
+		Vector2 pivot{0.5f, 0.5f};
+		Vector2 anchoredPosition{0.0f, 0.0f};
+		Vector2 sizeDelta{100.0f, 100.0f};
 	};
 
 	struct ComputedRect
@@ -36,10 +36,7 @@ namespace Core::UI
 			return x == other.x && y == other.y && width == other.width && height == other.height;
 		}
 
-		[[nodiscard]] constexpr bool operator!=(const ComputedRect& other) const noexcept
-		{
-			return !(*this == other);
-		}
+		[[nodiscard]] constexpr bool operator!=(const ComputedRect& other) const noexcept { return !(*this == other); }
 
 		[[nodiscard]] ComputedRect intersect(const ComputedRect& other) const noexcept
 		{
@@ -49,9 +46,9 @@ namespace Core::UI
 			float bottom = (std::min)(y + height, other.y + other.height);
 			if (right <= left || bottom <= top)
 			{
-				return ComputedRect{ left, top, 0.0f, 0.0f };
+				return ComputedRect{left, top, 0.0f, 0.0f};
 			}
-			return ComputedRect{ left, top, right - left, bottom - top };
+			return ComputedRect{left, top, right - left, bottom - top};
 		}
 
 		[[nodiscard]] constexpr bool contains(float px, float py) const noexcept
@@ -77,13 +74,14 @@ namespace Core::UI
 		[[nodiscard]] Vector4 getSafeAreaMargins() const noexcept { return m_safeAreaMargins; }
 
 		[[nodiscard]] ComputedRect getSafeAreaRect(uint32_t screenWidth, uint32_t screenHeight) const noexcept;
-		[[nodiscard]] ComputedRect solveRect(const RectTransform& transform, const ComputedRect& parentRect) const noexcept;
+		[[nodiscard]] ComputedRect solveRect(const RectTransform& transform,
+			const ComputedRect& parentRect) const noexcept;
 		[[nodiscard]] float getCanvasScale(uint32_t screenWidth, uint32_t screenHeight) const noexcept;
 
 	private:
-		Vector2 m_referenceResolution{ 1920.0f, 1080.0f };
+		Vector2 m_referenceResolution{1920.0f, 1080.0f};
 		CanvasScaleMode m_scaleMode = CanvasScaleMode::ScaleWithScreenSize;
 		float m_matchFactor = 0.5f;
-		Vector4 m_safeAreaMargins{ 0.0f, 0.0f, 0.0f, 0.0f };
+		Vector4 m_safeAreaMargins{0.0f, 0.0f, 0.0f, 0.0f};
 	};
 }

@@ -308,6 +308,8 @@ workspace "DarkFire"
 				"Tests/Source/**.cpp",
 				"Tools/dfcook/CookMeshes.h",
 				"Tools/dfcook/CookMeshes.cpp",
+				"Tools/dfcook/MeshOptimization.cpp",
+				"Tools/dfcook/CookTypes.h",
 				"Tools/dfcook/CookTextures.cpp",
 				"Tools/dfcook/CookPak.h",
 				"Tools/dfcook/CookPak.cpp",

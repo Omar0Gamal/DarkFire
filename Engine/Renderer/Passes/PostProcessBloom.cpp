@@ -34,7 +34,7 @@ namespace Core::Renderer
 		m_context->setViewport(vp);
 
 		// Step A: Generate raw SSAO
-		m_context->setRenderTargets({ m_ssaoRawTexture }, nullptr);
+		m_context->setRenderTargets({m_ssaoRawTexture}, nullptr);
 
 		m_context->setPrimitiveTopology(RHI::PrimitiveTopology::TriangleList);
 		m_context->setInputLayout(nullptr);
@@ -53,7 +53,7 @@ namespace Core::Renderer
 		cbSSAO.radius = scene.environment.ssaoRadius > 0.001f ? scene.environment.ssaoRadius : 0.50f;
 		cbSSAO.bias = scene.environment.ssaoBias > 0.0001f ? scene.environment.ssaoBias : 0.025f;
 		cbSSAO.intensity = scene.environment.ssaoIntensity > 0.001f ? scene.environment.ssaoIntensity : 1.0f;
-		cbSSAO.power = 1.0f; // GTAO output is already cosine-weighted visibility
+		cbSSAO.power = 1.0f;     // GTAO output is already cosine-weighted visibility
 		cbSSAO.sampleCount = 16; // GTAO: 2 slices x 4 steps x 2 directions (kernel[] is unused)
 		cbSSAO.invResolution = Math::Vector2(1.0f / fullW, 1.0f / fullH);
 
@@ -69,18 +69,20 @@ namespace Core::Renderer
 		m_context->setShaderResourcePS(DF_SLOT_TEX_NORMAL_ROUGHNESS, nullptr);
 
 		// Step B: Bilateral Blur
-		m_context->setRenderTargets({ m_ssaoBlurredTexture }, nullptr);
+		m_context->setRenderTargets({m_ssaoBlurredTexture}, nullptr);
 		m_context->setPixelShader(m_psSSAOBlur);
 		m_context->setShaderResourcePS(0, m_ssaoRawTexture);
 		m_context->setShaderResourcePS(DF_SLOT_TEX_DEPTH, m_depthTexture);
-		if (m_normalRoughnessTexture) m_context->setShaderResourcePS(DF_SLOT_TEX_NORMAL_ROUGHNESS, m_normalRoughnessTexture);
+		if (m_normalRoughnessTexture)
+			m_context->setShaderResourcePS(DF_SLOT_TEX_NORMAL_ROUGHNESS, m_normalRoughnessTexture);
 		if (m_samplerLinearClamp) m_context->setSamplerPS(DF_SLOT_SMP_LINEAR_CLAMP, m_samplerLinearClamp);
 		if (m_samplerPointClamp) m_context->setSamplerPS(DF_SLOT_SMP_POINT_CLAMP, m_samplerPointClamp);
 
-		struct { Math::Vector2 texelSize; Math::Vector2 pad; } cbBlur{
-			Math::Vector2(1.0f / fullW, 1.0f / fullH),
-			Math::Vector2(0.0f, 0.0f)
-		};
+		struct
+		{
+			Math::Vector2 texelSize;
+			Math::Vector2 pad;
+		} cbBlur{Math::Vector2(1.0f / fullW, 1.0f / fullH), Math::Vector2(0.0f, 0.0f)};
 		if (m_cbSSAOBlur)
 		{
 			m_context->updateSubresource(m_cbSSAOBlur, &cbBlur, sizeof(cbBlur));
@@ -109,7 +111,8 @@ namespace Core::Renderer
 	void SceneRenderer::passBloom(const RenderScene& scene)
 	{
 		DF_PROFILE_SCOPE("passBloom");
-		if (!scene.environment.enableBloom || !m_psBloomPrefilter || !m_psBloomDownsample || !m_psBloomUpsample || !m_bloomDown[0])
+		if (!scene.environment.enableBloom || !m_psBloomPrefilter || !m_psBloomDownsample || !m_psBloomUpsample ||
+			!m_bloomDown[0])
 		{
 			if (m_bloomUp[0]) m_context->clearRenderTarget(m_bloomUp[0], Color(0.0f, 0.0f, 0.0f, 0.0f));
 			return;
@@ -136,10 +139,10 @@ namespace Core::Renderer
 		{
 			uint32_t w = m_bloomDown[0]->getDesc().width;
 			uint32_t h = m_bloomDown[0]->getDesc().height;
-			RHI::Viewport vp{ 0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h), 0.0f, 1.0f };
+			RHI::Viewport vp{0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h), 0.0f, 1.0f};
 			m_context->setViewport(vp);
 
-			m_context->setRenderTargets({ m_bloomDown[0] }, nullptr);
+			m_context->setRenderTargets({m_bloomDown[0]}, nullptr);
 			m_context->setPixelShader(m_psBloomPrefilter);
 			m_context->setShaderResourcePS(0, m_hdrTexture);
 
@@ -161,10 +164,10 @@ namespace Core::Renderer
 		{
 			uint32_t w = m_bloomDown[i]->getDesc().width;
 			uint32_t h = m_bloomDown[i]->getDesc().height;
-			RHI::Viewport vp{ 0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h), 0.0f, 1.0f };
+			RHI::Viewport vp{0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h), 0.0f, 1.0f};
 			m_context->setViewport(vp);
 
-			m_context->setRenderTargets({ m_bloomDown[i] }, nullptr);
+			m_context->setRenderTargets({m_bloomDown[i]}, nullptr);
 			m_context->setPixelShader(m_psBloomDownsample);
 			m_context->setShaderResourcePS(0, m_bloomDown[i - 1]);
 
@@ -186,10 +189,10 @@ namespace Core::Renderer
 		{
 			uint32_t w = m_bloomUp[i]->getDesc().width;
 			uint32_t h = m_bloomUp[i]->getDesc().height;
-			RHI::Viewport vp{ 0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h), 0.0f, 1.0f };
+			RHI::Viewport vp{0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h), 0.0f, 1.0f};
 			m_context->setViewport(vp);
 
-			m_context->setRenderTargets({ m_bloomUp[i] }, nullptr);
+			m_context->setRenderTargets({m_bloomUp[i]}, nullptr);
 			m_context->setPixelShader(m_psBloomUpsample);
 
 			auto lowerMip = (i == 3) ? m_bloomDown[4] : m_bloomUp[i + 1];
@@ -214,7 +217,7 @@ namespace Core::Renderer
 		m_context->setRenderTargets({}, nullptr);
 
 		// Restore full viewport
-		RHI::Viewport fullVp{ 0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f };
+		RHI::Viewport fullVp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
 		m_context->setViewport(fullVp);
 	}
 

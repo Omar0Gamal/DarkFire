@@ -27,14 +27,12 @@ namespace dfcook
 
 		std::string ToLowerStr(std::string s)
 		{
-			std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+			std::transform(s.begin(), s.end(), s.begin(),
+				[](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 			return s;
 		}
 
-		bool SaveDDSAtomically(
-			const DirectX::Image* images,
-			size_t nimages,
-			const DirectX::TexMetadata& metadata,
+		bool SaveDDSAtomically(const DirectX::Image* images, size_t nimages, const DirectX::TexMetadata& metadata,
 			const std::filesystem::path& outDdsPath)
 		{
 			std::error_code ec;
@@ -55,13 +53,10 @@ namespace dfcook
 			return true;
 		}
 
-		std::filesystem::path FindSiblingWithSuffix(
-			const DirFileMap& dirMap,
-			const std::string& prefixLower,
-			const char* const* suffixes,
-			size_t suffixCount)
+		std::filesystem::path FindSiblingWithSuffix(const DirFileMap& dirMap, const std::string& prefixLower,
+			const char* const* suffixes, size_t suffixCount)
 		{
-			static const char* kExts[] = { ".png", ".jpg", ".jpeg", ".bmp" };
+			static const char* kExts[] = {".png", ".jpg", ".jpeg", ".bmp"};
 			for (size_t s = 0; s < suffixCount; ++s)
 			{
 				for (const char* extn : kExts)
@@ -73,17 +68,14 @@ namespace dfcook
 			return {};
 		}
 
-		void ResolveOrmInputs(
-			const std::filesystem::path& roughnessPath,
-			const DirFileMap& dirMap,
-			std::filesystem::path& outMetallic,
-			std::filesystem::path& outAo)
+		void ResolveOrmInputs(const std::filesystem::path& roughnessPath, const DirFileMap& dirMap,
+			std::filesystem::path& outMetallic, std::filesystem::path& outAo)
 		{
 			const std::string stem = roughnessPath.stem().string();
 			const std::string prefix = stem.substr(0, stem.size() - 10);
 			const std::string prefixLower = ToLowerStr(prefix);
 
-			static const char* kMetalSuf[] = { "_metallic" };
+			static const char* kMetalSuf[] = {"_metallic"};
 			outMetallic = FindSiblingWithSuffix(dirMap, prefixLower, kMetalSuf, 1);
 			if (outMetallic.empty())
 			{
@@ -96,11 +88,12 @@ namespace dfcook
 			if (outMetallic.empty())
 			{
 				const bool isBareMetal = (prefixLower.find("flagpole") != std::string::npos ||
-				                          prefixLower.find("chain") != std::string::npos ||
-				                          prefixLower.find("vasehanging") != std::string::npos ||
-				                          prefixLower.find("vase_hanging") != std::string::npos ||
-				                          prefixLower.find("spear") != std::string::npos);
-				auto findLower = [&](const char* name) -> std::filesystem::path {
+										  prefixLower.find("chain") != std::string::npos ||
+										  prefixLower.find("vasehanging") != std::string::npos ||
+										  prefixLower.find("vase_hanging") != std::string::npos ||
+										  prefixLower.find("spear") != std::string::npos);
+				auto findLower = [&](const char* name) -> std::filesystem::path
+				{
 					auto it = dirMap.find(name);
 					return (it != dirMap.end()) ? it->second : std::filesystem::path{};
 				};
@@ -109,17 +102,12 @@ namespace dfcook
 				if (outMetallic.empty()) outMetallic = findLower("metallic_metallic.png");
 			}
 
-			static const char* kAoSuf[] = { "_ao", "_occlusion", "_ambientocclusion", "_ambient_occlusion" };
+			static const char* kAoSuf[] = {"_ao", "_occlusion", "_ambientocclusion", "_ambient_occlusion"};
 			outAo = FindSiblingWithSuffix(dirMap, prefixLower, kAoSuf, 4);
 		}
 
-		const DirectX::Image* LoadRgba8Matched(
-			const std::filesystem::path& path,
-			size_t targetW,
-			size_t targetH,
-			DirectX::ScratchImage& raw,
-			DirectX::ScratchImage& resized,
-			DirectX::ScratchImage& rgba)
+		const DirectX::Image* LoadRgba8Matched(const std::filesystem::path& path, size_t targetW, size_t targetH,
+			DirectX::ScratchImage& raw, DirectX::ScratchImage& resized, DirectX::ScratchImage& rgba)
 		{
 			if (path.empty()) return nullptr;
 			DirectX::TexMetadata meta{};
@@ -135,19 +123,16 @@ namespace dfcook
 				}
 			}
 			if (src->format == DXGI_FORMAT_R8G8B8A8_UNORM) return src;
-			if (SUCCEEDED(DirectX::Convert(*src, DXGI_FORMAT_R8G8B8A8_UNORM, DirectX::TEX_FILTER_DEFAULT, DirectX::TEX_THRESHOLD_DEFAULT, rgba)))
+			if (SUCCEEDED(DirectX::Convert(*src, DXGI_FORMAT_R8G8B8A8_UNORM, DirectX::TEX_FILTER_DEFAULT,
+					DirectX::TEX_THRESHOLD_DEFAULT, rgba)))
 			{
 				return rgba.GetImage(0, 0, 0);
 			}
 			return nullptr;
 		}
 
-		bool ProcessSingleTexture(
-			const std::filesystem::path& inPath,
-			const std::filesystem::path& relPath,
-			const std::filesystem::path& outDdsPath,
-			std::string& outLogMsg,
-			bool& outWasCompressed)
+		bool ProcessSingleTexture(const std::filesystem::path& inPath, const std::filesystem::path& relPath,
+			const std::filesystem::path& outDdsPath, std::string& outLogMsg, bool& outWasCompressed)
 		{
 			DirectX::TexMetadata metadata{};
 			DirectX::ScratchImage image;
@@ -159,16 +144,20 @@ namespace dfcook
 
 			const std::string stem = ToLowerStr(inPath.stem().string());
 			DXGI_FORMAT compressFormat = DXGI_FORMAT_BC7_UNORM;
-			if (stem.find("normal") != std::string::npos || stem.find("norm") != std::string::npos || stem.find("_n") != std::string::npos)
+			if (stem.find("normal") != std::string::npos || stem.find("norm") != std::string::npos ||
+				stem.find("_n") != std::string::npos)
 			{
 				compressFormat = DXGI_FORMAT_BC5_UNORM;
 			}
-			else if (stem.find("basecolor") != std::string::npos || stem.find("albedo") != std::string::npos || stem.find("diffuse") != std::string::npos ||
-			         stem.find("_col") != std::string::npos || stem.find("emissive") != std::string::npos || stem.find("emission") != std::string::npos || stem.find("emit") != std::string::npos)
+			else if (stem.find("basecolor") != std::string::npos || stem.find("albedo") != std::string::npos ||
+					 stem.find("diffuse") != std::string::npos || stem.find("_col") != std::string::npos ||
+					 stem.find("emissive") != std::string::npos || stem.find("emission") != std::string::npos ||
+					 stem.find("emit") != std::string::npos)
 			{
 				compressFormat = DXGI_FORMAT_BC7_UNORM_SRGB;
 			}
-			else if (stem.find("roughness") != std::string::npos || stem.find("metallic") != std::string::npos || stem.find("ao") != std::string::npos || stem.find("occlusion") != std::string::npos)
+			else if (stem.find("roughness") != std::string::npos || stem.find("metallic") != std::string::npos ||
+					 stem.find("ao") != std::string::npos || stem.find("occlusion") != std::string::npos)
 			{
 				compressFormat = DXGI_FORMAT_BC4_UNORM;
 			}
@@ -184,7 +173,8 @@ namespace dfcook
 				else
 				{
 					DirectX::ScratchImage rgbaImage;
-					if (SUCCEEDED(DirectX::Convert(*image.GetImage(0, 0, 0), DXGI_FORMAT_R8G8B8A8_UNORM, DirectX::TEX_FILTER_DEFAULT, DirectX::TEX_THRESHOLD_DEFAULT, rgbaImage)))
+					if (SUCCEEDED(DirectX::Convert(*image.GetImage(0, 0, 0), DXGI_FORMAT_R8G8B8A8_UNORM,
+							DirectX::TEX_FILTER_DEFAULT, DirectX::TEX_THRESHOLD_DEFAULT, rgbaImage)))
 					{
 						rgbaImage.OverrideFormat(DXGI_FORMAT_R8G8B8A8_UNORM_SRGB);
 						image = std::move(rgbaImage);
@@ -194,7 +184,8 @@ namespace dfcook
 			}
 
 			DirectX::ScratchImage mipChain;
-			HRESULT hrMip = DirectX::GenerateMipMaps(image.GetImages(), image.GetImageCount(), image.GetMetadata(), DirectX::TEX_FILTER_DEFAULT, 0, mipChain);
+			HRESULT hrMip = DirectX::GenerateMipMaps(image.GetImages(), image.GetImageCount(), image.GetMetadata(),
+				DirectX::TEX_FILTER_DEFAULT, 0, mipChain);
 			const DirectX::ScratchImage& imageToCompress = SUCCEEDED(hrMip) ? mipChain : image;
 
 			DirectX::TEX_COMPRESS_FLAGS compressFlags = DirectX::TEX_COMPRESS_DEFAULT;
@@ -204,9 +195,9 @@ namespace dfcook
 			}
 
 			DirectX::ScratchImage compressed;
-			HRESULT hrComp = DirectX::Compress(
-				imageToCompress.GetImages(), imageToCompress.GetImageCount(), imageToCompress.GetMetadata(),
-				compressFormat, compressFlags, DirectX::TEX_THRESHOLD_DEFAULT, compressed);
+			HRESULT hrComp = DirectX::Compress(imageToCompress.GetImages(), imageToCompress.GetImageCount(),
+				imageToCompress.GetMetadata(), compressFormat, compressFlags, DirectX::TEX_THRESHOLD_DEFAULT,
+				compressed);
 
 			const DirectX::ScratchImage& finalImg = SUCCEEDED(hrComp) ? compressed : imageToCompress;
 			if (!SaveDDSAtomically(finalImg.GetImages(), finalImg.GetImageCount(), finalImg.GetMetadata(), outDdsPath))
@@ -215,30 +206,29 @@ namespace dfcook
 				return false;
 			}
 			outWasCompressed = SUCCEEDED(hrComp);
-			outLogMsg = std::string(outWasCompressed ? "[dfcook] Compressed texture " : "[dfcook] Saved uncompressed texture ")
-				+ relPath.string() + " -> " + outDdsPath.filename().string();
+			outLogMsg = std::string(outWasCompressed ? "[dfcook] Compressed texture "
+													 : "[dfcook] Saved uncompressed texture ") +
+						relPath.string() + " -> " + outDdsPath.filename().string();
 			return true;
 		}
 
-		bool ProcessOrmBake(
-			const std::filesystem::path& roughnessPath,
-			const std::filesystem::path& metallicPath,
-			const std::filesystem::path& aoPath,
-			const std::filesystem::path& outOrmPath,
-			std::string& outLogMsg)
+		bool ProcessOrmBake(const std::filesystem::path& roughnessPath, const std::filesystem::path& metallicPath,
+			const std::filesystem::path& aoPath, const std::filesystem::path& outOrmPath, std::string& outLogMsg)
 		{
 			DirectX::ScratchImage rRaw, rDummy, rRgba;
 			const DirectX::Image* rImg = LoadRgba8Matched(roughnessPath, 0, 0, rRaw, rDummy, rRgba);
 			if (!rImg) return false;
 
 			DirectX::ScratchImage mRaw, mResized, mRgba;
-			const DirectX::Image* mImg = LoadRgba8Matched(metallicPath, rImg->width, rImg->height, mRaw, mResized, mRgba);
+			const DirectX::Image* mImg =
+				LoadRgba8Matched(metallicPath, rImg->width, rImg->height, mRaw, mResized, mRgba);
 
 			DirectX::ScratchImage aoRaw, aoResized, aoRgba;
 			const DirectX::Image* aoImg = LoadRgba8Matched(aoPath, rImg->width, rImg->height, aoRaw, aoResized, aoRgba);
 
 			DirectX::ScratchImage ormImage;
-			if (FAILED(ormImage.Initialize2D(DXGI_FORMAT_R8G8B8A8_UNORM, rImg->width, rImg->height, 1, 1))) return false;
+			if (FAILED(ormImage.Initialize2D(DXGI_FORMAT_R8G8B8A8_UNORM, rImg->width, rImg->height, 1, 1)))
+				return false;
 
 			const DirectX::Image* ormBase = ormImage.GetImage(0, 0, 0);
 			for (size_t y = 0; y < rImg->height; ++y)
@@ -258,18 +248,22 @@ namespace dfcook
 			}
 
 			DirectX::ScratchImage ormMipChain;
-			HRESULT hrMip = DirectX::GenerateMipMaps(ormImage.GetImages(), ormImage.GetImageCount(), ormImage.GetMetadata(), DirectX::TEX_FILTER_DEFAULT, 0, ormMipChain);
+			HRESULT hrMip = DirectX::GenerateMipMaps(ormImage.GetImages(), ormImage.GetImageCount(),
+				ormImage.GetMetadata(), DirectX::TEX_FILTER_DEFAULT, 0, ormMipChain);
 			const DirectX::ScratchImage& ormToCompress = SUCCEEDED(hrMip) ? ormMipChain : ormImage;
 
 			DirectX::ScratchImage ormCompressed;
-			HRESULT hrComp = DirectX::Compress(
-				ormToCompress.GetImages(), ormToCompress.GetImageCount(), ormToCompress.GetMetadata(),
-				DXGI_FORMAT_BC7_UNORM, DirectX::TEX_COMPRESS_BC7_QUICK, DirectX::TEX_THRESHOLD_DEFAULT, ormCompressed);
+			HRESULT hrComp = DirectX::Compress(ormToCompress.GetImages(), ormToCompress.GetImageCount(),
+				ormToCompress.GetMetadata(), DXGI_FORMAT_BC7_UNORM, DirectX::TEX_COMPRESS_BC7_QUICK,
+				DirectX::TEX_THRESHOLD_DEFAULT, ormCompressed);
 
 			const DirectX::ScratchImage& finalOrm = SUCCEEDED(hrComp) ? ormCompressed : ormToCompress;
-			if (!SaveDDSAtomically(finalOrm.GetImages(), finalOrm.GetImageCount(), finalOrm.GetMetadata(), outOrmPath)) return false;
+			if (!SaveDDSAtomically(finalOrm.GetImages(), finalOrm.GetImageCount(), finalOrm.GetMetadata(), outOrmPath))
+				return false;
 
-			outLogMsg = std::string(SUCCEEDED(hrComp) ? "[dfcook] Baked ORM texture " : "[dfcook] Saved uncompressed ORM texture ") + outOrmPath.filename().string();
+			outLogMsg = std::string(SUCCEEDED(hrComp) ? "[dfcook] Baked ORM texture "
+													  : "[dfcook] Saved uncompressed ORM texture ") +
+						outOrmPath.filename().string();
 			return true;
 		}
 	}
@@ -289,7 +283,8 @@ namespace dfcook
 			const std::string ext = ToLowerStr(entry.path().extension().string());
 			if (ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".bmp")
 			{
-				dirLookup[entry.path().parent_path().generic_string()][ToLowerStr(entry.path().filename().string())] = entry.path();
+				dirLookup[entry.path().parent_path().generic_string()][ToLowerStr(entry.path().filename().string())] =
+					entry.path();
 				rawImages.push_back(entry.path());
 				filesToPrehash.push_back(entry.path());
 			}
@@ -330,7 +325,7 @@ namespace dfcook
 			}
 			else
 			{
-				jobs.push_back({ false, imgPath, relPath, outDdsPath, {}, {}, vkey, srcHash });
+				jobs.push_back({false, imgPath, relPath, outDdsPath, {}, {}, vkey, srcHash});
 			}
 
 			const std::string stemLower = ToLowerStr(imgPath.stem().string());
@@ -347,63 +342,69 @@ namespace dfcook
 				ResolveOrmInputs(imgPath, dirLookup[imgPath.parent_path().generic_string()], metallicPath, aoPath);
 
 				uint64_t ormHash = CombineHashes(static_cast<uint64_t>(kCookerVersion) ^ 0x4F524D31ULL, srcHash);
-				if (!metallicPath.empty()) ormHash = CombineHashes(ormHash, CookCache::ComputeRawFileHash(metallicPath, cache));
+				if (!metallicPath.empty())
+					ormHash = CombineHashes(ormHash, CookCache::ComputeRawFileHash(metallicPath, cache));
 				if (!aoPath.empty()) ormHash = CombineHashes(ormHash, CookCache::ComputeRawFileHash(aoPath, cache));
 
-				if (cache && std::filesystem::exists(outOrmPath, ec) && ormHash != 0 && cache->isKeyUpToDate(vkeyOrm, ormHash))
+				if (cache && std::filesystem::exists(outOrmPath, ec) && ormHash != 0 &&
+					cache->isKeyUpToDate(vkeyOrm, ormHash))
 				{
 					++skippedOrm;
 				}
 				else
 				{
-					jobs.push_back({ true, imgPath, relPath, outOrmPath, metallicPath, aoPath, vkeyOrm, ormHash });
+					jobs.push_back({true, imgPath, relPath, outOrmPath, metallicPath, aoPath, vkeyOrm, ormHash});
 				}
 			}
 		}
 
 		if (jobs.empty())
 		{
-			std::cout << "[dfcook] Textures up to date (" << skippedTex << " textures, " << skippedOrm << " ORMs hash-cached)." << std::endl;
+			std::cout << "[dfcook] Textures up to date (" << skippedTex << " textures, " << skippedOrm
+					  << " ORMs hash-cached)." << std::endl;
 			return true;
 		}
 
 		const size_t numWorkers = std::min<size_t>(jobs.size(), std::max(1u, std::thread::hardware_concurrency()));
-		std::atomic<size_t> nextIdx{ 0 };
+		std::atomic<size_t> nextIdx{0};
 		std::mutex ioMutex;
 		std::vector<std::thread> workers;
 		workers.reserve(numWorkers);
 
 		for (size_t t = 0; t < numWorkers; ++t)
 		{
-			workers.emplace_back([&]() {
-				HRESULT hrCo = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
-				for (;;)
+			workers.emplace_back(
+				[&]()
 				{
-					const size_t idx = nextIdx.fetch_add(1, std::memory_order_relaxed);
-					if (idx >= jobs.size()) break;
+					HRESULT hrCo = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+					for (;;)
+					{
+						const size_t idx = nextIdx.fetch_add(1, std::memory_order_relaxed);
+						if (idx >= jobs.size()) break;
 
-					TexJob& job = jobs[idx];
-					std::string logMsg;
-					if (job.isOrm)
-					{
-						job.ok = ProcessOrmBake(job.inPath, job.metallicPath, job.aoPath, job.outDdsPath, logMsg);
+						TexJob& job = jobs[idx];
+						std::string logMsg;
+						if (job.isOrm)
+						{
+							job.ok = ProcessOrmBake(job.inPath, job.metallicPath, job.aoPath, job.outDdsPath, logMsg);
+						}
+						else
+						{
+							bool wasComp = false;
+							job.ok = ProcessSingleTexture(job.inPath, job.relPath, job.outDdsPath, logMsg, wasComp);
+						}
+						if (!logMsg.empty())
+						{
+							std::lock_guard<std::mutex> lk(ioMutex);
+							if (job.ok) std::cout << logMsg << std::endl;
+							else std::cerr << logMsg << std::endl;
+						}
 					}
-					else
-					{
-						bool wasComp = false;
-						job.ok = ProcessSingleTexture(job.inPath, job.relPath, job.outDdsPath, logMsg, wasComp);
-					}
-					if (!logMsg.empty())
-					{
-						std::lock_guard<std::mutex> lk(ioMutex);
-						if (job.ok) std::cout << logMsg << std::endl;
-						else std::cerr << logMsg << std::endl;
-					}
-				}
-				if (SUCCEEDED(hrCo)) CoUninitialize();
-			});
+					if (SUCCEEDED(hrCo)) CoUninitialize();
+				});
 		}
-		for (auto& w : workers) if (w.joinable()) w.join();
+		for (auto& w : workers)
+			if (w.joinable()) w.join();
 
 		size_t okTex = 0, okOrm = 0;
 		for (const auto& job : jobs)
@@ -414,11 +415,13 @@ namespace dfcook
 			if (cache)
 			{
 				cache->invalidatePathMemo(job.outDdsPath);
-				cache->setKeyHash(job.vkey, job.expectedHash ? job.expectedHash : CookCache::ComputeRawFileHash(job.inPath, cache));
+				cache->setKeyHash(job.vkey,
+					job.expectedHash ? job.expectedHash : CookCache::ComputeRawFileHash(job.inPath, cache));
 			}
 		}
 
-		std::cout << "[dfcook] Textures: cooked " << okTex << " (skipped " << skippedTex << "), ORMs " << okOrm << " (skipped " << skippedOrm << ")." << std::endl;
+		std::cout << "[dfcook] Textures: cooked " << okTex << " (skipped " << skippedTex << "), ORMs " << okOrm
+				  << " (skipped " << skippedOrm << ")." << std::endl;
 		return true;
 	}
 }

@@ -67,7 +67,8 @@ namespace Core
 		std::function<const void*(const Scene&, entt::entity)> getComponentRawConst;
 
 		// Deep copy from src entity to dst entity
-		std::function<void(const Scene& srcScene, entt::entity srcEntity, Scene& dstScene, entt::entity dstEntity)> copyComponent;
+		std::function<void(const Scene& srcScene, entt::entity srcEntity, Scene& dstScene, entt::entity dstEntity)>
+			copyComponent;
 
 		// Serialization interface (opaque JSON pointer to confine nlohmann/json to .cpp)
 		std::function<void(const Scene&, entt::entity, void* jsonNode)> serializeToJson;
@@ -93,22 +94,83 @@ namespace Core
 	};
 
 	// Type traits for automatic FieldType deduction
-	template<typename T> struct FieldTypeTraits;
-	template<> struct FieldTypeTraits<int> { static constexpr FieldType type = FieldType::Int; };
-	template<> struct FieldTypeTraits<uint8_t> { static constexpr FieldType type = FieldType::Int; };
-	template<> struct FieldTypeTraits<uint32_t> { static constexpr FieldType type = FieldType::Int; };
-	template<> struct FieldTypeTraits<uint64_t> { static constexpr FieldType type = FieldType::Int; };
-	template<> struct FieldTypeTraits<int64_t> { static constexpr FieldType type = FieldType::Int; };
-	template<> struct FieldTypeTraits<float> { static constexpr FieldType type = FieldType::Float; };
-	template<> struct FieldTypeTraits<double> { static constexpr FieldType type = FieldType::Float; };
-	template<> struct FieldTypeTraits<bool> { static constexpr FieldType type = FieldType::Bool; };
-	template<> struct FieldTypeTraits<std::string> { static constexpr FieldType type = FieldType::String; };
-	template<> struct FieldTypeTraits<Math::Vector2> { static constexpr FieldType type = FieldType::Vec2; };
-	template<> struct FieldTypeTraits<Math::Vector3> { static constexpr FieldType type = FieldType::Vec3; };
-	template<> struct FieldTypeTraits<Math::Vector4> { static constexpr FieldType type = FieldType::Vec4; };
-	template<> struct FieldTypeTraits<Math::Quaternion> { static constexpr FieldType type = FieldType::Quat; };
-	template<> struct FieldTypeTraits<Color> { static constexpr FieldType type = FieldType::Color; };
-	template<> struct FieldTypeTraits<UUID> { static constexpr FieldType type = FieldType::String; };
+	template<typename T>
+	struct FieldTypeTraits;
+	template<>
+	struct FieldTypeTraits<int>
+	{
+		static constexpr FieldType type = FieldType::Int;
+	};
+	template<>
+	struct FieldTypeTraits<uint8_t>
+	{
+		static constexpr FieldType type = FieldType::Int;
+	};
+	template<>
+	struct FieldTypeTraits<uint32_t>
+	{
+		static constexpr FieldType type = FieldType::Int;
+	};
+	template<>
+	struct FieldTypeTraits<uint64_t>
+	{
+		static constexpr FieldType type = FieldType::Int;
+	};
+	template<>
+	struct FieldTypeTraits<int64_t>
+	{
+		static constexpr FieldType type = FieldType::Int;
+	};
+	template<>
+	struct FieldTypeTraits<float>
+	{
+		static constexpr FieldType type = FieldType::Float;
+	};
+	template<>
+	struct FieldTypeTraits<double>
+	{
+		static constexpr FieldType type = FieldType::Float;
+	};
+	template<>
+	struct FieldTypeTraits<bool>
+	{
+		static constexpr FieldType type = FieldType::Bool;
+	};
+	template<>
+	struct FieldTypeTraits<std::string>
+	{
+		static constexpr FieldType type = FieldType::String;
+	};
+	template<>
+	struct FieldTypeTraits<Math::Vector2>
+	{
+		static constexpr FieldType type = FieldType::Vec2;
+	};
+	template<>
+	struct FieldTypeTraits<Math::Vector3>
+	{
+		static constexpr FieldType type = FieldType::Vec3;
+	};
+	template<>
+	struct FieldTypeTraits<Math::Vector4>
+	{
+		static constexpr FieldType type = FieldType::Vec4;
+	};
+	template<>
+	struct FieldTypeTraits<Math::Quaternion>
+	{
+		static constexpr FieldType type = FieldType::Quat;
+	};
+	template<>
+	struct FieldTypeTraits<Color>
+	{
+		static constexpr FieldType type = FieldType::Color;
+	};
+	template<>
+	struct FieldTypeTraits<UUID>
+	{
+		static constexpr FieldType type = FieldType::String;
+	};
 
 	// Fluent ComponentBuilder to eliminate manual reflection boilerplate
 	template<typename CompType>
@@ -121,24 +183,17 @@ namespace Core
 			m_desc.typeId = entt::type_hash<CompType>::value();
 			m_desc.isAuthored = authored;
 
-			m_desc.hasComponent = [](const Scene& scene, entt::entity e) {
-				return scene.getRegistry().all_of<CompType>(e);
-			};
-			m_desc.addDefaultComponent = [](Scene& scene, entt::entity e) {
-				scene.getRegistry().emplace_or_replace<CompType>(e);
-			};
-			m_desc.removeComponent = [](Scene& scene, entt::entity e) {
-				scene.getRegistry().remove<CompType>(e);
-			};
-			m_desc.getComponentRaw = [](Scene& scene, entt::entity e) -> void* {
-				return scene.getRegistry().try_get<CompType>(e);
-			};
-			m_desc.getComponentRawConst = [](const Scene& scene, entt::entity e) -> const void* {
-				return scene.getRegistry().try_get<CompType>(e);
-			};
-			m_desc.copyComponent = [](const Scene& src, entt::entity s, Scene& dst, entt::entity d) {
-				dst.getRegistry().emplace_or_replace<CompType>(d, src.getRegistry().get<CompType>(s));
-			};
+			m_desc.hasComponent = [](const Scene& scene, entt::entity e)
+			{ return scene.getRegistry().all_of<CompType>(e); };
+			m_desc.addDefaultComponent = [](Scene& scene, entt::entity e)
+			{ scene.getRegistry().emplace_or_replace<CompType>(e); };
+			m_desc.removeComponent = [](Scene& scene, entt::entity e) { scene.getRegistry().remove<CompType>(e); };
+			m_desc.getComponentRaw = [](Scene& scene, entt::entity e) -> void*
+			{ return scene.getRegistry().try_get<CompType>(e); };
+			m_desc.getComponentRawConst = [](const Scene& scene, entt::entity e) -> const void*
+			{ return scene.getRegistry().try_get<CompType>(e); };
+			m_desc.copyComponent = [](const Scene& src, entt::entity s, Scene& dst, entt::entity d)
+			{ dst.getRegistry().emplace_or_replace<CompType>(d, src.getRegistry().get<CompType>(s)); };
 		}
 
 		template<typename MemberType>
@@ -149,18 +204,16 @@ namespace Core
 			f.attribute = attr;
 			f.type = FieldTypeTraits<MemberType>::type;
 			f.elementSize = sizeof(MemberType);
-			f.access = [member](void* comp) -> void* {
-				return &(static_cast<CompType*>(comp)->*member);
-			};
-			f.constAccess = [member](const void* comp) -> const void* {
-				return &(static_cast<const CompType*>(comp)->*member);
-			};
+			f.access = [member](void* comp) -> void* { return &(static_cast<CompType*>(comp)->*member); };
+			f.constAccess = [member](const void* comp) -> const void*
+			{ return &(static_cast<const CompType*>(comp)->*member); };
 			m_desc.fields.push_back(std::move(f));
 			return *this;
 		}
 
 		template<typename EnumType>
-		ComponentBuilder& enumField(std::string name, EnumType CompType::* member, std::vector<std::string> names, FieldAttribute attr = {})
+		ComponentBuilder& enumField(std::string name, EnumType CompType::* member, std::vector<std::string> names,
+			FieldAttribute attr = {})
 		{
 			FieldDesc f{};
 			f.name = std::move(name);
@@ -168,18 +221,14 @@ namespace Core
 			f.type = FieldType::Enum;
 			f.elementSize = sizeof(EnumType);
 			f.enumNames = std::move(names);
-			f.access = [member](void* comp) -> void* {
-				return &(static_cast<CompType*>(comp)->*member);
-			};
-			f.constAccess = [member](const void* comp) -> const void* {
-				return &(static_cast<const CompType*>(comp)->*member);
-			};
+			f.access = [member](void* comp) -> void* { return &(static_cast<CompType*>(comp)->*member); };
+			f.constAccess = [member](const void* comp) -> const void*
+			{ return &(static_cast<const CompType*>(comp)->*member); };
 			m_desc.fields.push_back(std::move(f));
 			return *this;
 		}
 
-		ComponentBuilder& serialize(
-			std::function<void(const Scene&, entt::entity, void*)> ser,
+		ComponentBuilder& serialize(std::function<void(const Scene&, entt::entity, void*)> ser,
 			std::function<void(Scene&, entt::entity, const void*)> deser)
 		{
 			m_desc.serializeToJson = std::move(ser);
@@ -187,10 +236,7 @@ namespace Core
 			return *this;
 		}
 
-		void registerSelf()
-		{
-			ComponentRegistry::Get().registerComponent(std::move(m_desc));
-		}
+		void registerSelf() { ComponentRegistry::Get().registerComponent(std::move(m_desc)); }
 
 	private:
 		ComponentDesc m_desc;

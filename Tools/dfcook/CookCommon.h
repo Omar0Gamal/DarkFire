@@ -16,96 +16,10 @@
 #include <mutex>
 #include <thread>
 #include <atomic>
+#include "CookTypes.h"
 
 namespace dfcook
 {
-#pragma pack(push, 1)
-	struct PakHeader
-	{
-		char magic[4];          // "DFPK"
-		uint32_t version;       // 1
-		uint32_t entryCount;    // Number of entries
-		uint64_t tableOffset;   // Offset to entry table
-	};
-
-	struct PakDiskEntry
-	{
-		uint64_t pathHash;
-		uint64_t dataOffset;
-		uint64_t dataSize;
-		uint32_t pathLength;
-	};
-#pragma pack(pop)
-
-	static constexpr uint64_t FNV1A_OFFSET = 14695981039346656037ULL;
-	static constexpr uint64_t FNV1A_PRIME = 1099511628211ULL;
-	static constexpr uint32_t kCookerVersion = 3u;
-
-	inline uint64_t MixBytes64(uint64_t h, const void* data, size_t len) noexcept
-	{
-		const uint8_t* p = static_cast<const uint8_t*>(data);
-		size_t i = 0;
-		uint64_t h1 = h ^ 0x9E3779B97F4A7C15ULL;
-		for (; i + 8 <= len; i += 8)
-		{
-			uint64_t w = 0;
-			std::memcpy(&w, p + i, 8);
-			h = (h ^ w) * 0xBF58476D1CE4E5B9ULL;
-			h1 = (h1 ^ (w ^ (w >> 30))) * 0x94D049BB133111EBULL;
-		}
-		for (; i < len; ++i)
-		{
-			h = (h ^ static_cast<uint64_t>(p[i])) * FNV1A_PRIME;
-		}
-		h ^= h1 ^ (h1 >> 31);
-		h *= 0x9E3779B97F4A7C15ULL;
-		h ^= h >> 27;
-		return h ? h : 1ULL;
-	}
-
-	inline uint64_t CombineHashes(uint64_t a, uint64_t b) noexcept
-	{
-		const uint64_t buf[2] = { a, b };
-		return MixBytes64(FNV1A_OFFSET, buf, sizeof(buf));
-	}
-
-	inline uint64_t HashPath(std::string_view path) noexcept
-	{
-		uint64_t hash = FNV1A_OFFSET;
-		for (char c : path)
-		{
-			char lower = (c >= 'A' && c <= 'Z') ? static_cast<char>(c + 32) : (c == '\\' ? '/' : c);
-			hash ^= static_cast<uint64_t>(static_cast<uint8_t>(lower));
-			hash *= FNV1A_PRIME;
-		}
-		return hash;
-	}
-
-	inline std::string NormalizeVirtualPath(std::string_view path)
-	{
-		std::string result(path);
-		std::replace(result.begin(), result.end(), '\\', '/');
-		if (!result.empty() && result.front() != '/')
-		{
-			result.insert(result.begin(), '/');
-		}
-		return result;
-	}
-
-	struct CookedAsset
-	{
-		std::string virtualPath;
-		uint64_t size = 0;
-		uint64_t hash = 0;
-	};
-
-	enum class BakeQuality
-	{
-		Fast = 0,
-		Balanced = 1,
-		Production = 2
-	};
-
 	// 64-bit Content-Hash Incremental Cook Cache (Milestone 8.2+)
 	struct CookCache
 	{
@@ -125,8 +39,15 @@ namespace dfcook
 		struct ScopedSession
 		{
 			CookCache* cache = nullptr;
-			explicit ScopedSession(CookCache* c) : cache(c) { if (cache) cache->beginSession(); }
-			~ScopedSession() { if (cache) cache->endSession(); }
+			explicit ScopedSession(CookCache* c)
+				: cache(c)
+			{
+				if (cache) cache->beginSession();
+			}
+			~ScopedSession()
+			{
+				if (cache) cache->endSession();
+			}
 			ScopedSession(const ScopedSession&) = delete;
 			ScopedSession& operator=(const ScopedSession&) = delete;
 		};
@@ -206,11 +127,8 @@ namespace dfcook
 			return node;
 		}
 
-		inline static void HashShaderFileRecursive(
-			const std::filesystem::path& path,
-			uint64_t& h,
-			std::set<std::string>& visited,
-			const CookCache* cache = nullptr)
+		inline static void HashShaderFileRecursive(const std::filesystem::path& path, uint64_t& h,
+			std::set<std::string>& visited, const CookCache* cache = nullptr)
 		{
 			std::string pathKey = CanonicalPathKey(path);
 			if (!visited.insert(pathKey).second) return;
@@ -246,7 +164,8 @@ namespace dfcook
 			}
 		}
 
-		inline static uint64_t ComputeShaderHashWithIncludes(const std::filesystem::path& hlslPath, const CookCache* cache = nullptr)
+		inline static uint64_t ComputeShaderHashWithIncludes(const std::filesystem::path& hlslPath,
+			const CookCache* cache = nullptr)
 		{
 			std::error_code ec;
 			if (!std::filesystem::exists(hlslPath, ec)) return 0;
@@ -256,7 +175,8 @@ namespace dfcook
 			return h ? h : 1ULL;
 		}
 
-		inline static uint64_t ComputeRawFileHash(const std::filesystem::path& filePath, const CookCache* cache = nullptr)
+		inline static uint64_t ComputeRawFileHash(const std::filesystem::path& filePath,
+			const CookCache* cache = nullptr)
 		{
 			std::error_code ec;
 			if (!std::filesystem::exists(filePath, ec)) return 0;
@@ -381,7 +301,8 @@ namespace dfcook
 			hashes[virtualKey] = ComputeShaderHashWithIncludes(hlslPath, this);
 		}
 
-		inline void pruneDeletedOutputs(const std::filesystem::path& sourceRoot, const std::filesystem::path& cookedRoot)
+		inline void pruneDeletedOutputs(const std::filesystem::path& sourceRoot,
+			const std::filesystem::path& cookedRoot)
 		{
 			if (!std::filesystem::exists(cookedRoot) || !std::filesystem::exists(sourceRoot)) return;
 			std::error_code ec;
@@ -400,10 +321,14 @@ namespace dfcook
 				bool foundSource = false;
 				if (ext == ".dds")
 				{
-					static const char* kExts[] = { ".png", ".jpg", ".jpeg", ".bmp", ".hdr", ".dds", ".tga" };
+					static const char* kExts[] = {".png", ".jpg", ".jpeg", ".bmp", ".hdr", ".dds", ".tga"};
 					for (const char* e : kExts)
 					{
-						if (std::filesystem::exists(sourceParent / (stem + e), ec)) { foundSource = true; break; }
+						if (std::filesystem::exists(sourceParent / (stem + e), ec))
+						{
+							foundSource = true;
+							break;
+						}
 					}
 					if (!foundSource && stem.size() > 4)
 					{
@@ -431,10 +356,14 @@ namespace dfcook
 				}
 				else if (ext == ".dfmesh")
 				{
-					static const char* kMeshExts[] = { ".dfmesh", ".obj", ".fbx", ".gltf", ".glb" };
+					static const char* kMeshExts[] = {".dfmesh", ".obj", ".fbx", ".gltf", ".glb"};
 					for (const char* e : kMeshExts)
 					{
-						if (std::filesystem::exists(sourceParent / (stem + e), ec)) { foundSource = true; break; }
+						if (std::filesystem::exists(sourceParent / (stem + e), ec))
+						{
+							foundSource = true;
+							break;
+						}
 					}
 				}
 				if (!foundSource) std::filesystem::remove(entry.path(), ec);
@@ -470,27 +399,35 @@ namespace dfcook
 		}
 		if (unique.size() < 2) return;
 		const size_t workersCount = std::min<size_t>(unique.size(), std::max(1u, std::thread::hardware_concurrency()));
-		std::atomic<size_t> nextIdx{ 0 };
+		std::atomic<size_t> nextIdx{0};
 		std::vector<std::thread> workers;
 		workers.reserve(workersCount);
 		for (size_t t = 0; t < workersCount; ++t)
 		{
-			workers.emplace_back([&]() {
-				for (;;)
+			workers.emplace_back(
+				[&]()
 				{
-					const size_t idx = nextIdx.fetch_add(1, std::memory_order_relaxed);
-					if (idx >= unique.size()) break;
-					CookCache::ComputeRawFileHash(unique[idx], cache);
-				}
-			});
+					for (;;)
+					{
+						const size_t idx = nextIdx.fetch_add(1, std::memory_order_relaxed);
+						if (idx >= unique.size()) break;
+						CookCache::ComputeRawFileHash(unique[idx], cache);
+					}
+				});
 		}
-		for (auto& w : workers) if (w.joinable()) w.join();
+		for (auto& w : workers)
+			if (w.joinable()) w.join();
 	}
 
-	bool CookShaders(const std::filesystem::path& shadersInDir, const std::filesystem::path& shadersOutDir, CookCache* cache = nullptr);
-	bool CookTextures(const std::filesystem::path& inDir, const std::filesystem::path& outDir, CookCache* cache = nullptr);
-	bool CookLightingIBL(const std::filesystem::path& outBakedDir, BakeQuality quality = BakeQuality::Production, CookCache* cache = nullptr);
-	bool ConvolveProbeHDR(const std::filesystem::path& inHdrPath, const std::filesystem::path& outDdsPath, BakeQuality quality = BakeQuality::Production);
-	bool CookMeshes(const std::filesystem::path& inDir, const std::filesystem::path& outDir, CookCache* cache = nullptr);
+	bool CookShaders(const std::filesystem::path& shadersInDir, const std::filesystem::path& shadersOutDir,
+		CookCache* cache = nullptr);
+	bool CookTextures(const std::filesystem::path& inDir, const std::filesystem::path& outDir,
+		CookCache* cache = nullptr);
+	bool CookLightingIBL(const std::filesystem::path& outBakedDir, BakeQuality quality = BakeQuality::Production,
+		CookCache* cache = nullptr);
+	bool ConvolveProbeHDR(const std::filesystem::path& inHdrPath, const std::filesystem::path& outDdsPath,
+		BakeQuality quality = BakeQuality::Production);
+	bool CookMeshes(const std::filesystem::path& inDir, const std::filesystem::path& outDir,
+		CookCache* cache = nullptr);
 	void WriteManifest(const std::filesystem::path& manifestPath, const std::vector<CookedAsset>& assets);
 }

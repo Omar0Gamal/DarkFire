@@ -13,15 +13,8 @@
 
 namespace Physics
 {
-	bool PhysicsWorld::raycast(
-		Core::Scene& scene,
-		const Vector3& origin,
-		const Vector3& dir,
-		float maxDist,
-		RaycastHit& outHit,
-		uint16_t layerMask,
-		QueryTriggerInteraction triggerInteraction
-	)
+	bool PhysicsWorld::raycast(Core::Scene& scene, const Vector3& origin, const Vector3& dir, float maxDist,
+		RaycastHit& outHit, uint16_t layerMask, QueryTriggerInteraction triggerInteraction)
 	{
 		outHit.hasHit = false;
 		outHit.distance = maxDist;
@@ -105,7 +98,11 @@ namespace Physics
 
 				if (std::abs(dirComp) < 0.00001f)
 				{
-					if (origComp < minComp || origComp > maxComp) { hitsBox = false; break; }
+					if (origComp < minComp || origComp > maxComp)
+					{
+						hitsBox = false;
+						break;
+					}
 				}
 				else
 				{
@@ -115,7 +112,11 @@ namespace Physics
 					if (t1 > t2) std::swap(t1, t2);
 					tBoxMin = std::max(tBoxMin, t1);
 					tBoxMax = std::min(tBoxMax, t2);
-					if (tBoxMin > tBoxMax) { hitsBox = false; break; }
+					if (tBoxMin > tBoxMax)
+					{
+						hitsBox = false;
+						break;
+					}
 				}
 			}
 
@@ -127,7 +128,9 @@ namespace Physics
 			for (float t = tBoxMin + stepSize; t <= tBoxMax; t += stepSize)
 			{
 				Vector3 pos = origin + normalizedDir * t;
-				float h = Core::Renderer::TerrainGenerator::sampleHeight(terrain, pos.x - trans.position.x, pos.z - trans.position.z) + trans.position.y;
+				float h = Core::Renderer::TerrainGenerator::sampleHeight(terrain, pos.x - trans.position.x,
+							  pos.z - trans.position.z) +
+						  trans.position.y;
 				float diff = pos.y - h;
 
 				if (diff <= 0.0f)
@@ -138,7 +141,9 @@ namespace Physics
 					{
 						float tMid = (tLo + tHi) * 0.5f;
 						Vector3 midPos = origin + normalizedDir * tMid;
-						float midH = Core::Renderer::TerrainGenerator::sampleHeight(terrain, midPos.x - trans.position.x, midPos.z - trans.position.z) + trans.position.y;
+						float midH = Core::Renderer::TerrainGenerator::sampleHeight(terrain,
+										 midPos.x - trans.position.x, midPos.z - trans.position.z) +
+									 trans.position.y;
 						if (midPos.y <= midH)
 						{
 							tHi = tMid;
@@ -155,7 +160,8 @@ namespace Physics
 						outHit.hasHit = true;
 						outHit.distance = hitT;
 						outHit.point = origin + normalizedDir * hitT;
-						outHit.normal = Core::Renderer::TerrainGenerator::sampleNormal(terrain, outHit.point.x - trans.position.x, outHit.point.z - trans.position.z);
+						outHit.normal = Core::Renderer::TerrainGenerator::sampleNormal(terrain,
+							outHit.point.x - trans.position.x, outHit.point.z - trans.position.z);
 						outHit.entity = Core::Entity(entity, &scene);
 					}
 					break;
@@ -168,16 +174,9 @@ namespace Physics
 		return outHit.hasHit;
 	}
 
-	void PhysicsWorld::raycastAll(
-		Core::Scene& scene,
-		const Vector3& origin,
-		const Vector3& dir,
-		float maxDist,
-		std::vector<RaycastHit>& outHits,
-		uint16_t layerMask,
-		QueryTriggerInteraction triggerInteraction,
-		uint32_t maxHits
-	)
+	void PhysicsWorld::raycastAll(Core::Scene& scene, const Vector3& origin, const Vector3& dir, float maxDist,
+		std::vector<RaycastHit>& outHits, uint16_t layerMask, QueryTriggerInteraction triggerInteraction,
+		uint32_t maxHits)
 	{
 		outHits.clear();
 
@@ -246,7 +245,11 @@ namespace Physics
 
 				if (std::abs(dirComp) < 0.00001f)
 				{
-					if (origComp < minComp || origComp > maxComp) { hitsBox = false; break; }
+					if (origComp < minComp || origComp > maxComp)
+					{
+						hitsBox = false;
+						break;
+					}
 				}
 				else
 				{
@@ -256,7 +259,11 @@ namespace Physics
 					if (t1 > t2) std::swap(t1, t2);
 					tBoxMin = std::max(tBoxMin, t1);
 					tBoxMax = std::min(tBoxMax, t2);
-					if (tBoxMin > tBoxMax) { hitsBox = false; break; }
+					if (tBoxMin > tBoxMax)
+					{
+						hitsBox = false;
+						break;
+					}
 				}
 			}
 
@@ -268,7 +275,9 @@ namespace Physics
 			for (float t = tBoxMin + stepSize; t <= tBoxMax; t += stepSize)
 			{
 				Vector3 pos = origin + normalizedDir * t;
-				float h = Core::Renderer::TerrainGenerator::sampleHeight(terrain, pos.x - trans.position.x, pos.z - trans.position.z) + trans.position.y;
+				float h = Core::Renderer::TerrainGenerator::sampleHeight(terrain, pos.x - trans.position.x,
+							  pos.z - trans.position.z) +
+						  trans.position.y;
 				float diff = pos.y - h;
 
 				if (diff <= 0.0f)
@@ -279,7 +288,9 @@ namespace Physics
 					{
 						float tMid = (tLo + tHi) * 0.5f;
 						Vector3 midPos = origin + normalizedDir * tMid;
-						float midH = Core::Renderer::TerrainGenerator::sampleHeight(terrain, midPos.x - trans.position.x, midPos.z - trans.position.z) + trans.position.y;
+						float midH = Core::Renderer::TerrainGenerator::sampleHeight(terrain,
+										 midPos.x - trans.position.x, midPos.z - trans.position.z) +
+									 trans.position.y;
 						if (midPos.y <= midH)
 						{
 							tHi = tMid;
@@ -297,7 +308,8 @@ namespace Physics
 						hit.hasHit = true;
 						hit.distance = hitT;
 						hit.point = origin + normalizedDir * hitT;
-						hit.normal = Core::Renderer::TerrainGenerator::sampleNormal(terrain, hit.point.x - trans.position.x, hit.point.z - trans.position.z);
+						hit.normal = Core::Renderer::TerrainGenerator::sampleNormal(terrain,
+							hit.point.x - trans.position.x, hit.point.z - trans.position.z);
 						hit.entity = Core::Entity(entity, &scene);
 						outHits.push_back(hit);
 					}
@@ -309,15 +321,17 @@ namespace Physics
 		}
 
 		// Deterministic sort by (distance, canonicalUUID)
-		std::sort(outHits.begin(), outHits.end(), [&](const RaycastHit& a, const RaycastHit& b) {
-			if (std::abs(a.distance - b.distance) > 1e-5f)
+		std::sort(outHits.begin(), outHits.end(),
+			[&](const RaycastHit& a, const RaycastHit& b)
 			{
-				return a.distance < b.distance;
-			}
-			uint64_t uuidA = GetEntityCanonicalUUID(reg, a.entity.getHandle());
-			uint64_t uuidB = GetEntityCanonicalUUID(reg, b.entity.getHandle());
-			return uuidA < uuidB;
-		});
+				if (std::abs(a.distance - b.distance) > 1e-5f)
+				{
+					return a.distance < b.distance;
+				}
+				uint64_t uuidA = GetEntityCanonicalUUID(reg, a.entity.getHandle());
+				uint64_t uuidB = GetEntityCanonicalUUID(reg, b.entity.getHandle());
+				return uuidA < uuidB;
+			});
 
 		if (outHits.size() > maxHits)
 		{

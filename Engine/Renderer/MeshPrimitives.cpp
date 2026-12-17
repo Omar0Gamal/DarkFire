@@ -51,40 +51,40 @@ namespace Core::Renderer
 
 		// 6 faces * 4 vertices = 24 vertices
 		// Front face (+Z)
-		data.vertices.push_back({ { -h, -h,  h }, { 0.0f, 0.0f, 1.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f, 0.0f, 1.0f } });
-		data.vertices.push_back({ {  h, -h,  h }, { 0.0f, 0.0f, 1.0f }, { 1.0f, 1.0f }, { 1.0f, 0.0f, 0.0f, 1.0f } });
-		data.vertices.push_back({ {  h,  h,  h }, { 0.0f, 0.0f, 1.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f, 0.0f, 1.0f } });
-		data.vertices.push_back({ { -h,  h,  h }, { 0.0f, 0.0f, 1.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f, 0.0f, 1.0f } });
+		data.vertices.push_back({{-h, -h, h}, {0.0f, 0.0f, 1.0f}, {0.0f, 1.0f}, {1.0f, 0.0f, 0.0f, 1.0f}});
+		data.vertices.push_back({{h, -h, h}, {0.0f, 0.0f, 1.0f}, {1.0f, 1.0f}, {1.0f, 0.0f, 0.0f, 1.0f}});
+		data.vertices.push_back({{h, h, h}, {0.0f, 0.0f, 1.0f}, {1.0f, 0.0f}, {1.0f, 0.0f, 0.0f, 1.0f}});
+		data.vertices.push_back({{-h, h, h}, {0.0f, 0.0f, 1.0f}, {0.0f, 0.0f}, {1.0f, 0.0f, 0.0f, 1.0f}});
 
 		// Back face (-Z)
-		data.vertices.push_back({ {  h, -h, -h }, { 0.0f, 0.0f, -1.0f }, { 0.0f, 1.0f }, { -1.0f, 0.0f, 0.0f, 1.0f } });
-		data.vertices.push_back({ { -h, -h, -h }, { 0.0f, 0.0f, -1.0f }, { 1.0f, 1.0f }, { -1.0f, 0.0f, 0.0f, 1.0f } });
-		data.vertices.push_back({ { -h,  h, -h }, { 0.0f, 0.0f, -1.0f }, { 1.0f, 0.0f }, { -1.0f, 0.0f, 0.0f, 1.0f } });
-		data.vertices.push_back({ {  h,  h, -h }, { 0.0f, 0.0f, -1.0f }, { 0.0f, 0.0f }, { -1.0f, 0.0f, 0.0f, 1.0f } });
+		data.vertices.push_back({{h, -h, -h}, {0.0f, 0.0f, -1.0f}, {0.0f, 1.0f}, {-1.0f, 0.0f, 0.0f, 1.0f}});
+		data.vertices.push_back({{-h, -h, -h}, {0.0f, 0.0f, -1.0f}, {1.0f, 1.0f}, {-1.0f, 0.0f, 0.0f, 1.0f}});
+		data.vertices.push_back({{-h, h, -h}, {0.0f, 0.0f, -1.0f}, {1.0f, 0.0f}, {-1.0f, 0.0f, 0.0f, 1.0f}});
+		data.vertices.push_back({{h, h, -h}, {0.0f, 0.0f, -1.0f}, {0.0f, 0.0f}, {-1.0f, 0.0f, 0.0f, 1.0f}});
 
 		// Top face (+Y)
-		data.vertices.push_back({ { -h,  h,  h }, { 0.0f, 1.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f, 0.0f, 1.0f } });
-		data.vertices.push_back({ {  h,  h,  h }, { 0.0f, 1.0f, 0.0f }, { 1.0f, 1.0f }, { 1.0f, 0.0f, 0.0f, 1.0f } });
-		data.vertices.push_back({ {  h,  h, -h }, { 0.0f, 1.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f, 0.0f, 1.0f } });
-		data.vertices.push_back({ { -h,  h, -h }, { 0.0f, 1.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f, 0.0f, 1.0f } });
+		data.vertices.push_back({{-h, h, h}, {0.0f, 1.0f, 0.0f}, {0.0f, 1.0f}, {1.0f, 0.0f, 0.0f, 1.0f}});
+		data.vertices.push_back({{h, h, h}, {0.0f, 1.0f, 0.0f}, {1.0f, 1.0f}, {1.0f, 0.0f, 0.0f, 1.0f}});
+		data.vertices.push_back({{h, h, -h}, {0.0f, 1.0f, 0.0f}, {1.0f, 0.0f}, {1.0f, 0.0f, 0.0f, 1.0f}});
+		data.vertices.push_back({{-h, h, -h}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f}, {1.0f, 0.0f, 0.0f, 1.0f}});
 
 		// Bottom face (-Y)
-		data.vertices.push_back({ { -h, -h, -h }, { 0.0f, -1.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f, 0.0f, 1.0f } });
-		data.vertices.push_back({ {  h, -h, -h }, { 0.0f, -1.0f, 0.0f }, { 1.0f, 1.0f }, { 1.0f, 0.0f, 0.0f, 1.0f } });
-		data.vertices.push_back({ {  h, -h,  h }, { 0.0f, -1.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f, 0.0f, 1.0f } });
-		data.vertices.push_back({ { -h, -h,  h }, { 0.0f, -1.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f, 0.0f, 1.0f } });
+		data.vertices.push_back({{-h, -h, -h}, {0.0f, -1.0f, 0.0f}, {0.0f, 1.0f}, {1.0f, 0.0f, 0.0f, 1.0f}});
+		data.vertices.push_back({{h, -h, -h}, {0.0f, -1.0f, 0.0f}, {1.0f, 1.0f}, {1.0f, 0.0f, 0.0f, 1.0f}});
+		data.vertices.push_back({{h, -h, h}, {0.0f, -1.0f, 0.0f}, {1.0f, 0.0f}, {1.0f, 0.0f, 0.0f, 1.0f}});
+		data.vertices.push_back({{-h, -h, h}, {0.0f, -1.0f, 0.0f}, {0.0f, 0.0f}, {1.0f, 0.0f, 0.0f, 1.0f}});
 
 		// Right face (+X)
-		data.vertices.push_back({ {  h, -h,  h }, { 1.0f, 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f, -1.0f, 1.0f } });
-		data.vertices.push_back({ {  h, -h, -h }, { 1.0f, 0.0f, 0.0f }, { 1.0f, 1.0f }, { 0.0f, 0.0f, -1.0f, 1.0f } });
-		data.vertices.push_back({ {  h,  h, -h }, { 1.0f, 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f, -1.0f, 1.0f } });
-		data.vertices.push_back({ {  h,  h,  h }, { 1.0f, 0.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f, -1.0f, 1.0f } });
+		data.vertices.push_back({{h, -h, h}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f}, {0.0f, 0.0f, -1.0f, 1.0f}});
+		data.vertices.push_back({{h, -h, -h}, {1.0f, 0.0f, 0.0f}, {1.0f, 1.0f}, {0.0f, 0.0f, -1.0f, 1.0f}});
+		data.vertices.push_back({{h, h, -h}, {1.0f, 0.0f, 0.0f}, {1.0f, 0.0f}, {0.0f, 0.0f, -1.0f, 1.0f}});
+		data.vertices.push_back({{h, h, h}, {1.0f, 0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f, -1.0f, 1.0f}});
 
 		// Left face (-X)
-		data.vertices.push_back({ { -h, -h, -h }, { -1.0f, 0.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f, 1.0f, 1.0f } });
-		data.vertices.push_back({ { -h, -h,  h }, { -1.0f, 0.0f, 0.0f }, { 1.0f, 1.0f }, { 0.0f, 0.0f, 1.0f, 1.0f } });
-		data.vertices.push_back({ { -h,  h,  h }, { -1.0f, 0.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f, 1.0f, 1.0f } });
-		data.vertices.push_back({ { -h,  h, -h }, { -1.0f, 0.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f, 1.0f, 1.0f } });
+		data.vertices.push_back({{-h, -h, -h}, {-1.0f, 0.0f, 0.0f}, {0.0f, 1.0f}, {0.0f, 0.0f, 1.0f, 1.0f}});
+		data.vertices.push_back({{-h, -h, h}, {-1.0f, 0.0f, 0.0f}, {1.0f, 1.0f}, {0.0f, 0.0f, 1.0f, 1.0f}});
+		data.vertices.push_back({{-h, h, h}, {-1.0f, 0.0f, 0.0f}, {1.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 1.0f}});
+		data.vertices.push_back({{-h, h, -h}, {-1.0f, 0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 1.0f}});
 
 		data.indices.reserve(36);
 		for (uint32_t i = 0; i < 6; ++i)
@@ -108,12 +108,12 @@ namespace Core::Renderer
 		const float hw = width * 0.5f;
 		const float hd = depth * 0.5f;
 
-		data.vertices.push_back({ { -hw, 0.0f, -hd }, { 0.0f, 1.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f, 0.0f, 1.0f } });
-		data.vertices.push_back({ { -hw, 0.0f,  hd }, { 0.0f, 1.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f, 0.0f, 1.0f } });
-		data.vertices.push_back({ {  hw, 0.0f,  hd }, { 0.0f, 1.0f, 0.0f }, { 1.0f, 1.0f }, { 1.0f, 0.0f, 0.0f, 1.0f } });
-		data.vertices.push_back({ {  hw, 0.0f, -hd }, { 0.0f, 1.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f, 0.0f, 1.0f } });
+		data.vertices.push_back({{-hw, 0.0f, -hd}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f}, {1.0f, 0.0f, 0.0f, 1.0f}});
+		data.vertices.push_back({{-hw, 0.0f, hd}, {0.0f, 1.0f, 0.0f}, {0.0f, 1.0f}, {1.0f, 0.0f, 0.0f, 1.0f}});
+		data.vertices.push_back({{hw, 0.0f, hd}, {0.0f, 1.0f, 0.0f}, {1.0f, 1.0f}, {1.0f, 0.0f, 0.0f, 1.0f}});
+		data.vertices.push_back({{hw, 0.0f, -hd}, {0.0f, 1.0f, 0.0f}, {1.0f, 0.0f}, {1.0f, 0.0f, 0.0f, 1.0f}});
 
-		data.indices = { 0, 1, 2, 0, 2, 3 };
+		data.indices = {0, 1, 2, 0, 2, 3};
 
 		ComputeLocalBounds(data);
 		return data;
@@ -276,7 +276,7 @@ namespace Core::Renderer
 				Math::Vector2 uv(static_cast<float>(s) / slices, static_cast<float>(r) / rings);
 				Math::Vector4 tan(-sinTheta, 0.0f, cosTheta, 1.0f);
 
-				data.vertices.push_back({ pos, norm, uv, tan });
+				data.vertices.push_back({pos, norm, uv, tan});
 			}
 		}
 
@@ -302,7 +302,6 @@ namespace Core::Renderer
 		ComputeLocalBounds(data);
 		return data;
 	}
-
 
 	MeshData LoadMesh(const std::string& filePath)
 	{
@@ -385,7 +384,8 @@ namespace Core::Renderer
 				auto slashPos = after.find('/');
 				if (slashPos != std::string::npos)
 				{
-					outDfMesh = std::filesystem::path("Build") / after.substr(0, slashPos) / "Cache" / "Meshes" / after.substr(slashPos + 1);
+					outDfMesh = std::filesystem::path("Build") / after.substr(0, slashPos) / "Cache" / "Meshes" /
+								after.substr(slashPos + 1);
 				}
 			}
 			if (outDfMesh.empty())
@@ -396,7 +396,5 @@ namespace Core::Renderer
 		}
 
 		return loadedData;
-
-
 	}
 }

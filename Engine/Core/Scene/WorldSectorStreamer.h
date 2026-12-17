@@ -12,15 +12,9 @@ namespace Core
 		int32_t x = 0;
 		int32_t z = 0;
 
-		constexpr bool operator==(const SectorCoord& other) const noexcept
-		{
-			return x == other.x && z == other.z;
-		}
+		constexpr bool operator==(const SectorCoord& other) const noexcept { return x == other.x && z == other.z; }
 
-		constexpr bool operator!=(const SectorCoord& other) const noexcept
-		{
-			return !(*this == other);
-		}
+		constexpr bool operator!=(const SectorCoord& other) const noexcept { return !(*this == other); }
 	};
 
 	enum class SectorState : uint8_t
@@ -65,20 +59,14 @@ namespace Core
 	class DF_API WorldSectorStreamer
 	{
 	public:
-		explicit WorldSectorStreamer(
-			float sectorSize = 128.0f,
-			float loadRadius = 256.0f,
-			float unloadRadius = 320.0f);
+		explicit WorldSectorStreamer(float sectorSize = 128.0f, float loadRadius = 256.0f, float unloadRadius = 320.0f);
 		~WorldSectorStreamer() = default;
 
 		void init(const WorldSectorStreamerConfig& config);
 		void createGrid(int32_t minX, int32_t maxX, int32_t minZ, int32_t maxZ);
 
 		void update(const Vector3& cameraPosition, const Vector3& cameraVelocity, float dt) noexcept;
-		void update(const Vector3& cameraPosition, float dt) noexcept
-		{
-			update(cameraPosition, Vector3::Zero, dt);
-		}
+		void update(const Vector3& cameraPosition, float dt) noexcept { update(cameraPosition, Vector3::Zero, dt); }
 
 		void registerSector(int32_t x, int32_t z, uint32_t entityCount, size_t memoryBytes);
 		void registerSector(const WorldSectorDesc& sector);
@@ -94,10 +82,18 @@ namespace Core
 		[[nodiscard]] size_t getActiveStreamedBytes() const noexcept;
 		[[nodiscard]] size_t getTotalResidentBytes() const noexcept { return getActiveStreamedBytes(); }
 
-		void setSectorSize(float size) noexcept { m_sectorSize = size; m_config.sectorSize = size; }
+		void setSectorSize(float size) noexcept
+		{
+			m_sectorSize = size;
+			m_config.sectorSize = size;
+		}
 		[[nodiscard]] float getSectorSize() const noexcept { return m_sectorSize; }
 
-		void setLoadRadius(float radius) noexcept { m_loadRadius = radius; m_config.loadRadius = radius; }
+		void setLoadRadius(float radius) noexcept
+		{
+			m_loadRadius = radius;
+			m_config.loadRadius = radius;
+		}
 		[[nodiscard]] float getLoadRadius() const noexcept { return m_loadRadius; }
 
 		void setUnloadRadius(float radius) noexcept { m_unloadRadius = radius; }

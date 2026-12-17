@@ -7,13 +7,13 @@ namespace Core::Renderer
 {
 	void BlendSpace1D::addSample(float val, std::shared_ptr<AnimationClip> clip)
 	{
-		samples.push_back({ val, std::move(clip) });
-		std::sort(samples.begin(), samples.end(), [](const Sample& a, const Sample& b) noexcept {
-			return a.value < b.value;
-		});
+		samples.push_back({val, std::move(clip)});
+		std::sort(samples.begin(), samples.end(),
+			[](const Sample& a, const Sample& b) noexcept { return a.value < b.value; });
 	}
 
-	bool BlendSpace1D::sample(float param, float time, int32_t boneIndex, Vector3& outPos, Quaternion& outRot, Vector3& outScale) const noexcept
+	bool BlendSpace1D::sample(float param, float time, int32_t boneIndex, Vector3& outPos, Quaternion& outRot,
+		Vector3& outScale) const noexcept
 	{
 		if (samples.empty())
 		{
@@ -21,11 +21,15 @@ namespace Core::Renderer
 		}
 		if (samples.size() == 1 || param <= samples.front().value)
 		{
-			return samples.front().clip ? samples.front().clip->sampleBoneTransform(boneIndex, time, outPos, outRot, outScale) : false;
+			return samples.front().clip
+					   ? samples.front().clip->sampleBoneTransform(boneIndex, time, outPos, outRot, outScale)
+					   : false;
 		}
 		if (param >= samples.back().value)
 		{
-			return samples.back().clip ? samples.back().clip->sampleBoneTransform(boneIndex, time, outPos, outRot, outScale) : false;
+			return samples.back().clip
+					   ? samples.back().clip->sampleBoneTransform(boneIndex, time, outPos, outRot, outScale)
+					   : false;
 		}
 
 		for (size_t i = 0; i + 1 < samples.size(); ++i)
@@ -47,8 +51,20 @@ namespace Core::Renderer
 					outScale = Vector3::Lerp(s0, s1, t);
 					return true;
 				}
-				if (ok0) { outPos = p0; outRot = r0; outScale = s0; return true; }
-				if (ok1) { outPos = p1; outRot = r1; outScale = s1; return true; }
+				if (ok0)
+				{
+					outPos = p0;
+					outRot = r0;
+					outScale = s0;
+					return true;
+				}
+				if (ok1)
+				{
+					outPos = p1;
+					outRot = r1;
+					outScale = s1;
+					return true;
+				}
 				return false;
 			}
 		}
@@ -58,10 +74,11 @@ namespace Core::Renderer
 
 	void BlendSpace2D::addSample(const Vector2& pos, std::shared_ptr<AnimationClip> clip)
 	{
-		samples.push_back({ pos, std::move(clip) });
+		samples.push_back({pos, std::move(clip)});
 	}
 
-	bool BlendSpace2D::sample(const Vector2& param, float time, int32_t boneIndex, Vector3& outPos, Quaternion& outRot, Vector3& outScale) const noexcept
+	bool BlendSpace2D::sample(const Vector2& param, float time, int32_t boneIndex, Vector3& outPos, Quaternion& outRot,
+		Vector3& outScale) const noexcept
 	{
 		if (samples.empty())
 		{
@@ -69,7 +86,8 @@ namespace Core::Renderer
 		}
 		if (samples.size() == 1)
 		{
-			return samples[0].clip ? samples[0].clip->sampleBoneTransform(boneIndex, time, outPos, outRot, outScale) : false;
+			return samples[0].clip ? samples[0].clip->sampleBoneTransform(boneIndex, time, outPos, outRot, outScale)
+								   : false;
 		}
 
 		// Inverse distance weighting over samples
@@ -297,7 +315,8 @@ namespace Core::Renderer
 
 			if (itCurrent != m_states.end() && itCurrent->second.clip)
 			{
-				itCurrent->second.clip->sampleBoneTransform(static_cast<int32_t>(i), m_stateTime, currPos, currRot, currScale);
+				itCurrent->second.clip->sampleBoneTransform(static_cast<int32_t>(i), m_stateTime, currPos, currRot,
+					currScale);
 			}
 
 			if (m_inTransition && itPrev != m_states.end() && itPrev->second.clip)
@@ -306,7 +325,8 @@ namespace Core::Renderer
 				Quaternion prevRot = defaultRot;
 				Vector3 prevScale = defaultScale;
 
-				itPrev->second.clip->sampleBoneTransform(static_cast<int32_t>(i), m_previousStateTime, prevPos, prevRot, prevScale);
+				itPrev->second.clip->sampleBoneTransform(static_cast<int32_t>(i), m_previousStateTime, prevPos, prevRot,
+					prevScale);
 
 				currPos = Vector3::Lerp(prevPos, currPos, alpha);
 				currRot = Quaternion::Slerp(prevRot, currRot, alpha);
@@ -319,7 +339,8 @@ namespace Core::Renderer
 				Quaternion addRot = Quaternion::Identity;
 				Vector3 addScale = Vector3(1.0f, 1.0f, 1.0f);
 
-				if (m_additiveClip->sampleBoneTransform(static_cast<int32_t>(i), m_additiveTime, addPos, addRot, addScale))
+				if (m_additiveClip->sampleBoneTransform(static_cast<int32_t>(i), m_additiveTime, addPos, addRot,
+						addScale))
 				{
 					currPos += addPos * m_additiveWeight;
 					currRot = Quaternion::Slerp(currRot, currRot * addRot, m_additiveWeight);

@@ -33,7 +33,7 @@
 #include <d3d11.h>
 
 #ifdef _MSC_VER
-#pragma warning(disable: 5285)
+#pragma warning(disable : 5285)
 #endif
 #include "doctest/doctest.h"
 
@@ -70,23 +70,31 @@ static void PrintBenchmarkReport(const std::vector<BenchmarkResults>& reports)
 
 	for (const auto& r : reports)
 	{
-		std::cout << "\n-----------------------------------------------------------------------------------------" << std::endl;
+		std::cout << "\n-----------------------------------------------------------------------------------------"
+				  << std::endl;
 		std::cout << " Scene:    " << r.sceneName << " [" << r.pipelineName << "] on " << r.deviceBackend << std::endl;
-		std::cout << "-----------------------------------------------------------------------------------------" << std::endl;
+		std::cout << "-----------------------------------------------------------------------------------------"
+				  << std::endl;
 		std::cout << "  Frame Performance:" << std::endl;
-		std::cout << "    Average FPS:       " << std::fixed << std::setprecision(1) << r.avgFps << " FPS (" << std::setprecision(2) << r.avgFrameTimeMs << " ms)" << std::endl;
-		std::cout << "    1% Low FPS:        " << std::fixed << std::setprecision(1) << r.low1Fps << " FPS (P99: " << std::setprecision(2) << r.p99FrameTimeMs << " ms)" << std::endl;
-		std::cout << "    Min / Max Time:    " << std::fixed << std::setprecision(2) << r.minFrameTimeMs << " ms / " << std::setprecision(2) << r.maxFrameTimeMs << " ms" << std::endl;
-		std::cout << "    Scene Extraction:  " << std::fixed << std::setprecision(3) << r.extractionTimeMs << " ms" << std::endl;
+		std::cout << "    Average FPS:       " << std::fixed << std::setprecision(1) << r.avgFps << " FPS ("
+				  << std::setprecision(2) << r.avgFrameTimeMs << " ms)" << std::endl;
+		std::cout << "    1% Low FPS:        " << std::fixed << std::setprecision(1) << r.low1Fps
+				  << " FPS (P99: " << std::setprecision(2) << r.p99FrameTimeMs << " ms)" << std::endl;
+		std::cout << "    Min / Max Time:    " << std::fixed << std::setprecision(2) << r.minFrameTimeMs << " ms / "
+				  << std::setprecision(2) << r.maxFrameTimeMs << " ms" << std::endl;
+		std::cout << "    Scene Extraction:  " << std::fixed << std::setprecision(3) << r.extractionTimeMs << " ms"
+				  << std::endl;
 		std::cout << "  Renderer Telemetry:" << std::endl;
 		std::cout << "    Draw Calls:        " << r.drawCalls << std::endl;
 		std::cout << "    Batches:           " << r.batchCount << std::endl;
 		std::cout << "    Instances:         " << r.instanceCount << std::endl;
 		std::cout << "    RHI State Changes: " << r.stateChanges << std::endl;
 		std::cout << "    Redundant Binds:   " << r.redundantBindsSkipped << std::endl;
-		std::cout << "    UploadRing Alloc:  " << std::fixed << std::setprecision(2) << (static_cast<double>(r.uploadRingBytes) / 1024.0) << " KB" << std::endl;
+		std::cout << "    UploadRing Alloc:  " << std::fixed << std::setprecision(2)
+				  << (static_cast<double>(r.uploadRingBytes) / 1024.0) << " KB" << std::endl;
 	}
-	std::cout << "=========================================================================================\n" << std::endl;
+	std::cout << "=========================================================================================\n"
+			  << std::endl;
 }
 
 TEST_SUITE("Full Engine Profiling & Bottleneck Analysis" * doctest::skip())
@@ -126,7 +134,8 @@ TEST_SUITE("Full Engine Profiling & Bottleneck Analysis" * doctest::skip())
 
 		std::vector<BenchmarkResults> allReports;
 
-		auto runSceneBenchmark = [&](const std::string& scenePath, const std::string& sceneLabel, uint8_t pipelineMode) {
+		auto runSceneBenchmark = [&](const std::string& scenePath, const std::string& sceneLabel, uint8_t pipelineMode)
+		{
 			DF_PROFILE_SCOPE_COLOR(sceneLabel.c_str(), 0x2288FF);
 
 			Scene scene;
@@ -165,16 +174,18 @@ TEST_SUITE("Full Engine Profiling & Bottleneck Analysis" * doctest::skip())
 			inputMap.addAxis("MoveForward", fwdDesc);
 
 			Core::Renderer::TextureStreamer textureStreamer(*device, 1024 * 1024);
-			textureStreamer.requestMipResidency("Assets/Models/Sponza/Lion_Albedo.dds", 0, 10.0f, Vector3(0.0f, 0.0f, 0.0f), 256 * 1024);
+			textureStreamer.requestMipResidency("Assets/Models/Sponza/Lion_Albedo.dds", 0, 10.0f,
+				Vector3(0.0f, 0.0f, 0.0f), 256 * 1024);
 
 			Core::Renderer::Skeleton skeleton;
 			uint32_t rBone = skeleton.addBone("Root", -1, Matrix4x4::CreateTranslation(0.0f, 0.0f, 0.0f));
-			(void)skeleton.addBone("Spine", static_cast<int32_t>(rBone), Matrix4x4::CreateTranslation(0.0f, 1.0f, 0.0f));
+			(void)skeleton.addBone("Spine", static_cast<int32_t>(rBone),
+				Matrix4x4::CreateTranslation(0.0f, 1.0f, 0.0f));
 			auto idleClip = std::make_shared<Core::Renderer::AnimationClip>("Idle", 2.0f);
 			idleClip->addPositionKey(0, 0.0f, Vector3(0.0f, 0.0f, 0.0f));
 			idleClip->addPositionKey(0, 2.0f, Vector3(0.0f, 0.0f, 0.0f));
 			Core::Renderer::AnimationStateMachine asmController;
-			asmController.addState({ "Idle", idleClip, true, 1.0f });
+			asmController.addState({"Idle", idleClip, true, 1.0f});
 			asmController.setState("Idle", 0.0f);
 			std::vector<Matrix4x4> bonePalette(skeleton.getBoneCount(), Matrix4x4());
 
@@ -189,7 +200,7 @@ TEST_SUITE("Full Engine Profiling & Bottleneck Analysis" * doctest::skip())
 			GpuParticleParams particleParams{};
 			particleParams.maxParticles = 1024;
 			particleParams.emissionRate = 200.0f;
-			std::vector<Vector3> trailPts = { Vector3(0.0f, 0.0f, 0.0f), Vector3(0.0f, 1.0f, 1.0f) };
+			std::vector<Vector3> trailPts = {Vector3(0.0f, 0.0f, 0.0f), Vector3(0.0f, 1.0f, 1.0f)};
 			std::vector<RibbonVertex> ribbonVerts;
 			std::vector<uint32_t> ribbonIdx;
 
@@ -197,11 +208,13 @@ TEST_SUITE("Full Engine Profiling & Bottleneck Analysis" * doctest::skip())
 			uiCanvas.setReferenceResolution(kWidth, kHeight);
 			Core::UI::RectTransform uiRect{};
 			uiRect.sizeDelta = Vector2(300.0f, 100.0f);
-			const Core::UI::ComputedRect parentRect{ 0.0f, 0.0f, static_cast<float>(kWidth), static_cast<float>(kHeight) };
+			const Core::UI::ComputedRect parentRect{0.0f, 0.0f, static_cast<float>(kWidth),
+				static_cast<float>(kHeight)};
 			Core::UI::UIBatcher uiBatcher(*device, shaderLib);
 			Core::UI::UIFocusNavigator uiNavigator;
-			uiNavigator.registerWidget(Core::UI::FocusWidget{ 1, Core::UI::ComputedRect{ 10.0f, 10.0f, 100.0f, 50.0f }, true });
-			Core::UI::NineSliceBorder uiBorder{ 8.0f, 8.0f, 8.0f, 8.0f };
+			uiNavigator.registerWidget(
+				Core::UI::FocusWidget{1, Core::UI::ComputedRect{10.0f, 10.0f, 100.0f, 50.0f}, true});
+			Core::UI::NineSliceBorder uiBorder{8.0f, 8.0f, 8.0f, 8.0f};
 
 			// Warmup (5 frames + GPU flush so initial asset uploads don't stall timed frames)
 			for (int w = 0; w < 5; ++w)
@@ -222,7 +235,8 @@ TEST_SUITE("Full Engine Profiling & Bottleneck Analysis" * doctest::skip())
 			for (int f = 0; f < kFrames; ++f)
 			{
 				DF_PROFILE_FRAME("MainFrame");
-				DF_PROFILE_SCOPE_COLOR((sceneLabel + (pipelineMode == 1 ? " [Deferred]" : " [Forward+]")).c_str(), 0x44FF88);
+				DF_PROFILE_SCOPE_COLOR((sceneLabel + (pipelineMode == 1 ? " [Deferred]" : " [Forward+]")).c_str(),
+					0x44FF88);
 
 				(void)inputMap.isActionPressed("Jump");
 				(void)inputMap.getAxis("MoveForward");
@@ -230,12 +244,14 @@ TEST_SUITE("Full Engine Profiling & Bottleneck Analysis" * doctest::skip())
 				asmController.update(0.016f, bonePalette, skeleton);
 				kcc.move(scene, physics, charEnt, Vector3(0.0f, -0.05f, 0.0f), 0.016f);
 				gpuParticles.simulateStepCPU(0.016f, particleParams);
-				GpuParticleSimulator::generateRibbonStrip(trailPts, Vector3(0.0f, 1.0f, 0.0f), 0.2f, ribbonVerts, ribbonIdx);
+				GpuParticleSimulator::generateRibbonStrip(trailPts, Vector3(0.0f, 1.0f, 0.0f), 0.2f, ribbonVerts,
+					ribbonIdx);
 				(void)uiCanvas.solveRect(uiRect, parentRect);
 				(void)uiNavigator.navigate(Core::UI::NavDirection::Down);
 				uiBatcher.begin(kWidth, kHeight);
-				uiBatcher.drawNineSlice(Core::UI::ComputedRect{ 10.0f, 10.0f, 200.0f, 60.0f }, *targetRes, uiBorder, Color(1, 1, 1, 1), 64, 64);
-				uiBatcher.drawSprite(Core::UI::ComputedRect{ 20.0f, 20.0f, 40.0f, 40.0f }, *targetRes, Color(1, 1, 1, 1));
+				uiBatcher.drawNineSlice(Core::UI::ComputedRect{10.0f, 10.0f, 200.0f, 60.0f}, *targetRes, uiBorder,
+					Color(1, 1, 1, 1), 64, 64);
+				uiBatcher.drawSprite(Core::UI::ComputedRect{20.0f, 20.0f, 40.0f, 40.0f}, *targetRes, Color(1, 1, 1, 1));
 				if (ctx) uiBatcher.end(*ctx);
 
 				auto tStart = std::chrono::high_resolution_clock::now();

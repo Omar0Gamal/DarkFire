@@ -4,7 +4,7 @@
 
 namespace Core
 {
-	const AssetGuid AssetGuid::Empty{ 0 };
+	const AssetGuid AssetGuid::Empty{0};
 
 	namespace
 	{

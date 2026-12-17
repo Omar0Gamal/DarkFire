@@ -14,15 +14,10 @@
 
 namespace Physics
 {
-	void PhysicsWorld::solveConstraints(
-		Core::Scene& scene,
-		float fixedTimeStep,
-		int iter,
-		std::span<const entt::entity> colliderEntities,
-		std::span<const std::pair<size_t, size_t>> candidatePairs,
+	void PhysicsWorld::solveConstraints(Core::Scene& scene, float fixedTimeStep, int iter,
+		std::span<const entt::entity> colliderEntities, std::span<const std::pair<size_t, size_t>> candidatePairs,
 		std::pmr::vector<std::pair<uint64_t, uint64_t>>& currentCollisions,
-		std::pmr::vector<std::pair<uint64_t, uint64_t>>& currentTriggers
-	)
+		std::pmr::vector<std::pair<uint64_t, uint64_t>>& currentTriggers)
 	{
 		auto& reg = scene.getRegistry();
 
@@ -108,7 +103,8 @@ namespace Physics
 						if (invMassB > 0.0f) transB.position += posCorrection * invMassB;
 
 						// Contact point calculation
-						Vector3 contactPt = ComputeContactPoint(colA, transA, dynamicA, colB, transB, dynamicB, normal, penetration);
+						Vector3 contactPt =
+							ComputeContactPoint(colA, transA, dynamicA, colB, transB, dynamicB, normal, penetration);
 
 						// Contact Manifold caching
 						auto& manifold = m_manifolds[pairKey];
@@ -176,13 +172,17 @@ namespace Physics
 
 						if (normVel < 0.0f)
 						{
-							Vector3 invInertiaA = dynamicA ? ComputeInverseInertiaLocal(&colA, rbA->mass) : Vector3(0.0f, 0.0f, 0.0f);
-							Vector3 invInertiaB = dynamicB ? ComputeInverseInertiaLocal(&colB, rbB->mass) : Vector3(0.0f, 0.0f, 0.0f);
+							Vector3 invInertiaA =
+								dynamicA ? ComputeInverseInertiaLocal(&colA, rbA->mass) : Vector3(0.0f, 0.0f, 0.0f);
+							Vector3 invInertiaB =
+								dynamicB ? ComputeInverseInertiaLocal(&colB, rbB->mass) : Vector3(0.0f, 0.0f, 0.0f);
 
 							Vector3 rAxN = rA.Cross(normal);
 							Vector3 rBxN = rB.Cross(normal);
-							float angEffMassA = dynamicA ? rAxN.Dot(ApplyInverseInertia(rAxN, transA.rotation, invInertiaA)) : 0.0f;
-							float angEffMassB = dynamicB ? rBxN.Dot(ApplyInverseInertia(rBxN, transB.rotation, invInertiaB)) : 0.0f;
+							float angEffMassA =
+								dynamicA ? rAxN.Dot(ApplyInverseInertia(rAxN, transA.rotation, invInertiaA)) : 0.0f;
+							float angEffMassB =
+								dynamicB ? rBxN.Dot(ApplyInverseInertia(rBxN, transB.rotation, invInertiaB)) : 0.0f;
 
 							float totalEffMass = totalInvMass + angEffMassA + angEffMassB;
 							if (totalEffMass > 0.0f)
@@ -201,17 +201,23 @@ namespace Physics
 								if (invMassA > 0.0f && stateA)
 								{
 									stateA->linearVelocity -= impulse * invMassA;
-									stateA->angularVelocity -= ApplyInverseInertia(rA.Cross(impulse), transA.rotation, invInertiaA);
+									stateA->angularVelocity -=
+										ApplyInverseInertia(rA.Cross(impulse), transA.rotation, invInertiaA);
 								}
 								if (invMassB > 0.0f && stateB)
 								{
 									stateB->linearVelocity += impulse * invMassB;
-									stateB->angularVelocity += ApplyInverseInertia(rB.Cross(impulse), transB.rotation, invInertiaB);
+									stateB->angularVelocity +=
+										ApplyInverseInertia(rB.Cross(impulse), transB.rotation, invInertiaB);
 								}
 
 								// Friction impulse with angular effects
-								Vector3 updPointVelA = (stateA && dynamicA ? stateA->linearVelocity : velA) + (stateA && dynamicA ? stateA->angularVelocity : omegaA).Cross(rA);
-								Vector3 updPointVelB = (stateB && dynamicB ? stateB->linearVelocity : velB) + (stateB && dynamicB ? stateB->angularVelocity : omegaB).Cross(rB);
+								Vector3 updPointVelA =
+									(stateA && dynamicA ? stateA->linearVelocity : velA) +
+									(stateA && dynamicA ? stateA->angularVelocity : omegaA).Cross(rA);
+								Vector3 updPointVelB =
+									(stateB && dynamicB ? stateB->linearVelocity : velB) +
+									(stateB && dynamicB ? stateB->angularVelocity : omegaB).Cross(rB);
 								Vector3 updRelVel = updPointVelB - updPointVelA;
 								Vector3 tangentVel = updRelVel - normal * updRelVel.Dot(normal);
 								float tangentSpeed = tangentVel.Length();
@@ -221,8 +227,12 @@ namespace Physics
 									Vector3 tangent = tangentVel / tangentSpeed;
 									Vector3 rAxT = rA.Cross(tangent);
 									Vector3 rBxT = rB.Cross(tangent);
-									float angTanA = dynamicA ? rAxT.Dot(ApplyInverseInertia(rAxT, transA.rotation, invInertiaA)) : 0.0f;
-									float angTanB = dynamicB ? rBxT.Dot(ApplyInverseInertia(rBxT, transB.rotation, invInertiaB)) : 0.0f;
+									float angTanA =
+										dynamicA ? rAxT.Dot(ApplyInverseInertia(rAxT, transA.rotation, invInertiaA))
+												 : 0.0f;
+									float angTanB =
+										dynamicB ? rBxT.Dot(ApplyInverseInertia(rBxT, transB.rotation, invInertiaB))
+												 : 0.0f;
 									float totalTanMass = totalInvMass + angTanA + angTanB;
 
 									if (totalTanMass > 0.0f)
@@ -231,18 +241,21 @@ namespace Physics
 										float fB = rbB ? rbB->friction : 0.5f;
 										float friction = std::sqrt(fA * fB);
 										float maxFrictionImpulse = friction * impulseMag;
-										float dynamicFrictionImpulse = std::min(maxFrictionImpulse, tangentSpeed / totalTanMass);
+										float dynamicFrictionImpulse =
+											std::min(maxFrictionImpulse, tangentSpeed / totalTanMass);
 										Vector3 fImpulse = tangent * dynamicFrictionImpulse;
 
 										if (invMassA > 0.0f && stateA)
 										{
 											stateA->linearVelocity += fImpulse * invMassA;
-											stateA->angularVelocity += ApplyInverseInertia(rA.Cross(fImpulse), transA.rotation, invInertiaA);
+											stateA->angularVelocity +=
+												ApplyInverseInertia(rA.Cross(fImpulse), transA.rotation, invInertiaA);
 										}
 										if (invMassB > 0.0f && stateB)
 										{
 											stateB->linearVelocity -= fImpulse * invMassB;
-											stateB->angularVelocity -= ApplyInverseInertia(rB.Cross(fImpulse), transB.rotation, invInertiaB);
+											stateB->angularVelocity -=
+												ApplyInverseInertia(rB.Cross(fImpulse), transB.rotation, invInertiaB);
 										}
 									}
 								}
@@ -278,7 +291,8 @@ namespace Physics
 				float localX = trans.position.x - terrainTrans.position.x;
 				float localZ = trans.position.z - terrainTrans.position.z;
 
-				float terrainHeight = Core::Renderer::TerrainGenerator::sampleHeight(terrainComp, localX, localZ) + terrainTrans.position.y;
+				float terrainHeight = Core::Renderer::TerrainGenerator::sampleHeight(terrainComp, localX, localZ) +
+									  terrainTrans.position.y;
 				Vector3 terrainNormal = Core::Renderer::TerrainGenerator::sampleNormal(terrainComp, localX, localZ);
 
 				if (bottomY < terrainHeight)
@@ -290,7 +304,8 @@ namespace Physics
 
 					uint64_t rbUuid = GetEntityCanonicalUUID(reg, rbEntity);
 					uint64_t terUuid = GetEntityCanonicalUUID(reg, terrainEntity);
-					auto pairKey = (rbUuid < terUuid) ? std::make_pair(rbUuid, terUuid) : std::make_pair(terUuid, rbUuid);
+					auto pairKey =
+						(rbUuid < terUuid) ? std::make_pair(rbUuid, terUuid) : std::make_pair(terUuid, rbUuid);
 
 					if (iter == 0)
 					{
@@ -305,9 +320,11 @@ namespace Physics
 					if (normVel < 0.0f)
 					{
 						float invMass = (rb->mass > 0.0f) ? (1.0f / rb->mass) : 0.0f;
-						Vector3 invInertia = (invMass > 0.0f) ? ComputeInverseInertiaLocal(&col, rb->mass) : Vector3(0.0f, 0.0f, 0.0f);
+						Vector3 invInertia =
+							(invMass > 0.0f) ? ComputeInverseInertiaLocal(&col, rb->mass) : Vector3(0.0f, 0.0f, 0.0f);
 						Vector3 rxN = r.Cross(terrainNormal);
-						float angEffMass = (invMass > 0.0f) ? rxN.Dot(ApplyInverseInertia(rxN, trans.rotation, invInertia)) : 0.0f;
+						float angEffMass =
+							(invMass > 0.0f) ? rxN.Dot(ApplyInverseInertia(rxN, trans.rotation, invInertia)) : 0.0f;
 						float totalEffMass = invMass + angEffMass;
 
 						if (totalEffMass > 0.0f)
@@ -332,15 +349,19 @@ namespace Physics
 							{
 								Vector3 tangent = tangentVel / tangentSpeed;
 								Vector3 rxT = r.Cross(tangent);
-								float angTan = (invMass > 0.0f) ? rxT.Dot(ApplyInverseInertia(rxT, trans.rotation, invInertia)) : 0.0f;
+								float angTan = (invMass > 0.0f)
+												   ? rxT.Dot(ApplyInverseInertia(rxT, trans.rotation, invInertia))
+												   : 0.0f;
 								float totalTanMass = invMass + angTan;
 
 								if (totalTanMass > 0.0f)
 								{
-									float frictionImpulseMag = std::min(rb->friction * impulseMag, tangentSpeed / totalTanMass);
+									float frictionImpulseMag =
+										std::min(rb->friction * impulseMag, tangentSpeed / totalTanMass);
 									Vector3 fImpulse = -tangent * frictionImpulseMag;
 									state.linearVelocity += fImpulse * invMass;
-									state.angularVelocity += ApplyInverseInertia(r.Cross(fImpulse), trans.rotation, invInertia);
+									state.angularVelocity +=
+										ApplyInverseInertia(r.Cross(fImpulse), trans.rotation, invInertia);
 								}
 							}
 						}

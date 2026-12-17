@@ -5,11 +5,8 @@
 
 namespace Core::Network
 {
-	std::vector<uint64_t> InterestManager::selectEntitiesForClient(
-		const ClientInterestContext& client,
-		const std::vector<EntityInterestData>& allEntities,
-		size_t estimatedBytesPerEntity
-	)
+	std::vector<uint64_t> InterestManager::selectEntitiesForClient(const ClientInterestContext& client,
+		const std::vector<EntityInterestData>& allEntities, size_t estimatedBytesPerEntity)
 	{
 		struct Candidate
 		{
@@ -33,16 +30,14 @@ namespace Core::Network
 			float age = m_accumulatorAges[key];
 
 			float score = distFactor * entity.priorityWeight + age * 0.2f;
-			candidates.push_back(Candidate{ entity.entityUuid, score });
+			candidates.push_back(Candidate{entity.entityUuid, score});
 		}
 
-		std::sort(candidates.begin(), candidates.end(), [](const Candidate& a, const Candidate& b) {
-			return a.score > b.score;
-		});
+		std::sort(candidates.begin(), candidates.end(),
+			[](const Candidate& a, const Candidate& b) { return a.score > b.score; });
 
-		size_t maxEntities = (estimatedBytesPerEntity > 0)
-			? (client.maxBytesPerSnapshot / estimatedBytesPerEntity)
-			: candidates.size();
+		size_t maxEntities =
+			(estimatedBytesPerEntity > 0) ? (client.maxBytesPerSnapshot / estimatedBytesPerEntity) : candidates.size();
 
 		size_t selectCount = std::min(maxEntities, candidates.size());
 		std::vector<uint64_t> selected;

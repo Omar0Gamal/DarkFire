@@ -24,9 +24,18 @@ namespace Core
 			return hash;
 		}
 
-		constexpr StringId() noexcept : m_value(0) {}
-		constexpr explicit StringId(uint64_t val) noexcept : m_value(val) {}
-		constexpr explicit StringId(std::string_view str) noexcept : m_value(Hash(str)) {}
+		constexpr StringId() noexcept
+			: m_value(0)
+		{
+		}
+		constexpr explicit StringId(uint64_t val) noexcept
+			: m_value(val)
+		{
+		}
+		constexpr explicit StringId(std::string_view str) noexcept
+			: m_value(Hash(str))
+		{
+		}
 
 		constexpr uint64_t value() const noexcept { return m_value; }
 		constexpr explicit operator uint64_t() const noexcept { return m_value; }
@@ -50,9 +59,6 @@ namespace std
 	template<>
 	struct hash<Core::StringId>
 	{
-		size_t operator()(const Core::StringId& id) const noexcept
-		{
-			return static_cast<size_t>(id.value());
-		}
+		size_t operator()(const Core::StringId& id) const noexcept { return static_cast<size_t>(id.value()); }
 	};
 }

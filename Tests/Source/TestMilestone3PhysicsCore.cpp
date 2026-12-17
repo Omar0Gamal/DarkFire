@@ -120,12 +120,9 @@ TEST_CASE("Milestone 3.1: Per-Instance Motion Vectors (prevWorld) & Teleport Dis
 TEST_CASE("Milestone 3.2: Sphere vs TriangleMesh Narrowphase Contact Resolution")
 {
 	// Create horizontal ground triangle at y = 0
-	std::vector<Vector3> vertices = {
-		Vector3(-5.0f, 0.0f, -5.0f),
-		Vector3( 5.0f, 0.0f, -5.0f),
-		Vector3( 0.0f, 0.0f,  5.0f)
-	};
-	std::vector<uint32_t> indices = { 0, 1, 2 };
+	std::vector<Vector3> vertices = {Vector3(-5.0f, 0.0f, -5.0f), Vector3(5.0f, 0.0f, -5.0f),
+		Vector3(0.0f, 0.0f, 5.0f)};
+	std::vector<uint32_t> indices = {0, 1, 2};
 
 	auto colMesh = std::make_shared<CollisionMesh>();
 	colMesh->vertices = vertices;
@@ -138,13 +135,15 @@ TEST_CASE("Milestone 3.2: Sphere vs TriangleMesh Narrowphase Contact Resolution"
 	ColliderComponent meshCol;
 	meshCol.shape = ColliderShape::TriangleMesh;
 	meshCol.collisionMesh = colMesh;
-	TransformComponent meshTrans(Vector3(0.0f, 0.0f, 0.0f), Quaternion(0.0f, 0.0f, 0.0f, 1.0f), Vector3(1.0f, 1.0f, 1.0f));
+	TransformComponent meshTrans(Vector3(0.0f, 0.0f, 0.0f), Quaternion(0.0f, 0.0f, 0.0f, 1.0f),
+		Vector3(1.0f, 1.0f, 1.0f));
 
 	ColliderComponent sphereCol;
 	sphereCol.shape = ColliderShape::Sphere;
 	sphereCol.radius = 1.0f;
 	// Position sphere at y = 0.6 (penetrating ground by 0.4)
-	TransformComponent sphereTrans(Vector3(0.0f, 0.6f, 0.0f), Quaternion(0.0f, 0.0f, 0.0f, 1.0f), Vector3(1.0f, 1.0f, 1.0f));
+	TransformComponent sphereTrans(Vector3(0.0f, 0.6f, 0.0f), Quaternion(0.0f, 0.0f, 0.0f, 1.0f),
+		Vector3(1.0f, 1.0f, 1.0f));
 
 	Vector3 outNormal;
 	float outPenetration = 0.0f;
@@ -157,7 +156,8 @@ TEST_CASE("Milestone 3.2: Sphere vs TriangleMesh Narrowphase Contact Resolution"
 	// Raycast against triangle mesh collider
 	float rayT = 0.0f;
 	Vector3 rayNorm;
-	bool rayHit = RaycastCollider(meshCol, meshTrans, Vector3(0.0f, 5.0f, 0.0f), Vector3(0.0f, -1.0f, 0.0f), 10.0f, rayT, rayNorm);
+	bool rayHit = RaycastCollider(meshCol, meshTrans, Vector3(0.0f, 5.0f, 0.0f), Vector3(0.0f, -1.0f, 0.0f), 10.0f,
+		rayT, rayNorm);
 	CHECK(rayHit == true);
 	CHECK(rayT == doctest::Approx(5.0f));
 }
@@ -330,14 +330,8 @@ TEST_CASE("Milestone 3.5: Initial-Overlap Sweeps (startPenetrating) & High-Speed
 
 	// sphereCast starting inside obstacle: origin = (0, 0, 5.0f), radius = 0.5f
 	SweepHit hitSph;
-	bool hasHitSph = physics.sphereCast(
-		scene,
-		Vector3(0.0f, 0.0f, 5.0f),
-		0.5f,
-		Vector3(0.0f, 0.0f, 1.0f),
-		10.0f,
-		hitSph
-	);
+	bool hasHitSph =
+		physics.sphereCast(scene, Vector3(0.0f, 0.0f, 5.0f), 0.5f, Vector3(0.0f, 0.0f, 1.0f), 10.0f, hitSph);
 	CHECK(hasHitSph == true);
 	CHECK(hitSph.hasHit == true);
 	CHECK(hitSph.startPenetrating == true);
@@ -345,15 +339,8 @@ TEST_CASE("Milestone 3.5: Initial-Overlap Sweeps (startPenetrating) & High-Speed
 
 	// boxCast starting inside obstacle: origin = (0, 0, 5.0f)
 	SweepHit hitBox;
-	bool hasHitBox = physics.boxCast(
-		scene,
-		Vector3(0.0f, 0.0f, 5.0f),
-		Vector3(0.5f, 0.5f, 0.5f),
-		Quaternion(0.0f, 0.0f, 0.0f, 1.0f),
-		Vector3(0.0f, 0.0f, 1.0f),
-		10.0f,
-		hitBox
-	);
+	bool hasHitBox = physics.boxCast(scene, Vector3(0.0f, 0.0f, 5.0f), Vector3(0.5f, 0.5f, 0.5f),
+		Quaternion(0.0f, 0.0f, 0.0f, 1.0f), Vector3(0.0f, 0.0f, 1.0f), 10.0f, hitBox);
 	CHECK(hasHitBox == true);
 	CHECK(hitBox.hasHit == true);
 	CHECK(hitBox.startPenetrating == true);

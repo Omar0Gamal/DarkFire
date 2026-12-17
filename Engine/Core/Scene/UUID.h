@@ -36,9 +36,6 @@ namespace std
 	template<>
 	struct hash<Core::UUID>
 	{
-		size_t operator()(const Core::UUID& uuid) const noexcept
-		{
-			return std::hash<uint64_t>{}(uuid.value());
-		}
+		size_t operator()(const Core::UUID& uuid) const noexcept { return std::hash<uint64_t>{}(uuid.value()); }
 	};
 }

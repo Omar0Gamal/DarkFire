@@ -49,15 +49,9 @@ namespace Editor
 	class NetworkImpairmentSimulator
 	{
 	public:
-		NetworkImpairmentSimulator()
-		{
-			configure(NetworkImpairmentConfig{});
-		}
+		NetworkImpairmentSimulator() { configure(NetworkImpairmentConfig{}); }
 
-		explicit NetworkImpairmentSimulator(const NetworkImpairmentConfig& cfg)
-		{
-			configure(cfg);
-		}
+		explicit NetworkImpairmentSimulator(const NetworkImpairmentConfig& cfg) { configure(cfg); }
 
 		void configure(const NetworkImpairmentConfig& cfg)
 		{
@@ -99,7 +93,9 @@ namespace Editor
 			double sendStartTime = currentTimeMs;
 			if (m_config.bandwidthLimitBytesPerSec > 0 && !payload.empty())
 			{
-				double txDurationMs = (static_cast<double>(payload.size()) / static_cast<double>(m_config.bandwidthLimitBytesPerSec)) * 1000.0;
+				double txDurationMs =
+					(static_cast<double>(payload.size()) / static_cast<double>(m_config.bandwidthLimitBytesPerSec)) *
+					1000.0;
 				sendStartTime = std::max(currentTimeMs, m_nextBandwidthAvailableTimeMs);
 				m_nextBandwidthAvailableTimeMs = sendStartTime + txDurationMs;
 			}
@@ -109,7 +105,8 @@ namespace Editor
 			// 4. Reorder check
 			if (m_config.reorderPercent > 0.0f && dist100(m_rng) < m_config.reorderPercent)
 			{
-				double reorderDelay = (m_config.latencyMs > 0.0f) ? (static_cast<double>(m_config.latencyMs) * 0.75 + 10.0) : 25.0;
+				double reorderDelay =
+					(m_config.latencyMs > 0.0f) ? (static_cast<double>(m_config.latencyMs) * 0.75 + 10.0) : 25.0;
 				deliveryTime += reorderDelay;
 			}
 
@@ -120,19 +117,11 @@ namespace Editor
 				duplicate = true;
 			}
 
-			m_inFlightPackets.push_back(InFlightPacket{
-				payload,
-				deliveryTime,
-				++m_sequenceCounter
-			});
+			m_inFlightPackets.push_back(InFlightPacket{payload, deliveryTime, ++m_sequenceCounter});
 
 			if (duplicate)
 			{
-				m_inFlightPackets.push_back(InFlightPacket{
-					payload,
-					deliveryTime + 1.0,
-					++m_sequenceCounter
-				});
+				m_inFlightPackets.push_back(InFlightPacket{payload, deliveryTime + 1.0, ++m_sequenceCounter});
 			}
 		}
 
@@ -155,11 +144,12 @@ namespace Editor
 
 			m_inFlightPackets = std::move(remaining);
 
-			std::sort(ready.begin(), ready.end(), [](const InFlightPacket& a, const InFlightPacket& b) {
-				if (a.deliveryTimeMs != b.deliveryTimeMs)
-					return a.deliveryTimeMs < b.deliveryTimeMs;
-				return a.sequenceNumber < b.sequenceNumber;
-			});
+			std::sort(ready.begin(), ready.end(),
+				[](const InFlightPacket& a, const InFlightPacket& b)
+				{
+					if (a.deliveryTimeMs != b.deliveryTimeMs) return a.deliveryTimeMs < b.deliveryTimeMs;
+					return a.sequenceNumber < b.sequenceNumber;
+				});
 
 			std::vector<std::vector<uint8_t>> result;
 			result.reserve(ready.size());
@@ -170,10 +160,7 @@ namespace Editor
 			return result;
 		}
 
-		void reset()
-		{
-			configure(m_config);
-		}
+		void reset() { configure(m_config); }
 
 	private:
 		struct InFlightPacket
@@ -217,11 +204,8 @@ namespace Editor
 		bool hasRunningInstances() const;
 		const std::vector<std::filesystem::path>& getInstanceUserDirs() const noexcept { return m_instanceUserDirs; }
 
-		static std::vector<std::string> buildInstanceLaunchArgs(
-			const std::filesystem::path& projectPath,
-			PIEMode mode,
-			std::vector<std::filesystem::path>& outUserDirs
-		);
+		static std::vector<std::string> buildInstanceLaunchArgs(const std::filesystem::path& projectPath, PIEMode mode,
+			std::vector<std::filesystem::path>& outUserDirs);
 
 		// Network impairment simulation
 		NetworkImpairmentSimulator& getNetworkSimulator() noexcept { return m_networkSimulator; }
@@ -242,10 +226,8 @@ namespace Editor
 		NetworkImpairmentSimulator m_networkSimulator;
 	};
 
-	inline std::vector<std::string> PlaySession::buildInstanceLaunchArgs(
-		const std::filesystem::path& projectPath,
-		PIEMode mode,
-		std::vector<std::filesystem::path>& outUserDirs)
+	inline std::vector<std::string> PlaySession::buildInstanceLaunchArgs(const std::filesystem::path& projectPath,
+		PIEMode mode, std::vector<std::filesystem::path>& outUserDirs)
 	{
 		outUserDirs.clear();
 		std::vector<std::string> launchArgs;

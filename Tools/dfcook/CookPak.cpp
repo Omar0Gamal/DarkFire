@@ -22,7 +22,8 @@ namespace dfcook
 
 		std::string ToLowerAscii(std::string s)
 		{
-			std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+			std::transform(s.begin(), s.end(), s.begin(),
+				[](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 			return s;
 		}
 
@@ -46,9 +47,7 @@ namespace dfcook
 			return std::memcmp(hdr.magic, "DFPK", 4) == 0 && hdr.version == 1u && hdr.entryCount == expectedEntries;
 		}
 
-		bool StreamEntriesToPak(
-			const std::filesystem::path& pakPath,
-			const std::vector<PakSourceEntry>& entries)
+		bool StreamEntriesToPak(const std::filesystem::path& pakPath, const std::vector<PakSourceEntry>& entries)
 		{
 			std::error_code ec;
 			std::filesystem::create_directories(pakPath.parent_path(), ec);
@@ -100,7 +99,7 @@ namespace dfcook
 						}
 					}
 				}
-				table.push_back({ pathHash, offset, written, entry.vpath });
+				table.push_back({pathHash, offset, written, entry.vpath});
 			}
 
 			header.tableOffset = static_cast<uint64_t>(outFile.tellp());
@@ -133,17 +132,14 @@ namespace dfcook
 				}
 			}
 
-			std::cout << "[dfcook] Created Pak: " << pakPath.filename().string()
-			          << " (" << entries.size() << " files, " << header.tableOffset << " payload bytes)" << std::endl;
+			std::cout << "[dfcook] Created Pak: " << pakPath.filename().string() << " (" << entries.size() << " files, "
+					  << header.tableOffset << " payload bytes)" << std::endl;
 			return true;
 		}
 
-		bool FinalizePakFromMap(
-			const std::map<std::string, PakSourceEntry>& entriesMap,
-			const std::filesystem::path& outPakPath,
-			const std::string& pakCacheKey,
-			std::vector<CookedAsset>& manifestAssets,
-			CookCache* cache)
+		bool FinalizePakFromMap(const std::map<std::string, PakSourceEntry>& entriesMap,
+			const std::filesystem::path& outPakPath, const std::string& pakCacheKey,
+			std::vector<CookedAsset>& manifestAssets, CookCache* cache)
 		{
 			std::vector<std::filesystem::path> diskPaths;
 			std::vector<PakSourceEntry> sorted;
@@ -170,15 +166,14 @@ namespace dfcook
 				pakSig = MixBytes64(pakSig, entry.vpath.data(), entry.vpath.size());
 				pakSig = CombineHashes(pakSig, entry.hash);
 				pakSig = CombineHashes(pakSig, entry.size);
-				manifestAssets.push_back({ entry.vpath, entry.size, entry.hash });
+				manifestAssets.push_back({entry.vpath, entry.size, entry.hash});
 			}
 
-			if (cache && std::filesystem::exists(outPakPath, ec) &&
-			    cache->isKeyUpToDate(pakCacheKey, pakSig) &&
-			    VerifyExistingPakHeader(outPakPath, static_cast<uint32_t>(sorted.size())))
+			if (cache && std::filesystem::exists(outPakPath, ec) && cache->isKeyUpToDate(pakCacheKey, pakSig) &&
+				VerifyExistingPakHeader(outPakPath, static_cast<uint32_t>(sorted.size())))
 			{
-				std::cout << "[dfcook] Pak up to date (hash-cached): " << outPakPath.filename().string()
-				          << " (" << sorted.size() << " files)" << std::endl;
+				std::cout << "[dfcook] Pak up to date (hash-cached): " << outPakPath.filename().string() << " ("
+						  << sorted.size() << " files)" << std::endl;
 				return true;
 			}
 
@@ -193,8 +188,7 @@ namespace dfcook
 		}
 	}
 
-	bool WritePakArchive(
-		const std::filesystem::path& pakPath,
+	bool WritePakArchive(const std::filesystem::path& pakPath,
 		const std::vector<std::pair<std::string, std::vector<uint8_t>>>& files,
 		std::vector<CookedAsset>& manifestAssets)
 	{
@@ -214,7 +208,11 @@ namespace dfcook
 		header.tableOffset = 0u;
 		outFile.write(reinterpret_cast<const char*>(&header), sizeof(header));
 
-		struct EntryInfo { uint64_t hash, offset, size; std::string path; };
+		struct EntryInfo
+		{
+			uint64_t hash, offset, size;
+			std::string path;
+		};
 		std::vector<EntryInfo> entries;
 		entries.reserve(files.size());
 
@@ -225,14 +223,14 @@ namespace dfcook
 			uint64_t offset = static_cast<uint64_t>(outFile.tellp());
 			uint64_t size = static_cast<uint64_t>(data.size());
 			if (!data.empty()) outFile.write(reinterpret_cast<const char*>(data.data()), size);
-			entries.push_back({ hash, offset, size, norm });
-			manifestAssets.push_back({ norm, size, hash });
+			entries.push_back({hash, offset, size, norm});
+			manifestAssets.push_back({norm, size, hash});
 		}
 
 		header.tableOffset = static_cast<uint64_t>(outFile.tellp());
 		for (const auto& entry : entries)
 		{
-			PakDiskEntry diskEntry{ entry.hash, entry.offset, entry.size, static_cast<uint32_t>(entry.path.size()) };
+			PakDiskEntry diskEntry{entry.hash, entry.offset, entry.size, static_cast<uint32_t>(entry.path.size())};
 			outFile.write(reinterpret_cast<const char*>(&diskEntry), sizeof(diskEntry));
 			outFile.write(entry.path.data(), diskEntry.pathLength);
 		}
@@ -241,25 +239,23 @@ namespace dfcook
 		outFile.write(reinterpret_cast<const char*>(&header), sizeof(header));
 		outFile.close();
 
-		std::cout << "[dfcook] Created Pak: " << pakPath.filename().string() << " (" << files.size() << " files, " << header.tableOffset << " payload bytes)" << std::endl;
+		std::cout << "[dfcook] Created Pak: " << pakPath.filename().string() << " (" << files.size() << " files, "
+				  << header.tableOffset << " payload bytes)" << std::endl;
 		return true;
 	}
 
-	bool CreateEnginePak(
-		const std::filesystem::path& cookedShadersDir,
-		const std::filesystem::path& engineContentDir,
-		const std::filesystem::path& bakedContentDir,
-		const std::filesystem::path& outPakPath,
-		std::vector<CookedAsset>& manifestAssets,
-		CookCache* cache)
+	bool CreateEnginePak(const std::filesystem::path& cookedShadersDir, const std::filesystem::path& engineContentDir,
+		const std::filesystem::path& bakedContentDir, const std::filesystem::path& outPakPath,
+		std::vector<CookedAsset>& manifestAssets, CookCache* cache)
 	{
 		std::map<std::string, PakSourceEntry> entriesMap;
 		std::error_code ec;
 
-		auto insertEntry = [&](const std::string& rawVPath, const std::filesystem::path& diskPath) {
+		auto insertEntry = [&](const std::string& rawVPath, const std::filesystem::path& diskPath)
+		{
 			std::string norm = NormalizeVirtualPath(rawVPath);
 			std::string lower = ToLowerAscii(norm);
-			entriesMap.insert_or_assign(std::move(lower), PakSourceEntry{ std::move(norm), diskPath, 0u, 0u });
+			entriesMap.insert_or_assign(std::move(lower), PakSourceEntry{std::move(norm), diskPath, 0u, 0u});
 		};
 
 		if (std::filesystem::exists(cookedShadersDir, ec))
@@ -299,12 +295,8 @@ namespace dfcook
 		return FinalizePakFromMap(entriesMap, outPakPath, "/Pak/Engine.pak", manifestAssets, cache);
 	}
 
-	bool CreateGamePak(
-		const std::filesystem::path& projectFilePath,
-		const std::filesystem::path& cookedAssetsDir,
-		const std::filesystem::path& outPakPath,
-		std::vector<CookedAsset>& manifestAssets,
-		CookCache* cache,
+	bool CreateGamePak(const std::filesystem::path& projectFilePath, const std::filesystem::path& cookedAssetsDir,
+		const std::filesystem::path& outPakPath, std::vector<CookedAsset>& manifestAssets, CookCache* cache,
 		bool keepRawAssets)
 	{
 		std::map<std::string, PakSourceEntry> entriesMap;
@@ -312,10 +304,11 @@ namespace dfcook
 		std::error_code ec;
 		const std::filesystem::path projectDir = projectFilePath.parent_path();
 
-		auto insertEntry = [&](const std::string& rawVPath, const std::filesystem::path& diskPath) {
+		auto insertEntry = [&](const std::string& rawVPath, const std::filesystem::path& diskPath)
+		{
 			std::string norm = NormalizeVirtualPath(rawVPath);
 			std::string lower = ToLowerAscii(norm);
-			entriesMap.insert_or_assign(std::move(lower), PakSourceEntry{ std::move(norm), diskPath, 0u, 0u });
+			entriesMap.insert_or_assign(std::move(lower), PakSourceEntry{std::move(norm), diskPath, 0u, 0u});
 		};
 
 		std::vector<std::pair<std::string, std::filesystem::path>> cookedFiles;
@@ -327,7 +320,8 @@ namespace dfcook
 				const std::string ext = ToLowerAscii(entry.path().extension().string());
 				if (ext == ".dds" || ext == ".dfmesh")
 				{
-					std::string norm = NormalizeVirtualPath("/Assets/" + std::filesystem::relative(entry.path(), cookedAssetsDir, ec).generic_string());
+					std::string norm = NormalizeVirtualPath(
+						"/Assets/" + std::filesystem::relative(entry.path(), cookedAssetsDir, ec).generic_string());
 					cookedVPathsLower.insert(ToLowerAscii(norm));
 					cookedFiles.emplace_back(std::move(norm), entry.path());
 				}
@@ -346,7 +340,8 @@ namespace dfcook
 			{
 				if (entry.is_regular_file() && ToLowerAscii(entry.path().extension().string()) == ".scene")
 				{
-					insertEntry("/" + std::filesystem::relative(entry.path(), projectDir, ec).generic_string(), entry.path());
+					insertEntry("/" + std::filesystem::relative(entry.path(), projectDir, ec).generic_string(),
+						entry.path());
 				}
 			}
 		}
@@ -357,7 +352,8 @@ namespace dfcook
 			for (const auto& entry : std::filesystem::recursive_directory_iterator(assetsDir, ec))
 			{
 				if (!entry.is_regular_file()) continue;
-				const std::string norm = NormalizeVirtualPath("/" + std::filesystem::relative(entry.path(), projectDir, ec).generic_string());
+				const std::string norm = NormalizeVirtualPath(
+					"/" + std::filesystem::relative(entry.path(), projectDir, ec).generic_string());
 				const std::string lower = ToLowerAscii(norm);
 				const std::string ext = ToLowerAscii(entry.path().extension().string());
 
@@ -374,13 +370,13 @@ namespace dfcook
 						if (cookedVPathsLower.count(ddsKey) > 0 && cookedVPathsLower.count(irrKey) > 0) continue;
 					}
 				}
-				entriesMap[lower] = { norm, entry.path(), 0u, 0u };
+				entriesMap[lower] = {norm, entry.path(), 0u, 0u};
 			}
 		}
 
 		for (const auto& [norm, diskPath] : cookedFiles)
 		{
-			entriesMap[ToLowerAscii(norm)] = { norm, diskPath, 0u, 0u };
+			entriesMap[ToLowerAscii(norm)] = {norm, diskPath, 0u, 0u};
 		}
 
 		return FinalizePakFromMap(entriesMap, outPakPath, "/Pak/Game.pak", manifestAssets, cache);
@@ -394,7 +390,7 @@ namespace dfcook
 		{
 			const auto& a = assets[i];
 			oss << "    {\n      \"virtual_path\": \"" << a.virtualPath << "\",\n      \"size\": " << a.size
-			    << ",\n      \"hash\": " << a.hash << "\n    }" << (i + 1 < assets.size() ? "," : "") << "\n";
+				<< ",\n      \"hash\": " << a.hash << "\n    }" << (i + 1 < assets.size() ? "," : "") << "\n";
 		}
 		oss << "  ]\n}\n";
 		const std::string content = oss.str();

@@ -13,9 +13,7 @@
 namespace Core::Renderer
 {
 	Result<std::shared_ptr<RHI::IVertexShader>, std::string> ShaderLibrary::getOrCreateVertexShader(
-		const std::string& shaderName,
-		const std::string& entryPoint,
-		const std::vector<std::string>& keywords)
+		const std::string& shaderName, const std::string& entryPoint, const std::vector<std::string>& keywords)
 	{
 		const std::string key = buildKey(shaderName, entryPoint, keywords);
 		auto it = m_vertexShaders.find(key);
@@ -24,7 +22,8 @@ namespace Core::Renderer
 			return Result<std::shared_ptr<RHI::IVertexShader>, std::string>::ok(it->second);
 		}
 
-		std::vector<uint8_t> precompiledBytecode = keywords.empty() ? tryLoadPrecompiledCSO(m_shaderDir, shaderName) : std::vector<uint8_t>{};
+		std::vector<uint8_t> precompiledBytecode =
+			keywords.empty() ? tryLoadPrecompiledCSO(m_shaderDir, shaderName) : std::vector<uint8_t>{};
 
 		if (!precompiledBytecode.empty())
 		{
@@ -72,9 +71,7 @@ namespace Core::Renderer
 	}
 
 	Result<std::shared_ptr<RHI::IPixelShader>, std::string> ShaderLibrary::getOrCreatePixelShader(
-		const std::string& shaderName,
-		const std::string& entryPoint,
-		const std::vector<std::string>& keywords)
+		const std::string& shaderName, const std::string& entryPoint, const std::vector<std::string>& keywords)
 	{
 		const std::string key = buildKey(shaderName, entryPoint, keywords);
 		auto it = m_pixelShaders.find(key);
@@ -83,7 +80,8 @@ namespace Core::Renderer
 			return Result<std::shared_ptr<RHI::IPixelShader>, std::string>::ok(it->second);
 		}
 
-		std::vector<uint8_t> precompiledBytecode = keywords.empty() ? tryLoadPrecompiledCSO(m_shaderDir, shaderName) : std::vector<uint8_t>{};
+		std::vector<uint8_t> precompiledBytecode =
+			keywords.empty() ? tryLoadPrecompiledCSO(m_shaderDir, shaderName) : std::vector<uint8_t>{};
 
 		if (!precompiledBytecode.empty())
 		{
@@ -112,7 +110,8 @@ namespace Core::Renderer
 		if (!compileRes)
 		{
 			m_lastError = compileRes.error();
-			DF_LOG_ERROR("Shader", "Pixel Shader compilation error in {}: {}. Returning magenta fallback.", shaderName, m_lastError);
+			DF_LOG_ERROR("Shader", "Pixel Shader compilation error in {}: {}. Returning magenta fallback.", shaderName,
+				m_lastError);
 			return Result<std::shared_ptr<RHI::IPixelShader>, std::string>::ok(m_fallbackPixelShader);
 		}
 
@@ -120,7 +119,8 @@ namespace Core::Renderer
 		if (!psRes)
 		{
 			m_lastError = psRes.error();
-			DF_LOG_ERROR("Shader", "Failed to create Pixel Shader GPU resource for {}: {}. Returning magenta fallback.", shaderName, m_lastError);
+			DF_LOG_ERROR("Shader", "Failed to create Pixel Shader GPU resource for {}: {}. Returning magenta fallback.",
+				shaderName, m_lastError);
 			return Result<std::shared_ptr<RHI::IPixelShader>, std::string>::ok(m_fallbackPixelShader);
 		}
 
@@ -130,9 +130,7 @@ namespace Core::Renderer
 	}
 
 	Result<std::shared_ptr<RHI::IHullShader>, std::string> ShaderLibrary::getOrCreateHullShader(
-		const std::string& shaderName,
-		const std::string& entryPoint,
-		const std::vector<std::string>& keywords)
+		const std::string& shaderName, const std::string& entryPoint, const std::vector<std::string>& keywords)
 	{
 		const std::string key = buildKey(shaderName, entryPoint, keywords);
 		auto it = m_hullShaders.find(key);
@@ -141,7 +139,8 @@ namespace Core::Renderer
 			return Result<std::shared_ptr<RHI::IHullShader>, std::string>::ok(it->second);
 		}
 
-		std::vector<uint8_t> precompiledBytecode = keywords.empty() ? tryLoadPrecompiledCSO(m_shaderDir, shaderName) : std::vector<uint8_t>{};
+		std::vector<uint8_t> precompiledBytecode =
+			keywords.empty() ? tryLoadPrecompiledCSO(m_shaderDir, shaderName) : std::vector<uint8_t>{};
 
 		if (!precompiledBytecode.empty())
 		{
@@ -180,9 +179,7 @@ namespace Core::Renderer
 	}
 
 	Result<std::shared_ptr<RHI::IDomainShader>, std::string> ShaderLibrary::getOrCreateDomainShader(
-		const std::string& shaderName,
-		const std::string& entryPoint,
-		const std::vector<std::string>& keywords)
+		const std::string& shaderName, const std::string& entryPoint, const std::vector<std::string>& keywords)
 	{
 		const std::string key = buildKey(shaderName, entryPoint, keywords);
 		auto it = m_domainShaders.find(key);
@@ -191,7 +188,8 @@ namespace Core::Renderer
 			return Result<std::shared_ptr<RHI::IDomainShader>, std::string>::ok(it->second);
 		}
 
-		std::vector<uint8_t> precompiledBytecode = keywords.empty() ? tryLoadPrecompiledCSO(m_shaderDir, shaderName) : std::vector<uint8_t>{};
+		std::vector<uint8_t> precompiledBytecode =
+			keywords.empty() ? tryLoadPrecompiledCSO(m_shaderDir, shaderName) : std::vector<uint8_t>{};
 
 		if (!precompiledBytecode.empty())
 		{
@@ -229,10 +227,8 @@ namespace Core::Renderer
 		return dsRes;
 	}
 
-	Result<std::shared_ptr<RHI::IComputeShader>, std::string> ShaderLibrary::loadComputeShader(
-		const std::string& name,
-		const std::filesystem::path& path,
-		const std::string& entryPoint)
+	Result<std::shared_ptr<RHI::IComputeShader>, std::string> ShaderLibrary::loadComputeShader(const std::string& name,
+		const std::filesystem::path& path, const std::string& entryPoint)
 	{
 		auto it = m_computeShaders.find(name);
 		if (it != m_computeShaders.end())
@@ -294,7 +290,8 @@ namespace Core::Renderer
 		if (!csRes)
 		{
 			m_lastError = csRes.error();
-			DF_LOG_ERROR("Shader", "Failed to create Compute Shader GPU resource for {}: {}", path.string(), m_lastError);
+			DF_LOG_ERROR("Shader", "Failed to create Compute Shader GPU resource for {}: {}", path.string(),
+				m_lastError);
 			return Result<std::shared_ptr<RHI::IComputeShader>, std::string>::error(m_lastError);
 		}
 
@@ -314,9 +311,7 @@ namespace Core::Renderer
 	}
 
 	Result<std::shared_ptr<RHI::IComputeShader>, std::string> ShaderLibrary::getOrCreateComputeShader(
-		const std::string& shaderName,
-		const std::string& entryPoint,
-		const std::vector<std::string>& keywords)
+		const std::string& shaderName, const std::string& entryPoint, const std::vector<std::string>& keywords)
 	{
 		const std::string key = buildKey(shaderName, entryPoint, keywords);
 		auto it = m_computeShaders.find(key);

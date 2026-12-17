@@ -96,7 +96,8 @@ namespace Core::Renderer
 
 		if (ext == ".dds")
 		{
-			hr = DirectX::LoadFromDDSMemory(fileBytes.data(), fileBytes.size(), DirectX::DDS_FLAGS_NONE, &metadata, scratchImage);
+			hr = DirectX::LoadFromDDSMemory(fileBytes.data(), fileBytes.size(), DirectX::DDS_FLAGS_NONE, &metadata,
+				scratchImage);
 		}
 		else if (ext == ".hdr")
 		{
@@ -115,14 +116,14 @@ namespace Core::Renderer
 
 		if (FAILED(hr))
 		{
-			DF_LOG_WARN("Renderer", "DirectXTex failed to parse texture {}: HRESULT 0x{:08X}", texturePath, static_cast<uint32_t>(hr));
+			DF_LOG_WARN("Renderer", "DirectXTex failed to parse texture {}: HRESULT 0x{:08X}", texturePath,
+				static_cast<uint32_t>(hr));
 			return nullptr;
 		}
 
-		bool isHdrFloat = (ext == ".hdr") ||
-			(metadata.format == DXGI_FORMAT_R32G32B32A32_FLOAT) ||
-			(metadata.format == DXGI_FORMAT_R16G16B16A16_FLOAT) ||
-			(metadata.format == DXGI_FORMAT_R32G32B32_FLOAT);
+		bool isHdrFloat = (ext == ".hdr") || (metadata.format == DXGI_FORMAT_R32G32B32A32_FLOAT) ||
+						  (metadata.format == DXGI_FORMAT_R16G16B16A16_FLOAT) ||
+						  (metadata.format == DXGI_FORMAT_R32G32B32_FLOAT);
 
 		bool isCompressed = DirectX::IsCompressed(metadata.format);
 		RHI::PixelFormat rhiCompressedFormat = RHI::PixelFormat::Unknown;
@@ -130,25 +131,26 @@ namespace Core::Renderer
 		{
 			switch (metadata.format)
 			{
-			case DXGI_FORMAT_BC1_UNORM:
-			case DXGI_FORMAT_BC1_UNORM_SRGB:
-				rhiCompressedFormat = sRGB ? RHI::PixelFormat::BC1_UNORM_SRGB : RHI::PixelFormat::BC1_UNORM;
-				break;
-			case DXGI_FORMAT_BC3_UNORM:
-			case DXGI_FORMAT_BC3_UNORM_SRGB:
-				rhiCompressedFormat = sRGB ? RHI::PixelFormat::BC3_UNORM_SRGB : RHI::PixelFormat::BC3_UNORM;
-				break;
-			case DXGI_FORMAT_BC4_UNORM:
-				rhiCompressedFormat = RHI::PixelFormat::BC4_UNORM;
-				break;
-			case DXGI_FORMAT_BC5_UNORM:
-				rhiCompressedFormat = RHI::PixelFormat::BC5_UNORM;
-				break;
-			case DXGI_FORMAT_BC7_UNORM:
-			case DXGI_FORMAT_BC7_UNORM_SRGB:
-				rhiCompressedFormat = sRGB ? RHI::PixelFormat::BC7_UNORM_SRGB : RHI::PixelFormat::BC7_UNORM;
-				break;
-			default: break;
+				case DXGI_FORMAT_BC1_UNORM:
+				case DXGI_FORMAT_BC1_UNORM_SRGB:
+					rhiCompressedFormat = sRGB ? RHI::PixelFormat::BC1_UNORM_SRGB : RHI::PixelFormat::BC1_UNORM;
+					break;
+				case DXGI_FORMAT_BC3_UNORM:
+				case DXGI_FORMAT_BC3_UNORM_SRGB:
+					rhiCompressedFormat = sRGB ? RHI::PixelFormat::BC3_UNORM_SRGB : RHI::PixelFormat::BC3_UNORM;
+					break;
+				case DXGI_FORMAT_BC4_UNORM:
+					rhiCompressedFormat = RHI::PixelFormat::BC4_UNORM;
+					break;
+				case DXGI_FORMAT_BC5_UNORM:
+					rhiCompressedFormat = RHI::PixelFormat::BC5_UNORM;
+					break;
+				case DXGI_FORMAT_BC7_UNORM:
+				case DXGI_FORMAT_BC7_UNORM_SRGB:
+					rhiCompressedFormat = sRGB ? RHI::PixelFormat::BC7_UNORM_SRGB : RHI::PixelFormat::BC7_UNORM;
+					break;
+				default:
+					break;
 			}
 		}
 
@@ -180,11 +182,12 @@ namespace Core::Renderer
 			{
 				cacheTextureAverageAlbedo(texturePath, &scratchImage, sRGB);
 				m_textureCache[cacheKey] = *texRes;
-				DF_LOG_INFO("Renderer", "Loaded BC texture '{}' ({}x{}, {} mips, format {})",
-					texturePath, texDesc.width, texDesc.height, texDesc.mipLevels, static_cast<uint32_t>(rhiCompressedFormat));
+				DF_LOG_INFO("Renderer", "Loaded BC texture '{}' ({}x{}, {} mips, format {})", texturePath,
+					texDesc.width, texDesc.height, texDesc.mipLevels, static_cast<uint32_t>(rhiCompressedFormat));
 				return *texRes;
 			}
-			DF_LOG_WARN("Renderer", "Failed to create GPU compressed texture for '{}': {}", texturePath, texRes.error());
+			DF_LOG_WARN("Renderer", "Failed to create GPU compressed texture for '{}': {}", texturePath,
+				texRes.error());
 			return nullptr;
 		}
 
@@ -194,16 +197,16 @@ namespace Core::Renderer
 			scratchImage.OverrideFormat(metadata.format);
 		}
 
-		DXGI_FORMAT targetFormat = isHdrFloat ? DXGI_FORMAT_R16G16B16A16_FLOAT :
-			(sRGB ? DXGI_FORMAT_R8G8B8A8_UNORM_SRGB : DXGI_FORMAT_R8G8B8A8_UNORM);
-		DXGI_FORMAT conversionFormat = (sRGB && !isHdrFloat && !DirectX::IsSRGB(metadata.format))
-			? DXGI_FORMAT_R8G8B8A8_UNORM
-			: targetFormat;
+		DXGI_FORMAT targetFormat = isHdrFloat ? DXGI_FORMAT_R16G16B16A16_FLOAT
+											  : (sRGB ? DXGI_FORMAT_R8G8B8A8_UNORM_SRGB : DXGI_FORMAT_R8G8B8A8_UNORM);
+		DXGI_FORMAT conversionFormat =
+			(sRGB && !isHdrFloat && !DirectX::IsSRGB(metadata.format)) ? DXGI_FORMAT_R8G8B8A8_UNORM : targetFormat;
 
 		// Ensure 32-bit RGBA in target format without applying a second Linear->sRGB gamma curve
 		const DirectX::Image* baseImage = scratchImage.GetImage(0, 0, 0);
 		DirectX::ScratchImage convertedImage;
-		if (metadata.format == DXGI_FORMAT_R8_UNORM || metadata.format == DXGI_FORMAT_A8_UNORM || metadata.format == DXGI_FORMAT_R8_UINT)
+		if (metadata.format == DXGI_FORMAT_R8_UNORM || metadata.format == DXGI_FORMAT_A8_UNORM ||
+			metadata.format == DXGI_FORMAT_R8_UINT)
 		{
 			hr = convertedImage.Initialize2D(targetFormat, metadata.width, metadata.height, 1, 1);
 			if (SUCCEEDED(hr))
@@ -229,13 +232,8 @@ namespace Core::Renderer
 		}
 		else if (metadata.format != conversionFormat)
 		{
-			hr = DirectX::Convert(
-				*scratchImage.GetImage(0, 0, 0),
-				conversionFormat,
-				DirectX::TEX_FILTER_DEFAULT,
-				DirectX::TEX_THRESHOLD_DEFAULT,
-				convertedImage
-			);
+			hr = DirectX::Convert(*scratchImage.GetImage(0, 0, 0), conversionFormat, DirectX::TEX_FILTER_DEFAULT,
+				DirectX::TEX_THRESHOLD_DEFAULT, convertedImage);
 			if (SUCCEEDED(hr))
 			{
 				if (conversionFormat != targetFormat)
@@ -280,7 +278,8 @@ namespace Core::Renderer
 				auto slashPos = after.find('/');
 				if (slashPos != std::string::npos)
 				{
-					outDdsPath = std::filesystem::path("Build") / after.substr(0, slashPos) / "Cache" / "Textures" / after.substr(slashPos + 1);
+					outDdsPath = std::filesystem::path("Build") / after.substr(0, slashPos) / "Cache" / "Textures" /
+								 after.substr(slashPos + 1);
 				}
 			}
 			if (outDdsPath.empty())
@@ -290,17 +289,13 @@ namespace Core::Renderer
 			outDdsPath.replace_extension(".dds");
 			std::error_code ec;
 			std::filesystem::create_directories(outDdsPath.parent_path(), ec);
-			DirectX::SaveToDDSFile(
-				mipChain.GetImages(),
-				mipChain.GetImageCount(),
-				mipChain.GetMetadata(),
-				DirectX::DDS_FLAGS_NONE,
-				outDdsPath.c_str()
-			);
+			DirectX::SaveToDDSFile(mipChain.GetImages(), mipChain.GetImageCount(), mipChain.GetMetadata(),
+				DirectX::DDS_FLAGS_NONE, outDdsPath.c_str());
 		}
 
-		const DirectX::ScratchImage& finalScratch = (mipChain.GetImageCount() > 0) ? mipChain :
-			(convertedImage.GetImageCount() > 0 ? convertedImage : scratchImage);
+		const DirectX::ScratchImage& finalScratch =
+			(mipChain.GetImageCount() > 0) ? mipChain
+										   : (convertedImage.GetImageCount() > 0 ? convertedImage : scratchImage);
 
 		std::vector<RHI::SubresourceData> subresources(metadata.mipLevels);
 		for (size_t i = 0; i < metadata.mipLevels; ++i)
@@ -319,8 +314,8 @@ namespace Core::Renderer
 		texDesc.height = static_cast<uint32_t>(metadata.height);
 		texDesc.mipLevels = static_cast<uint32_t>(metadata.mipLevels);
 		texDesc.arraySize = 1;
-		texDesc.format = isHdrFloat ? RHI::PixelFormat::R16G16B16A16_FLOAT :
-			(sRGB ? RHI::PixelFormat::R8G8B8A8_UNORM_SRGB : RHI::PixelFormat::R8G8B8A8_UNORM);
+		texDesc.format = isHdrFloat ? RHI::PixelFormat::R16G16B16A16_FLOAT
+									: (sRGB ? RHI::PixelFormat::R8G8B8A8_UNORM_SRGB : RHI::PixelFormat::R8G8B8A8_UNORM);
 		texDesc.usage = RHI::BufferUsage::Default;
 		texDesc.bindFlags = RHI::BufferBindFlags::ShaderResource;
 
@@ -329,16 +324,14 @@ namespace Core::Renderer
 		{
 			cacheTextureAverageAlbedo(texturePath, &finalScratch, sRGB);
 			m_textureCache[cacheKey] = *texRes;
-			DF_LOG_INFO("Renderer", "Loaded texture '{}' ({}x{}, {} mips, {})",
-				texturePath, texDesc.width, texDesc.height, texDesc.mipLevels, sRGB ? "sRGB" : "Linear");
+			DF_LOG_INFO("Renderer", "Loaded texture '{}' ({}x{}, {} mips, {})", texturePath, texDesc.width,
+				texDesc.height, texDesc.mipLevels, sRGB ? "sRGB" : "Linear");
 			return *texRes;
 		}
 
 		DF_LOG_WARN("Renderer", "Failed to create GPU texture for '{}': {}", texturePath, texRes.error());
 		return nullptr;
 	}
-
-
 
 	bool SceneRenderer::saveScreenshot(const std::string& filePath, RHI::ISwapChain* swapChain) const
 	{
@@ -376,7 +369,8 @@ namespace Core::Renderer
 
 		// Force opaque alpha = 255 in saved PNG (in case Tonemap packed luma into alpha when FXAA is off)
 		const DirectX::Image* img = captured.GetImage(0, 0, 0);
-		if (img && (img->format == DXGI_FORMAT_R8G8B8A8_UNORM || img->format == DXGI_FORMAT_R8G8B8A8_UNORM_SRGB || img->format == DXGI_FORMAT_B8G8R8A8_UNORM))
+		if (img && (img->format == DXGI_FORMAT_R8G8B8A8_UNORM || img->format == DXGI_FORMAT_R8G8B8A8_UNORM_SRGB ||
+					   img->format == DXGI_FORMAT_B8G8R8A8_UNORM))
 		{
 			for (size_t y = 0; y < img->height; ++y)
 			{
@@ -398,16 +392,11 @@ namespace Core::Renderer
 		std::string ext = outPath.extension().string();
 		std::transform(ext.begin(), ext.end(), ext.begin(),
 			[](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-		const DirectX::WICCodecs codec = (ext == ".jpg" || ext == ".jpeg")
-			? DirectX::WIC_CODEC_JPEG
-			: DirectX::WIC_CODEC_PNG;
+		const DirectX::WICCodecs codec =
+			(ext == ".jpg" || ext == ".jpeg") ? DirectX::WIC_CODEC_JPEG : DirectX::WIC_CODEC_PNG;
 
-		hr = DirectX::SaveToWICFile(
-			*img,
-			DirectX::WIC_FLAGS_NONE,
-			DirectX::GetWICCodec(codec),
-			outPath.wstring().c_str()
-		);
+		hr = DirectX::SaveToWICFile(*img, DirectX::WIC_FLAGS_NONE, DirectX::GetWICCodec(codec),
+			outPath.wstring().c_str());
 		if (SUCCEEDED(hr))
 		{
 			DF_LOG_INFO("Renderer", "Saved screenshot to '{}'", filePath);

@@ -1,5 +1,5 @@
 #ifdef _MSC_VER
-#pragma warning(disable: 5285)
+#pragma warning(disable : 5285)
 #endif
 #include "doctest/doctest.h"
 #include "Engine/Core/Math/Math.h"
@@ -16,15 +16,25 @@ namespace
 	{
 	public:
 		LegacyMat4x4() { setIdentity(); }
-		LegacyMat4x4(float m00, float m01, float m02, float m03,
-			float m10, float m11, float m12, float m13,
-			float m20, float m21, float m22, float m23,
-			float m30, float m31, float m32, float m33)
+		LegacyMat4x4(float m00, float m01, float m02, float m03, float m10, float m11, float m12, float m13, float m20,
+			float m21, float m22, float m23, float m30, float m31, float m32, float m33)
 		{
-			m[0][0] = m00; m[0][1] = m01; m[0][2] = m02; m[0][3] = m03;
-			m[1][0] = m10; m[1][1] = m11; m[1][2] = m12; m[1][3] = m13;
-			m[2][0] = m20; m[2][1] = m21; m[2][2] = m22; m[2][3] = m23;
-			m[3][0] = m30; m[3][1] = m31; m[3][2] = m32; m[3][3] = m33;
+			m[0][0] = m00;
+			m[0][1] = m01;
+			m[0][2] = m02;
+			m[0][3] = m03;
+			m[1][0] = m10;
+			m[1][1] = m11;
+			m[1][2] = m12;
+			m[1][3] = m13;
+			m[2][0] = m20;
+			m[2][1] = m21;
+			m[2][2] = m22;
+			m[2][3] = m23;
+			m[3][0] = m30;
+			m[3][1] = m31;
+			m[3][2] = m32;
+			m[3][3] = m33;
 		}
 
 		void setIdentity()
@@ -106,36 +116,19 @@ namespace
 			{
 				for (int j = 0; j < 4; j++)
 				{
-					temp.m[i][j] = m[i][0] * matrix.m[0][j] +
-						m[i][1] * matrix.m[1][j] +
-						m[i][2] * matrix.m[2][j] +
-						m[i][3] * matrix.m[3][j];
+					temp.m[i][j] = m[i][0] * matrix.m[0][j] + m[i][1] * matrix.m[1][j] + m[i][2] * matrix.m[2][j] +
+								   m[i][3] * matrix.m[3][j];
 				}
 			}
 			return temp;
 		}
 
-		void setMatrix(const LegacyMat4x4& matrix)
-		{
-			std::memcpy(m, matrix.m, sizeof(float) * 16);
-		}
+		void setMatrix(const LegacyMat4x4& matrix) { std::memcpy(m, matrix.m, sizeof(float) * 16); }
 
-		Core::Vector3d getRightwardDirection() const
-		{
-			return Core::Vector3d(m[0][0], m[0][1], m[0][2]);
-		}
-		Core::Vector3d getUpDirection() const
-		{
-			return Core::Vector3d(m[1][0], m[1][1], m[1][2]);
-		}
-		Core::Vector3d getForwardDirection() const
-		{
-			return Core::Vector3d(m[2][0], m[2][1], m[2][2]);
-		}
-		Core::Vector3d getTranslation() const
-		{
-			return Core::Vector3d(m[3][0], m[3][1], m[3][2]);
-		}
+		Core::Vector3d getRightwardDirection() const { return Core::Vector3d(m[0][0], m[0][1], m[0][2]); }
+		Core::Vector3d getUpDirection() const { return Core::Vector3d(m[1][0], m[1][1], m[1][2]); }
+		Core::Vector3d getForwardDirection() const { return Core::Vector3d(m[2][0], m[2][1], m[2][2]); }
+		Core::Vector3d getTranslation() const { return Core::Vector3d(m[3][0], m[3][1], m[3][2]); }
 
 		float getDeterminant() const
 		{
@@ -147,8 +140,8 @@ namespace
 			v3 = Core::Vector4d(this->m[0][2], this->m[1][2], this->m[2][2], this->m[3][2]);
 
 			minor.cross(v1, v2, v3);
-			det = -(this->m[0][3] * minor.x + this->m[1][3] * minor.y + this->m[2][3] * minor.z +
-				this->m[3][3] * minor.w);
+			det = -(
+				this->m[0][3] * minor.x + this->m[1][3] * minor.y + this->m[2][3] * minor.z + this->m[3][3] * minor.w);
 			return det;
 		}
 
@@ -339,10 +332,9 @@ TEST_CASE("Math::Differential - LegacyMat4x4 vs SimpleMath across 1,000+ Inputs"
 			legS.setScale(Core::Vector3d(s, s, s));
 			LegacyMat4x4 legMat = legS * legR * legT;
 
-			DirectX::SimpleMath::Matrix smMat =
-				DirectX::SimpleMath::Matrix::CreateScale(s, s, s) *
-				DirectX::SimpleMath::Matrix::CreateRotationY(rotAngle) *
-				DirectX::SimpleMath::Matrix::CreateTranslation(tx, ty, tz);
+			DirectX::SimpleMath::Matrix smMat = DirectX::SimpleMath::Matrix::CreateScale(s, s, s) *
+												DirectX::SimpleMath::Matrix::CreateRotationY(rotAngle) *
+												DirectX::SimpleMath::Matrix::CreateTranslation(tx, ty, tz);
 
 			float legDet = legMat.getDeterminant();
 			float smDet = smMat.Determinant();

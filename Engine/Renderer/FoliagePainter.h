@@ -25,16 +25,16 @@ namespace Core::Renderer
 	{
 		Vector3 position = Vector3::Zero;
 		Quaternion rotation = Quaternion::Identity;
-		Vector3 scale{ 1.0f, 1.0f, 1.0f };
+		Vector3 scale{1.0f, 1.0f, 1.0f};
 	};
 
 	class DF_API FoliagePainter
 	{
 	public:
-		static std::vector<FoliageInstance> paintInstances(
-			const Vector3& brushCenter,
+		static std::vector<FoliageInstance> paintInstances(const Vector3& brushCenter,
 			const FoliagePaintSettings& settings,
-			const std::function<bool(const Vector3& testPos, Vector3& outSurfacePoint, Vector3& outNormal)>& surfaceQuery);
+			const std::function<bool(const Vector3& testPos, Vector3& outSurfacePoint, Vector3& outNormal)>&
+				surfaceQuery);
 
 		static BoundingBox computeClusterBounds(std::span<const FoliageInstance> instances) noexcept;
 	};

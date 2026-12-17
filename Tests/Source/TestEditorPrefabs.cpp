@@ -1,5 +1,5 @@
 #ifdef _MSC_VER
-#pragma warning(disable: 5285)
+#pragma warning(disable : 5285)
 #endif
 #include "doctest/doctest.h"
 #include "Engine/Core/Scene/Scene.h"
@@ -34,7 +34,7 @@ TEST_SUITE("EditorPrefabs")
 		cam.fov = 75.0f;
 
 		// 1. Copy & Paste
-		Editor::Clipboard::Copy({ origEnt }, &scene);
+		Editor::Clipboard::Copy({origEnt}, &scene);
 		CHECK(Editor::Clipboard::HasClipboardData());
 
 		auto pasted = Editor::Clipboard::Paste(&scene, history);
@@ -60,7 +60,7 @@ TEST_SUITE("EditorPrefabs")
 		CHECK(restoredPasted.isValid());
 
 		// 2. Duplicate
-		auto dups = Editor::Clipboard::Duplicate({ origEnt }, &scene, history);
+		auto dups = Editor::Clipboard::Duplicate({origEnt}, &scene, history);
 		REQUIRE(dups.size() == 1);
 		auto dupEnt = dups[0];
 		CHECK(dupEnt.isValid());
@@ -72,7 +72,7 @@ TEST_SUITE("EditorPrefabs")
 		CHECK(!dupEnt.isValid());
 
 		// 3. Cut
-		auto cutEntities = Editor::Clipboard::Cut({ origEnt }, &scene, history);
+		auto cutEntities = Editor::Clipboard::Cut({origEnt}, &scene, history);
 		CHECK(!origEnt.isValid()); // origEnt was deleted
 		CHECK(Editor::Clipboard::HasClipboardData());
 
@@ -233,7 +233,7 @@ TEST_SUITE("EditorPrefabs")
 		// Save as Prefab
 		{
 			Core::SceneSerializer serializer(&authorScene);
-			std::vector<Core::Entity> subtree = { root, child };
+			std::vector<Core::Entity> subtree = {root, child};
 			std::string serialized = serializer.serializeEntities(subtree);
 
 			std::ofstream pf(prefabPath);

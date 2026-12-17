@@ -31,7 +31,8 @@ namespace Core
 		Entity deserializeEntity(const std::string& jsonString);
 
 		std::string serializeEntities(std::span<const Entity> entities) const;
-		std::vector<Entity> deserializeEntities(const std::string& jsonString, bool remapUuids = false, const Vector3& positionOffset = Vector3(0.0f, 0.0f, 0.0f));
+		std::vector<Entity> deserializeEntities(const std::string& jsonString, bool remapUuids = false,
+			const Vector3& positionOffset = Vector3(0.0f, 0.0f, 0.0f));
 
 		uint32_t getLastLoadedSchemaVersion() const noexcept { return m_lastLoadedSchemaVersion; }
 

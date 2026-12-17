@@ -16,7 +16,8 @@ namespace Core::Renderer
 		}
 
 		// Compute overall bounds if not yet populated
-		if (data.localBounds.Extents.x <= 0.0f && data.localBounds.Extents.y <= 0.0f && data.localBounds.Extents.z <= 0.0f)
+		if (data.localBounds.Extents.x <= 0.0f && data.localBounds.Extents.y <= 0.0f &&
+			data.localBounds.Extents.z <= 0.0f)
 		{
 			ComputeLocalBounds(data);
 		}
@@ -44,8 +45,8 @@ namespace Core::Renderer
 			return;
 		}
 
-		const uint32_t gridResolutions[2] = { 48u, 24u };
-		const float maxDistances[2] = { 75.0f, 10000.0f };
+		const uint32_t gridResolutions[2] = {48u, 24u};
+		const float maxDistances[2] = {75.0f, 10000.0f};
 		data.indices.reserve(static_cast<size_t>(lod0.indexCount) * 3);
 
 		for (int lodIdx = 0; lodIdx < 2; ++lodIdx)
@@ -72,24 +73,30 @@ namespace Core::Renderer
 					continue;
 				}
 
-				Math::Vector3 sMin(
-					srcSub.localBounds.Center.x - srcSub.localBounds.Extents.x,
+				Math::Vector3 sMin(srcSub.localBounds.Center.x - srcSub.localBounds.Extents.x,
 					srcSub.localBounds.Center.y - srcSub.localBounds.Extents.y,
 					srcSub.localBounds.Center.z - srcSub.localBounds.Extents.z);
-				Math::Vector3 sExtent(
-					std::max(srcSub.localBounds.Extents.x * 2.0f, 0.001f),
+				Math::Vector3 sExtent(std::max(srcSub.localBounds.Extents.x * 2.0f, 0.001f),
 					std::max(srcSub.localBounds.Extents.y * 2.0f, 0.001f),
 					std::max(srcSub.localBounds.Extents.z * 2.0f, 0.001f));
 
 				std::unordered_map<uint64_t, uint32_t> cellToVertex;
 				cellToVertex.reserve(srcSub.indexCount / 2);
 
-				auto quantizeVertex = [&](uint32_t vIdx) -> uint32_t {
+				auto quantizeVertex = [&](uint32_t vIdx) -> uint32_t
+				{
 					const auto& v = data.vertices[vIdx];
-					uint64_t gx = static_cast<uint64_t>(std::clamp(static_cast<int>((v.position.x - sMin.x) / sExtent.x * gridRes), 0, static_cast<int>(gridRes - 1)));
-					uint64_t gy = static_cast<uint64_t>(std::clamp(static_cast<int>((v.position.y - sMin.y) / sExtent.y * gridRes), 0, static_cast<int>(gridRes - 1)));
-					uint64_t gz = static_cast<uint64_t>(std::clamp(static_cast<int>((v.position.z - sMin.z) / sExtent.z * gridRes), 0, static_cast<int>(gridRes - 1)));
-					uint64_t nOct = (v.normal.x >= 0.0f ? 1ULL : 0ULL) | (v.normal.y >= 0.0f ? 2ULL : 0ULL) | (v.normal.z >= 0.0f ? 4ULL : 0ULL);
+					uint64_t gx = static_cast<uint64_t>(
+						std::clamp(static_cast<int>((v.position.x - sMin.x) / sExtent.x * gridRes), 0,
+							static_cast<int>(gridRes - 1)));
+					uint64_t gy = static_cast<uint64_t>(
+						std::clamp(static_cast<int>((v.position.y - sMin.y) / sExtent.y * gridRes), 0,
+							static_cast<int>(gridRes - 1)));
+					uint64_t gz = static_cast<uint64_t>(
+						std::clamp(static_cast<int>((v.position.z - sMin.z) / sExtent.z * gridRes), 0,
+							static_cast<int>(gridRes - 1)));
+					uint64_t nOct = (v.normal.x >= 0.0f ? 1ULL : 0ULL) | (v.normal.y >= 0.0f ? 2ULL : 0ULL) |
+									(v.normal.z >= 0.0f ? 4ULL : 0ULL);
 					uint64_t key = (gx) | (gy << 12) | (gz << 24) | (nOct << 36);
 					auto [it, inserted] = cellToVertex.emplace(key, vIdx);
 					return it->second;

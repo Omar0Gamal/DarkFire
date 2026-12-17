@@ -1,4 +1,5 @@
 #include "Reflection.h"
+#include "ReflectionJsonHelpers.h"
 #include "Engine/Core/Scene/Scene.h"
 #include "Engine/Core/Scene/Components.h"
 #include "Engine/Core/Scripting/ScriptableEntity.h"
@@ -10,72 +11,23 @@ namespace Core
 
 	void registerWorldComponentSerializers(ComponentRegistry& registry);
 
-	namespace
-	{
-		[[maybe_unused]] inline void SerializeVec3(nlohmann::ordered_json& j, const std::string& key, const Vector3& v)
-		{
-			j[key] = { v.x, v.y, v.z };
-		}
-
-		[[maybe_unused]] inline void DeserializeVec3(const nlohmann::ordered_json& j, const std::string& key, Vector3& v)
-		{
-			if (j.contains(key) && j[key].is_array() && j[key].size() == 3)
-			{
-				v = Vector3(j[key][0].get<float>(), j[key][1].get<float>(), j[key][2].get<float>());
-			}
-		}
-
-		[[maybe_unused]] inline void SerializeColor(nlohmann::ordered_json& j, const std::string& key, const Color& c)
-		{
-			j[key] = { c.R(), c.G(), c.B(), c.A() };
-		}
-
-		[[maybe_unused]] inline void DeserializeColor(const nlohmann::ordered_json& j, const std::string& key, Color& c)
-		{
-			if (j.contains(key) && j[key].is_array() && j[key].size() == 4)
-			{
-				c = Color(j[key][0].get<float>(), j[key][1].get<float>(), j[key][2].get<float>(), j[key][3].get<float>());
-			}
-		}
-
-		[[maybe_unused]] inline void SerializeVec2(nlohmann::ordered_json& j, const std::string& key, const Vector2& v)
-		{
-			j[key] = { v.x, v.y };
-		}
-
-		[[maybe_unused]] inline void DeserializeVec2(const nlohmann::ordered_json& j, const std::string& key, Vector2& v)
-		{
-			if (j.contains(key) && j[key].is_array() && j[key].size() == 2)
-			{
-				v = Vector2(j[key][0].get<float>(), j[key][1].get<float>());
-			}
-		}
-
-		inline void attachSerializer(TypeRegistry& registry, std::string_view name,
-			std::function<void(const Scene&, entt::entity, void*)> ser,
-			std::function<void(Scene&, entt::entity, const void*)> deser)
-		{
-			if (const auto* constDesc = registry.findByName(name))
-			{
-				auto* desc = const_cast<ComponentDesc*>(constDesc);
-				desc->serializeToJson = std::move(ser);
-				desc->deserializeFromJson = std::move(deser);
-			}
-		}
-	}
+	using namespace ReflectionJson;
 
 	void registerComponentSerializers(TypeRegistry& registry)
 	{
 		// 1. IdentityComponent
-		attachSerializer(registry, "IdentityComponent",
-			[](const Scene& scene, entt::entity e, void* jsonNode) {
+		attachSerializer(
+			registry, "IdentityComponent",
+			[](const Scene& scene, entt::entity e, void* jsonNode)
+			{
 				auto& j = *static_cast<nlohmann::ordered_json*>(jsonNode);
 				const auto& comp = scene.getRegistry().get<IdentityComponent>(e);
 				j["id"] = comp.id.value();
 				j["name"] = comp.name;
 				j["tag"] = comp.tag;
 			},
-			[](Scene& scene, entt::entity e, const void* jsonNode) {
+			[](Scene& scene, entt::entity e, const void* jsonNode)
+			{
 				const auto& j = *static_cast<const nlohmann::ordered_json*>(jsonNode);
 				auto& comp = scene.getRegistry().get_or_emplace<IdentityComponent>(e);
 				if (j.contains("id")) comp.id = UUID(j["id"].get<uint64_t>());
@@ -84,17 +36,20 @@ namespace Core
 			});
 
 		// 2. TransformComponent
-		attachSerializer(registry, "TransformComponent",
-			[](const Scene& scene, entt::entity e, void* jsonNode) {
+		attachSerializer(
+			registry, "TransformComponent",
+			[](const Scene& scene, entt::entity e, void* jsonNode)
+			{
 				auto& j = *static_cast<nlohmann::ordered_json*>(jsonNode);
 				const auto& comp = scene.getRegistry().get<TransformComponent>(e);
 				SerializeVec3(j, "position", comp.position);
-				j["rotation"] = { comp.rotation.x, comp.rotation.y, comp.rotation.z, comp.rotation.w };
+				j["rotation"] = {comp.rotation.x, comp.rotation.y, comp.rotation.z, comp.rotation.w};
 				SerializeVec3(j, "scale", comp.scale);
 				SerializeVec3(j, "eulerDegrees", comp.eulerDegrees);
 				j["interpolate"] = comp.interpolate;
 			},
-			[](Scene& scene, entt::entity e, const void* jsonNode) {
+			[](Scene& scene, entt::entity e, const void* jsonNode)
+			{
 				const auto& j = *static_cast<const nlohmann::ordered_json*>(jsonNode);
 				auto& comp = scene.getRegistry().get_or_emplace<TransformComponent>(e);
 				DeserializeVec3(j, "position", comp.position);
@@ -108,8 +63,10 @@ namespace Core
 			});
 
 		// 3. CameraComponent
-		attachSerializer(registry, "CameraComponent",
-			[](const Scene& scene, entt::entity e, void* jsonNode) {
+		attachSerializer(
+			registry, "CameraComponent",
+			[](const Scene& scene, entt::entity e, void* jsonNode)
+			{
 				auto& j = *static_cast<nlohmann::ordered_json*>(jsonNode);
 				const auto& comp = scene.getRegistry().get<CameraComponent>(e);
 				j["fov"] = comp.fov;
@@ -121,7 +78,8 @@ namespace Core
 				j["orthoHeight"] = comp.orthoHeight;
 				j["interpolate"] = comp.interpolate;
 			},
-			[](Scene& scene, entt::entity e, const void* jsonNode) {
+			[](Scene& scene, entt::entity e, const void* jsonNode)
+			{
 				const auto& j = *static_cast<const nlohmann::ordered_json*>(jsonNode);
 				auto& comp = scene.getRegistry().get_or_emplace<CameraComponent>(e);
 				if (j.contains("fov")) comp.fov = j["fov"].get<float>();
@@ -135,8 +93,10 @@ namespace Core
 			});
 
 		// 4. MeshRendererComponent
-		attachSerializer(registry, "MeshRendererComponent",
-			[](const Scene& scene, entt::entity e, void* jsonNode) {
+		attachSerializer(
+			registry, "MeshRendererComponent",
+			[](const Scene& scene, entt::entity e, void* jsonNode)
+			{
 				auto& j = *static_cast<nlohmann::ordered_json*>(jsonNode);
 				const auto& comp = scene.getRegistry().get<MeshRendererComponent>(e);
 				j["meshPath"] = comp.meshPath;
@@ -144,7 +104,8 @@ namespace Core
 				j["castShadows"] = comp.castShadows;
 				j["receiveShadows"] = comp.receiveShadows;
 			},
-			[](Scene& scene, entt::entity e, const void* jsonNode) {
+			[](Scene& scene, entt::entity e, const void* jsonNode)
+			{
 				const auto& j = *static_cast<const nlohmann::ordered_json*>(jsonNode);
 				auto& comp = scene.getRegistry().get_or_emplace<MeshRendererComponent>(e);
 				if (j.contains("meshPath")) comp.meshPath = j["meshPath"].get<std::string>();
@@ -154,8 +115,10 @@ namespace Core
 			});
 
 		// 5. LightComponent
-		attachSerializer(registry, "LightComponent",
-			[](const Scene& scene, entt::entity e, void* jsonNode) {
+		attachSerializer(
+			registry, "LightComponent",
+			[](const Scene& scene, entt::entity e, void* jsonNode)
+			{
 				auto& j = *static_cast<nlohmann::ordered_json*>(jsonNode);
 				const auto& comp = scene.getRegistry().get<LightComponent>(e);
 				j["type"] = static_cast<uint8_t>(comp.type);
@@ -170,7 +133,8 @@ namespace Core
 				j["shadowSoftness"] = comp.shadowSoftness;
 				j["shadowDistance"] = comp.shadowDistance;
 			},
-			[](Scene& scene, entt::entity e, const void* jsonNode) {
+			[](Scene& scene, entt::entity e, const void* jsonNode)
+			{
 				const auto& j = *static_cast<const nlohmann::ordered_json*>(jsonNode);
 				auto& comp = scene.getRegistry().get_or_emplace<LightComponent>(e);
 				if (j.contains("type")) comp.type = static_cast<LightType>(j["type"].get<uint8_t>());
@@ -187,8 +151,10 @@ namespace Core
 			});
 
 		// 9. ScriptsComponent
-		attachSerializer(registry, "ScriptsComponent",
-			[](const Scene& scene, entt::entity e, void* jsonNode) {
+		attachSerializer(
+			registry, "ScriptsComponent",
+			[](const Scene& scene, entt::entity e, void* jsonNode)
+			{
 				auto& j = *static_cast<nlohmann::ordered_json*>(jsonNode);
 				const auto& comp = scene.getRegistry().get<ScriptsComponent>(e);
 				auto scriptsArray = nlohmann::ordered_json::array();
@@ -226,7 +192,8 @@ namespace Core
 					j["missingScripts"] = missingArray;
 				}
 			},
-			[](Scene& scene, entt::entity e, const void* jsonNode) {
+			[](Scene& scene, entt::entity e, const void* jsonNode)
+			{
 				const auto& j = *static_cast<const nlohmann::ordered_json*>(jsonNode);
 				auto& comp = scene.getRegistry().get_or_emplace<ScriptsComponent>(e);
 				comp.scripts.clear();
@@ -238,7 +205,7 @@ namespace Core
 						std::string name = item["name"].get<std::string>();
 						bool enabled = item.value("enabled", true);
 						std::string fields = item.value("fields", "");
-						comp.scripts.push_back(ScriptInstance{ name, nullptr, enabled, false, fields });
+						comp.scripts.push_back(ScriptInstance{name, nullptr, enabled, false, fields});
 					}
 				}
 
@@ -255,14 +222,17 @@ namespace Core
 			});
 
 		// 10. PrefabInstanceComponent
-		attachSerializer(registry, "PrefabInstanceComponent",
-			[](const Scene& scene, entt::entity e, void* jsonNode) {
+		attachSerializer(
+			registry, "PrefabInstanceComponent",
+			[](const Scene& scene, entt::entity e, void* jsonNode)
+			{
 				auto& j = *static_cast<nlohmann::ordered_json*>(jsonNode);
 				const auto& comp = scene.getRegistry().get<PrefabInstanceComponent>(e);
 				j["prefabGuid"] = comp.prefabGuid;
 				j["prefabPath"] = comp.prefabPath;
 			},
-			[](Scene& scene, entt::entity e, const void* jsonNode) {
+			[](Scene& scene, entt::entity e, const void* jsonNode)
+			{
 				const auto& j = *static_cast<const nlohmann::ordered_json*>(jsonNode);
 				auto& comp = scene.getRegistry().get_or_emplace<PrefabInstanceComponent>(e);
 				if (j.contains("prefabGuid")) comp.prefabGuid = j["prefabGuid"].get<uint64_t>();
@@ -270,8 +240,10 @@ namespace Core
 			});
 
 		// 18. AudioSourceComponent
-		attachSerializer(registry, "AudioSourceComponent",
-			[](const Scene& scene, entt::entity e, void* jsonNode) {
+		attachSerializer(
+			registry, "AudioSourceComponent",
+			[](const Scene& scene, entt::entity e, void* jsonNode)
+			{
 				auto& j = *static_cast<nlohmann::ordered_json*>(jsonNode);
 				const auto& comp = scene.getRegistry().get<AudioSourceComponent>(e);
 				j["clipPath"] = comp.clipPath;
@@ -283,7 +255,8 @@ namespace Core
 				j["maxDistance"] = comp.maxDistance;
 				j["playOnStart"] = comp.playOnStart;
 			},
-			[](Scene& scene, entt::entity e, const void* jsonNode) {
+			[](Scene& scene, entt::entity e, const void* jsonNode)
+			{
 				const auto& j = *static_cast<const nlohmann::ordered_json*>(jsonNode);
 				auto& comp = scene.getRegistry().get_or_emplace<AudioSourceComponent>(e);
 				if (j.contains("clipPath")) comp.clipPath = j["clipPath"].get<std::string>();
@@ -297,14 +270,17 @@ namespace Core
 			});
 
 		// 19. AudioListenerComponent
-		attachSerializer(registry, "AudioListenerComponent",
-			[](const Scene& scene, entt::entity e, void* jsonNode) {
+		attachSerializer(
+			registry, "AudioListenerComponent",
+			[](const Scene& scene, entt::entity e, void* jsonNode)
+			{
 				auto& j = *static_cast<nlohmann::ordered_json*>(jsonNode);
 				const auto& comp = scene.getRegistry().get<AudioListenerComponent>(e);
 				j["active"] = comp.active;
 				j["masterVolume"] = comp.masterVolume;
 			},
-			[](Scene& scene, entt::entity e, const void* jsonNode) {
+			[](Scene& scene, entt::entity e, const void* jsonNode)
+			{
 				const auto& j = *static_cast<const nlohmann::ordered_json*>(jsonNode);
 				auto& comp = scene.getRegistry().get_or_emplace<AudioListenerComponent>(e);
 				if (j.contains("active")) comp.active = j["active"].get<bool>();
@@ -312,15 +288,18 @@ namespace Core
 			});
 
 		// 20. HUDTelemetryComponent
-		attachSerializer(registry, "HUDTelemetryComponent",
-			[](const Scene& scene, entt::entity e, void* jsonNode) {
+		attachSerializer(
+			registry, "HUDTelemetryComponent",
+			[](const Scene& scene, entt::entity e, void* jsonNode)
+			{
 				auto& j = *static_cast<nlohmann::ordered_json*>(jsonNode);
 				const auto& comp = scene.getRegistry().get<HUDTelemetryComponent>(e);
 				j["showOverlay"] = comp.showOverlay;
 				j["showHotkeys"] = comp.showHotkeys;
 				j["customBannerText"] = comp.customBannerText;
 			},
-			[](Scene& scene, entt::entity e, const void* jsonNode) {
+			[](Scene& scene, entt::entity e, const void* jsonNode)
+			{
 				const auto& j = *static_cast<const nlohmann::ordered_json*>(jsonNode);
 				auto& comp = scene.getRegistry().get_or_emplace<HUDTelemetryComponent>(e);
 				if (j.contains("showOverlay")) comp.showOverlay = j["showOverlay"].get<bool>();
@@ -329,8 +308,10 @@ namespace Core
 			});
 
 		// 22. DecalComponent
-		attachSerializer(registry, "DecalComponent",
-			[](const Scene& scene, entt::entity e, void* jsonNode) {
+		attachSerializer(
+			registry, "DecalComponent",
+			[](const Scene& scene, entt::entity e, void* jsonNode)
+			{
 				auto& j = *static_cast<nlohmann::ordered_json*>(jsonNode);
 				const auto& comp = scene.getRegistry().get<DecalComponent>(e);
 				j["albedoTexturePath"] = comp.albedoTexturePath;
@@ -341,7 +322,8 @@ namespace Core
 				j["fadeDistance"] = comp.fadeDistance;
 				SerializeVec3(j, "extents", comp.extents);
 			},
-			[](Scene& scene, entt::entity e, const void* jsonNode) {
+			[](Scene& scene, entt::entity e, const void* jsonNode)
+			{
 				const auto& j = *static_cast<const nlohmann::ordered_json*>(jsonNode);
 				auto& comp = scene.getRegistry().get_or_emplace<DecalComponent>(e);
 				if (j.contains("albedoTexturePath")) comp.albedoTexturePath = j["albedoTexturePath"].get<std::string>();

@@ -4,7 +4,7 @@
 #include "Engine/Renderer/DebugRenderer.h"
 #include "Engine/Core/Memory/MemorySystem.h"
 #if defined(TRACY_ENABLE)
-	#include "tracy/TracyD3D11.hpp"
+#include "tracy/TracyD3D11.hpp"
 #endif
 #include <algorithm>
 #include <array>
@@ -117,7 +117,8 @@ namespace Core::Renderer
 		viewData.farZ = scene.camera.farZ;
 		viewData.viewportSize = Math::Vector2(static_cast<float>(view.width), static_cast<float>(view.height));
 		viewData.invViewportSize = Math::Vector2(1.0f / view.width, 1.0f / view.height);
-		viewData.prevViewProjMatrix = (m_prevViewProjMatrix == Math::Matrix::Identity) ? viewProj : m_prevViewProjMatrix;
+		viewData.prevViewProjMatrix =
+			(m_prevViewProjMatrix == Math::Matrix::Identity) ? viewProj : m_prevViewProjMatrix;
 		viewData.jitterOffset = m_jitterOffset;
 		viewData.prevJitterOffset = m_prevJitterOffset;
 		m_prevJitterOffset = m_jitterOffset;
@@ -131,56 +132,32 @@ namespace Core::Renderer
 
 		// 3. Update PerPass Constant Buffer
 		CBPerPass passData{};
-		passData.ambientLightColor = Math::Vector4(
-			scene.environment.ambientColor.x,
-			scene.environment.ambientColor.y,
-			scene.environment.ambientColor.z,
-			scene.environment.skyIntensity * scene.environment.skyLightingScale
-		);
+		passData.ambientLightColor = Math::Vector4(scene.environment.ambientColor.x, scene.environment.ambientColor.y,
+			scene.environment.ambientColor.z, scene.environment.skyIntensity * scene.environment.skyLightingScale);
 		passData.skyZenithColor = scene.environment.skyColor;
 		passData.skyHorizonColor = scene.environment.horizonColor;
 		passData.skyGroundColor = scene.environment.groundColor;
 
 		if (scene.environment.enableFog)
 		{
-			passData.fogColorDensity = Math::Vector4(
-				scene.environment.fogColor.x,
-				scene.environment.fogColor.y,
-				scene.environment.fogColor.z,
-				scene.environment.fogDensity
-			);
-			passData.fogParams = Math::Vector4(
-				scene.environment.fogHeightFalloff,
-				scene.environment.fogSunScattering,
-				scene.environment.enablePCSS ? 1.0f : 0.0f,
-				scene.environment.enableContactShadows ? 1.0f : 0.0f
-			);
+			passData.fogColorDensity = Math::Vector4(scene.environment.fogColor.x, scene.environment.fogColor.y,
+				scene.environment.fogColor.z, scene.environment.fogDensity);
+			passData.fogParams = Math::Vector4(scene.environment.fogHeightFalloff, scene.environment.fogSunScattering,
+				scene.environment.enablePCSS ? 1.0f : 0.0f, scene.environment.enableContactShadows ? 1.0f : 0.0f);
 		}
 		else
 		{
 			passData.fogColorDensity = Math::Vector4(0.0f, 0.0f, 0.0f, 0.0f);
-			passData.fogParams = Math::Vector4(
-				0.08f,
-				0.35f,
-				scene.environment.enablePCSS ? 1.0f : 0.0f,
-				scene.environment.enableContactShadows ? 1.0f : 0.0f
-			);
+			passData.fogParams = Math::Vector4(0.08f, 0.35f, scene.environment.enablePCSS ? 1.0f : 0.0f,
+				scene.environment.enableContactShadows ? 1.0f : 0.0f);
 		}
 
 		float tessFactor = std::clamp(scene.environment.tessellationFactor, 1.0f, 16.0f);
 		passData.shGridMin = Math::Vector4(tessFactor, 2.0f, 28.0f, 0.45f);
-		passData.shGridMax = Math::Vector4(
-			scene.environment.iblBoxCenter.x,
-			scene.environment.iblBoxCenter.y,
-			scene.environment.iblBoxCenter.z,
-			scene.environment.enableBoxProjectedIBL ? 1.0f : 0.0f
-		);
-		passData.probeBoxExtents = Math::Vector4(
-			scene.environment.iblBoxExtents.x,
-			scene.environment.iblBoxExtents.y,
-			scene.environment.iblBoxExtents.z,
-			scene.environment.iblBoxIntensity
-		);
+		passData.shGridMax = Math::Vector4(scene.environment.iblBoxCenter.x, scene.environment.iblBoxCenter.y,
+			scene.environment.iblBoxCenter.z, scene.environment.enableBoxProjectedIBL ? 1.0f : 0.0f);
+		passData.probeBoxExtents = Math::Vector4(scene.environment.iblBoxExtents.x, scene.environment.iblBoxExtents.y,
+			scene.environment.iblBoxExtents.z, scene.environment.iblBoxIntensity);
 
 		passData.lightCount = static_cast<uint32_t>(std::min<size_t>(scene.lights.size(), 64));
 		passData.pad2 = Math::Vector3(static_cast<float>(scene.environment.debugView), 0.0f, 0.0f);
@@ -255,7 +232,8 @@ namespace Core::Renderer
 		DF_PROFILE_PLOT("Renderer.Batches", static_cast<int64_t>(m_batchCount));
 		DF_PROFILE_PLOT("Renderer.Instances", static_cast<int64_t>(m_instanceCount));
 		DF_PROFILE_PLOT("RHI.UploadRingKB", static_cast<int64_t>(m_uploadRing.getAllocatedBytes() / 1024));
-		DF_PROFILE_PLOT("Memory.ActiveHeapKB", static_cast<int64_t>(Core::MemorySystem::Get().GetTotalStats().activeBytes / 1024));
+		DF_PROFILE_PLOT("Memory.ActiveHeapKB",
+			static_cast<int64_t>(Core::MemorySystem::Get().GetTotalStats().activeBytes / 1024));
 		if (m_context)
 		{
 			const auto rhiStats = m_context->getStats();
@@ -281,23 +259,23 @@ namespace Core::Renderer
 	{
 		DF_PROFILE_SCOPE("SceneRenderer::UpdateClusters");
 		if (!scene.environment.enableClusteredLighting) return;
-		if (!m_bufClusterAABBs || !m_bufClusterGrid || !m_bufClusterLightIndices || !m_csClusterBuild.isValid() || !m_csClusterAssign.isValid())
+		if (!m_bufClusterAABBs || !m_bufClusterGrid || !m_bufClusterLightIndices || !m_csClusterBuild.isValid() ||
+			!m_csClusterAssign.isValid())
 		{
 			return;
 		}
 
 		// 1. Rebuild Cluster AABBs if viewport dimensions or near/far planes changed
-		bool needBuild = !m_clustersBuilt ||
-			m_prevClusterWidth != view.width ||
-			m_prevClusterHeight != view.height ||
-			std::abs(m_prevClusterNearZ - scene.camera.nearZ) > 0.001f ||
-			std::abs(m_prevClusterFarZ - scene.camera.farZ) > 0.001f;
+		bool needBuild = !m_clustersBuilt || m_prevClusterWidth != view.width || m_prevClusterHeight != view.height ||
+						 std::abs(m_prevClusterNearZ - scene.camera.nearZ) > 0.001f ||
+						 std::abs(m_prevClusterFarZ - scene.camera.farZ) > 0.001f;
 
 		if (needBuild)
 		{
 			CBClusterBuild buildData{};
 			buildData.invProjection = scene.camera.projMatrix.Invert();
-			buildData.tileDimensions = Math::Vector2(static_cast<float>(view.width) / 16.0f, static_cast<float>(view.height) / 16.0f);
+			buildData.tileDimensions =
+				Math::Vector2(static_cast<float>(view.width) / 16.0f, static_cast<float>(view.height) / 16.0f);
 			buildData.viewportSize = Math::Vector2(static_cast<float>(view.width), static_cast<float>(view.height));
 			buildData.nearZ = scene.camera.nearZ;
 			buildData.farZ = scene.camera.farZ;
@@ -342,7 +320,6 @@ namespace Core::Renderer
 		m_context->setShaderResourceBufferPS(DF_SLOT_BUF_CLUSTER_INDICES, m_bufClusterLightIndices);
 	}
 
-
 	void SceneRenderer::beginGpuPassZone(const char* passName)
 	{
 #if defined(TRACY_ENABLE)
@@ -351,17 +328,8 @@ namespace Core::Renderer
 			static_assert(sizeof(tracy::D3D11ZoneScope) <= 32, "tracy::D3D11ZoneScope exceeds slot size");
 			auto* ctx = static_cast<tracy::D3D11Ctx*>(m_tracyD3D11Ctx);
 			auto* scopeMem = reinterpret_cast<tracy::D3D11ZoneScope*>(&m_gpuZoneStorage[m_gpuZoneDepth * 4]);
-			new (scopeMem) tracy::D3D11ZoneScope(
-				ctx,
-				0,
-				"SceneRenderer",
-				13,
-				passName,
-				std::strlen(passName),
-				passName,
-				std::strlen(passName),
-				true
-			);
+			new (scopeMem) tracy::D3D11ZoneScope(ctx, 0, "SceneRenderer", 13, passName, std::strlen(passName), passName,
+				std::strlen(passName), true);
 			++m_gpuZoneDepth;
 		}
 #else
@@ -380,7 +348,6 @@ namespace Core::Renderer
 		}
 #endif
 	}
-
 
 	void RenderPipeline::execute(SceneRenderer& renderer, const RenderScene& scene, const RenderView& view)
 	{

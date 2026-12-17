@@ -22,7 +22,8 @@ namespace Core::RHI
 		auto bufferResult = device.createBuffer(desc, nullptr);
 		if (!bufferResult)
 		{
-			return Result<void, std::string>::error("Failed to create UploadRing dynamic constant buffer: " + bufferResult.error());
+			return Result<void, std::string>::error(
+				"Failed to create UploadRing dynamic constant buffer: " + bufferResult.error());
 		}
 
 		m_buffer = *bufferResult;

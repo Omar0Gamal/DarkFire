@@ -137,16 +137,12 @@ namespace Core::Renderer
 			}
 		}
 
-		auto vecDiff = [](const Math::Vector4& a, const Math::Vector4& b) -> float {
-			return std::abs(a.x - b.x) + std::abs(a.y - b.y) + std::abs(a.z - b.z) + std::abs(a.w - b.w);
-		};
+		auto vecDiff = [](const Math::Vector4& a, const Math::Vector4& b) -> float
+		{ return std::abs(a.x - b.x) + std::abs(a.y - b.y) + std::abs(a.z - b.z) + std::abs(a.w - b.w); };
 
-		if (m_proceduralEnvIBLTexture &&
-			vecDiff(skyZenith, m_cachedEnvSkyZenith) < 1e-3f &&
-			vecDiff(skyHorizon, m_cachedEnvSkyHorizon) < 1e-3f &&
-			vecDiff(skyGround, m_cachedEnvSkyGround) < 1e-3f &&
-			vecDiff(sunDir, m_cachedEnvSunDir) < 1e-3f &&
-			vecDiff(sunColor, m_cachedEnvSunColor) < 1e-3f)
+		if (m_proceduralEnvIBLTexture && vecDiff(skyZenith, m_cachedEnvSkyZenith) < 1e-3f &&
+			vecDiff(skyHorizon, m_cachedEnvSkyHorizon) < 1e-3f && vecDiff(skyGround, m_cachedEnvSkyGround) < 1e-3f &&
+			vecDiff(sunDir, m_cachedEnvSunDir) < 1e-3f && vecDiff(sunColor, m_cachedEnvSunColor) < 1e-3f)
 		{
 			return;
 		}
@@ -168,7 +164,8 @@ namespace Core::Renderer
 		Math::Vector3 horizonRGB(skyHorizon.x, skyHorizon.y, skyHorizon.z);
 		Math::Vector3 groundRGB(skyGround.x, skyGround.y, skyGround.z);
 		Math::Vector3 sunDirVec(sunDir.x, sunDir.y, sunDir.z);
-		Math::Vector3 sunColRGB = Math::Vector3(sunColor.x, sunColor.y, sunColor.z) * std::clamp(sunColor.w * 0.25f, 0.0f, 1.5f);
+		Math::Vector3 sunColRGB =
+			Math::Vector3(sunColor.x, sunColor.y, sunColor.z) * std::clamp(sunColor.w * 0.25f, 0.0f, 1.5f);
 
 		// Analytical hemisphere average for rough diffuse convergence at Mip 5
 		Math::Vector3 hemiAvgUpper = zenithRGB * 0.55f + horizonRGB * 0.45f + sunColRGB * 0.08f;
@@ -200,12 +197,13 @@ namespace Core::Renderer
 
 					Math::Vector3 dir(cosTheta * std::cos(phi), sinTheta, cosTheta * std::sin(phi));
 
-					// Sharp sky gradient for low mips, smoothly convolving toward cosine hemisphere integral at high mips
+					// Sharp sky gradient for low mips, smoothly convolving toward cosine hemisphere integral at high
+					// mips
 					float upFactor = std::clamp(dir.y, 0.0f, 1.0f);
 					float downFactor = std::clamp(-dir.y, 0.0f, 1.0f);
-					Math::Vector3 sharpSky = (dir.y >= 0.0f)
-						? Math::Vector3::Lerp(horizonRGB, zenithRGB, std::pow(upFactor, 0.65f))
-						: Math::Vector3::Lerp(horizonRGB, groundRGB, std::pow(downFactor, 0.75f));
+					Math::Vector3 sharpSky =
+						(dir.y >= 0.0f) ? Math::Vector3::Lerp(horizonRGB, zenithRGB, std::pow(upFactor, 0.65f))
+										: Math::Vector3::Lerp(horizonRGB, groundRGB, std::pow(downFactor, 0.75f));
 
 					float smoothWeight = std::clamp(dir.y * 0.5f + 0.5f, 0.0f, 1.0f);
 					Math::Vector3 convolvedHemi = Math::Vector3::Lerp(hemiAvgLower, hemiAvgUpper, smoothWeight);

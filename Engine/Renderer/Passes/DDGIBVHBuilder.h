@@ -12,8 +12,8 @@ namespace Core::Renderer::Detail
 {
 	struct DDGISubmeshMaterial
 	{
-		Math::Vector3 albedo{ 0.8f, 0.8f, 0.8f };
-		Math::Vector3 emissive{ 0.0f, 0.0f, 0.0f };
+		Math::Vector3 albedo{0.8f, 0.8f, 0.8f};
+		Math::Vector3 emissive{0.0f, 0.0f, 0.0f};
 		float metallic = 0.0f;
 		bool twoSided = false;
 		bool isCloth = false;
@@ -30,33 +30,21 @@ namespace Core::Renderer::Detail
 	};
 
 	/// Extracts simplified local-space ray-tracing triangles from the lowest-detail mesh LOD.
-	DF_API void ExtractDDGITriangles(
-		const MeshData& meshData,
-		const std::vector<DDGISubmeshMaterial>& submeshMats,
+	DF_API void ExtractDDGITriangles(const MeshData& meshData, const std::vector<DDGISubmeshMaterial>& submeshMats,
 		std::vector<DDGITriangle>& outTris);
 
 	/// Builds a binary AABB SAH BVH over `tris`, permuting `tris` in-place to match leaf spans.
-	DF_API void BuildDDGIBVH(
-		std::vector<DDGITriangle>& tris,
-		std::vector<DDGIBVHNode>& outNodes);
+	DF_API void BuildDDGIBVH(std::vector<DDGITriangle>& tris, std::vector<DDGIBVHNode>& outNodes);
 
 	/// Computes a deterministic hash for scene BVH sources to detect transform/material/topology updates.
 	[[nodiscard]] uint64_t ComputeDDGIBVHSceneHash(const std::vector<DDGIBVHSourceMesh>& sources) noexcept;
 
 	/// Builds or copies the world-space BVH across all imported BVH sources.
-	void AssembleWorldDDGIBVH(
-		const std::vector<DDGIBVHSourceMesh>& sources,
-		std::vector<DDGITriangle>& outTris,
+	void AssembleWorldDDGIBVH(const std::vector<DDGIBVHSourceMesh>& sources, std::vector<DDGITriangle>& outTris,
 		std::vector<DDGIBVHNode>& outNodes);
 
 	/// Traces a single world/local-space ray against a built DDGI triangle BVH (used by probe relocation).
-	DF_API bool TraceDDGIBVHRay(
-		const std::vector<DDGIBVHNode>& nodes,
-		const std::vector<DDGITriangle>& tris,
-		const Math::Vector3& origin,
-		const Math::Vector3& dir,
-		float maxDist,
-		float& outT,
-		Math::Vector3& outNormal,
+	DF_API bool TraceDDGIBVHRay(const std::vector<DDGIBVHNode>& nodes, const std::vector<DDGITriangle>& tris,
+		const Math::Vector3& origin, const Math::Vector3& dir, float maxDist, float& outT, Math::Vector3& outNormal,
 		bool& outIsBackface);
 }

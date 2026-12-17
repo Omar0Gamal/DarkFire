@@ -50,8 +50,7 @@ namespace Core
 		static uint64_t HashPath(std::string_view path) noexcept;
 
 		// Pak Archive Generator
-		static bool CreatePakArchive(
-			const std::filesystem::path& pakPath,
+		static bool CreatePakArchive(const std::filesystem::path& pakPath,
 			const std::vector<std::pair<std::string, std::vector<uint8_t>>>& files);
 
 	private:

@@ -28,7 +28,10 @@
 #include <memory>
 #include <vector>
 
-namespace Core { struct CVar; }
+namespace Core
+{
+	struct CVar;
+}
 
 namespace GraphicsTest3D
 {
@@ -58,8 +61,14 @@ namespace GraphicsTest3D
 		[[nodiscard]] Core::UI::LocalizationTable& getLocalization() noexcept { return m_localization; }
 
 		[[nodiscard]] bool isCharacterGrounded() const noexcept { return m_characterController.isGrounded(); }
-		[[nodiscard]] uint32_t getActiveParticleCount() const noexcept { return m_gpuParticles ? m_gpuParticles->getActiveParticleCount() : 0; }
-		[[nodiscard]] size_t getActiveStreamBytes() const noexcept { return m_textureStreamer ? m_textureStreamer->getActiveTransferBytes() : 0; }
+		[[nodiscard]] uint32_t getActiveParticleCount() const noexcept
+		{
+			return m_gpuParticles ? m_gpuParticles->getActiveParticleCount() : 0;
+		}
+		[[nodiscard]] size_t getActiveStreamBytes() const noexcept
+		{
+			return m_textureStreamer ? m_textureStreamer->getActiveTransferBytes() : 0;
+		}
 		[[nodiscard]] uint64_t getPhysicsStateHash() const noexcept { return m_lastPhysicsStateHash; }
 
 	private:

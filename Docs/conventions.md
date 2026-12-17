@@ -11,6 +11,7 @@
 * **Indentation:** Tabs (width 4).
 * **Pointer Alignment:** Left aligned (`T* p`, not `T *p` or `T*p`).
 * **Line Length:** 120-column maximum.
+* **Enforcement:** `.clang-format` (clang-format 21), run by `python Scripts/check_format.py` (`--fix` to apply) and in CI.
 * **Line Endings:** CRLF.
 * **Encoding:** UTF-8 without BOM.
 
@@ -19,6 +20,7 @@
 * **Classes & Structs:** PascalCase (e.g. `FrameArena`, `VirtualFileSystem`).
 * **Functions & Methods:** camelCase (e.g. `getElapsedSeconds()`, `isOk()`).
 * **Constants & Enums:** UPPER_SNAKE_CASE or PascalCase for strongly-typed enum values.
+* **Enforcement:** `.clang-tidy` (`readability-identifier-naming`), run by `python Scripts/check_naming.py` and in CI on changed files. Exceptions: the exported C entry points `DF_*` and their `PFN_DF_*` typedefs (looked up by name), ImGui backend functions, and the HLSL mirror types in `Engine/Shaders/Shared/Bindings.h`. Acronyms keep their capitals (`getHDRTexture`, `aabbOverlap`).
 * **Types:** Row vectors, row-major matrices, left-handed coordinate system (+Y up, +Z forward, +X right).
 
 ## 4. Architecture & Error Handling

@@ -183,7 +183,7 @@ namespace Core::Renderer
 		if (m_samplerPointClamp) m_context->setSamplerPS(1, m_samplerPointClamp);
 
 		CBTAA cbTAA{};
-		cbTAA.jitterAndBlend = Math::Vector4(m_jitterOffset.x, m_jitterOffset.y, 0.90f, m_isCameraMoving ? 1.0f : 0.0f);
+		cbTAA.jitterAndBlend = Math::Vector4(m_jitterOffset.x, m_jitterOffset.y, 0.85f, m_isCameraMoving ? 1.0f : 0.0f);
 		cbTAA.resolution = Math::Vector4(
 			static_cast<float>(m_width),
 			static_cast<float>(m_height),

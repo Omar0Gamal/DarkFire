@@ -17,10 +17,10 @@ namespace Core::UI
 	{
 		uint32_t codepoint = 0;
 		float advance = 0.0f;
-		Vector2 uvMin{ 0.0f, 0.0f };
-		Vector2 uvMax{ 0.0f, 0.0f };
-		Vector2 planeMin{ 0.0f, 0.0f };
-		Vector2 planeMax{ 0.0f, 0.0f };
+		Vector2 uvMin{0.0f, 0.0f};
+		Vector2 uvMax{0.0f, 0.0f};
+		Vector2 planeMin{0.0f, 0.0f};
+		Vector2 planeMax{0.0f, 0.0f};
 	};
 
 	class DF_API MsdfFont
@@ -29,14 +29,18 @@ namespace Core::UI
 		MsdfFont() = default;
 		~MsdfFont() = default;
 
-		static std::shared_ptr<MsdfFont> load(const std::filesystem::path& atlasPath, const std::filesystem::path& metricsPath);
+		static std::shared_ptr<MsdfFont> load(const std::filesystem::path& atlasPath,
+			const std::filesystem::path& metricsPath);
 
 		void registerGlyph(const GlyphMetric& metric);
 		void addFallbackFont(std::shared_ptr<MsdfFont> fallback);
 		[[nodiscard]] const GlyphMetric* getGlyph(uint32_t codepoint) const noexcept;
 
 		[[nodiscard]] std::shared_ptr<RHI::IGpuTexture> getAtlasTexture() const noexcept { return m_atlasTexture; }
-		void setAtlasTexture(std::shared_ptr<RHI::IGpuTexture> texture) noexcept { m_atlasTexture = std::move(texture); }
+		void setAtlasTexture(std::shared_ptr<RHI::IGpuTexture> texture) noexcept
+		{
+			m_atlasTexture = std::move(texture);
+		}
 
 		[[nodiscard]] static float evaluateMsdfMedian(float r, float g, float b) noexcept;
 		[[nodiscard]] static float computeMsdfAlpha(float r, float g, float b, float screenPxRange) noexcept;

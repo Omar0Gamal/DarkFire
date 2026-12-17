@@ -6,7 +6,7 @@
 
 namespace Core
 {
-	const UUID UUID::Null{ 0 };
+	const UUID UUID::Null{0};
 
 	namespace
 	{

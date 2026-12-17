@@ -111,7 +111,8 @@ namespace Core::RHI
 		m_backBuffer = std::make_shared<NullTexture>(desc);
 	}
 
-	void NullDeviceContext::setRenderTargets(std::span<const std::shared_ptr<IGpuTexture>> rtvTextures, std::shared_ptr<IGpuTexture> dsvTexture)
+	void NullDeviceContext::setRenderTargets(std::span<const std::shared_ptr<IGpuTexture>> rtvTextures,
+		std::shared_ptr<IGpuTexture> dsvTexture)
 	{
 		m_renderTargets.assign(rtvTextures.begin(), rtvTextures.end());
 		m_depthStencilTarget = dsvTexture;
@@ -133,7 +134,8 @@ namespace Core::RHI
 		}
 	}
 
-	void NullDeviceContext::setVertexBuffer(uint32_t slot, const std::shared_ptr<IGpuBuffer>& buffer, uint32_t stride, uint32_t offset)
+	void NullDeviceContext::setVertexBuffer(uint32_t slot, const std::shared_ptr<IGpuBuffer>& buffer, uint32_t stride,
+		uint32_t offset)
 	{
 		(void)slot;
 		(void)buffer;
@@ -141,7 +143,8 @@ namespace Core::RHI
 		(void)offset;
 	}
 
-	void NullDeviceContext::setIndexBuffer(const std::shared_ptr<IGpuBuffer>& buffer, PixelFormat format, uint32_t offset)
+	void NullDeviceContext::setIndexBuffer(const std::shared_ptr<IGpuBuffer>& buffer, PixelFormat format,
+		uint32_t offset)
 	{
 		(void)buffer;
 		(void)format;
@@ -160,7 +163,8 @@ namespace Core::RHI
 		(void)buffer;
 	}
 
-	void NullDeviceContext::setConstantBufferSubrangeVS(uint32_t slot, const std::shared_ptr<IGpuBuffer>& buffer, uint32_t firstConstant16, uint32_t numConstants16)
+	void NullDeviceContext::setConstantBufferSubrangeVS(uint32_t slot, const std::shared_ptr<IGpuBuffer>& buffer,
+		uint32_t firstConstant16, uint32_t numConstants16)
 	{
 		(void)slot;
 		(void)buffer;
@@ -168,7 +172,8 @@ namespace Core::RHI
 		(void)numConstants16;
 	}
 
-	void NullDeviceContext::setConstantBufferSubrangePS(uint32_t slot, const std::shared_ptr<IGpuBuffer>& buffer, uint32_t firstConstant16, uint32_t numConstants16)
+	void NullDeviceContext::setConstantBufferSubrangePS(uint32_t slot, const std::shared_ptr<IGpuBuffer>& buffer,
+		uint32_t firstConstant16, uint32_t numConstants16)
 	{
 		(void)slot;
 		(void)buffer;
@@ -227,7 +232,8 @@ namespace Core::RHI
 		m_drawIndexedCallCount++;
 	}
 
-	void NullDeviceContext::drawIndexedInstanced(uint32_t indexCountPerInstance, uint32_t instanceCount, uint32_t startIndexLocation, int32_t baseVertexLocation, uint32_t startInstanceLocation)
+	void NullDeviceContext::drawIndexedInstanced(uint32_t indexCountPerInstance, uint32_t instanceCount,
+		uint32_t startIndexLocation, int32_t baseVertexLocation, uint32_t startInstanceLocation)
 	{
 		(void)startIndexLocation;
 		(void)baseVertexLocation;
@@ -239,7 +245,8 @@ namespace Core::RHI
 		}
 	}
 
-	void NullDeviceContext::drawIndexedInstancedIndirect(const std::shared_ptr<IGpuBuffer>& argumentBuffer, uint32_t offsetBytes)
+	void NullDeviceContext::drawIndexedInstancedIndirect(const std::shared_ptr<IGpuBuffer>& argumentBuffer,
+		uint32_t offsetBytes)
 	{
 		(void)argumentBuffer;
 		(void)offsetBytes;
@@ -291,22 +298,26 @@ namespace Core::RHI
 		m_lowLatencyCaps.activeMode = LowLatencyMode::Off;
 	}
 
-	Result<std::shared_ptr<IGpuBuffer>, std::string> NullRHIDevice::createBuffer(const GpuBufferDesc& desc, const void* initialData)
+	Result<std::shared_ptr<IGpuBuffer>, std::string> NullRHIDevice::createBuffer(const GpuBufferDesc& desc,
+		const void* initialData)
 	{
 		return Result<std::shared_ptr<IGpuBuffer>, std::string>::ok(std::make_shared<NullBuffer>(desc, initialData));
 	}
 
-	Result<std::shared_ptr<IGpuTexture>, std::string> NullRHIDevice::createTexture(const GpuTextureDesc& desc, const void* initialData)
+	Result<std::shared_ptr<IGpuTexture>, std::string> NullRHIDevice::createTexture(const GpuTextureDesc& desc,
+		const void* initialData)
 	{
 		return Result<std::shared_ptr<IGpuTexture>, std::string>::ok(std::make_shared<NullTexture>(desc, initialData));
 	}
 
-	Result<std::shared_ptr<IVertexShader>, std::string> NullRHIDevice::createVertexShader(std::span<const uint8_t> bytecode)
+	Result<std::shared_ptr<IVertexShader>, std::string> NullRHIDevice::createVertexShader(
+		std::span<const uint8_t> bytecode)
 	{
 		return Result<std::shared_ptr<IVertexShader>, std::string>::ok(std::make_shared<NullVertexShader>(bytecode));
 	}
 
-	Result<std::shared_ptr<IPixelShader>, std::string> NullRHIDevice::createPixelShader(std::span<const uint8_t> bytecode)
+	Result<std::shared_ptr<IPixelShader>, std::string> NullRHIDevice::createPixelShader(
+		std::span<const uint8_t> bytecode)
 	{
 		return Result<std::shared_ptr<IPixelShader>, std::string>::ok(std::make_shared<NullPixelShader>(bytecode));
 	}
@@ -316,17 +327,20 @@ namespace Core::RHI
 		return Result<std::shared_ptr<IHullShader>, std::string>::ok(std::make_shared<NullHullShader>(bytecode));
 	}
 
-	Result<std::shared_ptr<IDomainShader>, std::string> NullRHIDevice::createDomainShader(std::span<const uint8_t> bytecode)
+	Result<std::shared_ptr<IDomainShader>, std::string> NullRHIDevice::createDomainShader(
+		std::span<const uint8_t> bytecode)
 	{
 		return Result<std::shared_ptr<IDomainShader>, std::string>::ok(std::make_shared<NullDomainShader>(bytecode));
 	}
 
-	Result<std::shared_ptr<IComputeShader>, std::string> NullRHIDevice::createComputeShader(std::span<const uint8_t> bytecode)
+	Result<std::shared_ptr<IComputeShader>, std::string> NullRHIDevice::createComputeShader(
+		std::span<const uint8_t> bytecode)
 	{
 		return Result<std::shared_ptr<IComputeShader>, std::string>::ok(std::make_shared<NullComputeShader>(bytecode));
 	}
 
-	Result<std::shared_ptr<IInputLayout>, std::string> NullRHIDevice::createInputLayout(std::span<const InputElementDesc> elements, std::span<const uint8_t> vsBytecode)
+	Result<std::shared_ptr<IInputLayout>, std::string> NullRHIDevice::createInputLayout(
+		std::span<const InputElementDesc> elements, std::span<const uint8_t> vsBytecode)
 	{
 		(void)vsBytecode;
 		return Result<std::shared_ptr<IInputLayout>, std::string>::ok(std::make_shared<NullInputLayout>(elements));
@@ -383,36 +397,30 @@ namespace Core::RHI
 	std::shared_ptr<IRasterizerState> NullRHIDevice::getOrCreateRasterizerState(const RasterizerStateDesc& desc)
 	{
 		const uint64_t hash = hashRasterizerDesc(desc);
-		return m_rasterizerCache.getOrCreate(desc, hash, [&]() {
-			return std::make_shared<NullRasterizerState>(desc);
-		});
+		return m_rasterizerCache.getOrCreate(desc, hash, [&]() { return std::make_shared<NullRasterizerState>(desc); });
 	}
 
 	std::shared_ptr<IDepthStencilState> NullRHIDevice::getOrCreateDepthStencilState(const DepthStencilStateDesc& desc)
 	{
 		const uint64_t hash = hashDepthStencilDesc(desc);
-		return m_depthStencilCache.getOrCreate(desc, hash, [&]() {
-			return std::make_shared<NullDepthStencilState>(desc);
-		});
+		return m_depthStencilCache.getOrCreate(desc, hash,
+			[&]() { return std::make_shared<NullDepthStencilState>(desc); });
 	}
 
 	std::shared_ptr<IBlendState> NullRHIDevice::getOrCreateBlendState(const BlendStateDesc& desc)
 	{
 		const uint64_t hash = hashBlendDesc(desc);
-		return m_blendCache.getOrCreate(desc, hash, [&]() {
-			return std::make_shared<NullBlendState>(desc);
-		});
+		return m_blendCache.getOrCreate(desc, hash, [&]() { return std::make_shared<NullBlendState>(desc); });
 	}
 
 	std::shared_ptr<ISamplerState> NullRHIDevice::getOrCreateSamplerState(const SamplerStateDesc& desc)
 	{
 		const uint64_t hash = hashSamplerDesc(desc);
-		return m_samplerCache.getOrCreate(desc, hash, [&]() {
-			return std::make_shared<NullSamplerState>(desc);
-		});
+		return m_samplerCache.getOrCreate(desc, hash, [&]() { return std::make_shared<NullSamplerState>(desc); });
 	}
 
-	Result<std::unique_ptr<ISwapChain>, std::string> NullRHIDevice::createSwapChain(void* windowHandle, uint32_t width, uint32_t height)
+	Result<std::unique_ptr<ISwapChain>, std::string> NullRHIDevice::createSwapChain(void* windowHandle, uint32_t width,
+		uint32_t height)
 	{
 		(void)windowHandle;
 		return Result<std::unique_ptr<ISwapChain>, std::string>::ok(std::make_unique<NullSwapChain>(width, height));

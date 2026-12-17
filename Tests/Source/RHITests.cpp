@@ -11,7 +11,7 @@
 
 #include <ostream>
 #ifdef _MSC_VER
-#pragma warning(disable: 5285)
+#pragma warning(disable : 5285)
 #endif
 #include "doctest/doctest.h"
 #include <algorithm>
@@ -68,7 +68,7 @@ TEST_SUITE("Milestone P3: RHI, GPU Resource Layer, Shaders & Materials")
 		auto depthTex = *depthRes;
 
 		// 5. Set Render Targets
-		std::vector<std::shared_ptr<IGpuTexture>> rtvs = { hdrTex, idTex };
+		std::vector<std::shared_ptr<IGpuTexture>> rtvs = {hdrTex, idTex};
 		context->setRenderTargets(rtvs, depthTex);
 
 		// 6. Clear HDR, ID, and Reversed-Z Depth Targets
@@ -132,13 +132,11 @@ TEST_SUITE("Milestone P3: RHI, GPU Resource Layer, Shaders & Materials")
 		auto& cache = device.getRasterizerCache();
 		cache.clear();
 
-		auto cachedState1 = cache.getOrCreate(rs1, fakeCollidingHash, [&]() {
-			return std::make_shared<NullRasterizerState>(rs1);
-		});
+		auto cachedState1 =
+			cache.getOrCreate(rs1, fakeCollidingHash, [&]() { return std::make_shared<NullRasterizerState>(rs1); });
 
-		auto cachedState2 = cache.getOrCreate(rs2, fakeCollidingHash, [&]() {
-			return std::make_shared<NullRasterizerState>(rs2);
-		});
+		auto cachedState2 =
+			cache.getOrCreate(rs2, fakeCollidingHash, [&]() { return std::make_shared<NullRasterizerState>(rs2); });
 
 		// Both states must be distinct
 		CHECK(cachedState1.get() != cachedState2.get());
@@ -188,7 +186,7 @@ TEST_SUITE("Milestone P3: RHI, GPU Resource Layer, Shaders & Materials")
 		// Test writing and verifying payload
 		auto testAlloc = ring.allocate(sizeof(uint32_t) * 4);
 		REQUIRE(testAlloc.isValid());
-		const uint32_t testData[4] = { 0x11223344, 0x55667788, 0x99AABBCC, 0xDDEEFF00 };
+		const uint32_t testData[4] = {0x11223344, 0x55667788, 0x99AABBCC, 0xDDEEFF00};
 		CHECK(ring.write(testAlloc, testData, sizeof(testData)));
 
 		auto* nullBuf = dynamic_cast<NullBuffer*>(ring.getBuffer().get());
@@ -209,21 +207,17 @@ TEST_SUITE("Milestone P3: RHI, GPU Resource Layer, Shaders & Materials")
 		REQUIRE(shaderLib.getFallbackPixelShader().get() != nullptr);
 
 		// 2. Syntax Error in HLSL shader
-		const std::string badShaderSource =
-			"float4 main() : SV_Target0\n"
-			"{\n"
-			"    syntax_error_not_valid_code!;\n"
-			"}\n";
+		const std::string badShaderSource = "float4 main() : SV_Target0\n"
+											"{\n"
+											"    syntax_error_not_valid_code!;\n"
+											"}\n";
 
-		auto compileRes = shaderLib.compileSource(
-			badShaderSource,
-			"badShader.hlsl",
-			"main",
-			"ps_5_0");
+		auto compileRes = shaderLib.compileSource(badShaderSource, "badShader.hlsl", "main", "ps_5_0");
 
 		// Must fail compilation without throwing
 		CHECK_FALSE(compileRes.isOk());
-		const bool hasErrorText = (compileRes.error().find("syntax") != std::string::npos || compileRes.error().find("error") != std::string::npos);
+		const bool hasErrorText = (compileRes.error().find("syntax") != std::string::npos ||
+								   compileRes.error().find("error") != std::string::npos);
 		CHECK(hasErrorText);
 
 		// 3. Requesting bad/missing shader from ShaderLibrary must return magenta fallback
@@ -232,18 +226,13 @@ TEST_SUITE("Milestone P3: RHI, GPU Resource Layer, Shaders & Materials")
 		CHECK(psRes->get() == shaderLib.getFallbackPixelShader().get());
 
 		// 4. Fixing shader restores valid compilation
-		const std::string goodShaderSource =
-			"struct PSInput { float4 pos : SV_Position; };\n"
-			"float4 main(PSInput input) : SV_Target0\n"
-			"{\n"
-			"    return float4(0.0f, 1.0f, 0.0f, 1.0f);\n"
-			"}\n";
+		const std::string goodShaderSource = "struct PSInput { float4 pos : SV_Position; };\n"
+											 "float4 main(PSInput input) : SV_Target0\n"
+											 "{\n"
+											 "    return float4(0.0f, 1.0f, 0.0f, 1.0f);\n"
+											 "}\n";
 
-		auto goodCompileRes = shaderLib.compileSource(
-			goodShaderSource,
-			"goodShader.hlsl",
-			"main",
-			"ps_5_0");
+		auto goodCompileRes = shaderLib.compileSource(goodShaderSource, "goodShader.hlsl", "main", "ps_5_0");
 
 		REQUIRE(goodCompileRes.isOk());
 		auto goodShader = device.createPixelShader(*goodCompileRes);
@@ -275,12 +264,8 @@ TEST_SUITE("Milestone P3: RHI, GPU Resource Layer, Shaders & Materials")
 			item.instanceData.entityId = static_cast<uint32_t>(i + 1);
 
 			const float depth = rng.nextFloatRange(1.0f, 500.0f);
-			item.sortKey = DrawItem::makeSortKey(
-				RenderLayer::Opaque,
-				item.shaderVariantId,
-				item.materialId,
-				item.meshId,
-				depth);
+			item.sortKey =
+				DrawItem::makeSortKey(RenderLayer::Opaque, item.shaderVariantId, item.materialId, item.meshId, depth);
 
 			items.push_back(item);
 		}

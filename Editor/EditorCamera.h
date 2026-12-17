@@ -5,10 +5,10 @@
 
 namespace Editor
 {
-	using Core::Vector2;
-	using Core::Vector3;
 	using Core::Matrix;
 	using Core::Quaternion;
+	using Core::Vector2;
+	using Core::Vector3;
 
 	class EditorCamera
 	{

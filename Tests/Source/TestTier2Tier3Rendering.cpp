@@ -31,8 +31,7 @@ namespace
 		{
 			float signX = (n.x >= 0.0f) ? 1.0f : -1.0f;
 			float signY = (n.y >= 0.0f) ? 1.0f : -1.0f;
-			oct = Vector2((1.0f - std::abs(n.y * invL1)) * signX,
-			              (1.0f - std::abs(n.x * invL1)) * signY);
+			oct = Vector2((1.0f - std::abs(n.y * invL1)) * signX, (1.0f - std::abs(n.x * invL1)) * signY);
 		}
 		return Vector2(oct.x * 0.5f + 0.5f, oct.y * 0.5f + 0.5f);
 	}
@@ -73,16 +72,9 @@ TEST_SUITE("Tier2Tier3Rendering")
 {
 	TEST_CASE("DDGI: Octahedral Projection Roundtrip")
 	{
-		const Vector3 testDirections[] = {
-			Vector3(0.0f, 1.0f, 0.0f),
-			Vector3(0.0f, -1.0f, 0.0f),
-			Vector3(1.0f, 0.0f, 0.0f),
-			Vector3(-1.0f, 0.0f, 0.0f),
-			Vector3(0.0f, 0.0f, 1.0f),
-			Vector3(0.0f, 0.0f, -1.0f),
-			Vector3(0.577f, 0.577f, 0.577f),
-			Vector3(-0.707f, 0.0f, 0.707f)
-		};
+		const Vector3 testDirections[] = {Vector3(0.0f, 1.0f, 0.0f), Vector3(0.0f, -1.0f, 0.0f),
+			Vector3(1.0f, 0.0f, 0.0f), Vector3(-1.0f, 0.0f, 0.0f), Vector3(0.0f, 0.0f, 1.0f),
+			Vector3(0.0f, 0.0f, -1.0f), Vector3(0.577f, 0.577f, 0.577f), Vector3(-0.707f, 0.0f, 0.707f)};
 
 		for (const auto& originalDir : testDirections)
 		{
@@ -239,7 +231,7 @@ TEST_SUITE("Tier2Tier3Rendering")
 	TEST_CASE("SSS: Subsurface Scattering Profile & Weights")
 	{
 		// 7-tap Gaussian kernel weights sum to 1.0 (center + 3 symmetrical pairs)
-		const float weights[4] = { 0.382928f, 0.241732f, 0.060598f, 0.005977f };
+		const float weights[4] = {0.382928f, 0.241732f, 0.060598f, 0.005977f};
 		float totalWeight = weights[0] + 2.0f * (weights[1] + weights[2] + weights[3]);
 		CHECK(totalWeight == doctest::Approx(1.0f).epsilon(0.001f));
 
@@ -279,7 +271,8 @@ TEST_SUITE("Tier2Tier3Rendering")
 		renderScene.environment.ddgiProbeCounts = Vector3(4.0f, 4.0f, 4.0f);
 		renderScene.environment.ddgiProbeSpacing = 2.0f;
 
-		auto makeCubeInst = [](const Vector3& pos, const Vector3& scale) {
+		auto makeCubeInst = [](const Vector3& pos, const Vector3& scale)
+		{
 			RenderMeshInstance m{};
 			m.meshPath = "builtin:cube";
 			m.world = Matrix::CreateScale(scale) * Matrix::CreateTranslation(pos);
@@ -339,20 +332,16 @@ TEST_SUITE("Tier2Tier3Rendering")
 		float skyHitT = 0.0f;
 		Vector3 skyHitN(0.0f, 1.0f, 0.0f);
 		bool skyBack = false;
-		const bool hitSkyCeiling = Detail::TraceDDGIBVHRay(
-			sponzaGpu.ddgiBvhNodes, sponzaGpu.ddgiTriangles,
-			Vector3(0.0f, 3.0f, 0.0f), Vector3(0.0f, 1.0f, 0.0f), 100.0f,
-			skyHitT, skyHitN, skyBack);
+		const bool hitSkyCeiling = Detail::TraceDDGIBVHRay(sponzaGpu.ddgiBvhNodes, sponzaGpu.ddgiTriangles,
+			Vector3(0.0f, 3.0f, 0.0f), Vector3(0.0f, 1.0f, 0.0f), 100.0f, skyHitT, skyHitN, skyBack);
 		CHECK_FALSE(hitSkyCeiling);
 
 		// Downward courtyard floor ray must hit near y=0 with upward front-face normal
 		float floorT = 0.0f;
 		Vector3 floorN(0.0f, 0.0f, 0.0f);
 		bool floorBack = false;
-		const bool hitFloor = Detail::TraceDDGIBVHRay(
-			sponzaGpu.ddgiBvhNodes, sponzaGpu.ddgiTriangles,
-			Vector3(0.0f, 3.0f, 0.0f), Vector3(0.0f, -1.0f, 0.0f), 20.0f,
-			floorT, floorN, floorBack);
+		const bool hitFloor = Detail::TraceDDGIBVHRay(sponzaGpu.ddgiBvhNodes, sponzaGpu.ddgiTriangles,
+			Vector3(0.0f, 3.0f, 0.0f), Vector3(0.0f, -1.0f, 0.0f), 20.0f, floorT, floorN, floorBack);
 		REQUIRE(hitFloor);
 		CHECK(floorT == doctest::Approx(3.0f).epsilon(0.15f));
 		CHECK(floorN.y > 0.9f);
@@ -364,9 +353,8 @@ TEST_SUITE("Tier2Tier3Rendering")
 		CHECK(cubeGpu.ddgiTriangles.empty());
 
 		// Probe relocation with BVH keeps open atrium probes active instead of deactivating all interior probes
-		auto offsets = Detail::ComputeDDGIProbeOffsets(
-			Vector3(-0.5f, 5.5f, 0.0f), 16u, 8u, 8u, 2.0f,
-			{}, sponzaGpu.ddgiBvhNodes, sponzaGpu.ddgiTriangles, 1024u);
+		auto offsets = Detail::ComputeDDGIProbeOffsets(Vector3(-0.5f, 5.5f, 0.0f), 16u, 8u, 8u, 2.0f, {},
+			sponzaGpu.ddgiBvhNodes, sponzaGpu.ddgiTriangles, 1024u);
 		uint32_t activeProbes = 0u;
 		for (uint32_t i = 0; i < 16u * 8u * 8u; ++i)
 		{

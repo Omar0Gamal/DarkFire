@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <filesystem>
 #ifdef _MSC_VER
-#pragma warning(disable: 5285)
+#pragma warning(disable : 5285)
 #endif
 #include "doctest/doctest.h"
 
@@ -19,7 +19,8 @@ TEST_SUITE("Phase 2: Multi-Material FBX Importer & Submesh Pipeline")
 		{
 			sponzaPath = "Models/Sponza/Sponza.fbx";
 		}
-		REQUIRE((std::filesystem::exists(sponzaPath) || std::filesystem::exists("Templates/GraphicsTest3D/Assets/Models/Sponza/Sponza.fbx")));
+		REQUIRE((std::filesystem::exists(sponzaPath) ||
+				 std::filesystem::exists("Templates/GraphicsTest3D/Assets/Models/Sponza/Sponza.fbx")));
 
 		// Load directly via LoadFbxMesh
 		MeshData mesh = LoadFbxMesh(sponzaPath);
@@ -58,11 +59,13 @@ TEST_SUITE("Phase 2: Multi-Material FBX Importer & Submesh Pipeline")
 		DF_LOG_INFO("UnitTest", "Sponza Bounds: Extents=({:.2f}, {:.2f}, {:.2f})", widthX, heightY, lengthZ);
 		for (const auto& sub : mesh.submeshes)
 		{
-			if (sub.name.find("floor") != std::string::npos || sub.name.find("column_a") != std::string::npos || sub.name.find("301") != std::string::npos)
+			if (sub.name.find("floor") != std::string::npos || sub.name.find("column_a") != std::string::npos ||
+				sub.name.find("301") != std::string::npos)
 			{
 				Math::Vector3 c = sub.localBounds.Center;
 				Math::Vector3 e = sub.localBounds.Extents;
-				DF_LOG_INFO("UnitTest", "SUB: '{}', center=({:.3f},{:.3f},{:.3f}), min=({:.3f},{:.3f},{:.3f}), max=({:.3f},{:.3f},{:.3f})",
+				DF_LOG_INFO("UnitTest",
+					"SUB: '{}', center=({:.3f},{:.3f},{:.3f}), min=({:.3f},{:.3f},{:.3f}), max=({:.3f},{:.3f},{:.3f})",
 					sub.name, c.x, c.y, c.z, c.x - e.x, c.y - e.y, c.z - e.z, c.x + e.x, c.y + e.y, c.z + e.z);
 			}
 		}
@@ -78,7 +81,8 @@ TEST_SUITE("Phase 2: Multi-Material FBX Importer & Submesh Pipeline")
 			if (sub.isAlphaCutout)
 			{
 				hasCutout = true;
-				DF_LOG_INFO("UnitTest", "Found alpha cutout submesh: '{}', mat='{}'", sub.name, sub.defaultMaterialPath);
+				DF_LOG_INFO("UnitTest", "Found alpha cutout submesh: '{}', mat='{}'", sub.name,
+					sub.defaultMaterialPath);
 				break;
 			}
 		}

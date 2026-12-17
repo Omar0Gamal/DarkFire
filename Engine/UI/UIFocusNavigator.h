@@ -37,7 +37,7 @@ namespace Core::UI
 		uint64_t widgetId = 0;
 		ComputedRect bounds{};
 		bool isFocusable = true;
-		uint64_t explicitLinks[4]{ 0, 0, 0, 0 }; // [0]=Up, [1]=Down, [2]=Left, [3]=Right
+		uint64_t explicitLinks[4]{0, 0, 0, 0}; // [0]=Up, [1]=Down, [2]=Left, [3]=Right
 	};
 
 	class DF_API UIFocusNavigator

@@ -45,29 +45,16 @@ namespace Core
 		else if (stripped.starts_with("engine/")) stripped = stripped.substr(7);
 		else if (stripped.starts_with("Engine/")) stripped = stripped.substr(7);
 
-		std::vector<std::string> candidates = {
-			rawPath,
-			"Build/Engine/Cooked/" + rawPath,
-			"Build/Engine/Cooked/Content/" + stripped,
-			"Build/Cooked/" + rawPath,
-			"Build/Cooked/Content/" + stripped,
-			"Build/Cooked/Assets/" + rawPath,
-			"Engine/Content/" + stripped,
-			"Engine/Content/" + std::filesystem::path(rawPath).filename().string(),
-			"Assets/" + rawPath,
-			"Build/Playground3D/Cooked/" + rawPath,
-			"Build/Playground3D/Cooked/Assets/" + rawPath,
-			"Templates/Playground3D/" + rawPath,
-			"Templates/Playground3D/Assets/" + rawPath,
-			"Build/Empty3D/Cooked/" + rawPath,
-			"Build/Empty3D/Cooked/Assets/" + rawPath,
-			"Templates/Empty3D/" + rawPath,
-			"Templates/Empty3D/Assets/" + rawPath,
-			"Build/GraphicsTest3D/Cooked/" + rawPath,
-			"Build/GraphicsTest3D/Cooked/Assets/" + rawPath,
-			"Templates/GraphicsTest3D/" + rawPath,
-			"Templates/GraphicsTest3D/Assets/" + rawPath
-		};
+		std::vector<std::string> candidates = {rawPath, "Build/Engine/Cooked/" + rawPath,
+			"Build/Engine/Cooked/Content/" + stripped, "Build/Cooked/" + rawPath, "Build/Cooked/Content/" + stripped,
+			"Build/Cooked/Assets/" + rawPath, "Engine/Content/" + stripped,
+			"Engine/Content/" + std::filesystem::path(rawPath).filename().string(), "Assets/" + rawPath,
+			"Build/Playground3D/Cooked/" + rawPath, "Build/Playground3D/Cooked/Assets/" + rawPath,
+			"Templates/Playground3D/" + rawPath, "Templates/Playground3D/Assets/" + rawPath,
+			"Build/Empty3D/Cooked/" + rawPath, "Build/Empty3D/Cooked/Assets/" + rawPath, "Templates/Empty3D/" + rawPath,
+			"Templates/Empty3D/Assets/" + rawPath, "Build/GraphicsTest3D/Cooked/" + rawPath,
+			"Build/GraphicsTest3D/Cooked/Assets/" + rawPath, "Templates/GraphicsTest3D/" + rawPath,
+			"Templates/GraphicsTest3D/Assets/" + rawPath};
 
 		if (rawPath.starts_with("Templates/"))
 		{
@@ -137,7 +124,8 @@ namespace Core
 		std::ifstream file(resolved->physicalPath, std::ios::binary | std::ios::ate);
 		if (!file.is_open())
 		{
-			return Result<std::vector<uint8_t>, std::string>::error("Failed to open binary file: " + resolved->physicalPath.string());
+			return Result<std::vector<uint8_t>, std::string>::error(
+				"Failed to open binary file: " + resolved->physicalPath.string());
 		}
 
 		std::streamsize size = file.tellg();

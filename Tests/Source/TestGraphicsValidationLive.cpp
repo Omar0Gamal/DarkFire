@@ -17,7 +17,7 @@
 #include <DirectXPackedVector.h>
 
 #ifdef _MSC_VER
-#pragma warning(disable: 5285)
+#pragma warning(disable : 5285)
 #endif
 #include "doctest/doctest.h"
 
@@ -74,8 +74,10 @@ TEST_SUITE("Phase 3 & Phase 4: G-Buffer, Deferred PBR, Environment IBL, Forward+
 
 		const GpuMesh& spGpu = renderer.getOrCreateMesh("Assets/Models/Sponza/Sponza.fbx");
 		size_t clothTris = 0;
-		for (const auto& tri : spGpu.ddgiTriangles) if ((tri.flags & 2u) != 0u) ++clothTris;
-		DF_LOG_INFO("SponzaDiag", "BVH tris={}, clothTris={}, nodes={}", spGpu.ddgiTriangles.size(), clothTris, spGpu.ddgiBvhNodes.size());
+		for (const auto& tri : spGpu.ddgiTriangles)
+			if ((tri.flags & 2u) != 0u) ++clothTris;
+		DF_LOG_INFO("SponzaDiag", "BVH tris={}, clothTris={}, nodes={}", spGpu.ddgiTriangles.size(), clothTris,
+			spGpu.ddgiBvhNodes.size());
 
 		renderer.resetDDGIHistory();
 		for (int i = 0; i < 8; ++i) renderer.render(rs, view);
@@ -86,31 +88,44 @@ TEST_SUITE("Phase 3 & Phase 4: G-Buffer, Deferred PBR, Environment IBL, Forward+
 		const auto t0 = std::chrono::steady_clock::now();
 		for (int i = 0; i < 10; ++i) renderer.render(rs, view);
 		if (ctx) ctx->Flush();
-		const double msPerFrame = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count() / 10.0;
+		const double msPerFrame =
+			std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count() / 10.0;
 
 		// Readback radiance & depth atlas via staging texture
-		auto readTex = [&](const std::shared_ptr<IGpuTexture>& tex, std::vector<float>& rgba, uint32_t& w, uint32_t& h) {
+		auto readTex = [&](const std::shared_ptr<IGpuTexture>& tex, std::vector<float>& rgba, uint32_t& w, uint32_t& h)
+		{
 			auto* dev = static_cast<ID3D11Device*>(rhi->getNativeDevice());
 			auto* src = static_cast<ID3D11Texture2D*>(tex->getNativeHandle());
-			D3D11_TEXTURE2D_DESC d{}; src->GetDesc(&d);
-			D3D11_TEXTURE2D_DESC sd = d; sd.Usage = D3D11_USAGE_STAGING; sd.BindFlags = 0; sd.CPUAccessFlags = D3D11_CPU_ACCESS_READ; sd.MiscFlags = 0;
+			D3D11_TEXTURE2D_DESC d{};
+			src->GetDesc(&d);
+			D3D11_TEXTURE2D_DESC sd = d;
+			sd.Usage = D3D11_USAGE_STAGING;
+			sd.BindFlags = 0;
+			sd.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+			sd.MiscFlags = 0;
 			ID3D11Texture2D* stg = nullptr;
 			if (FAILED(dev->CreateTexture2D(&sd, nullptr, &stg))) return;
 			ctx->CopyResource(stg, src);
 			D3D11_MAPPED_SUBRESOURCE mp{};
 			if (SUCCEEDED(ctx->Map(stg, 0, D3D11_MAP_READ, 0, &mp)))
 			{
-				w = d.Width; h = d.Height; rgba.resize(static_cast<size_t>(w) * h * 4u, 0.0f);
+				w = d.Width;
+				h = d.Height;
+				rgba.resize(static_cast<size_t>(w) * h * 4u, 0.0f);
 				for (uint32_t y = 0; y < h; ++y)
 				{
 					const uint8_t* row = static_cast<const uint8_t*>(mp.pData) + y * mp.RowPitch;
 					for (uint32_t x = 0; x < w; ++x)
 					{
 						size_t idx = (static_cast<size_t>(y) * w + x) * 4u;
-						if (d.Format == DXGI_FORMAT_R16G16B16A16_FLOAT) {
+						if (d.Format == DXGI_FORMAT_R16G16B16A16_FLOAT)
+						{
 							const auto* p = reinterpret_cast<const uint16_t*>(row) + x * 4;
-							for (int c = 0; c < 4; ++c) rgba[idx + c] = DirectX::PackedVector::XMConvertHalfToFloat(p[c]);
-						} else if (d.Format == DXGI_FORMAT_R16G16_FLOAT) {
+							for (int c = 0; c < 4; ++c)
+								rgba[idx + c] = DirectX::PackedVector::XMConvertHalfToFloat(p[c]);
+						}
+						else if (d.Format == DXGI_FORMAT_R16G16_FLOAT)
+						{
 							const auto* p = reinterpret_cast<const uint16_t*>(row) + x * 2;
 							rgba[idx + 0] = DirectX::PackedVector::XMConvertHalfToFloat(p[0]);
 							rgba[idx + 1] = DirectX::PackedVector::XMConvertHalfToFloat(p[1]);
@@ -122,7 +137,8 @@ TEST_SUITE("Phase 3 & Phase 4: G-Buffer, Deferred PBR, Environment IBL, Forward+
 			stg->Release();
 		};
 
-		std::vector<float> rad, dep; uint32_t rw = 0, rh = 0, dw = 0, dh = 0;
+		std::vector<float> rad, dep;
+		uint32_t rw = 0, rh = 0, dw = 0, dh = 0;
 		readTex(renderer.getDDGIRadianceAtlas(), rad, rw, rh);
 		readTex(renderer.getDDGIDepthAtlas(), dep, dw, dh);
 
@@ -132,11 +148,17 @@ TEST_SUITE("Phase 3 & Phase 4: G-Buffer, Deferred PBR, Environment IBL, Forward+
 		const uint32_t cy = static_cast<uint32_t>(rs.environment.ddgiProbeCounts.y);
 		const uint32_t cz = static_cast<uint32_t>(rs.environment.ddgiProbeCounts.z);
 		const uint32_t totalProbes = cx * cy * cz;
-		for (uint32_t p = 0; p < totalProbes; ++p) {
+		for (uint32_t p = 0; p < totalProbes; ++p)
+		{
 			uint32_t tx = (p % 32u) * 8u + 4u, ty = (p / 32u) * 8u + 4u;
 			size_t ridx = (static_cast<size_t>(ty) * rw + tx) * 4u;
 			float a = rad[ridx + 3], lum = (rad[ridx] + rad[ridx + 1] + rad[ridx + 2]) / 3.0f;
-			if (a > 0.5f) { ++radActive; radSum += lum; if (lum > 0.01f) ++radLit; }
+			if (a > 0.5f)
+			{
+				++radActive;
+				radSum += lum;
+				if (lum > 0.01f) ++radLit;
+			}
 			uint32_t dtx = (p % 32u) * 16u + 8u, dty = (p / 32u) * 16u + 8u;
 			if (dep[(static_cast<size_t>(dty) * dw + dtx) * 4u] > 0.0005f) ++depActive;
 		}

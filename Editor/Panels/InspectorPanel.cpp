@@ -24,15 +24,37 @@ namespace Editor
 		// Top Tab Bar
 		if (ImGui::BeginTabBar("InspectorTabBar"))
 		{
-			if (ImGui::BeginTabItem("Inspector")) { m_selectedTab = 0; ImGui::EndTabItem(); }
-			if (ImGui::BeginTabItem("Environment")) { m_selectedTab = 1; ImGui::EndTabItem(); }
-			if (ImGui::BeginTabItem("History")) { m_selectedTab = 2; ImGui::EndTabItem(); }
+			if (ImGui::BeginTabItem("Inspector"))
+			{
+				m_selectedTab = 0;
+				ImGui::EndTabItem();
+			}
+			if (ImGui::BeginTabItem("Environment"))
+			{
+				m_selectedTab = 1;
+				ImGui::EndTabItem();
+			}
+			if (ImGui::BeginTabItem("History"))
+			{
+				m_selectedTab = 2;
+				ImGui::EndTabItem();
+			}
 			ImGui::EndTabBar();
 		}
 		ImGui::Separator();
 
-		if (m_selectedTab == 1) { drawEnvironmentTab(); ImGui::End(); return; }
-		if (m_selectedTab == 2) { drawHistoryTab(); ImGui::End(); return; }
+		if (m_selectedTab == 1)
+		{
+			drawEnvironmentTab();
+			ImGui::End();
+			return;
+		}
+		if (m_selectedTab == 2)
+		{
+			drawHistoryTab();
+			ImGui::End();
+			return;
+		}
 
 		if (!selectedEntity.isValid())
 		{
@@ -105,23 +127,25 @@ namespace Editor
 		ImGui::Separator();
 
 		const ImGuiTreeNodeFlags treeNodeFlags = ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_Framed |
-			ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_AllowOverlap | ImGuiTreeNodeFlags_FramePadding;
+												 ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_AllowOverlap |
+												 ImGuiTreeNodeFlags_FramePadding;
 
-		Core::PrefabComponent* prefabComp = entity.hasComponent<Core::PrefabComponent>()
-			? &entity.getComponent<Core::PrefabComponent>() : nullptr;
+		Core::PrefabComponent* prefabComp =
+			entity.hasComponent<Core::PrefabComponent>() ? &entity.getComponent<Core::PrefabComponent>() : nullptr;
 
 		// 2. Transform Component (Dedicated XYZ handles & undo/redo tracking)
 		if (entity.hasComponent<Core::TransformComponent>())
 		{
-			bool hasTransformOverride = prefabComp && (
-				prefabComp->overrides.hasOverride(entity.getUUID(), "TransformComponent", "position") ||
-				prefabComp->overrides.hasOverride(entity.getUUID(), "TransformComponent", "rotation") ||
-				prefabComp->overrides.hasOverride(entity.getUUID(), "TransformComponent", "scale")
-			);
+			bool hasTransformOverride =
+				prefabComp &&
+				(prefabComp->overrides.hasOverride(entity.getUUID(), "TransformComponent", "position") ||
+					prefabComp->overrides.hasOverride(entity.getUUID(), "TransformComponent", "rotation") ||
+					prefabComp->overrides.hasOverride(entity.getUUID(), "TransformComponent", "scale"));
 
 			std::string transformTitle = hasTransformOverride ? "Transform [Override]" : "Transform";
 			if (hasTransformOverride) ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.4f, 0.8f, 1.0f, 1.0f));
-			bool open = ImGui::TreeNodeEx((void*)typeid(Core::TransformComponent).hash_code(), treeNodeFlags, "%s", transformTitle.c_str());
+			bool open = ImGui::TreeNodeEx((void*)typeid(Core::TransformComponent).hash_code(), treeNodeFlags, "%s",
+				transformTitle.c_str());
 			if (hasTransformOverride) ImGui::PopStyleColor();
 
 			if (ImGui::BeginPopupContextItem())
@@ -142,7 +166,8 @@ namespace Editor
 				bool deactivated = false;
 				DrawVec3Control("Position", tc.position, 0.0f, 100.0f, &activated, &deactivated);
 				Core::Vector3 euler = tc.eulerDegrees;
-				if (DrawVec3Control("Rotation", euler, 0.0f, 100.0f, &activated, &deactivated)) tc.setEulerDegrees(euler);
+				if (DrawVec3Control("Rotation", euler, 0.0f, 100.0f, &activated, &deactivated))
+					tc.setEulerDegrees(euler);
 				DrawVec3Control("Scale", tc.scale, 1.0f, 100.0f, &activated, &deactivated, true, m_uniformScale);
 				ImGui::Checkbox("Uniform Scale (🔗)", &m_uniformScale);
 
@@ -155,7 +180,8 @@ namespace Editor
 				{
 					if (m_history)
 					{
-						m_history->execute(std::make_unique<ModifyTransformCommand>(entity.getScene(), entity.getUUID(), m_dragInitialTransform, tc, false));
+						m_history->execute(std::make_unique<ModifyTransformCommand>(entity.getScene(), entity.getUUID(),
+							m_dragInitialTransform, tc, false));
 					}
 					m_isDraggingTransform = false;
 				}
@@ -178,7 +204,11 @@ namespace Editor
 			{
 				for (const auto& field : desc.fields)
 				{
-					if (prefabComp->overrides.hasOverride(entity.getUUID(), desc.name, field.name)) { hasCompOverride = true; break; }
+					if (prefabComp->overrides.hasOverride(entity.getUUID(), desc.name, field.name))
+					{
+						hasCompOverride = true;
+						break;
+					}
 				}
 			}
 
@@ -197,7 +227,8 @@ namespace Editor
 			{
 				if (hasCompOverride && ImGui::MenuItem("Revert Component Overrides"))
 				{
-					for (const auto& field : desc.fields) prefabComp->overrides.removeOverride(entity.getUUID(), desc.name, field.name);
+					for (const auto& field : desc.fields)
+						prefabComp->overrides.removeOverride(entity.getUUID(), desc.name, field.name);
 				}
 				if (ImGui::MenuItem("Remove Component")) compToRemove = desc.name;
 				ImGui::EndPopup();
@@ -210,8 +241,9 @@ namespace Editor
 					auto& sc = entity.getComponent<Core::ScriptsComponent>();
 					if (!sc.missingScripts.empty())
 					{
-						ImGui::PushStyleColor(ImGuiCol_Text, ImVec4{ 1.0f, 0.8f, 0.2f, 1.0f });
-						for (const auto& ms : sc.missingScripts) ImGui::Text("! Missing Script: %s", ms.scriptName.c_str());
+						ImGui::PushStyleColor(ImGuiCol_Text, ImVec4{1.0f, 0.8f, 0.2f, 1.0f});
+						for (const auto& ms : sc.missingScripts)
+							ImGui::Text("! Missing Script: %s", ms.scriptName.c_str());
 						ImGui::PopStyleColor();
 						ImGui::Separator();
 					}
@@ -234,7 +266,8 @@ namespace Editor
 							{
 								scr.instance->bind(entity, entity.getScene());
 								scr.instance->onCreate();
-								if (!scr.serializedFieldsJson.empty()) scr.instance->deserializeExposedFields(scr.serializedFieldsJson);
+								if (!scr.serializedFieldsJson.empty())
+									scr.instance->deserializeExposedFields(scr.serializedFieldsJson);
 							}
 						}
 
@@ -248,18 +281,79 @@ namespace Editor
 								ImGui::PushID(prop.name.c_str());
 								switch (prop.type)
 								{
-								case Core::ScriptPropertyType::Float: if (ImGui::DragFloat(prop.name.c_str(), reinterpret_cast<float*>(prop.dataPtr), prop.speed, prop.minVal, prop.maxVal)) changed = true; break;
-								case Core::ScriptPropertyType::Int: if (ImGui::DragInt(prop.name.c_str(), reinterpret_cast<int*>(prop.dataPtr), prop.speed, static_cast<int>(prop.minVal), static_cast<int>(prop.maxVal))) changed = true; break;
-								case Core::ScriptPropertyType::Bool: if (ImGui::Checkbox(prop.name.c_str(), reinterpret_cast<bool*>(prop.dataPtr))) changed = true; break;
-								case Core::ScriptPropertyType::Vec2: { auto* v = reinterpret_cast<Core::Vector2*>(prop.dataPtr); float a[2] = { v->x, v->y }; if (ImGui::DragFloat2(prop.name.c_str(), a, prop.speed)) { v->x = a[0]; v->y = a[1]; changed = true; } break; }
-								case Core::ScriptPropertyType::Vec3: { auto* v = reinterpret_cast<Core::Vector3*>(prop.dataPtr); float a[3] = { v->x, v->y, v->z }; if (ImGui::DragFloat3(prop.name.c_str(), a, prop.speed)) { v->x = a[0]; v->y = a[1]; v->z = a[2]; changed = true; } break; }
-								case Core::ScriptPropertyType::Color: { auto* c = reinterpret_cast<Core::Color*>(prop.dataPtr); float col[4] = { c->R(), c->G(), c->B(), c->A() }; if (ImGui::ColorEdit4(prop.name.c_str(), col)) { *c = Core::Color(col[0], col[1], col[2], col[3]); changed = true; } break; }
-								case Core::ScriptPropertyType::String: { auto* s = reinterpret_cast<std::string*>(prop.dataPtr); char b[256]{}; strncpy_s(b, s->c_str(), sizeof(b) - 1); if (ImGui::InputText(prop.name.c_str(), b, sizeof(b))) { *s = b; changed = true; } break; }
-								default: break;
+									case Core::ScriptPropertyType::Float:
+										if (ImGui::DragFloat(prop.name.c_str(), reinterpret_cast<float*>(prop.dataPtr),
+												prop.speed, prop.minVal, prop.maxVal))
+											changed = true;
+										break;
+									case Core::ScriptPropertyType::Int:
+										if (ImGui::DragInt(prop.name.c_str(), reinterpret_cast<int*>(prop.dataPtr),
+												prop.speed, static_cast<int>(prop.minVal),
+												static_cast<int>(prop.maxVal)))
+											changed = true;
+										break;
+									case Core::ScriptPropertyType::Bool:
+										if (ImGui::Checkbox(prop.name.c_str(), reinterpret_cast<bool*>(prop.dataPtr)))
+											changed = true;
+										break;
+									case Core::ScriptPropertyType::Vec2:
+									{
+										auto* v = reinterpret_cast<Core::Vector2*>(prop.dataPtr);
+										float a[2] = {v->x, v->y};
+										if (ImGui::DragFloat2(prop.name.c_str(), a, prop.speed))
+										{
+											v->x = a[0];
+											v->y = a[1];
+											changed = true;
+										}
+										break;
+									}
+									case Core::ScriptPropertyType::Vec3:
+									{
+										auto* v = reinterpret_cast<Core::Vector3*>(prop.dataPtr);
+										float a[3] = {v->x, v->y, v->z};
+										if (ImGui::DragFloat3(prop.name.c_str(), a, prop.speed))
+										{
+											v->x = a[0];
+											v->y = a[1];
+											v->z = a[2];
+											changed = true;
+										}
+										break;
+									}
+									case Core::ScriptPropertyType::Color:
+									{
+										auto* c = reinterpret_cast<Core::Color*>(prop.dataPtr);
+										float col[4] = {c->R(), c->G(), c->B(), c->A()};
+										if (ImGui::ColorEdit4(prop.name.c_str(), col))
+										{
+											*c = Core::Color(col[0], col[1], col[2], col[3]);
+											changed = true;
+										}
+										break;
+									}
+									case Core::ScriptPropertyType::String:
+									{
+										auto* s = reinterpret_cast<std::string*>(prop.dataPtr);
+										char b[256]{};
+										strncpy_s(b, s->c_str(), sizeof(b) - 1);
+										if (ImGui::InputText(prop.name.c_str(), b, sizeof(b)))
+										{
+											*s = b;
+											changed = true;
+										}
+										break;
+									}
+									default:
+										break;
 								}
 								ImGui::PopID();
 							}
-							if (changed) { scr.serializedFieldsJson = scr.instance->serializeExposedFields(); scr.instance->onValidate(); }
+							if (changed)
+							{
+								scr.serializedFieldsJson = scr.instance->serializeExposedFields();
+								scr.instance->onValidate();
+							}
 							ImGui::Unindent(16.0f);
 						}
 						ImGui::PopID();
@@ -272,7 +366,8 @@ namespace Editor
 					// Typed asset drag & drop target for Script files
 					Core::AssetGuid scriptDropGuid;
 					std::string scriptDropPath;
-					if (AssetDragDropValidator::acceptDrop(Core::AssetType::Script, scriptDropGuid, scriptDropPath)) sc.addScript(scriptDropPath);
+					if (AssetDragDropValidator::acceptDrop(Core::AssetType::Script, scriptDropGuid, scriptDropPath))
+						sc.addScript(scriptDropPath);
 
 					if (ImGui::BeginPopup("AddScriptPopup"))
 					{
@@ -290,7 +385,8 @@ namespace Editor
 				}
 				else
 				{
-					void* compData = desc.getComponentRaw ? desc.getComponentRaw(*entity.getScene(), entity.getHandle()) : nullptr;
+					void* compData =
+						desc.getComponentRaw ? desc.getComponentRaw(*entity.getScene(), entity.getHandle()) : nullptr;
 					if (compData)
 					{
 						for (const auto& field : desc.fields) DrawField(field, compData);
@@ -310,8 +406,10 @@ namespace Editor
 							// Typed asset drop targets for Mesh and Material
 							Core::AssetGuid dropGuid;
 							std::string dropPath;
-							if (AssetDragDropValidator::acceptDrop(Core::AssetType::Mesh, dropGuid, dropPath)) mr->meshPath = dropPath;
-							if (AssetDragDropValidator::acceptDrop(Core::AssetType::Material, dropGuid, dropPath)) mr->materialPath = dropPath;
+							if (AssetDragDropValidator::acceptDrop(Core::AssetType::Mesh, dropGuid, dropPath))
+								mr->meshPath = dropPath;
+							if (AssetDragDropValidator::acceptDrop(Core::AssetType::Material, dropGuid, dropPath))
+								mr->materialPath = dropPath;
 
 							ImGui::Spacing();
 							if (ImGui::Button("Import PBR Texture Folder (Substance)..."))
@@ -320,7 +418,8 @@ namespace Editor
 								if (!folder.empty())
 								{
 									std::string matPath = folder + "/Material.mat";
-									auto mat = Core::Renderer::PBRTextureImporter::importFromDirectory(folder, matPath, true);
+									auto mat =
+										Core::Renderer::PBRTextureImporter::importFromDirectory(folder, matPath, true);
 									if (mat) mr->materialPath = matPath;
 								}
 							}
@@ -329,7 +428,8 @@ namespace Editor
 						{
 							auto* terrain = static_cast<Core::TerrainComponent*>(compData);
 							ImGui::Spacing();
-							if (ImGui::Button("Randomize Island Seed")) terrain->seed = static_cast<uint32_t>(rand() % 99999 + 1);
+							if (ImGui::Button("Randomize Island Seed"))
+								terrain->seed = static_cast<uint32_t>(rand() % 99999 + 1);
 						}
 						else if (desc.name == "AudioSourceComponent")
 						{
@@ -344,7 +444,8 @@ namespace Editor
 							// Typed asset drop target for Audio
 							Core::AssetGuid dropGuid;
 							std::string dropPath;
-							if (AssetDragDropValidator::acceptDrop(Core::AssetType::Audio, dropGuid, dropPath)) audio->clipPath = dropPath;
+							if (AssetDragDropValidator::acceptDrop(Core::AssetType::Audio, dropGuid, dropPath))
+								audio->clipPath = dropPath;
 						}
 					}
 				}
@@ -363,7 +464,8 @@ namespace Editor
 
 		// 4. Dynamic "Add Component" Menu (Auto-populated from reflection registry)
 		ImGui::Spacing();
-		if (ImGui::Button("Add Component...", ImVec2{ ImGui::GetContentRegionAvail().x, 0.0f })) ImGui::OpenPopup("AddComponentPopup");
+		if (ImGui::Button("Add Component...", ImVec2{ImGui::GetContentRegionAvail().x, 0.0f}))
+			ImGui::OpenPopup("AddComponentPopup");
 
 		if (ImGui::BeginPopup("AddComponentPopup"))
 		{

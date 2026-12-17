@@ -86,23 +86,14 @@ namespace Core::Network
 
 		ClientPredictionEngine() = default;
 
-		void recordPredictedTick(
-			uint64_t tickIndex,
-			const PlayerInputFrame& input,
-			const Physics::PhysicsStateSnapshot& snapshot,
-			uint64_t stateHash
-		);
+		void recordPredictedTick(uint64_t tickIndex, const PlayerInputFrame& input,
+			const Physics::PhysicsStateSnapshot& snapshot, uint64_t stateHash);
 
 		std::vector<PlayerInputFrame> buildRedundantInputPayload(uint64_t upToTick, uint32_t count = 4) const;
 
-		ReconciliationResult reconcileWithAuthoritativeSnapshot(
-			Core::Scene& scene,
-			Physics::PhysicsWorld& physics,
-			const Physics::PhysicsStateSnapshot& serverSnapshot,
-			InputApplyCallback applyInputFn,
-			float fixedDt = 1.0f / 60.0f,
-			float positionErrorTolerance = 0.01f
-		);
+		ReconciliationResult reconcileWithAuthoritativeSnapshot(Core::Scene& scene, Physics::PhysicsWorld& physics,
+			const Physics::PhysicsStateSnapshot& serverSnapshot, InputApplyCallback applyInputFn,
+			float fixedDt = 1.0f / 60.0f, float positionErrorTolerance = 0.01f);
 
 		Vector3 getVisualErrorOffset() const noexcept { return m_visualErrorOffset; }
 		void setVisualErrorOffset(const Vector3& offset) noexcept { m_visualErrorOffset = offset; }
@@ -154,27 +145,18 @@ namespace Core::Network
 	class DF_API SnapshotDeltaCompressor
 	{
 	public:
-		static void compressEntity(
-			NetBitWriter& writer,
-			const EntityReplicationState& current,
-			const EntityReplicationState* baseline
-		);
+		static void compressEntity(NetBitWriter& writer, const EntityReplicationState& current,
+			const EntityReplicationState* baseline);
 
-		static Core::Result<EntityReplicationState, std::string> decompressEntity(
-			NetBitReader& reader,
-			const EntityReplicationState* baseline
-		);
+		static Core::Result<EntityReplicationState, std::string> decompressEntity(NetBitReader& reader,
+			const EntityReplicationState* baseline);
 
-		static void compressWorldSnapshot(
-			NetBitWriter& writer,
+		static void compressWorldSnapshot(NetBitWriter& writer,
 			const std::vector<EntityReplicationState>& currentEntities,
-			const std::vector<EntityReplicationState>* baselineEntities
-		);
+			const std::vector<EntityReplicationState>* baselineEntities);
 
 		static Core::Result<std::vector<EntityReplicationState>, std::string> decompressWorldSnapshot(
-			NetBitReader& reader,
-			const std::vector<EntityReplicationState>* baselineEntities
-		);
+			NetBitReader& reader, const std::vector<EntityReplicationState>* baselineEntities);
 	};
 
 	class DF_API InterestManager
@@ -197,11 +179,8 @@ namespace Core::Network
 
 		InterestManager() = default;
 
-		std::vector<uint64_t> selectEntitiesForClient(
-			const ClientInterestContext& client,
-			const std::vector<EntityInterestData>& allEntities,
-			size_t estimatedBytesPerEntity = 24
-		);
+		std::vector<uint64_t> selectEntitiesForClient(const ClientInterestContext& client,
+			const std::vector<EntityInterestData>& allEntities, size_t estimatedBytesPerEntity = 24);
 
 		void reset();
 

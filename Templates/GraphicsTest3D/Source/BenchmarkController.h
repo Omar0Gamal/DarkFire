@@ -29,7 +29,8 @@ namespace GraphicsTest3D
 		// Launch options: demo.play=1 autoplays, demo.time=<s> pins the camera at that point of the path.
 		void readDemoLaunchOptions();
 		void enableDemoAutoExposure(float exposureKey);
-		static constexpr float kDemoExposureKey = 0.7f;   // calibrated so the reference pose matches the fixed-exposure still
+		static constexpr float kDemoExposureKey =
+			0.7f; // calibrated so the reference pose matches the fixed-exposure still
 		void updateDemoCamera(float deltaTime);
 
 	private:

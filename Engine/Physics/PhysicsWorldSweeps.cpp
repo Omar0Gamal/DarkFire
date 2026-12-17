@@ -12,16 +12,8 @@
 
 namespace Physics
 {
-	bool PhysicsWorld::sphereCast(
-		Core::Scene& scene,
-		const Vector3& origin,
-		float radius,
-		const Vector3& dir,
-		float maxDist,
-		SweepHit& outHit,
-		uint16_t layerMask,
-		QueryTriggerInteraction triggerInteraction
-	)
+	bool PhysicsWorld::sphereCast(Core::Scene& scene, const Vector3& origin, float radius, const Vector3& dir,
+		float maxDist, SweepHit& outHit, uint16_t layerMask, QueryTriggerInteraction triggerInteraction)
 	{
 		outHit.hasHit = false;
 		outHit.startPenetrating = false;
@@ -126,7 +118,8 @@ namespace Physics
 							{
 								float tMid = (tLo + tHi) * 0.5f;
 								sweepTrans.position = origin + normalizedDir * tMid;
-								Vector3 midNorm; float midPen = 0.0f;
+								Vector3 midNorm;
+								float midPen = 0.0f;
 								if (TestColliderPair(sweepCol, sweepTrans, col, trans, midNorm, midPen))
 								{
 									tHi = tMid;
@@ -183,17 +176,9 @@ namespace Physics
 		return outHit.hasHit;
 	}
 
-	bool PhysicsWorld::boxCast(
-		Core::Scene& scene,
-		const Vector3& origin,
-		const Vector3& halfExtents,
-		const Quaternion& orientation,
-		const Vector3& dir,
-		float maxDist,
-		SweepHit& outHit,
-		uint16_t layerMask,
-		QueryTriggerInteraction triggerInteraction
-	)
+	bool PhysicsWorld::boxCast(Core::Scene& scene, const Vector3& origin, const Vector3& halfExtents,
+		const Quaternion& orientation, const Vector3& dir, float maxDist, SweepHit& outHit, uint16_t layerMask,
+		QueryTriggerInteraction triggerInteraction)
 	{
 		outHit.hasHit = false;
 		outHit.startPenetrating = false;
@@ -264,7 +249,8 @@ namespace Physics
 						{
 							float tMid = (tLo + tHi) * 0.5f;
 							sweepTrans.position = origin + normalizedDir * tMid;
-							Vector3 midNorm; float midPen = 0.0f;
+							Vector3 midNorm;
+							float midPen = 0.0f;
 							if (TestColliderPair(sweepCol, sweepTrans, col, trans, midNorm, midPen))
 							{
 								tHi = tMid;

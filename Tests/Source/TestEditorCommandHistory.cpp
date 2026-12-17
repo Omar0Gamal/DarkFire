@@ -1,5 +1,5 @@
 #ifdef _MSC_VER
-#pragma warning(disable: 5285)
+#pragma warning(disable : 5285)
 #endif
 #include "doctest/doctest.h"
 #include "Engine/Core/Scene/Scene.h"
@@ -26,7 +26,10 @@ TEST_SUITE("EditorCommandHistory")
 	class DummySizedCommand : public Editor::ICommand
 	{
 	public:
-		DummySizedCommand(size_t size) : m_size(size) {}
+		DummySizedCommand(size_t size)
+			: m_size(size)
+		{
+		}
 		void execute() override { m_executed = true; }
 		void undo() override { m_executed = false; }
 		size_t getMemorySize() const override { return m_size; }
@@ -89,7 +92,7 @@ TEST_SUITE("EditorCommandHistory")
 		return false;
 	}
 
-	static void CollectSubtreeUuids(Core::Entity root, std::vector<Core::UUID>& outUuids)
+	static void CollectSubtreeUuids(Core::Entity root, std::vector<Core::UUID> & outUuids)
 	{
 		if (!root.isValid()) return;
 		outUuids.push_back(root.getUUID());
@@ -187,9 +190,11 @@ TEST_SUITE("EditorCommandHistory")
 				auto childEnt = scene.findEntityByUUID(childUuid);
 				auto parentEnt = scene.findEntityByUUID(parentUuid);
 
-				if (childEnt.isValid() && parentEnt.isValid() && childUuid != parentUuid && !IsEntityDescendantOf(childEnt, parentEnt))
+				if (childEnt.isValid() && parentEnt.isValid() && childUuid != parentUuid &&
+					!IsEntityDescendantOf(childEnt, parentEnt))
 				{
-					Core::UUID oldParentUuid = childEnt.getParent().isValid() ? childEnt.getParent().getUUID() : Core::UUID(0);
+					Core::UUID oldParentUuid =
+						childEnt.getParent().isValid() ? childEnt.getParent().getUUID() : Core::UUID(0);
 					if (oldParentUuid != parentUuid)
 					{
 						history.execute<Editor::ReparentCommand>(&scene, childUuid, oldParentUuid, parentUuid);

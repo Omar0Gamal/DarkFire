@@ -12,10 +12,7 @@ namespace GraphicsTest3D
 	class AstrolabeRotator : public Core::ScriptableEntity
 	{
 	public:
-		void onCreate() override
-		{
-			exposeVec3("Axis Speeds", m_axisSpeeds, 2.0f);
-		}
+		void onCreate() override { exposeVec3("Axis Speeds", m_axisSpeeds, 2.0f); }
 
 		void onStart() override
 		{
@@ -57,11 +54,7 @@ extern "C"
 {
 	DF_MODULE_API Core::ModuleInfo DF_GetModuleInfo()
 	{
-		return Core::ModuleInfo{
-			"GraphicsTest3D",
-			"1.0.0",
-			Core::DARKFIRE_API_VERSION
-		};
+		return Core::ModuleInfo{"GraphicsTest3D", "1.0.0", Core::DARKFIRE_API_VERSION};
 	}
 
 	DF_MODULE_API void DF_RegisterTypes(Core::EngineContext& ctx)

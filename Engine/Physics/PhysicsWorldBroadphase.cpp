@@ -14,11 +14,8 @@
 
 namespace Physics
 {
-	void PhysicsWorld::executeBroadphase(
-		Core::Scene& scene,
-		std::pmr::vector<entt::entity>& outColliderEntities,
-		std::pmr::vector<std::pair<size_t, size_t>>& outCandidatePairs
-	)
+	void PhysicsWorld::executeBroadphase(Core::Scene& scene, std::pmr::vector<entt::entity>& outColliderEntities,
+		std::pmr::vector<std::pair<size_t, size_t>>& outCandidatePairs)
 	{
 		auto& reg = scene.getRegistry();
 		auto colView = reg.view<Core::ColliderComponent, Core::TransformComponent>();
@@ -26,9 +23,8 @@ namespace Physics
 		{
 			outColliderEntities.push_back(entity);
 		}
-		std::sort(outColliderEntities.begin(), outColliderEntities.end(), [&](entt::entity a, entt::entity b) {
-			return GetEntityCanonicalUUID(reg, a) < GetEntityCanonicalUUID(reg, b);
-		});
+		std::sort(outColliderEntities.begin(), outColliderEntities.end(), [&](entt::entity a, entt::entity b)
+			{ return GetEntityCanonicalUUID(reg, a) < GetEntityCanonicalUUID(reg, b); });
 
 		size_t numColliders = outColliderEntities.size();
 		if (numColliders == 0)
@@ -73,7 +69,8 @@ namespace Physics
 						constexpr uint64_t p1 = 73856093ULL;
 						constexpr uint64_t p2 = 19349663ULL;
 						constexpr uint64_t p3 = 83492791ULL;
-						uint64_t cellHash = (static_cast<uint64_t>(x) * p1) ^ (static_cast<uint64_t>(y) * p2) ^ (static_cast<uint64_t>(z) * p3);
+						uint64_t cellHash = (static_cast<uint64_t>(x) * p1) ^ (static_cast<uint64_t>(y) * p2) ^
+											(static_cast<uint64_t>(z) * p3);
 						grid[cellHash].push_back(i);
 					}
 				}
@@ -97,17 +94,20 @@ namespace Physics
 			}
 		}
 		std::sort(outCandidatePairs.begin(), outCandidatePairs.end());
-		outCandidatePairs.erase(std::unique(outCandidatePairs.begin(), outCandidatePairs.end()), outCandidatePairs.end());
+		outCandidatePairs.erase(std::unique(outCandidatePairs.begin(), outCandidatePairs.end()),
+			outCandidatePairs.end());
 
 		// Filter by collision layer matrix
-		outCandidatePairs.erase(
-			std::remove_if(outCandidatePairs.begin(), outCandidatePairs.end(), [&](const std::pair<size_t, size_t>& pair) {
-				const auto& colA = reg.get<Core::ColliderComponent>(outColliderEntities[pair.first]);
-				const auto& colB = reg.get<Core::ColliderComponent>(outColliderEntities[pair.second]);
-				return !canCollide(colA.layer, colB.layer);
-			}),
-			outCandidatePairs.end()
-		);
+		outCandidatePairs.erase(std::remove_if(outCandidatePairs.begin(), outCandidatePairs.end(),
+									[&](const std::pair<size_t, size_t>& pair)
+									{
+										const auto& colA =
+											reg.get<Core::ColliderComponent>(outColliderEntities[pair.first]);
+										const auto& colB =
+											reg.get<Core::ColliderComponent>(outColliderEntities[pair.second]);
+										return !canCollide(colA.layer, colB.layer);
+									}),
+			outCandidatePairs.end());
 
 		m_lastStepBroadphasePairs = static_cast<uint32_t>(outCandidatePairs.size());
 	}

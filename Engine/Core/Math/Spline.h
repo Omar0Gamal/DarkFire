@@ -8,24 +8,23 @@
 
 namespace Core::Math
 {
-	inline Vector3 evaluateCatmullRom(const Vector3& p0, const Vector3& p1, const Vector3& p2, const Vector3& p3, float t) noexcept
+	inline Vector3 evaluateCatmullRom(const Vector3& p0, const Vector3& p1, const Vector3& p2, const Vector3& p3,
+		float t) noexcept
 	{
 		const float t2 = t * t;
 		const float t3 = t2 * t;
 
-		return 0.5f * ((2.0f * p1) +
-			(-p0 + p2) * t +
-			(2.0f * p0 - 5.0f * p1 + 4.0f * p2 - p3) * t2 +
-			(-p0 + 3.0f * p1 - 3.0f * p2 + p3) * t3);
+		return 0.5f * ((2.0f * p1) + (-p0 + p2) * t + (2.0f * p0 - 5.0f * p1 + 4.0f * p2 - p3) * t2 +
+						  (-p0 + 3.0f * p1 - 3.0f * p2 + p3) * t3);
 	}
 
-	inline Vector3 evaluateCatmullRomTangent(const Vector3& p0, const Vector3& p1, const Vector3& p2, const Vector3& p3, float t) noexcept
+	inline Vector3 evaluateCatmullRomTangent(const Vector3& p0, const Vector3& p1, const Vector3& p2, const Vector3& p3,
+		float t) noexcept
 	{
 		const float t2 = t * t;
 
-		return 0.5f * ((-p0 + p2) +
-			2.0f * (2.0f * p0 - 5.0f * p1 + 4.0f * p2 - p3) * t +
-			3.0f * (-p0 + 3.0f * p1 - 3.0f * p2 + p3) * t2);
+		return 0.5f * ((-p0 + p2) + 2.0f * (2.0f * p0 - 5.0f * p1 + 4.0f * p2 - p3) * t +
+						  3.0f * (-p0 + 3.0f * p1 - 3.0f * p2 + p3) * t2);
 	}
 
 	namespace Internal
@@ -52,8 +51,8 @@ namespace Core::Math
 			}
 		}
 
-		inline void getSplineSegmentAndLocalT(size_t pointCount, bool isClosedLoop, float normalizedT,
-			int& outSegment, float& outLocalT, int& outNumSegments) noexcept
+		inline void getSplineSegmentAndLocalT(size_t pointCount, bool isClosedLoop, float normalizedT, int& outSegment,
+			float& outLocalT, int& outNumSegments) noexcept
 		{
 			const float clampedT = std::clamp(normalizedT, 0.0f, 1.0f);
 			outNumSegments = isClosedLoop ? static_cast<int>(pointCount) : static_cast<int>(pointCount - 1);
@@ -82,7 +81,8 @@ namespace Core::Math
 		}
 	}
 
-	inline Vector3 evaluateSplinePosition(const std::vector<Vector3>& points, bool isClosedLoop, float normalizedT) noexcept
+	inline Vector3 evaluateSplinePosition(const std::vector<Vector3>& points, bool isClosedLoop,
+		float normalizedT) noexcept
 	{
 		if (points.empty())
 		{
@@ -109,7 +109,8 @@ namespace Core::Math
 		return evaluateCatmullRom(p0, p1, p2, p3, localT);
 	}
 
-	inline Vector3 evaluateSplineTangent(const std::vector<Vector3>& points, bool isClosedLoop, float normalizedT) noexcept
+	inline Vector3 evaluateSplineTangent(const std::vector<Vector3>& points, bool isClosedLoop,
+		float normalizedT) noexcept
 	{
 		if (points.size() < 2)
 		{
@@ -143,7 +144,8 @@ namespace Core::Math
 		return tangent;
 	}
 
-	inline float computeSplineArcLength(const std::vector<Vector3>& points, bool isClosedLoop, int samplesPerSegment = 16) noexcept
+	inline float computeSplineArcLength(const std::vector<Vector3>& points, bool isClosedLoop,
+		int samplesPerSegment = 16) noexcept
 	{
 		if (points.size() < 2)
 		{
@@ -177,7 +179,8 @@ namespace Core::Math
 		return totalLength;
 	}
 
-	inline Vector3 findClosestPointOnSpline(const std::vector<Vector3>& points, bool isClosedLoop, const Vector3& worldPos, float& outNormalizedT, int samplesPerSegment = 16) noexcept
+	inline Vector3 findClosestPointOnSpline(const std::vector<Vector3>& points, bool isClosedLoop,
+		const Vector3& worldPos, float& outNormalizedT, int samplesPerSegment = 16) noexcept
 	{
 		if (points.empty())
 		{

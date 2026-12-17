@@ -12,8 +12,10 @@ namespace Core
 	void registerEnvironmentComponentSerializers(ComponentRegistry& registry)
 	{
 		// 15. TerrainComponent
-		attachSerializer(registry, "TerrainComponent",
-			[](const Scene& scene, entt::entity e, void* jsonNode) {
+		attachSerializer(
+			registry, "TerrainComponent",
+			[](const Scene& scene, entt::entity e, void* jsonNode)
+			{
 				auto& j = *static_cast<nlohmann::ordered_json*>(jsonNode);
 				const auto& comp = scene.getRegistry().get<TerrainComponent>(e);
 				j["resolution"] = comp.resolution;
@@ -33,7 +35,8 @@ namespace Core
 				j["cliffSlopeThreshold"] = comp.cliffSlopeThreshold;
 				j["snowHeight"] = comp.snowHeight;
 			},
-			[](Scene& scene, entt::entity e, const void* jsonNode) {
+			[](Scene& scene, entt::entity e, const void* jsonNode)
+			{
 				const auto& j = *static_cast<const nlohmann::ordered_json*>(jsonNode);
 				auto& comp = scene.getRegistry().get_or_emplace<TerrainComponent>(e);
 				if (j.contains("resolution")) comp.resolution = j["resolution"].get<uint32_t>();
@@ -55,8 +58,10 @@ namespace Core
 			});
 
 		// 16. FoliageComponent
-		attachSerializer(registry, "FoliageComponent",
-			[](const Scene& scene, entt::entity e, void* jsonNode) {
+		attachSerializer(
+			registry, "FoliageComponent",
+			[](const Scene& scene, entt::entity e, void* jsonNode)
+			{
 				auto& j = *static_cast<nlohmann::ordered_json*>(jsonNode);
 				const auto& comp = scene.getRegistry().get<FoliageComponent>(e);
 				j["bladeCount"] = comp.bladeCount;
@@ -75,7 +80,8 @@ namespace Core
 				j["maxAltitude"] = comp.maxAltitude;
 				j["maxSlope"] = comp.maxSlope;
 			},
-			[](Scene& scene, entt::entity e, const void* jsonNode) {
+			[](Scene& scene, entt::entity e, const void* jsonNode)
+			{
 				const auto& j = *static_cast<const nlohmann::ordered_json*>(jsonNode);
 				auto& comp = scene.getRegistry().get_or_emplace<FoliageComponent>(e);
 				if (j.contains("bladeCount")) comp.bladeCount = j["bladeCount"].get<uint32_t>();
@@ -96,8 +102,10 @@ namespace Core
 			});
 
 		// 17. WaterComponent
-		attachSerializer(registry, "WaterComponent",
-			[](const Scene& scene, entt::entity e, void* jsonNode) {
+		attachSerializer(
+			registry, "WaterComponent",
+			[](const Scene& scene, entt::entity e, void* jsonNode)
+			{
 				auto& j = *static_cast<nlohmann::ordered_json*>(jsonNode);
 				const auto& comp = scene.getRegistry().get<WaterComponent>(e);
 				j["waterLevel"] = comp.waterLevel;
@@ -117,7 +125,8 @@ namespace Core
 				j["buoyancyDensity"] = comp.buoyancyDensity;
 				j["fluidDrag"] = comp.fluidDrag;
 			},
-			[](Scene& scene, entt::entity e, const void* jsonNode) {
+			[](Scene& scene, entt::entity e, const void* jsonNode)
+			{
 				const auto& j = *static_cast<const nlohmann::ordered_json*>(jsonNode);
 				auto& comp = scene.getRegistry().get_or_emplace<WaterComponent>(e);
 				if (j.contains("waterLevel")) comp.waterLevel = j["waterLevel"].get<float>();
@@ -139,8 +148,10 @@ namespace Core
 			});
 
 		// 21. ReflectionProbeComponent
-		attachSerializer(registry, "ReflectionProbeComponent",
-			[](const Scene& scene, entt::entity e, void* jsonNode) {
+		attachSerializer(
+			registry, "ReflectionProbeComponent",
+			[](const Scene& scene, entt::entity e, void* jsonNode)
+			{
 				auto& j = *static_cast<nlohmann::ordered_json*>(jsonNode);
 				const auto& comp = scene.getRegistry().get<ReflectionProbeComponent>(e);
 				SerializeVec3(j, "boxExtents", comp.boxExtents);
@@ -150,40 +161,51 @@ namespace Core
 				j["resolution"] = comp.resolution;
 				j["bakedCubemapPath"] = comp.bakedCubemapPath;
 			},
-			[](Scene& scene, entt::entity e, const void* jsonNode) {
+			[](Scene& scene, entt::entity e, const void* jsonNode)
+			{
 				const auto& j = *static_cast<const nlohmann::ordered_json*>(jsonNode);
 				auto& comp = scene.getRegistry().get_or_emplace<ReflectionProbeComponent>(e);
 				DeserializeVec3(j, "boxExtents", comp.boxExtents);
 				if (j.contains("intensity")) comp.intensity = j["intensity"].get<float>();
 				if (j.contains("boxProjection")) comp.boxProjection = j["boxProjection"].get<bool>();
-				if (j.contains("captureSceneGeometry")) comp.captureSceneGeometry = j["captureSceneGeometry"].get<bool>();
+				if (j.contains("captureSceneGeometry"))
+					comp.captureSceneGeometry = j["captureSceneGeometry"].get<bool>();
 				if (j.contains("resolution")) comp.resolution = j["resolution"].get<uint32_t>();
 				if (j.contains("bakedCubemapPath")) comp.bakedCubemapPath = j["bakedCubemapPath"].get<std::string>();
 			});
 
 		// 23. SplineComponent
-		attachSerializer(registry, "SplineComponent",
-			[](const Scene& scene, entt::entity e, void* jsonNode) {
+		attachSerializer(
+			registry, "SplineComponent",
+			[](const Scene& scene, entt::entity e, void* jsonNode)
+			{
 				auto& j = *static_cast<nlohmann::ordered_json*>(jsonNode);
 				const auto& comp = scene.getRegistry().get<SplineComponent>(e);
 				auto pts = nlohmann::ordered_json::array();
-				for (const auto& pt : comp.controlPoints) pts.push_back({ pt.x, pt.y, pt.z });
+				for (const auto& pt : comp.controlPoints) pts.push_back({pt.x, pt.y, pt.z});
 				j["controlPoints"] = pts;
 				j["isClosedLoop"] = comp.isClosedLoop;
 			},
-			[](Scene& scene, entt::entity e, const void* jsonNode) {
+			[](Scene& scene, entt::entity e, const void* jsonNode)
+			{
 				const auto& j = *static_cast<const nlohmann::ordered_json*>(jsonNode);
 				auto& comp = scene.getRegistry().get_or_emplace<SplineComponent>(e);
-				if (j.contains("controlPoints") && j["controlPoints"].is_array()) {
+				if (j.contains("controlPoints") && j["controlPoints"].is_array())
+				{
 					comp.controlPoints.clear();
-					for (const auto& item : j["controlPoints"]) if (item.is_array() && item.size() == 3) comp.controlPoints.emplace_back(item[0].get<float>(), item[1].get<float>(), item[2].get<float>());
+					for (const auto& item : j["controlPoints"])
+						if (item.is_array() && item.size() == 3)
+							comp.controlPoints.emplace_back(item[0].get<float>(), item[1].get<float>(),
+								item[2].get<float>());
 				}
 				if (j.contains("isClosedLoop")) comp.isClosedLoop = j["isClosedLoop"].get<bool>();
 			});
 
 		// 24. DDGIProbeVolumeComponent
-		attachSerializer(registry, "DDGIProbeVolumeComponent",
-			[](const Scene& scene, entt::entity e, void* jsonNode) {
+		attachSerializer(
+			registry, "DDGIProbeVolumeComponent",
+			[](const Scene& scene, entt::entity e, void* jsonNode)
+			{
 				auto& j = *static_cast<nlohmann::ordered_json*>(jsonNode);
 				const auto& comp = scene.getRegistry().get<DDGIProbeVolumeComponent>(e);
 				j["enabled"] = comp.enabled;
@@ -197,7 +219,8 @@ namespace Core
 				j["albedoBoost"] = comp.albedoBoost;
 				j["unoccludedSkyFraction"] = comp.unoccludedSkyFraction;
 			},
-			[](Scene& scene, entt::entity e, const void* jsonNode) {
+			[](Scene& scene, entt::entity e, const void* jsonNode)
+			{
 				const auto& j = *static_cast<const nlohmann::ordered_json*>(jsonNode);
 				auto& comp = scene.getRegistry().get_or_emplace<DDGIProbeVolumeComponent>(e);
 				if (j.contains("enabled")) comp.enabled = j["enabled"].get<bool>();
@@ -209,7 +232,8 @@ namespace Core
 				if (j.contains("intensity")) comp.intensity = j["intensity"].get<float>();
 				if (j.contains("energyPreservation")) comp.energyPreservation = j["energyPreservation"].get<float>();
 				if (j.contains("albedoBoost")) comp.albedoBoost = j["albedoBoost"].get<float>();
-				if (j.contains("unoccludedSkyFraction")) comp.unoccludedSkyFraction = j["unoccludedSkyFraction"].get<float>();
+				if (j.contains("unoccludedSkyFraction"))
+					comp.unoccludedSkyFraction = j["unoccludedSkyFraction"].get<float>();
 			});
 	}
 }

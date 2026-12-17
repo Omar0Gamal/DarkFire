@@ -10,7 +10,8 @@
 
 namespace Editor
 {
-	HierarchyPanel::HierarchyPanel(std::shared_ptr<Core::Scene> scene, SelectionContext* selection, CommandHistory* history)
+	HierarchyPanel::HierarchyPanel(std::shared_ptr<Core::Scene> scene, SelectionContext* selection,
+		CommandHistory* history)
 		: m_scene(std::move(scene))
 		, m_selection(selection)
 		, m_history(history)
@@ -18,7 +19,8 @@ namespace Editor
 		m_traversalCache.reserve(256);
 	}
 
-	void HierarchyPanel::setContext(std::shared_ptr<Core::Scene> scene, SelectionContext* selection, CommandHistory* history)
+	void HierarchyPanel::setContext(std::shared_ptr<Core::Scene> scene, SelectionContext* selection,
+		CommandHistory* history)
 	{
 		m_scene = std::move(scene);
 		m_selection = selection;
@@ -98,7 +100,8 @@ namespace Editor
 		drawAddNodeModal();
 
 		// Context menu on empty space
-		if (ImGui::BeginPopupContextWindow("HierarchyContextMenu", ImGuiPopupFlags_MouseButtonRight | ImGuiPopupFlags_NoOpenOverItems))
+		if (ImGui::BeginPopupContextWindow("HierarchyContextMenu",
+				ImGuiPopupFlags_MouseButtonRight | ImGuiPopupFlags_NoOpenOverItems))
 		{
 			drawPanelContextMenu();
 			ImGui::EndPopup();
@@ -170,7 +173,8 @@ namespace Editor
 			flags |= ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen;
 		}
 
-		bool isPrefab = entity.hasComponent<Core::PrefabInstanceComponent>() || entity.hasComponent<Core::PrefabComponent>();
+		bool isPrefab =
+			entity.hasComponent<Core::PrefabInstanceComponent>() || entity.hasComponent<Core::PrefabComponent>();
 		if (isPrefab)
 		{
 			// Unity/Unreal Prefab Cyan-Blue (#4CC2FF)
@@ -256,7 +260,8 @@ namespace Editor
 					size_t idx1 = std::distance(m_traversalCache.begin(), it1);
 					size_t idx2 = std::distance(m_traversalCache.begin(), it2);
 					if (idx1 > idx2) std::swap(idx1, idx2);
-					std::vector<Core::Entity> range(m_traversalCache.begin() + idx1, m_traversalCache.begin() + idx2 + 1);
+					std::vector<Core::Entity> range(m_traversalCache.begin() + idx1,
+						m_traversalCache.begin() + idx2 + 1);
 					m_selection->selectRange(range);
 				}
 			}
@@ -310,7 +315,8 @@ namespace Editor
 
 	const char* HierarchyPanel::getEntityTypeName(Core::Entity entity)
 	{
-		if (entity.hasComponent<Core::PrefabInstanceComponent>() || entity.hasComponent<Core::PrefabComponent>()) return "Prefab";
+		if (entity.hasComponent<Core::PrefabInstanceComponent>() || entity.hasComponent<Core::PrefabComponent>())
+			return "Prefab";
 		if (entity.hasComponent<Core::MeshRendererComponent>()) return "Mesh";
 		if (entity.hasComponent<Core::LightComponent>()) return "Light";
 		if (entity.hasComponent<Core::CameraComponent>()) return "Camera";

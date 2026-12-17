@@ -3,7 +3,7 @@
 #include "Engine/Core/VFS/AssetPathResolver.h"
 
 #pragma warning(push)
-#pragma warning(disable: 4244 4267 4456 4457 4701 4702)
+#pragma warning(disable : 4244 4267 4456 4457 4701 4702)
 #include <ufbx.h>
 #pragma warning(pop)
 
@@ -54,10 +54,22 @@ namespace Core::Renderer
 	static Matrix4x4 ConvertMatrix(const ufbx_matrix& m)
 	{
 		Matrix4x4 mat;
-		mat._11 = static_cast<float>(m.m00); mat._12 = static_cast<float>(m.m01); mat._13 = static_cast<float>(m.m02); mat._14 = 0.0f;
-		mat._21 = static_cast<float>(m.m10); mat._22 = static_cast<float>(m.m11); mat._23 = static_cast<float>(m.m12); mat._24 = 0.0f;
-		mat._31 = static_cast<float>(m.m20); mat._32 = static_cast<float>(m.m21); mat._33 = static_cast<float>(m.m22); mat._34 = 0.0f;
-		mat._41 = static_cast<float>(m.m03); mat._42 = static_cast<float>(m.m13); mat._43 = static_cast<float>(m.m23); mat._44 = 1.0f;
+		mat._11 = static_cast<float>(m.m00);
+		mat._12 = static_cast<float>(m.m01);
+		mat._13 = static_cast<float>(m.m02);
+		mat._14 = 0.0f;
+		mat._21 = static_cast<float>(m.m10);
+		mat._22 = static_cast<float>(m.m11);
+		mat._23 = static_cast<float>(m.m12);
+		mat._24 = 0.0f;
+		mat._31 = static_cast<float>(m.m20);
+		mat._32 = static_cast<float>(m.m21);
+		mat._33 = static_cast<float>(m.m22);
+		mat._34 = 0.0f;
+		mat._41 = static_cast<float>(m.m03);
+		mat._42 = static_cast<float>(m.m13);
+		mat._43 = static_cast<float>(m.m23);
+		mat._44 = 1.0f;
 		return mat;
 	}
 
@@ -92,7 +104,8 @@ namespace Core::Renderer
 		return outSkeleton.getBoneCount() > 0;
 	}
 
-	bool LoadFbxAnimationClips(const std::string& filePath, const Skeleton& skeleton, std::vector<AnimationClip>& outClips)
+	bool LoadFbxAnimationClips(const std::string& filePath, const Skeleton& skeleton,
+		std::vector<AnimationClip>& outClips)
 	{
 		std::vector<uint8_t> fbxBytes;
 		ufbx_scene* scene = LoadUfbxScene(filePath, fbxBytes);
@@ -128,9 +141,12 @@ namespace Core::Renderer
 					if (t > stack->time_end) t = static_cast<float>(stack->time_end);
 
 					ufbx_transform xform = ufbx_evaluate_transform(stack->anim, fbxNode, t);
-					Vector3 pos(static_cast<float>(xform.translation.x), static_cast<float>(xform.translation.y), static_cast<float>(xform.translation.z));
-					Quaternion rot(static_cast<float>(xform.rotation.x), static_cast<float>(xform.rotation.y), static_cast<float>(xform.rotation.z), static_cast<float>(xform.rotation.w));
-					Vector3 scale(static_cast<float>(xform.scale.x), static_cast<float>(xform.scale.y), static_cast<float>(xform.scale.z));
+					Vector3 pos(static_cast<float>(xform.translation.x), static_cast<float>(xform.translation.y),
+						static_cast<float>(xform.translation.z));
+					Quaternion rot(static_cast<float>(xform.rotation.x), static_cast<float>(xform.rotation.y),
+						static_cast<float>(xform.rotation.z), static_cast<float>(xform.rotation.w));
+					Vector3 scale(static_cast<float>(xform.scale.x), static_cast<float>(xform.scale.y),
+						static_cast<float>(xform.scale.z));
 
 					float clipTime = static_cast<float>(i) / sampleRate;
 					clip.addPositionKey(static_cast<int32_t>(b), clipTime, pos);

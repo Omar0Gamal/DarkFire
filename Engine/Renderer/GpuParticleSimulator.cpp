@@ -33,7 +33,8 @@ namespace Core::Renderer
 		return Vector3(vx, vy, vz);
 	}
 
-	Vector3 GpuParticleSimulator::computeDepthCollisionReflection(const Vector3& velocity, const Vector3& surfaceNormal, float restitution) noexcept
+	Vector3 GpuParticleSimulator::computeDepthCollisionReflection(const Vector3& velocity, const Vector3& surfaceNormal,
+		float restitution) noexcept
 	{
 		// v_rebound = eta * (v - 2 * (v . n) * n)
 		const float vDotN = velocity.Dot(surfaceNormal);
@@ -44,8 +45,8 @@ namespace Core::Renderer
 		return velocity;
 	}
 
-	void GpuParticleSimulator::generateRibbonStrip(std::span<const Vector3> trailPoints, const Vector3& cameraPos, float width,
-		std::vector<RibbonVertex>& outVertices, std::vector<uint32_t>& outIndices)
+	void GpuParticleSimulator::generateRibbonStrip(std::span<const Vector3> trailPoints, const Vector3& cameraPos,
+		float width, std::vector<RibbonVertex>& outVertices, std::vector<uint32_t>& outIndices)
 	{
 		const size_t pointCount = trailPoints.size();
 		if (pointCount < 2)
@@ -173,7 +174,8 @@ namespace Core::Renderer
 
 			// Simple spread around emission velocity
 			const float spreadAngle = static_cast<float>(e % 8) * (DirectX::XM_2PI / 8.0f);
-			const Vector3 spreadOffset(std::cos(spreadAngle) * params.emitSpread, 0.0f, std::sin(spreadAngle) * params.emitSpread);
+			const Vector3 spreadOffset(std::cos(spreadAngle) * params.emitSpread, 0.0f,
+				std::sin(spreadAngle) * params.emitSpread);
 			p.velocity = params.emitVelocity + spreadOffset;
 			p.color = params.startColor;
 			p.size = params.particleSize;
@@ -223,8 +225,7 @@ namespace Core::Renderer
 	}
 
 	void GpuParticleSimulator::simulate(RHI::IDeviceContext& context, float dt, const GpuParticleParams& params,
-		std::shared_ptr<RHI::IGpuTexture> depthTexture,
-		const Matrix4x4& viewProj, const Matrix4x4& invViewProj)
+		std::shared_ptr<RHI::IGpuTexture> depthTexture, const Matrix4x4& viewProj, const Matrix4x4& invViewProj)
 	{
 		(void)context;
 		(void)depthTexture;

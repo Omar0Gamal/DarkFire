@@ -22,11 +22,8 @@ namespace Core::Renderer
 	class DF_API SplineMeshExtruder
 	{
 	public:
-		static MeshData extrude(const std::vector<Vector3>& splinePoints,
-			const SplineCrossSection& crossSection,
-			bool isClosedLoop,
-			uint32_t segmentsPerCurve = 16,
-			float textureVScale = 1.0f);
+		static MeshData extrude(const std::vector<Vector3>& splinePoints, const SplineCrossSection& crossSection,
+			bool isClosedLoop, uint32_t segmentsPerCurve = 16, float textureVScale = 1.0f);
 
 		static std::shared_ptr<Physics::BVH> generateCollision(const MeshData& meshData);
 	};

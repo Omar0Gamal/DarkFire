@@ -3,13 +3,16 @@
 #include "Engine/Core/Defines.h"
 #include "Engine/Core/Math/Math.h"
 #include "Engine/Core/Scene/Entity.h"
-namespace Physics { class PhysicsWorld; }
+namespace Physics
+{
+	class PhysicsWorld;
+}
 #include <cstdint>
 
 namespace Physics
 {
-	using Core::Vector3;
 	using Core::Quaternion;
+	using Core::Vector3;
 
 	struct DF_API CharacterControllerParams
 	{
@@ -32,7 +35,8 @@ namespace Physics
 		explicit KinematicCharacterController(const CharacterControllerParams& params = {});
 		~KinematicCharacterController() = default;
 
-		void move(Core::Scene& scene, PhysicsWorld& physics, Core::Entity characterEntity, const Vector3& displacement, float dt);
+		void move(Core::Scene& scene, PhysicsWorld& physics, Core::Entity characterEntity, const Vector3& displacement,
+			float dt);
 
 		[[nodiscard]] bool isGrounded() const noexcept { return m_isGrounded; }
 		[[nodiscard]] Vector3 getGroundNormal() const noexcept { return m_groundNormal; }
@@ -45,8 +49,8 @@ namespace Physics
 	private:
 		CharacterControllerParams m_params;
 		bool m_isGrounded = false;
-		Vector3 m_groundNormal{ 0.0f, 1.0f, 0.0f };
-		Vector3 m_velocity{ 0.0f, 0.0f, 0.0f };
+		Vector3 m_groundNormal{0.0f, 1.0f, 0.0f};
+		Vector3 m_velocity{0.0f, 0.0f, 0.0f};
 		Core::UUID m_currentPlatformUuid{};
 	};
 }

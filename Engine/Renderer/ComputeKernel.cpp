@@ -4,22 +4,14 @@
 
 namespace Core::Renderer
 {
-	ComputeKernel::ComputeKernel(
-		RHI::IGpuDevice& device,
-		ShaderLibrary& shaderLib,
-		const std::string& name,
-		const std::filesystem::path& shaderPath,
-		uint32_t constantBufferSize)
+	ComputeKernel::ComputeKernel(RHI::IGpuDevice& device, ShaderLibrary& shaderLib, const std::string& name,
+		const std::filesystem::path& shaderPath, uint32_t constantBufferSize)
 	{
 		init(device, shaderLib, name, shaderPath, constantBufferSize);
 	}
 
-	bool ComputeKernel::init(
-		RHI::IGpuDevice& device,
-		ShaderLibrary& shaderLib,
-		const std::string& name,
-		const std::filesystem::path& shaderPath,
-		uint32_t constantBufferSize)
+	bool ComputeKernel::init(RHI::IGpuDevice& device, ShaderLibrary& shaderLib, const std::string& name,
+		const std::filesystem::path& shaderPath, uint32_t constantBufferSize)
 	{
 		m_name = name;
 
@@ -32,7 +24,8 @@ namespace Core::Renderer
 			}
 			else
 			{
-				DF_LOG_ERROR("ComputeKernel", "Failed to load compute shader '{}' from '{}': {}", name, shaderPath.string(), shaderRes.error());
+				DF_LOG_ERROR("ComputeKernel", "Failed to load compute shader '{}' from '{}': {}", name,
+					shaderPath.string(), shaderRes.error());
 				m_shader = nullptr;
 				return false;
 			}
@@ -62,7 +55,8 @@ namespace Core::Renderer
 			}
 			else
 			{
-				DF_LOG_ERROR("ComputeKernel", "Failed to create constant buffer for compute kernel '{}': {}", name, cbRes.error());
+				DF_LOG_ERROR("ComputeKernel", "Failed to create constant buffer for compute kernel '{}': {}", name,
+					cbRes.error());
 				m_constantBuffer.reset();
 				return false;
 			}
@@ -135,14 +129,8 @@ namespace Core::Renderer
 		}
 	}
 
-	void ComputeKernel::dispatchThreads(
-		RHI::IGpuContext& ctx,
-		uint32_t threadsX,
-		uint32_t threadsY,
-		uint32_t threadsZ,
-		uint32_t groupSizeX,
-		uint32_t groupSizeY,
-		uint32_t groupSizeZ)
+	void ComputeKernel::dispatchThreads(RHI::IGpuContext& ctx, uint32_t threadsX, uint32_t threadsY, uint32_t threadsZ,
+		uint32_t groupSizeX, uint32_t groupSizeY, uint32_t groupSizeZ)
 	{
 		if (groupSizeX == 0 || groupSizeY == 0 || groupSizeZ == 0)
 		{

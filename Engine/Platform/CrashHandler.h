@@ -9,6 +9,7 @@ namespace Platform
 	{
 	public:
 		static void Install();
+
 	private:
 		static LONG WINAPI ExceptionFilter(EXCEPTION_POINTERS* pExceptionPointers);
 	};

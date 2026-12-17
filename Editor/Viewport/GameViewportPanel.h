@@ -12,17 +12,22 @@ namespace Editor
 	public:
 		GameViewportPanel() = default;
 
-		void onImGuiRender(
-			std::shared_ptr<Core::RHI::IGpuTexture> gameTexture,
-			bool* p_open = nullptr
-		);
+		void onImGuiRender(std::shared_ptr<Core::RHI::IGpuTexture> gameTexture, bool* p_open = nullptr);
 
 		uint32_t getWidth() const noexcept { return m_width; }
 		uint32_t getHeight() const noexcept { return m_height; }
 		uint32_t getPendingWidth() const noexcept { return m_pendingWidth; }
 		uint32_t getPendingHeight() const noexcept { return m_pendingHeight; }
-		void clearPendingResize() noexcept { m_pendingWidth = 0; m_pendingHeight = 0; }
-		void setSize(uint32_t width, uint32_t height) { m_width = width; m_height = height; }
+		void clearPendingResize() noexcept
+		{
+			m_pendingWidth = 0;
+			m_pendingHeight = 0;
+		}
+		void setSize(uint32_t width, uint32_t height)
+		{
+			m_width = width;
+			m_height = height;
+		}
 
 		int getAspectPreset() const noexcept { return m_aspectPresetIndex; }
 		void setAspectPreset(int preset) noexcept { m_aspectPresetIndex = preset; }

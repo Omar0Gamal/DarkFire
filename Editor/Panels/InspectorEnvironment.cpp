@@ -9,7 +9,7 @@ namespace Editor
 {
 	void InspectorPanel::drawEnvironmentTab()
 	{
-		ImGui::TextColored(ImVec4{ 0.35f, 0.7f, 1.0f, 1.0f }, "World Environment & Post-Processing");
+		ImGui::TextColored(ImVec4{0.35f, 0.7f, 1.0f, 1.0f}, "World Environment & Post-Processing");
 		ImGui::Spacing();
 
 		if (!m_scene)
@@ -23,7 +23,7 @@ namespace Editor
 		auto envView = m_scene->view<Core::EnvironmentComponent>();
 		if (auto it = envView.begin(); it != envView.end())
 		{
-			envEntity = Core::Entity{ *it, m_scene.get() };
+			envEntity = Core::Entity{*it, m_scene.get()};
 		}
 
 		// Find PostProcessingComponent entity in scene
@@ -31,7 +31,7 @@ namespace Editor
 		auto ppView = m_scene->view<Core::PostProcessingComponent>();
 		if (auto it = ppView.begin(); it != ppView.end())
 		{
-			ppEntity = Core::Entity{ *it, m_scene.get() };
+			ppEntity = Core::Entity{*it, m_scene.get()};
 		}
 
 		if (!envEntity.isValid() && !ppEntity.isValid())
@@ -52,32 +52,34 @@ namespace Editor
 			auto& env = envEntity.getComponent<Core::EnvironmentComponent>();
 			if (ImGui::CollapsingHeader("Sky & Atmosphere", ImGuiTreeNodeFlags_DefaultOpen))
 			{
-				const char* skyTypes[] = { "Procedural Gradient", "Skybox Texture", "Custom Color" };
+				const char* skyTypes[] = {"Procedural Gradient", "Skybox Texture", "Custom Color"};
 				int curSky = static_cast<int>(env.skyType);
 				if (ImGui::Combo("Sky Mode", &curSky, skyTypes, 3))
 				{
 					env.skyType = static_cast<Core::SkyType>(curSky);
 				}
 
-				float skyCol[4] = { env.skyColor.R(), env.skyColor.G(), env.skyColor.B(), env.skyColor.A() };
+				float skyCol[4] = {env.skyColor.R(), env.skyColor.G(), env.skyColor.B(), env.skyColor.A()};
 				if (ImGui::ColorEdit3("Sky Zenith Color", skyCol))
 				{
 					env.skyColor = Core::Color(skyCol[0], skyCol[1], skyCol[2], skyCol[3]);
 				}
 
-				float horCol[4] = { env.horizonColor.R(), env.horizonColor.G(), env.horizonColor.B(), env.horizonColor.A() };
+				float horCol[4] = {env.horizonColor.R(), env.horizonColor.G(), env.horizonColor.B(),
+					env.horizonColor.A()};
 				if (ImGui::ColorEdit3("Horizon Color", horCol))
 				{
 					env.horizonColor = Core::Color(horCol[0], horCol[1], horCol[2], horCol[3]);
 				}
 
-				float gndCol[4] = { env.groundColor.R(), env.groundColor.G(), env.groundColor.B(), env.groundColor.A() };
+				float gndCol[4] = {env.groundColor.R(), env.groundColor.G(), env.groundColor.B(), env.groundColor.A()};
 				if (ImGui::ColorEdit3("Ground / Nadir Color", gndCol))
 				{
 					env.groundColor = Core::Color(gndCol[0], gndCol[1], gndCol[2], gndCol[3]);
 				}
 
-				float ambCol[4] = { env.ambientColor.R(), env.ambientColor.G(), env.ambientColor.B(), env.ambientColor.A() };
+				float ambCol[4] = {env.ambientColor.R(), env.ambientColor.G(), env.ambientColor.B(),
+					env.ambientColor.A()};
 				if (ImGui::ColorEdit3("Ambient Color", ambCol))
 				{
 					env.ambientColor = Core::Color(ambCol[0], ambCol[1], ambCol[2], ambCol[3]);
@@ -109,7 +111,7 @@ namespace Editor
 			if (ImGui::CollapsingHeader("Tonemapping & Color (SDR)", ImGuiTreeNodeFlags_DefaultOpen))
 			{
 				ImGui::Checkbox("Enable Tonemapping", &pp.enableTonemapping);
-				const char* tonemappers[] = { "ACES Filmic (Unreal / Godot 4)", "Reinhard", "Linear" };
+				const char* tonemappers[] = {"ACES Filmic (Unreal / Godot 4)", "Reinhard", "Linear"};
 				int curTm = static_cast<int>(pp.tonemapper);
 				if (ImGui::Combo("Tonemapper", &curTm, tonemappers, 3))
 				{
@@ -153,7 +155,7 @@ namespace Editor
 			{
 				if (ImGui::CollapsingHeader("Directional Sunlight Overview", ImGuiTreeNodeFlags_DefaultOpen))
 				{
-					float sunCol[4] = { light.color.R(), light.color.G(), light.color.B(), light.color.A() };
+					float sunCol[4] = {light.color.R(), light.color.G(), light.color.B(), light.color.A()};
 					if (ImGui::ColorEdit3("Sunlight Color", sunCol))
 					{
 						light.color = Core::Color(sunCol[0], sunCol[1], sunCol[2], sunCol[3]);
@@ -168,7 +170,7 @@ namespace Editor
 
 	void InspectorPanel::drawHistoryTab()
 	{
-		ImGui::TextColored(ImVec4{ 0.35f, 0.7f, 1.0f, 1.0f }, "Command History");
+		ImGui::TextColored(ImVec4{0.35f, 0.7f, 1.0f, 1.0f}, "Command History");
 		ImGui::Spacing();
 		if (!m_history)
 		{
@@ -180,12 +182,12 @@ namespace Editor
 		ImGui::Text("Memory: %.2f KB", m_history->getMemoryUsage() / 1024.0f);
 		ImGui::Separator();
 
-		if (ImGui::Button("Undo", ImVec2{ 80.0f, 0.0f }) && m_history->canUndo())
+		if (ImGui::Button("Undo", ImVec2{80.0f, 0.0f}) && m_history->canUndo())
 		{
 			m_history->undo();
 		}
 		ImGui::SameLine();
-		if (ImGui::Button("Redo", ImVec2{ 80.0f, 0.0f }) && m_history->canRedo())
+		if (ImGui::Button("Redo", ImVec2{80.0f, 0.0f}) && m_history->canRedo())
 		{
 			m_history->redo();
 		}

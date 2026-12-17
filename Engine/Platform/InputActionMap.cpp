@@ -26,11 +26,7 @@ namespace Platform
 		return mods;
 	}
 
-	float InputActionMap::applyAxisResponseCurve(
-		float rawValue,
-		float deadzone,
-		float sensitivity,
-		float exponent,
+	float InputActionMap::applyAxisResponseCurve(float rawValue, float deadzone, float sensitivity, float exponent,
 		bool invert) noexcept
 	{
 		float absVal = std::abs(rawValue);
@@ -124,7 +120,8 @@ namespace Platform
 					{
 						return true;
 					}
-					if (binding.gamepadBtn != GamepadButton::Count && Input::isGamepadButtonPressed(binding.gamepadBtn, playerIndex))
+					if (binding.gamepadBtn != GamepadButton::Count &&
+						Input::isGamepadButtonPressed(binding.gamepadBtn, playerIndex))
 					{
 						return true;
 					}
@@ -158,7 +155,8 @@ namespace Platform
 					{
 						return true;
 					}
-					if (binding.gamepadBtn != GamepadButton::Count && Input::isGamepadButtonJustPressed(binding.gamepadBtn, playerIndex))
+					if (binding.gamepadBtn != GamepadButton::Count &&
+						Input::isGamepadButtonJustPressed(binding.gamepadBtn, playerIndex))
 					{
 						return true;
 					}
@@ -194,7 +192,8 @@ namespace Platform
 						raw += Input::getGamepadAxis(binding.gamepadAxis, playerIndex);
 					}
 
-					total += applyAxisResponseCurve(raw, binding.deadzone, binding.sensitivity, binding.exponent, binding.invert);
+					total += applyAxisResponseCurve(raw, binding.deadzone, binding.sensitivity, binding.exponent,
+						binding.invert);
 				}
 				return std::clamp(total, -1.0f, 1.0f);
 			}
@@ -353,7 +352,8 @@ namespace Platform
 					{
 						ActionBindingDesc desc{};
 						desc.key = static_cast<KeyCode>(item.value("key", (uint16_t)0));
-						desc.gamepadBtn = static_cast<GamepadButton>(item.value("gamepadBtn", (uint8_t)GamepadButton::Count));
+						desc.gamepadBtn =
+							static_cast<GamepadButton>(item.value("gamepadBtn", (uint8_t)GamepadButton::Count));
 						desc.modifiers = static_cast<InputModifierFlags>(item.value("modifiers", (uint8_t)0));
 						addAction(name, desc);
 					}
@@ -373,7 +373,8 @@ namespace Platform
 						AxisBindingDesc desc{};
 						desc.positiveKey = static_cast<KeyCode>(item.value("positiveKey", (uint16_t)0));
 						desc.negativeKey = static_cast<KeyCode>(item.value("negativeKey", (uint16_t)0));
-						desc.gamepadAxis = static_cast<GamepadAxis>(item.value("gamepadAxis", (uint8_t)GamepadAxis::Count));
+						desc.gamepadAxis =
+							static_cast<GamepadAxis>(item.value("gamepadAxis", (uint8_t)GamepadAxis::Count));
 						desc.deadzone = item.value("deadzone", 0.15f);
 						desc.sensitivity = item.value("sensitivity", 1.0f);
 						desc.exponent = item.value("exponent", 1.0f);

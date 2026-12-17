@@ -12,13 +12,8 @@
 
 namespace Physics
 {
-	void PhysicsWorld::solveJointConstraints(
-		Core::Scene& scene,
-		float fixedTimeStep,
-		int iter,
-		int solverIterations,
-		std::span<const JointConstraint> sortedJoints
-	)
+	void PhysicsWorld::solveJointConstraints(Core::Scene& scene, float fixedTimeStep, int iter, int solverIterations,
+		std::span<const JointConstraint> sortedJoints)
 	{
 		auto& reg = scene.getRegistry();
 
@@ -34,7 +29,9 @@ namespace Physics
 			auto* stateA = reg.try_get<Core::RigidbodyRuntimeState>(hA);
 			bool dynamicA = (rbA && !rbA->isKinematic && rbA->mass > 0.0f);
 			float invMassA = dynamicA ? (1.0f / rbA->mass) : 0.0f;
-			Vector3 invInertiaA = dynamicA ? ComputeInverseInertiaLocal(reg.try_get<Core::ColliderComponent>(hA), rbA->mass) : Vector3(0.0f, 0.0f, 0.0f);
+			Vector3 invInertiaA = dynamicA
+									  ? ComputeInverseInertiaLocal(reg.try_get<Core::ColliderComponent>(hA), rbA->mass)
+									  : Vector3(0.0f, 0.0f, 0.0f);
 
 			Core::Entity entB;
 			Core::TransformComponent* transBPtr = nullptr;
@@ -57,7 +54,9 @@ namespace Physics
 						stateB = reg.try_get<Core::RigidbodyRuntimeState>(hB);
 						dynamicB = (rbB && !rbB->isKinematic && rbB->mass > 0.0f);
 						invMassB = dynamicB ? (1.0f / rbB->mass) : 0.0f;
-						invInertiaB = dynamicB ? ComputeInverseInertiaLocal(reg.try_get<Core::ColliderComponent>(hB), rbB->mass) : Vector3(0.0f, 0.0f, 0.0f);
+						invInertiaB =
+							dynamicB ? ComputeInverseInertiaLocal(reg.try_get<Core::ColliderComponent>(hB), rbB->mass)
+									 : Vector3(0.0f, 0.0f, 0.0f);
 					}
 				}
 			}
@@ -77,7 +76,9 @@ namespace Physics
 			Vector3 omegaA = (dynamicA && stateA) ? stateA->angularVelocity : Vector3(0.0f, 0.0f, 0.0f);
 			Vector3 pointVelA = velA + omegaA.Cross(rA);
 
-			Vector3 worldAnchorB = transBPtr ? (transBPtr->position + Vector3::Transform(j.localAnchorB, transBPtr->rotation)) : j.localAnchorB;
+			Vector3 worldAnchorB = transBPtr
+									   ? (transBPtr->position + Vector3::Transform(j.localAnchorB, transBPtr->rotation))
+									   : j.localAnchorB;
 			Vector3 rB = transBPtr ? (worldAnchorB - transBPtr->position) : Vector3(0.0f, 0.0f, 0.0f);
 			Vector3 velB = (dynamicB && stateB) ? stateB->linearVelocity : Vector3(0.0f, 0.0f, 0.0f);
 			Vector3 omegaB = (dynamicB && stateB) ? stateB->angularVelocity : Vector3(0.0f, 0.0f, 0.0f);
@@ -92,7 +93,8 @@ namespace Physics
 
 				if (j.springStiffness > 0.0f)
 				{
-					float targetDist = (j.minDistance > 0.0f) ? ((j.minDistance + j.maxDistance) * 0.5f) : j.maxDistance;
+					float targetDist =
+						(j.minDistance > 0.0f) ? ((j.minDistance + j.maxDistance) * 0.5f) : j.maxDistance;
 					float displacement = dist - targetDist;
 					float relVel = (pointVelB - pointVelA).Dot(dir);
 					float springForce = j.springStiffness * displacement + j.springDamping * relVel;
@@ -130,8 +132,11 @@ namespace Physics
 						Vector3 normal = dir * sign;
 						Vector3 rAxN = rA.Cross(normal);
 						Vector3 rBxN = rB.Cross(normal);
-						float angEffA = (invMassA > 0.0f) ? rAxN.Dot(ApplyInverseInertia(rAxN, transA.rotation, invInertiaA)) : 0.0f;
-						float angEffB = (invMassB > 0.0f) ? rBxN.Dot(ApplyInverseInertia(rBxN, rotB, invInertiaB)) : 0.0f;
+						float angEffA = (invMassA > 0.0f)
+											? rAxN.Dot(ApplyInverseInertia(rAxN, transA.rotation, invInertiaA))
+											: 0.0f;
+						float angEffB =
+							(invMassB > 0.0f) ? rBxN.Dot(ApplyInverseInertia(rBxN, rotB, invInertiaB)) : 0.0f;
 						float effMass = totalInvMass + angEffA + angEffB;
 
 						if (effMass > 1e-6f)
@@ -148,12 +153,14 @@ namespace Physics
 								if (invMassA > 0.0f && stateA)
 								{
 									stateA->linearVelocity += impulse * invMassA;
-									stateA->angularVelocity += ApplyInverseInertia(rA.Cross(impulse), transA.rotation, invInertiaA);
+									stateA->angularVelocity +=
+										ApplyInverseInertia(rA.Cross(impulse), transA.rotation, invInertiaA);
 								}
 								if (invMassB > 0.0f && stateB)
 								{
 									stateB->linearVelocity -= impulse * invMassB;
-									stateB->angularVelocity -= ApplyInverseInertia(rB.Cross(impulse), rotB, invInertiaB);
+									stateB->angularVelocity -=
+										ApplyInverseInertia(rB.Cross(impulse), rotB, invInertiaB);
 								}
 							}
 						}
@@ -169,7 +176,8 @@ namespace Physics
 					Vector3 dir = posErr / errDist;
 					Vector3 rAxD = rA.Cross(dir);
 					Vector3 rBxD = rB.Cross(dir);
-					float angEffA = (invMassA > 0.0f) ? rAxD.Dot(ApplyInverseInertia(rAxD, transA.rotation, invInertiaA)) : 0.0f;
+					float angEffA =
+						(invMassA > 0.0f) ? rAxD.Dot(ApplyInverseInertia(rAxD, transA.rotation, invInertiaA)) : 0.0f;
 					float angEffB = (invMassB > 0.0f) ? rBxD.Dot(ApplyInverseInertia(rBxD, rotB, invInertiaB)) : 0.0f;
 					float effMass = totalInvMass + angEffA + angEffB;
 
@@ -196,7 +204,8 @@ namespace Physics
 					Vector3 vDir = relV / relSpeed;
 					Vector3 rAxV = rA.Cross(vDir);
 					Vector3 rBxV = rB.Cross(vDir);
-					float angV_A = (invMassA > 0.0f) ? rAxV.Dot(ApplyInverseInertia(rAxV, transA.rotation, invInertiaA)) : 0.0f;
+					float angV_A =
+						(invMassA > 0.0f) ? rAxV.Dot(ApplyInverseInertia(rAxV, transA.rotation, invInertiaA)) : 0.0f;
 					float angV_B = (invMassB > 0.0f) ? rBxV.Dot(ApplyInverseInertia(rBxV, rotB, invInertiaB)) : 0.0f;
 					float effMassV = totalInvMass + angV_A + angV_B;
 					if (effMassV > 1e-6f)
@@ -219,24 +228,31 @@ namespace Physics
 				if (j.type == JointType::Hinge)
 				{
 					Vector3 worldHingeA = Vector3::Transform(j.localAxisA, transA.rotation);
-					if (worldHingeA.LengthSquared() > 1e-5f) worldHingeA.Normalize(); else worldHingeA = Vector3(1.0f, 0.0f, 0.0f);
-					Vector3 worldHingeB = transBPtr ? Vector3::Transform(j.localAxisB, transBPtr->rotation) : j.localAxisB;
-					if (worldHingeB.LengthSquared() > 1e-5f) worldHingeB.Normalize(); else worldHingeB = Vector3(1.0f, 0.0f, 0.0f);
+					if (worldHingeA.LengthSquared() > 1e-5f) worldHingeA.Normalize();
+					else worldHingeA = Vector3(1.0f, 0.0f, 0.0f);
+					Vector3 worldHingeB =
+						transBPtr ? Vector3::Transform(j.localAxisB, transBPtr->rotation) : j.localAxisB;
+					if (worldHingeB.LengthSquared() > 1e-5f) worldHingeB.Normalize();
+					else worldHingeB = Vector3(1.0f, 0.0f, 0.0f);
 
 					Vector3 axisCross = worldHingeA.Cross(worldHingeB);
 					float crossLen = axisCross.Length();
 					if (crossLen > 1e-4f)
 					{
 						Vector3 cDir = axisCross / crossLen;
-						float angKA = (invMassA > 0.0f) ? cDir.Dot(ApplyInverseInertia(cDir, transA.rotation, invInertiaA)) : 0.0f;
+						float angKA = (invMassA > 0.0f)
+										  ? cDir.Dot(ApplyInverseInertia(cDir, transA.rotation, invInertiaA))
+										  : 0.0f;
 						float angKB = (invMassB > 0.0f) ? cDir.Dot(ApplyInverseInertia(cDir, rotB, invInertiaB)) : 0.0f;
 						float totalAngK = angKA + angKB;
 						if (totalAngK > 1e-6f)
 						{
 							float corr = (crossLen * 0.2f) / totalAngK;
 							Vector3 tImp = cDir * corr;
-							if (invMassA > 0.0f && stateA) stateA->angularVelocity += ApplyInverseInertia(tImp, transA.rotation, invInertiaA);
-							if (invMassB > 0.0f && stateB) stateB->angularVelocity -= ApplyInverseInertia(tImp, rotB, invInertiaB);
+							if (invMassA > 0.0f && stateA)
+								stateA->angularVelocity += ApplyInverseInertia(tImp, transA.rotation, invInertiaA);
+							if (invMassB > 0.0f && stateB)
+								stateB->angularVelocity -= ApplyInverseInertia(tImp, rotB, invInertiaB);
 						}
 					}
 
@@ -248,23 +264,29 @@ namespace Physics
 					if (perpSpeed > 1e-5f)
 					{
 						Vector3 pDir = wPerp / perpSpeed;
-						float angKA = (invMassA > 0.0f) ? pDir.Dot(ApplyInverseInertia(pDir, transA.rotation, invInertiaA)) : 0.0f;
+						float angKA = (invMassA > 0.0f)
+										  ? pDir.Dot(ApplyInverseInertia(pDir, transA.rotation, invInertiaA))
+										  : 0.0f;
 						float angKB = (invMassB > 0.0f) ? pDir.Dot(ApplyInverseInertia(pDir, rotB, invInertiaB)) : 0.0f;
 						float totalAngK = angKA + angKB;
 						if (totalAngK > 1e-6f)
 						{
 							float imp = perpSpeed / totalAngK;
 							Vector3 tImp = pDir * imp;
-							if (invMassA > 0.0f && stateA) stateA->angularVelocity += ApplyInverseInertia(tImp, transA.rotation, invInertiaA);
-							if (invMassB > 0.0f && stateB) stateB->angularVelocity -= ApplyInverseInertia(tImp, rotB, invInertiaB);
+							if (invMassA > 0.0f && stateA)
+								stateA->angularVelocity += ApplyInverseInertia(tImp, transA.rotation, invInertiaA);
+							if (invMassB > 0.0f && stateB)
+								stateB->angularVelocity -= ApplyInverseInertia(tImp, rotB, invInertiaB);
 						}
 					}
 
 					if (j.enableAngularLimits)
 					{
-						Vector3 uA = (std::abs(j.localAxisA.y) < 0.9f) ? j.localAxisA.Cross(Vector3(0.0f, 1.0f, 0.0f)) : j.localAxisA.Cross(Vector3(1.0f, 0.0f, 0.0f));
+						Vector3 uA = (std::abs(j.localAxisA.y) < 0.9f) ? j.localAxisA.Cross(Vector3(0.0f, 1.0f, 0.0f))
+																	   : j.localAxisA.Cross(Vector3(1.0f, 0.0f, 0.0f));
 						uA.Normalize();
-						Vector3 uB = (std::abs(j.localAxisB.y) < 0.9f) ? j.localAxisB.Cross(Vector3(0.0f, 1.0f, 0.0f)) : j.localAxisB.Cross(Vector3(1.0f, 0.0f, 0.0f));
+						Vector3 uB = (std::abs(j.localAxisB.y) < 0.9f) ? j.localAxisB.Cross(Vector3(0.0f, 1.0f, 0.0f))
+																	   : j.localAxisB.Cross(Vector3(1.0f, 0.0f, 0.0f));
 						uB.Normalize();
 
 						Vector3 worldUA = Vector3::Transform(uA, transA.rotation);
@@ -299,15 +321,23 @@ namespace Physics
 								float relSpeedLim = (curWB - curWA).Dot(limDir);
 								if (relSpeedLim < 0.0f)
 								{
-									float angKA = (invMassA > 0.0f) ? limDir.Dot(ApplyInverseInertia(limDir, transA.rotation, invInertiaA)) : 0.0f;
-									float angKB = (invMassB > 0.0f) ? limDir.Dot(ApplyInverseInertia(limDir, rotB, invInertiaB)) : 0.0f;
+									float angKA =
+										(invMassA > 0.0f)
+											? limDir.Dot(ApplyInverseInertia(limDir, transA.rotation, invInertiaA))
+											: 0.0f;
+									float angKB = (invMassB > 0.0f)
+													  ? limDir.Dot(ApplyInverseInertia(limDir, rotB, invInertiaB))
+													  : 0.0f;
 									float totalAngK = angKA + angKB;
 									if (totalAngK > 1e-6f)
 									{
 										float imp = -relSpeedLim / totalAngK;
 										Vector3 tImp = limDir * imp;
-										if (invMassA > 0.0f && stateA) stateA->angularVelocity -= ApplyInverseInertia(tImp, transA.rotation, invInertiaA);
-										if (invMassB > 0.0f && stateB) stateB->angularVelocity += ApplyInverseInertia(tImp, rotB, invInertiaB);
+										if (invMassA > 0.0f && stateA)
+											stateA->angularVelocity -=
+												ApplyInverseInertia(tImp, transA.rotation, invInertiaA);
+										if (invMassB > 0.0f && stateB)
+											stateB->angularVelocity += ApplyInverseInertia(tImp, rotB, invInertiaB);
 									}
 								}
 							}
@@ -321,18 +351,26 @@ namespace Physics
 						float relW = (curWB - curWA).Dot(worldHingeA);
 						float deltaW = j.targetMotorVelocity - relW;
 
-						float angKA = (invMassA > 0.0f) ? worldHingeA.Dot(ApplyInverseInertia(worldHingeA, transA.rotation, invInertiaA)) : 0.0f;
-						float angKB = (invMassB > 0.0f) ? worldHingeA.Dot(ApplyInverseInertia(worldHingeA, rotB, invInertiaB)) : 0.0f;
+						float angKA =
+							(invMassA > 0.0f)
+								? worldHingeA.Dot(ApplyInverseInertia(worldHingeA, transA.rotation, invInertiaA))
+								: 0.0f;
+						float angKB = (invMassB > 0.0f)
+										  ? worldHingeA.Dot(ApplyInverseInertia(worldHingeA, rotB, invInertiaB))
+										  : 0.0f;
 						float totalAngK = angKA + angKB;
 
 						if (totalAngK > 1e-6f)
 						{
 							float desiredImpulse = deltaW / totalAngK;
-							float maxImpulse = (j.maxMotorTorque * fixedTimeStep) / static_cast<float>(solverIterations);
+							float maxImpulse =
+								(j.maxMotorTorque * fixedTimeStep) / static_cast<float>(solverIterations);
 							desiredImpulse = std::clamp(desiredImpulse, -maxImpulse, maxImpulse);
 							Vector3 tImp = worldHingeA * desiredImpulse;
-							if (invMassA > 0.0f && stateA) stateA->angularVelocity -= ApplyInverseInertia(tImp, transA.rotation, invInertiaA);
-							if (invMassB > 0.0f && stateB) stateB->angularVelocity += ApplyInverseInertia(tImp, rotB, invInertiaB);
+							if (invMassA > 0.0f && stateA)
+								stateA->angularVelocity -= ApplyInverseInertia(tImp, transA.rotation, invInertiaA);
+							if (invMassB > 0.0f && stateB)
+								stateB->angularVelocity += ApplyInverseInertia(tImp, rotB, invInertiaB);
 						}
 					}
 				}
@@ -345,15 +383,18 @@ namespace Physics
 					if (relWSpeed > 1e-5f)
 					{
 						Vector3 dir = relW / relWSpeed;
-						float angKA = (invMassA > 0.0f) ? dir.Dot(ApplyInverseInertia(dir, transA.rotation, invInertiaA)) : 0.0f;
+						float angKA =
+							(invMassA > 0.0f) ? dir.Dot(ApplyInverseInertia(dir, transA.rotation, invInertiaA)) : 0.0f;
 						float angKB = (invMassB > 0.0f) ? dir.Dot(ApplyInverseInertia(dir, rotB, invInertiaB)) : 0.0f;
 						float totalAngK = angKA + angKB;
 						if (totalAngK > 1e-6f)
 						{
 							float imp = relWSpeed / totalAngK;
 							Vector3 tImp = dir * imp;
-							if (invMassA > 0.0f && stateA) stateA->angularVelocity += ApplyInverseInertia(tImp, transA.rotation, invInertiaA);
-							if (invMassB > 0.0f && stateB) stateB->angularVelocity -= ApplyInverseInertia(tImp, rotB, invInertiaB);
+							if (invMassA > 0.0f && stateA)
+								stateA->angularVelocity += ApplyInverseInertia(tImp, transA.rotation, invInertiaA);
+							if (invMassB > 0.0f && stateB)
+								stateB->angularVelocity -= ApplyInverseInertia(tImp, rotB, invInertiaB);
 						}
 					}
 				}

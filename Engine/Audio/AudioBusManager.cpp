@@ -38,7 +38,8 @@ namespace Audio
 		}
 		else
 		{
-			Core::Log::Get().warn("Audio", "Failed to init ma_sound_group for bus '{}': code = {}", node.name, static_cast<int>(res));
+			Core::Log::Get().warn("Audio", "Failed to init ma_sound_group for bus '{}': code = {}", node.name,
+				static_cast<int>(res));
 		}
 	}
 
@@ -426,7 +427,8 @@ namespace Audio
 
 			for (const auto& pb : unparented)
 			{
-				Core::Log::Get().warn("Audio", "Could not resolve parent bus '{}' for bus '{}'. Registering under Master.", pb.parent, pb.name);
+				Core::Log::Get().warn("Audio",
+					"Could not resolve parent bus '{}' for bus '{}'. Registering under Master.", pb.parent, pb.name);
 				registerBus(pb.name, "Master");
 				setBusVolume(pb.name, pb.volume);
 				setBusMuted(pb.name, pb.muted);

@@ -45,25 +45,28 @@ namespace Core::Renderer
 			auto alloc = m_uploadRing.allocate(sizeof(CBPerObject), &obj);
 			if (alloc.isValid())
 			{
-				m_context->setConstantBufferSubrangeVS(DF_SLOT_CB_PER_OBJECT, alloc.buffer, alloc.firstConstant16, alloc.numConstants16);
+				m_context->setConstantBufferSubrangeVS(DF_SLOT_CB_PER_OBJECT, alloc.buffer, alloc.firstConstant16,
+					alloc.numConstants16);
 			}
 
 			uint32_t totalIdxCount = 0;
-			const auto& submeshes = selectLodSubmeshes(gpuMesh, mesh.distanceToCamera, scene.environment.meshLodBias, totalIdxCount);
+			const auto& submeshes =
+				selectLodSubmeshes(gpuMesh, mesh.distanceToCamera, scene.environment.meshLodBias, totalIdxCount);
 
 			if (!submeshes.empty())
 			{
 				Math::Matrix worldViewProj = mesh.world * scene.camera.viewProjMatrix;
 
 				const bool hasMeshOverride = !mesh.materialPath.empty() &&
-					mesh.materialPath != "/engine/Content/Default.mat" &&
-					mesh.materialPath != "Default.mat";
+											 mesh.materialPath != "/engine/Content/Default.mat" &&
+											 mesh.materialPath != "Default.mat";
 
 				uint32_t pendingStart = 0, pendingCount = 0;
 				int32_t pendingBaseVertex = 0;
 				bool pendingTwoSided = false;
 
-				auto flushPendingDraw = [&]() {
+				auto flushPendingDraw = [&]()
+				{
 					if (pendingCount > 0)
 					{
 						if (pendingTwoSided) m_context->setRasterizerState(m_rsCullNone);
@@ -101,9 +104,10 @@ namespace Core::Renderer
 						continue;
 					}
 
-					Material* mat = hasMeshOverride
-						? (mesh.material ? mesh.material.get() : getOrCreateMaterial(mesh.materialPath).get())
-						: (sub.resolvedDefaultMaterial ? sub.resolvedDefaultMaterial : mesh.material.get());
+					Material* mat =
+						hasMeshOverride
+							? (mesh.material ? mesh.material.get() : getOrCreateMaterial(mesh.materialPath).get())
+							: (sub.resolvedDefaultMaterial ? sub.resolvedDefaultMaterial : mesh.material.get());
 
 					if (sub.isAlphaCutout && m_psDepthCutout)
 					{
@@ -172,7 +176,8 @@ namespace Core::Renderer
 			auto alloc = m_uploadRing.allocate(sizeof(CBPerObject), &obj);
 			if (alloc.isValid())
 			{
-				m_context->setConstantBufferSubrangeVS(DF_SLOT_CB_PER_OBJECT, alloc.buffer, alloc.firstConstant16, alloc.numConstants16);
+				m_context->setConstantBufferSubrangeVS(DF_SLOT_CB_PER_OBJECT, alloc.buffer, alloc.firstConstant16,
+					alloc.numConstants16);
 			}
 
 			m_context->drawIndexed(gpuMesh.indexCount, 0, 0);

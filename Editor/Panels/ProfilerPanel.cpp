@@ -50,7 +50,8 @@ namespace Editor
 		}
 		else
 		{
-			Core::Log::Get().warn("Profiler", "Neither RenderDoc nor PIX is attached. Launch Editor through RenderDoc or PIX to capture frames.");
+			Core::Log::Get().warn("Profiler",
+				"Neither RenderDoc nor PIX is attached. Launch Editor through RenderDoc or PIX to capture frames.");
 		}
 	}
 
@@ -80,16 +81,19 @@ namespace Editor
 
 	void ProfilerPanel::drawPerformanceGraphs()
 	{
-		ImGui::Text("Frame Time: %.2f ms (Avg: %.2f ms) | FPS: %.1f", m_frameTimeHistory[(m_historyOffset + k_historySize - 1) % k_historySize], m_avgFrameTime, m_currentFps);
+		ImGui::Text("Frame Time: %.2f ms (Avg: %.2f ms) | FPS: %.1f",
+			m_frameTimeHistory[(m_historyOffset + k_historySize - 1) % k_historySize], m_avgFrameTime, m_currentFps);
 
 		// Frame time plot
 		char overlayText[64];
 		sprintf_s(overlayText, "%.2f ms", m_avgFrameTime);
-		ImGui::PlotLines("##FrameTimePlot", m_frameTimeHistory.data(), static_cast<int>(k_historySize), static_cast<int>(m_historyOffset), overlayText, 0.0f, 33.3f, ImVec2(0, 70));
+		ImGui::PlotLines("##FrameTimePlot", m_frameTimeHistory.data(), static_cast<int>(k_historySize),
+			static_cast<int>(m_historyOffset), overlayText, 0.0f, 33.3f, ImVec2(0, 70));
 
 		// FPS plot
 		sprintf_s(overlayText, "%.1f FPS", m_currentFps);
-		ImGui::PlotLines("##FpsPlot", m_fpsHistory.data(), static_cast<int>(k_historySize), static_cast<int>(m_historyOffset), overlayText, 0.0f, 120.0f, ImVec2(0, 50));
+		ImGui::PlotLines("##FpsPlot", m_fpsHistory.data(), static_cast<int>(k_historySize),
+			static_cast<int>(m_historyOffset), overlayText, 0.0f, 120.0f, ImVec2(0, 50));
 	}
 
 	void ProfilerPanel::drawSubsystemBreakdown()
@@ -136,7 +140,8 @@ namespace Editor
 			size_t uploadCapacity = uploadRing.getCapacity();
 			ImGui::Text("UploadRing Allocation:");
 			ImGui::NextColumn();
-			ImGui::Text("%.2f KB / %.2f MB", static_cast<float>(uploadAllocated) / 1024.0f, static_cast<float>(uploadCapacity) / (1024.0f * 1024.0f));
+			ImGui::Text("%.2f KB / %.2f MB", static_cast<float>(uploadAllocated) / 1024.0f,
+				static_cast<float>(uploadCapacity) / (1024.0f * 1024.0f));
 			ImGui::NextColumn();
 
 			auto& frameArena = Core::EngineContext::Get().frameArena;
@@ -145,10 +150,8 @@ namespace Editor
 			size_t arenaCap = frameArena.getCapacity();
 			ImGui::Text("FrameArena Usage (Peak):");
 			ImGui::NextColumn();
-			ImGui::Text("%.2f KB (Peak: %.2f KB) / %.2f MB",
-				static_cast<float>(arenaUsed) / 1024.0f,
-				static_cast<float>(arenaHWM) / 1024.0f,
-				static_cast<float>(arenaCap) / (1024.0f * 1024.0f));
+			ImGui::Text("%.2f KB (Peak: %.2f KB) / %.2f MB", static_cast<float>(arenaUsed) / 1024.0f,
+				static_cast<float>(arenaHWM) / 1024.0f, static_cast<float>(arenaCap) / (1024.0f * 1024.0f));
 			ImGui::NextColumn();
 
 			if (gpuMem.totalBudget > 0)
@@ -157,7 +160,8 @@ namespace Editor
 				float budgetMB = static_cast<float>(gpuMem.totalBudget) / (1024.0f * 1024.0f);
 				ImGui::Text("Dedicated Video Memory:");
 				ImGui::NextColumn();
-				ImGui::Text("%.1f MB / %.1f MB (%.1f%%)", usedMB, budgetMB, (usedMB / (budgetMB > 0.0f ? budgetMB : 1.0f)) * 100.0f);
+				ImGui::Text("%.1f MB / %.1f MB (%.1f%%)", usedMB, budgetMB,
+					(usedMB / (budgetMB > 0.0f ? budgetMB : 1.0f)) * 100.0f);
 				ImGui::NextColumn();
 			}
 
@@ -197,25 +201,21 @@ namespace Editor
 
 			ImGui::Text("DoubleBuffered Usage (Peak):");
 			ImGui::NextColumn();
-			ImGui::Text("%.2f KB (Peak: %.2f KB) / %.2f MB",
-				static_cast<float>(dbUsed) / 1024.0f,
-				static_cast<float>(dbHWM) / 1024.0f,
-				static_cast<float>(dbCap) / (1024.0f * 1024.0f));
+			ImGui::Text("%.2f KB (Peak: %.2f KB) / %.2f MB", static_cast<float>(dbUsed) / 1024.0f,
+				static_cast<float>(dbHWM) / 1024.0f, static_cast<float>(dbCap) / (1024.0f * 1024.0f));
 			ImGui::NextColumn();
 
 			// Total Tracked Memory
 			auto totalStats = memSys.getTotalStats();
 			ImGui::Text("Total Tracked Active:");
 			ImGui::NextColumn();
-			ImGui::Text("%.2f KB (Peak: %.2f KB)",
-				static_cast<float>(totalStats.activeBytes) / 1024.0f,
+			ImGui::Text("%.2f KB (Peak: %.2f KB)", static_cast<float>(totalStats.activeBytes) / 1024.0f,
 				static_cast<float>(totalStats.peakBytes) / 1024.0f);
 			ImGui::NextColumn();
 
 			ImGui::Text("Total Tracked Allocs:");
 			ImGui::NextColumn();
-			ImGui::Text("%llu active (%llu total)",
-				static_cast<unsigned long long>(totalStats.activeAllocationCount),
+			ImGui::Text("%llu active (%llu total)", static_cast<unsigned long long>(totalStats.activeAllocationCount),
 				static_cast<unsigned long long>(totalStats.totalAllocationCount));
 			ImGui::NextColumn();
 
@@ -225,23 +225,16 @@ namespace Editor
 			ImGui::NextColumn();
 
 			// Per-tag breakdown
-			constexpr Core::MemoryTag tags[] = {
-				Core::MemoryTag::Default,
-				Core::MemoryTag::Core,
-				Core::MemoryTag::Renderer,
-				Core::MemoryTag::Physics,
-				Core::MemoryTag::Audio,
-				Core::MemoryTag::ECS,
-				Core::MemoryTag::UI
-			};
+			constexpr Core::MemoryTag tags[] = {Core::MemoryTag::Default, Core::MemoryTag::Core,
+				Core::MemoryTag::Renderer, Core::MemoryTag::Physics, Core::MemoryTag::Audio, Core::MemoryTag::ECS,
+				Core::MemoryTag::UI};
 
 			for (auto tag : tags)
 			{
 				auto stats = memSys.getTagStats(tag);
 				ImGui::Text("Tag [%s]:", Core::GetMemoryTagName(tag));
 				ImGui::NextColumn();
-				ImGui::Text("%.2f KB (Peak: %.2f KB) | %llu allocs",
-					static_cast<float>(stats.activeBytes) / 1024.0f,
+				ImGui::Text("%.2f KB (Peak: %.2f KB) | %llu allocs", static_cast<float>(stats.activeBytes) / 1024.0f,
 					static_cast<float>(stats.peakBytes) / 1024.0f,
 					static_cast<unsigned long long>(stats.activeAllocationCount));
 				ImGui::NextColumn();
@@ -265,7 +258,8 @@ namespace Editor
 			}
 			else
 			{
-				ImGui::TextColored(ImVec4(0.9f, 0.7f, 0.2f, 1.0f), "Neither RenderDoc nor PIX detected in current process.");
+				ImGui::TextColored(ImVec4(0.9f, 0.7f, 0.2f, 1.0f),
+					"Neither RenderDoc nor PIX detected in current process.");
 			}
 
 			if (ImGui::Button("Capture Frame", ImVec2(140.0f, 28.0f)))

@@ -19,7 +19,8 @@ namespace Core::Renderer
 	{
 		CBPerMaterial data{};
 		data.baseColorFactor = m_baseColor;
-		data.emissiveFactor = Math::Vector4(m_emissiveColor.x, m_emissiveColor.y, m_emissiveColor.z, m_emissiveIntensity);
+		data.emissiveFactor =
+			Math::Vector4(m_emissiveColor.x, m_emissiveColor.y, m_emissiveColor.z, m_emissiveIntensity);
 		data.tilingOffset = Math::Vector4(m_uvTiling.x, m_uvTiling.y, m_uvOffset.x, m_uvOffset.y);
 		data.roughnessFactor = m_roughness;
 		data.metallicFactor = m_metallic;
@@ -28,9 +29,12 @@ namespace Core::Renderer
 		data.alphaCutoff = m_alphaCutoff;
 		data.transmissionFactor = m_transmissionFactor;
 		data.sheenFactor = m_sheenFactor;
-		data.transmissionColor = Math::Vector4(m_transmissionColor.x, m_transmissionColor.y, m_transmissionColor.z, m_clearCoatFactor);
-		data.detailTilingScale = Math::Vector4(m_detailTiling.x, m_detailTiling.y, m_detailNormalScale, m_detailAlbedoScale);
-		data.extraMaterialParams = Math::Vector4(m_clearCoatFactor, m_clearCoatRoughness, m_anisotropyFactor, m_anisotropyRotation);
+		data.transmissionColor =
+			Math::Vector4(m_transmissionColor.x, m_transmissionColor.y, m_transmissionColor.z, m_clearCoatFactor);
+		data.detailTilingScale =
+			Math::Vector4(m_detailTiling.x, m_detailTiling.y, m_detailNormalScale, m_detailAlbedoScale);
+		data.extraMaterialParams =
+			Math::Vector4(m_clearCoatFactor, m_clearCoatRoughness, m_anisotropyFactor, m_anisotropyRotation);
 
 		uint32_t flags = 0;
 		if (!m_albedoPath.empty() || m_albedoTexture) flags |= DF_MAT_FLAG_HAS_ALBEDO_MAP;
@@ -74,10 +78,14 @@ namespace Core::Renderer
 
 			if (j.contains("roughness") && j["roughness"].is_number()) m_roughness = j["roughness"].get<float>();
 			if (j.contains("metallic") && j["metallic"].is_number()) m_metallic = j["metallic"].get<float>();
-			if (j.contains("normalScale") && j["normalScale"].is_number()) m_normalScale = j["normalScale"].get<float>();
-			if (j.contains("occlusionStrength") && j["occlusionStrength"].is_number()) m_occlusionStrength = j["occlusionStrength"].get<float>();
-			if (j.contains("alphaCutoff") && j["alphaCutoff"].is_number()) m_alphaCutoff = j["alphaCutoff"].get<float>();
-			if (j.contains("emissiveIntensity") && j["emissiveIntensity"].is_number()) m_emissiveIntensity = j["emissiveIntensity"].get<float>();
+			if (j.contains("normalScale") && j["normalScale"].is_number())
+				m_normalScale = j["normalScale"].get<float>();
+			if (j.contains("occlusionStrength") && j["occlusionStrength"].is_number())
+				m_occlusionStrength = j["occlusionStrength"].get<float>();
+			if (j.contains("alphaCutoff") && j["alphaCutoff"].is_number())
+				m_alphaCutoff = j["alphaCutoff"].get<float>();
+			if (j.contains("emissiveIntensity") && j["emissiveIntensity"].is_number())
+				m_emissiveIntensity = j["emissiveIntensity"].get<float>();
 
 			if (j.contains("emissive") && j["emissive"].is_array() && j["emissive"].size() >= 3)
 			{
@@ -103,26 +111,40 @@ namespace Core::Renderer
 				m_uvOffset.y = j["offset"][1].get<float>();
 			}
 
-			if (j.contains("flipNormalY") && j["flipNormalY"].is_boolean()) m_flipNormalY = j["flipNormalY"].get<bool>();
-			if (j.contains("isORMPacked") && j["isORMPacked"].is_boolean()) m_isORMPacked = j["isORMPacked"].get<bool>();
+			if (j.contains("flipNormalY") && j["flipNormalY"].is_boolean())
+				m_flipNormalY = j["flipNormalY"].get<bool>();
+			if (j.contains("isORMPacked") && j["isORMPacked"].is_boolean())
+				m_isORMPacked = j["isORMPacked"].get<bool>();
 			if (j.contains("twoSided") && j["twoSided"].is_boolean()) m_twoSided = j["twoSided"].get<bool>();
-			if (j.contains("isMaskMapPacked") && j["isMaskMapPacked"].is_boolean()) m_isMaskMapPacked = j["isMaskMapPacked"].get<bool>();
+			if (j.contains("isMaskMapPacked") && j["isMaskMapPacked"].is_boolean())
+				m_isMaskMapPacked = j["isMaskMapPacked"].get<bool>();
 			if (j.contains("isCloth") && j["isCloth"].is_boolean()) m_isCloth = j["isCloth"].get<bool>();
-			if (j.contains("isTransmission") && j["isTransmission"].is_boolean()) m_isTransmission = j["isTransmission"].get<bool>();
+			if (j.contains("isTransmission") && j["isTransmission"].is_boolean())
+				m_isTransmission = j["isTransmission"].get<bool>();
 			if (j.contains("clearCoat") && j["clearCoat"].is_boolean()) m_isClearCoat = j["clearCoat"].get<bool>();
-			if (j.contains("clearCoatFactor") && j["clearCoatFactor"].is_number()) m_clearCoatFactor = j["clearCoatFactor"].get<float>();
-			if (j.contains("clearCoatRoughness") && j["clearCoatRoughness"].is_number()) m_clearCoatRoughness = j["clearCoatRoughness"].get<float>();
+			if (j.contains("clearCoatFactor") && j["clearCoatFactor"].is_number())
+				m_clearCoatFactor = j["clearCoatFactor"].get<float>();
+			if (j.contains("clearCoatRoughness") && j["clearCoatRoughness"].is_number())
+				m_clearCoatRoughness = j["clearCoatRoughness"].get<float>();
 			if (j.contains("anisotropy") && j["anisotropy"].is_boolean()) m_isAnisotropy = j["anisotropy"].get<bool>();
-			if (j.contains("anisotropyFactor") && j["anisotropyFactor"].is_number()) m_anisotropyFactor = j["anisotropyFactor"].get<float>();
-			if (j.contains("anisotropyRotation") && j["anisotropyRotation"].is_number()) m_anisotropyRotation = j["anisotropyRotation"].get<float>();
+			if (j.contains("anisotropyFactor") && j["anisotropyFactor"].is_number())
+				m_anisotropyFactor = j["anisotropyFactor"].get<float>();
+			if (j.contains("anisotropyRotation") && j["anisotropyRotation"].is_number())
+				m_anisotropyRotation = j["anisotropyRotation"].get<float>();
 			if (j.contains("subsurface") && j["subsurface"].is_boolean()) m_isSubsurface = j["subsurface"].get<bool>();
-			if (j.contains("subsurfaceFactor") && j["subsurfaceFactor"].is_number()) m_subsurfaceFactor = j["subsurfaceFactor"].get<float>();
-			if (j.contains("transmissionFactor") && j["transmissionFactor"].is_number()) m_transmissionFactor = j["transmissionFactor"].get<float>();
-			if (j.contains("sheenFactor") && j["sheenFactor"].is_number()) m_sheenFactor = j["sheenFactor"].get<float>();
-			if (j.contains("detailNormalScale") && j["detailNormalScale"].is_number()) m_detailNormalScale = j["detailNormalScale"].get<float>();
-			if (j.contains("detailAlbedoScale") && j["detailAlbedoScale"].is_number()) m_detailAlbedoScale = j["detailAlbedoScale"].get<float>();
+			if (j.contains("subsurfaceFactor") && j["subsurfaceFactor"].is_number())
+				m_subsurfaceFactor = j["subsurfaceFactor"].get<float>();
+			if (j.contains("transmissionFactor") && j["transmissionFactor"].is_number())
+				m_transmissionFactor = j["transmissionFactor"].get<float>();
+			if (j.contains("sheenFactor") && j["sheenFactor"].is_number())
+				m_sheenFactor = j["sheenFactor"].get<float>();
+			if (j.contains("detailNormalScale") && j["detailNormalScale"].is_number())
+				m_detailNormalScale = j["detailNormalScale"].get<float>();
+			if (j.contains("detailAlbedoScale") && j["detailAlbedoScale"].is_number())
+				m_detailAlbedoScale = j["detailAlbedoScale"].get<float>();
 
-			if (j.contains("transmissionColor") && j["transmissionColor"].is_array() && j["transmissionColor"].size() >= 3)
+			if (j.contains("transmissionColor") && j["transmissionColor"].is_array() &&
+				j["transmissionColor"].size() >= 3)
 			{
 				m_transmissionColor.x = j["transmissionColor"][0].get<float>();
 				m_transmissionColor.y = j["transmissionColor"][1].get<float>();
@@ -136,17 +158,26 @@ namespace Core::Renderer
 			}
 
 			// Texture Paths
-			if (j.contains("albedoTexture") && j["albedoTexture"].is_string()) m_albedoPath = j["albedoTexture"].get<std::string>();
-			if (j.contains("normalTexture") && j["normalTexture"].is_string()) m_normalPath = j["normalTexture"].get<std::string>();
-			if (j.contains("metallicRoughnessTexture") && j["metallicRoughnessTexture"].is_string()) m_metallicRoughnessPath = j["metallicRoughnessTexture"].get<std::string>();
-			if (j.contains("emissiveTexture") && j["emissiveTexture"].is_string()) m_emissivePath = j["emissiveTexture"].get<std::string>();
-			if (j.contains("occlusionTexture") && j["occlusionTexture"].is_string()) m_occlusionPath = j["occlusionTexture"].get<std::string>();
-			if (j.contains("detailTexture") && j["detailTexture"].is_string()) m_detailPath = j["detailTexture"].get<std::string>();
+			if (j.contains("albedoTexture") && j["albedoTexture"].is_string())
+				m_albedoPath = j["albedoTexture"].get<std::string>();
+			if (j.contains("normalTexture") && j["normalTexture"].is_string())
+				m_normalPath = j["normalTexture"].get<std::string>();
+			if (j.contains("metallicRoughnessTexture") && j["metallicRoughnessTexture"].is_string())
+				m_metallicRoughnessPath = j["metallicRoughnessTexture"].get<std::string>();
+			if (j.contains("emissiveTexture") && j["emissiveTexture"].is_string())
+				m_emissivePath = j["emissiveTexture"].get<std::string>();
+			if (j.contains("occlusionTexture") && j["occlusionTexture"].is_string())
+				m_occlusionPath = j["occlusionTexture"].get<std::string>();
+			if (j.contains("detailTexture") && j["detailTexture"].is_string())
+				m_detailPath = j["detailTexture"].get<std::string>();
 
 			// Render States
-			if (j.contains("blendMode") && j["blendMode"].is_number_integer()) m_blendMode = static_cast<BlendMode>(j["blendMode"].get<uint8_t>());
-			if (j.contains("depthMode") && j["depthMode"].is_number_integer()) m_depthMode = static_cast<DepthMode>(j["depthMode"].get<uint8_t>());
-			if (j.contains("cullMode") && j["cullMode"].is_number_integer()) m_cullMode = static_cast<RHI::CullMode>(j["cullMode"].get<uint8_t>());
+			if (j.contains("blendMode") && j["blendMode"].is_number_integer())
+				m_blendMode = static_cast<BlendMode>(j["blendMode"].get<uint8_t>());
+			if (j.contains("depthMode") && j["depthMode"].is_number_integer())
+				m_depthMode = static_cast<DepthMode>(j["depthMode"].get<uint8_t>());
+			if (j.contains("cullMode") && j["cullMode"].is_number_integer())
+				m_cullMode = static_cast<RHI::CullMode>(j["cullMode"].get<uint8_t>());
 
 			m_isDirty = false;
 			return true;
@@ -161,16 +192,16 @@ namespace Core::Renderer
 	{
 		nlohmann::json j;
 		j["name"] = m_name;
-		j["baseColor"] = { m_baseColor.x, m_baseColor.y, m_baseColor.z, m_baseColor.w };
+		j["baseColor"] = {m_baseColor.x, m_baseColor.y, m_baseColor.z, m_baseColor.w};
 		j["roughness"] = m_roughness;
 		j["metallic"] = m_metallic;
 		j["normalScale"] = m_normalScale;
 		j["occlusionStrength"] = m_occlusionStrength;
 		j["alphaCutoff"] = m_alphaCutoff;
-		j["emissive"] = { m_emissiveColor.x, m_emissiveColor.y, m_emissiveColor.z, m_emissiveIntensity };
+		j["emissive"] = {m_emissiveColor.x, m_emissiveColor.y, m_emissiveColor.z, m_emissiveIntensity};
 		j["emissiveIntensity"] = m_emissiveIntensity;
-		j["tiling"] = { m_uvTiling.x, m_uvTiling.y };
-		j["offset"] = { m_uvOffset.x, m_uvOffset.y };
+		j["tiling"] = {m_uvTiling.x, m_uvTiling.y};
+		j["offset"] = {m_uvOffset.x, m_uvOffset.y};
 		j["flipNormalY"] = m_flipNormalY;
 		j["isORMPacked"] = m_isORMPacked;
 		j["twoSided"] = m_twoSided;
@@ -187,8 +218,8 @@ namespace Core::Renderer
 		j["anisotropyRotation"] = m_anisotropyRotation;
 		j["subsurface"] = m_isSubsurface;
 		j["subsurfaceFactor"] = m_subsurfaceFactor;
-		j["transmissionColor"] = { m_transmissionColor.x, m_transmissionColor.y, m_transmissionColor.z };
-		j["detailTiling"] = { m_detailTiling.x, m_detailTiling.y };
+		j["transmissionColor"] = {m_transmissionColor.x, m_transmissionColor.y, m_transmissionColor.z};
+		j["detailTiling"] = {m_detailTiling.x, m_detailTiling.y};
 		j["detailNormalScale"] = m_detailNormalScale;
 		j["detailAlbedoScale"] = m_detailAlbedoScale;
 
@@ -221,7 +252,8 @@ namespace Core::Renderer
 		return true;
 	}
 
-	void Material::bind(RHI::IDeviceContext& context, RHI::IRHIDevice& device, const std::shared_ptr<RHI::IGpuBuffer>& materialCb) const
+	void Material::bind(RHI::IDeviceContext& context, RHI::IRHIDevice& device,
+		const std::shared_ptr<RHI::IGpuBuffer>& materialCb) const
 	{
 		if (m_vertexShader)
 		{
@@ -244,7 +276,8 @@ namespace Core::Renderer
 		// Bind Material Textures (t0..t5)
 		if (m_albedoTexture) context.setShaderResourcePS(DF_SLOT_TEX_ALBEDO, m_albedoTexture);
 		if (m_normalTexture) context.setShaderResourcePS(DF_SLOT_TEX_NORMAL, m_normalTexture);
-		if (m_metallicRoughnessTexture) context.setShaderResourcePS(DF_SLOT_TEX_METALLIC_ROUGHNESS, m_metallicRoughnessTexture);
+		if (m_metallicRoughnessTexture)
+			context.setShaderResourcePS(DF_SLOT_TEX_METALLIC_ROUGHNESS, m_metallicRoughnessTexture);
 		if (m_emissiveTexture) context.setShaderResourcePS(DF_SLOT_TEX_EMISSIVE, m_emissiveTexture);
 		if (m_occlusionTexture) context.setShaderResourcePS(DF_SLOT_TEX_OCCLUSION, m_occlusionTexture);
 		if (m_detailTexture) context.setShaderResourcePS(DF_SLOT_TEX_DETAIL, m_detailTexture);

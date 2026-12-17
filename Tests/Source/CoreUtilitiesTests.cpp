@@ -1,5 +1,5 @@
 #ifdef _MSC_VER
-#pragma warning(disable: 5285)
+#pragma warning(disable : 5285)
 #endif
 #include "doctest/doctest.h"
 #include "Engine/Core/Result.h"
@@ -116,10 +116,7 @@ TEST_CASE("Core::ThreadPool - Task Scheduling & ParallelFor")
 	CHECK(future.get() == 12345);
 
 	std::vector<int> numbers(100, 0);
-	pool.parallelFor(numbers.size(), [&numbers](size_t i)
-	{
-		numbers[i] = static_cast<int>(i * 2);
-	});
+	pool.parallelFor(numbers.size(), [&numbers](size_t i) { numbers[i] = static_cast<int>(i * 2); });
 
 	for (size_t i = 0; i < numbers.size(); ++i)
 	{
@@ -158,12 +155,11 @@ TEST_CASE("Core::VirtualFileSystem - Pak Archive Creation, FNV-1a Hashing & Read
 	std::filesystem::path tempPak = "bin/TestArchive.pak";
 
 	std::string file1Content = "DarkFire Engine Pak File 1 Content - Fast 64-bit FNV-1a lookup";
-	std::vector<uint8_t> file2Content = { 0xDE, 0xAD, 0xBE, 0xEF, 0x01, 0x02, 0x03, 0x04 };
+	std::vector<uint8_t> file2Content = {0xDE, 0xAD, 0xBE, 0xEF, 0x01, 0x02, 0x03, 0x04};
 
 	std::vector<std::pair<std::string, std::vector<uint8_t>>> testFiles = {
-		{ "/Shaders/TestVS.cso", std::vector<uint8_t>(file1Content.begin(), file1Content.end()) },
-		{ "/Assets/BinaryData.bin", file2Content }
-	};
+		{"/Shaders/TestVS.cso", std::vector<uint8_t>(file1Content.begin(), file1Content.end())},
+		{"/Assets/BinaryData.bin", file2Content}};
 
 	bool created = Core::VirtualFileSystem::CreatePakArchive(tempPak, testFiles);
 	CHECK(created);

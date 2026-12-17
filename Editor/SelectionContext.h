@@ -53,10 +53,7 @@ namespace Editor
 			}
 		}
 
-		void toggleSelection(Core::Entity entity)
-		{
-			select(entity, true);
-		}
+		void toggleSelection(Core::Entity entity) { select(entity, true); }
 
 		void selectRange(const std::vector<Core::Entity>& entities)
 		{
@@ -127,10 +124,7 @@ namespace Editor
 			else m_lockedEntities.erase(uuid);
 		}
 
-		bool isEntityLocked(Core::UUID uuid) const
-		{
-			return m_lockedEntities.find(uuid) != m_lockedEntities.end();
-		}
+		bool isEntityLocked(Core::UUID uuid) const { return m_lockedEntities.find(uuid) != m_lockedEntities.end(); }
 
 		// Entity Visibility
 		void setVisible(Core::Entity entity, bool visible)
@@ -151,19 +145,13 @@ namespace Editor
 			else m_hiddenEntities.erase(uuid);
 		}
 
-		bool isEntityVisible(Core::UUID uuid) const
-		{
-			return m_hiddenEntities.find(uuid) == m_hiddenEntities.end();
-		}
+		bool isEntityVisible(Core::UUID uuid) const { return m_hiddenEntities.find(uuid) == m_hiddenEntities.end(); }
 
 		void removeInvalidEntities()
 		{
-			m_selectedEntities.erase(
-				std::remove_if(m_selectedEntities.begin(), m_selectedEntities.end(), [](const Core::Entity& e) {
-					return !e.isValid();
-				}),
-				m_selectedEntities.end()
-			);
+			m_selectedEntities.erase(std::remove_if(m_selectedEntities.begin(), m_selectedEntities.end(),
+										 [](const Core::Entity& e) { return !e.isValid(); }),
+				m_selectedEntities.end());
 
 			if (!m_primaryEntity.isValid())
 			{

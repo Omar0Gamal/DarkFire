@@ -17,8 +17,14 @@ namespace Core
 		if (std::holds_alternative<bool>(value)) return std::get<bool>(value) ? 1 : 0;
 		if (std::holds_alternative<std::string>(value))
 		{
-			try { return std::stoi(std::get<std::string>(value)); }
-			catch (...) { return 0; }
+			try
+			{
+				return std::stoi(std::get<std::string>(value));
+			}
+			catch (...)
+			{
+				return 0;
+			}
 		}
 		return 0;
 	}
@@ -30,8 +36,14 @@ namespace Core
 		if (std::holds_alternative<bool>(value)) return std::get<bool>(value) ? 1.0f : 0.0f;
 		if (std::holds_alternative<std::string>(value))
 		{
-			try { return std::stof(std::get<std::string>(value)); }
-			catch (...) { return 0.0f; }
+			try
+			{
+				return std::stof(std::get<std::string>(value));
+			}
+			catch (...)
+			{
+				return 0.0f;
+			}
 		}
 		return 0.0f;
 	}
@@ -80,13 +92,23 @@ namespace Core
 	{
 		if (std::holds_alternative<int32_t>(value))
 		{
-			try { value = std::stoi(std::string(val)); }
-			catch (...) {}
+			try
+			{
+				value = std::stoi(std::string(val));
+			}
+			catch (...)
+			{
+			}
 		}
 		else if (std::holds_alternative<float>(value))
 		{
-			try { value = std::stof(std::string(val)); }
-			catch (...) {}
+			try
+			{
+				value = std::stof(std::string(val));
+			}
+			catch (...)
+			{
+			}
 		}
 		else if (std::holds_alternative<bool>(value))
 		{
@@ -128,65 +150,62 @@ namespace Core
 		registerCVar("net.sim.packetloss", "Simulated packet drop rate percentage (0 - 100)", 0.0f);
 		registerCVar("audio.mastervolume", "Master audio output bus volume multiplier (0.0 - 1.0)", 1.0f);
 
-		registerCommand("help", "Lists all available console variables and commands", [this](const std::vector<std::string>& args) {
-			(void)args;
-			Core::Log::Get().info("CVar", "=== DarkFire Console Variables ===");
-			for (const auto& [name, cvar] : m_cvars)
+		registerCommand("help", "Lists all available console variables and commands",
+			[this](const std::vector<std::string>& args)
 			{
-				Core::Log::Get().info("CVar", "  {} = {}  ({})", name, cvar.asString(), cvar.description);
-			}
-			Core::Log::Get().info("CVar", "=== DarkFire Commands ===");
-			for (const auto& [name, cmd] : m_commands)
+				(void)args;
+				Core::Log::Get().info("CVar", "=== DarkFire Console Variables ===");
+				for (const auto& [name, cvar] : m_cvars)
+				{
+					Core::Log::Get().info("CVar", "  {} = {}  ({})", name, cvar.asString(), cvar.description);
+				}
+				Core::Log::Get().info("CVar", "=== DarkFire Commands ===");
+				for (const auto& [name, cmd] : m_commands)
+				{
+					Core::Log::Get().info("CVar", "  {}  ({})", name, cmd.description);
+				}
+			});
+
+		registerCommand("clear", "Clears the output log",
+			[](const std::vector<std::string>&) { Core::Log::Get().clear(); });
+
+		registerCommand("mem.stats", "Logs memory allocation statistics per tag and arena high-water marks",
+			[](const std::vector<std::string>&)
 			{
-				Core::Log::Get().info("CVar", "  {}  ({})", name, cmd.description);
-			}
-		});
+				auto& memSys = Core::MemorySystem::Get();
+				auto totalStats = memSys.getTotalStats();
+				Core::Log::Get().info("Memory", "=== Memory Tag Telemetry ===");
+				for (uint8_t i = 0; i < static_cast<uint8_t>(Core::MemoryTag::Count); ++i)
+				{
+					auto tag = static_cast<Core::MemoryTag>(i);
+					auto stats = memSys.getTagStats(tag);
+					Core::Log::Get().info("Memory", "  Tag [{:8s}]: Active: {:8d} B | Peak: {:8d} B | Allocs: {:6d}",
+						Core::GetMemoryTagName(tag), stats.activeBytes, stats.peakBytes, stats.activeAllocationCount);
+				}
+				Core::Log::Get().info("Memory", "  Total Tracked: Active: {:8d} B | Peak: {:8d} B | Allocs: {:6d}",
+					totalStats.activeBytes, totalStats.peakBytes, totalStats.activeAllocationCount);
 
-		registerCommand("clear", "Clears the output log", [](const std::vector<std::string>&) {
-			Core::Log::Get().clear();
-		});
+				auto& engCtx = Core::EngineContext::Get();
+				Core::Log::Get().info("Memory", "=== Arena Statistics ===");
+				Core::Log::Get().info("Memory", "  FrameArena: High-Water Mark = {} B, Used = {} B, Capacity = {} B",
+					engCtx.frameArena.getHighWaterMark(), engCtx.frameArena.getUsedBytes(),
+					engCtx.frameArena.getCapacity());
+				Core::Log::Get().info("Memory",
+					"  DoubleBufferedArena: Buffer [{}] Current High-Water = {} B, Prev High-Water = {} B",
+					engCtx.doubleBufferedArena.getCurrentBufferIndex(),
+					engCtx.doubleBufferedArena.getCurrentArena().getHighWaterMark(),
+					engCtx.doubleBufferedArena.getPreviousArena().getHighWaterMark());
+			});
 
-		registerCommand("mem.stats", "Logs memory allocation statistics per tag and arena high-water marks", [](const std::vector<std::string>&) {
-			auto& memSys = Core::MemorySystem::Get();
-			auto totalStats = memSys.getTotalStats();
-			Core::Log::Get().info("Memory", "=== Memory Tag Telemetry ===");
-			for (uint8_t i = 0; i < static_cast<uint8_t>(Core::MemoryTag::Count); ++i)
-			{
-				auto tag = static_cast<Core::MemoryTag>(i);
-				auto stats = memSys.getTagStats(tag);
-				Core::Log::Get().info("Memory", "  Tag [{:8s}]: Active: {:8d} B | Peak: {:8d} B | Allocs: {:6d}",
-					Core::GetMemoryTagName(tag), stats.activeBytes, stats.peakBytes, stats.activeAllocationCount);
-			}
-			Core::Log::Get().info("Memory", "  Total Tracked: Active: {:8d} B | Peak: {:8d} B | Allocs: {:6d}",
-				totalStats.activeBytes, totalStats.peakBytes, totalStats.activeAllocationCount);
+		registerCommand("mem.dumpleaks", "Dumps all active allocations detected as memory leaks",
+			[](const std::vector<std::string>&) { Core::MemorySystem::DumpLeaks(); });
 
-			auto& engCtx = Core::EngineContext::Get();
-			Core::Log::Get().info("Memory", "=== Arena Statistics ===");
-			Core::Log::Get().info("Memory", "  FrameArena: High-Water Mark = {} B, Used = {} B, Capacity = {} B",
-				engCtx.frameArena.getHighWaterMark(), engCtx.frameArena.getUsedBytes(), engCtx.frameArena.getCapacity());
-			Core::Log::Get().info("Memory", "  DoubleBufferedArena: Buffer [{}] Current High-Water = {} B, Prev High-Water = {} B",
-				engCtx.doubleBufferedArena.getCurrentBufferIndex(),
-				engCtx.doubleBufferedArena.getCurrentArena().getHighWaterMark(),
-				engCtx.doubleBufferedArena.getPreviousArena().getHighWaterMark());
-		});
-
-		registerCommand("mem.dumpleaks", "Dumps all active allocations detected as memory leaks", [](const std::vector<std::string>&) {
-			Core::MemorySystem::DumpLeaks();
-		});
-
-		registerCommand("mem.benchmark", "Runs memory subsystem benchmarks", [](const std::vector<std::string>&) {
-			Core::Profiling::MemoryBenchmark::RunAll();
-		});
-
+		registerCommand("mem.benchmark", "Runs memory subsystem benchmarks",
+			[](const std::vector<std::string>&) { Core::Profiling::MemoryBenchmark::RunAll(); });
 	}
 
-	CVar* CVarSystem::registerCVar(
-		std::string_view name,
-		std::string_view description,
-		int32_t defaultValue,
-		CVarFlags flags,
-		std::function<void(const CVarValue&)> onChange
-	)
+	CVar* CVarSystem::registerCVar(std::string_view name, std::string_view description, int32_t defaultValue,
+		CVarFlags flags, std::function<void(const CVarValue&)> onChange)
 	{
 		std::string key(name);
 		CVar var;
@@ -200,13 +219,8 @@ namespace Core
 		return &m_cvars[key];
 	}
 
-	CVar* CVarSystem::registerCVar(
-		std::string_view name,
-		std::string_view description,
-		float defaultValue,
-		CVarFlags flags,
-		std::function<void(const CVarValue&)> onChange
-	)
+	CVar* CVarSystem::registerCVar(std::string_view name, std::string_view description, float defaultValue,
+		CVarFlags flags, std::function<void(const CVarValue&)> onChange)
 	{
 		std::string key(name);
 		CVar var;
@@ -220,13 +234,8 @@ namespace Core
 		return &m_cvars[key];
 	}
 
-	CVar* CVarSystem::registerCVar(
-		std::string_view name,
-		std::string_view description,
-		bool defaultValue,
-		CVarFlags flags,
-		std::function<void(const CVarValue&)> onChange
-	)
+	CVar* CVarSystem::registerCVar(std::string_view name, std::string_view description, bool defaultValue,
+		CVarFlags flags, std::function<void(const CVarValue&)> onChange)
 	{
 		std::string key(name);
 		CVar var;
@@ -240,13 +249,8 @@ namespace Core
 		return &m_cvars[key];
 	}
 
-	CVar* CVarSystem::registerCVar(
-		std::string_view name,
-		std::string_view description,
-		std::string_view defaultValue,
-		CVarFlags flags,
-		std::function<void(const CVarValue&)> onChange
-	)
+	CVar* CVarSystem::registerCVar(std::string_view name, std::string_view description, std::string_view defaultValue,
+		CVarFlags flags, std::function<void(const CVarValue&)> onChange)
 	{
 		std::string key(name);
 		CVar var;
@@ -260,25 +264,17 @@ namespace Core
 		return &m_cvars[key];
 	}
 
-	CVar* CVarSystem::registerCVar(
-		std::string_view name,
-		std::string_view description,
-		const char* defaultValue,
-		CVarFlags flags,
-		std::function<void(const CVarValue&)> onChange
-	)
+	CVar* CVarSystem::registerCVar(std::string_view name, std::string_view description, const char* defaultValue,
+		CVarFlags flags, std::function<void(const CVarValue&)> onChange)
 	{
-		return registerCVar(name, description, std::string_view(defaultValue ? defaultValue : ""), flags, std::move(onChange));
+		return registerCVar(name, description, std::string_view(defaultValue ? defaultValue : ""), flags,
+			std::move(onChange));
 	}
 
-	void CVarSystem::registerCommand(
-		std::string_view name,
-		std::string_view description,
-		CVarCommandFunc callback
-	)
+	void CVarSystem::registerCommand(std::string_view name, std::string_view description, CVarCommandFunc callback)
 	{
 		std::string key(name);
-		m_commands[key] = CVarCommand{ key, std::string(description), std::move(callback) };
+		m_commands[key] = CVarCommand{key, std::string(description), std::move(callback)};
 	}
 
 	CVar* CVarSystem::findCVar(std::string_view name)
@@ -307,7 +303,7 @@ namespace Core
 		if (commandLine.empty()) return false;
 
 		std::vector<std::string> tokens;
-		std::stringstream ss{ std::string(commandLine) };
+		std::stringstream ss{std::string(commandLine)};
 		std::string token;
 		while (ss >> token)
 		{
@@ -345,7 +341,8 @@ namespace Core
 			else
 			{
 				// Print current value
-				Core::Log::Get().info("CVar", "{} = {} ({})", cmdName, cvarIt->second.asString(), cvarIt->second.description);
+				Core::Log::Get().info("CVar", "{} = {} ({})", cmdName, cvarIt->second.asString(),
+					cvarIt->second.description);
 			}
 			return true;
 		}

@@ -35,7 +35,8 @@ namespace Editor
 		s_simulatedPayload = {};
 	}
 
-	bool AssetDragDropValidator::getSimulatedPayload(Core::AssetType& outType, Core::AssetGuid& outGuid, std::string& outPath)
+	bool AssetDragDropValidator::getSimulatedPayload(Core::AssetType& outType, Core::AssetGuid& outGuid,
+		std::string& outPath)
 	{
 		if (!s_isSimulating) return false;
 		outType = s_simulatedPayload.type;
@@ -44,7 +45,8 @@ namespace Editor
 		return true;
 	}
 
-	bool AssetDragDropValidator::acceptDrop(Core::AssetType expectedType, Core::AssetGuid& outGuid, std::string& outPath)
+	bool AssetDragDropValidator::acceptDrop(Core::AssetType expectedType, Core::AssetGuid& outGuid,
+		std::string& outPath)
 	{
 		if (s_isSimulating)
 		{
@@ -110,7 +112,8 @@ namespace Editor
 		if (ImGui::GetCurrentContext())
 		{
 			const ImGuiPayload* payload = ImGui::GetDragDropPayload();
-			if (payload && payload->IsDataType(kAssetDragDropPayloadKey) && payload->DataSize == sizeof(AssetDragDropPayload))
+			if (payload && payload->IsDataType(kAssetDragDropPayloadKey) &&
+				payload->DataSize == sizeof(AssetDragDropPayload))
 			{
 				const auto* data = static_cast<const AssetDragDropPayload*>(payload->Data);
 				return canAcceptPayload(data->type, expectedType);

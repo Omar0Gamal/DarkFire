@@ -49,25 +49,46 @@ namespace Core
 		Scene* getScene() const noexcept { return m_scene; }
 
 		template<typename T>
-		T& getComponent() { return m_entity.getComponent<T>(); }
+		T& getComponent()
+		{
+			return m_entity.getComponent<T>();
+		}
 
 		template<typename T>
-		const T& getComponent() const { return m_entity.getComponent<T>(); }
+		const T& getComponent() const
+		{
+			return m_entity.getComponent<T>();
+		}
 
 		template<typename T>
-		T* tryGetComponent() { return m_entity.tryGetComponent<T>(); }
+		T* tryGetComponent()
+		{
+			return m_entity.tryGetComponent<T>();
+		}
 
 		template<typename T>
-		const T* tryGetComponent() const { return m_entity.tryGetComponent<T>(); }
+		const T* tryGetComponent() const
+		{
+			return m_entity.tryGetComponent<T>();
+		}
 
 		template<typename T>
-		bool hasComponent() const { return m_entity.hasComponent<T>(); }
+		bool hasComponent() const
+		{
+			return m_entity.hasComponent<T>();
+		}
 
 		template<typename T, typename... Args>
-		T& addComponent(Args&&... args) { return m_entity.addComponent<T>(std::forward<Args>(args)...); }
+		T& addComponent(Args&&... args)
+		{
+			return m_entity.addComponent<T>(std::forward<Args>(args)...);
+		}
 
 		template<typename T>
-		void removeComponent() { m_entity.removeComponent<T>(); }
+		void removeComponent()
+		{
+			m_entity.removeComponent<T>();
+		}
 
 		// Lifecycle hooks
 		virtual void onCreate() {}
@@ -85,42 +106,47 @@ namespace Core
 		virtual void onValidate() {}
 
 		// Property Exposure for Editor Inspector & Serialization
-		void exposeFloat(const std::string& name, float& val, float minVal = 0.0f, float maxVal = 100.0f, float speed = 0.1f)
+		void exposeFloat(const std::string& name, float& val, float minVal = 0.0f, float maxVal = 100.0f,
+			float speed = 0.1f)
 		{
-			m_exposedProperties.push_back({ name, ScriptPropertyType::Float, &val, minVal, maxVal, speed });
+			m_exposedProperties.push_back({name, ScriptPropertyType::Float, &val, minVal, maxVal, speed});
 		}
 
 		void exposeInt(const std::string& name, int& val, int minVal = 0, int maxVal = 100)
 		{
-			m_exposedProperties.push_back({ name, ScriptPropertyType::Int, &val, static_cast<float>(minVal), static_cast<float>(maxVal), 1.0f });
+			m_exposedProperties.push_back(
+				{name, ScriptPropertyType::Int, &val, static_cast<float>(minVal), static_cast<float>(maxVal), 1.0f});
 		}
 
 		void exposeBool(const std::string& name, bool& val)
 		{
-			m_exposedProperties.push_back({ name, ScriptPropertyType::Bool, &val, 0.0f, 1.0f, 1.0f });
+			m_exposedProperties.push_back({name, ScriptPropertyType::Bool, &val, 0.0f, 1.0f, 1.0f});
 		}
 
 		void exposeVec2(const std::string& name, Vector2& val, float speed = 0.1f)
 		{
-			m_exposedProperties.push_back({ name, ScriptPropertyType::Vec2, &val, 0.0f, 0.0f, speed });
+			m_exposedProperties.push_back({name, ScriptPropertyType::Vec2, &val, 0.0f, 0.0f, speed});
 		}
 
 		void exposeVec3(const std::string& name, Vector3& val, float speed = 0.1f)
 		{
-			m_exposedProperties.push_back({ name, ScriptPropertyType::Vec3, &val, 0.0f, 0.0f, speed });
+			m_exposedProperties.push_back({name, ScriptPropertyType::Vec3, &val, 0.0f, 0.0f, speed});
 		}
 
 		void exposeColor(const std::string& name, Color& val)
 		{
-			m_exposedProperties.push_back({ name, ScriptPropertyType::Color, &val, 0.0f, 1.0f, 0.01f });
+			m_exposedProperties.push_back({name, ScriptPropertyType::Color, &val, 0.0f, 1.0f, 0.01f});
 		}
 
 		void exposeString(const std::string& name, std::string& val)
 		{
-			m_exposedProperties.push_back({ name, ScriptPropertyType::String, &val, 0.0f, 0.0f, 0.0f });
+			m_exposedProperties.push_back({name, ScriptPropertyType::String, &val, 0.0f, 0.0f, 0.0f});
 		}
 
-		[[nodiscard]] const std::vector<ScriptProperty>& getExposedProperties() const noexcept { return m_exposedProperties; }
+		[[nodiscard]] const std::vector<ScriptProperty>& getExposedProperties() const noexcept
+		{
+			return m_exposedProperties;
+		}
 		std::vector<ScriptProperty>& getExposedProperties() noexcept { return m_exposedProperties; }
 
 		std::string serializeExposedFields() const
@@ -131,42 +157,42 @@ namespace Core
 				if (!prop.dataPtr) continue;
 				switch (prop.type)
 				{
-				case ScriptPropertyType::Float:
-					j[prop.name] = *reinterpret_cast<float*>(prop.dataPtr);
-					break;
-				case ScriptPropertyType::Int:
-					j[prop.name] = *reinterpret_cast<int*>(prop.dataPtr);
-					break;
-				case ScriptPropertyType::Bool:
-					j[prop.name] = *reinterpret_cast<bool*>(prop.dataPtr);
-					break;
-				case ScriptPropertyType::Vec2:
-				{
-					const auto& v = *reinterpret_cast<Vector2*>(prop.dataPtr);
-					j[prop.name] = { v.x, v.y };
-					break;
-				}
-				case ScriptPropertyType::Vec3:
-				{
-					const auto& v = *reinterpret_cast<Vector3*>(prop.dataPtr);
-					j[prop.name] = { v.x, v.y, v.z };
-					break;
-				}
-				case ScriptPropertyType::Vec4:
-				{
-					const auto& v = *reinterpret_cast<Vector4*>(prop.dataPtr);
-					j[prop.name] = { v.x, v.y, v.z, v.w };
-					break;
-				}
-				case ScriptPropertyType::Color:
-				{
-					const auto& c = *reinterpret_cast<Color*>(prop.dataPtr);
-					j[prop.name] = { c.R(), c.G(), c.B(), c.A() };
-					break;
-				}
-				case ScriptPropertyType::String:
-					j[prop.name] = *reinterpret_cast<std::string*>(prop.dataPtr);
-					break;
+					case ScriptPropertyType::Float:
+						j[prop.name] = *reinterpret_cast<float*>(prop.dataPtr);
+						break;
+					case ScriptPropertyType::Int:
+						j[prop.name] = *reinterpret_cast<int*>(prop.dataPtr);
+						break;
+					case ScriptPropertyType::Bool:
+						j[prop.name] = *reinterpret_cast<bool*>(prop.dataPtr);
+						break;
+					case ScriptPropertyType::Vec2:
+					{
+						const auto& v = *reinterpret_cast<Vector2*>(prop.dataPtr);
+						j[prop.name] = {v.x, v.y};
+						break;
+					}
+					case ScriptPropertyType::Vec3:
+					{
+						const auto& v = *reinterpret_cast<Vector3*>(prop.dataPtr);
+						j[prop.name] = {v.x, v.y, v.z};
+						break;
+					}
+					case ScriptPropertyType::Vec4:
+					{
+						const auto& v = *reinterpret_cast<Vector4*>(prop.dataPtr);
+						j[prop.name] = {v.x, v.y, v.z, v.w};
+						break;
+					}
+					case ScriptPropertyType::Color:
+					{
+						const auto& c = *reinterpret_cast<Color*>(prop.dataPtr);
+						j[prop.name] = {c.R(), c.G(), c.B(), c.A()};
+						break;
+					}
+					case ScriptPropertyType::String:
+						j[prop.name] = *reinterpret_cast<std::string*>(prop.dataPtr);
+						break;
 				}
 			}
 			return j.dump();
@@ -184,122 +210,88 @@ namespace Core
 					const auto& val = j[prop.name];
 					switch (prop.type)
 					{
-					case ScriptPropertyType::Float:
-						if (val.is_number()) *reinterpret_cast<float*>(prop.dataPtr) = val.get<float>();
-						break;
-					case ScriptPropertyType::Int:
-						if (val.is_number_integer()) *reinterpret_cast<int*>(prop.dataPtr) = val.get<int>();
-						break;
-					case ScriptPropertyType::Bool:
-						if (val.is_boolean()) *reinterpret_cast<bool*>(prop.dataPtr) = val.get<bool>();
-						break;
-					case ScriptPropertyType::Vec2:
-						if (val.is_array() && val.size() >= 2)
-						{
-							auto* v = reinterpret_cast<Vector2*>(prop.dataPtr);
-							v->x = val[0].get<float>();
-							v->y = val[1].get<float>();
-						}
-						break;
-					case ScriptPropertyType::Vec3:
-						if (val.is_array() && val.size() >= 3)
-						{
-							auto* v = reinterpret_cast<Vector3*>(prop.dataPtr);
-							v->x = val[0].get<float>();
-							v->y = val[1].get<float>();
-							v->z = val[2].get<float>();
-						}
-						break;
-					case ScriptPropertyType::Vec4:
-						if (val.is_array() && val.size() >= 4)
-						{
-							auto* v = reinterpret_cast<Vector4*>(prop.dataPtr);
-							v->x = val[0].get<float>();
-							v->y = val[1].get<float>();
-							v->z = val[2].get<float>();
-							v->w = val[3].get<float>();
-						}
-						break;
-					case ScriptPropertyType::Color:
-						if (val.is_array() && val.size() >= 3)
-						{
-							auto* c = reinterpret_cast<Color*>(prop.dataPtr);
-							float r = val[0].get<float>();
-							float g = val[1].get<float>();
-							float b = val[2].get<float>();
-							float a = (val.size() >= 4) ? val[3].get<float>() : 1.0f;
-							*c = Color(r, g, b, a);
-						}
-						break;
-					case ScriptPropertyType::String:
-						if (val.is_string()) *reinterpret_cast<std::string*>(prop.dataPtr) = val.get<std::string>();
-						break;
+						case ScriptPropertyType::Float:
+							if (val.is_number()) *reinterpret_cast<float*>(prop.dataPtr) = val.get<float>();
+							break;
+						case ScriptPropertyType::Int:
+							if (val.is_number_integer()) *reinterpret_cast<int*>(prop.dataPtr) = val.get<int>();
+							break;
+						case ScriptPropertyType::Bool:
+							if (val.is_boolean()) *reinterpret_cast<bool*>(prop.dataPtr) = val.get<bool>();
+							break;
+						case ScriptPropertyType::Vec2:
+							if (val.is_array() && val.size() >= 2)
+							{
+								auto* v = reinterpret_cast<Vector2*>(prop.dataPtr);
+								v->x = val[0].get<float>();
+								v->y = val[1].get<float>();
+							}
+							break;
+						case ScriptPropertyType::Vec3:
+							if (val.is_array() && val.size() >= 3)
+							{
+								auto* v = reinterpret_cast<Vector3*>(prop.dataPtr);
+								v->x = val[0].get<float>();
+								v->y = val[1].get<float>();
+								v->z = val[2].get<float>();
+							}
+							break;
+						case ScriptPropertyType::Vec4:
+							if (val.is_array() && val.size() >= 4)
+							{
+								auto* v = reinterpret_cast<Vector4*>(prop.dataPtr);
+								v->x = val[0].get<float>();
+								v->y = val[1].get<float>();
+								v->z = val[2].get<float>();
+								v->w = val[3].get<float>();
+							}
+							break;
+						case ScriptPropertyType::Color:
+							if (val.is_array() && val.size() >= 3)
+							{
+								auto* c = reinterpret_cast<Color*>(prop.dataPtr);
+								float r = val[0].get<float>();
+								float g = val[1].get<float>();
+								float b = val[2].get<float>();
+								float a = (val.size() >= 4) ? val[3].get<float>() : 1.0f;
+								*c = Color(r, g, b, a);
+							}
+							break;
+						case ScriptPropertyType::String:
+							if (val.is_string()) *reinterpret_cast<std::string*>(prop.dataPtr) = val.get<std::string>();
+							break;
 					}
 				}
 			}
-			catch (...) {}
+			catch (...)
+			{
+			}
 		}
 
 		// High-Level Gameplay Helpers
-		TransformComponent& transform()
-		{
-			return m_entity.getTransform();
-		}
+		TransformComponent& transform() { return m_entity.getTransform(); }
 
-		const TransformComponent& transform() const
-		{
-			return m_entity.getTransform();
-		}
+		const TransformComponent& transform() const { return m_entity.getTransform(); }
 
-		Vector3 getPosition() const
-		{
-			return m_entity.getTransform().position;
-		}
+		Vector3 getPosition() const { return m_entity.getTransform().position; }
 
-		void setPosition(const Vector3& pos)
-		{
-			m_entity.getTransform().position = pos;
-		}
+		void setPosition(const Vector3& pos) { m_entity.getTransform().position = pos; }
 
-		Vector3 getRotationEuler() const
-		{
-			return m_entity.getTransform().eulerDegrees;
-		}
+		Vector3 getRotationEuler() const { return m_entity.getTransform().eulerDegrees; }
 
-		void setRotationEuler(const Vector3& eulerDeg)
-		{
-			m_entity.getTransform().setEulerDegrees(eulerDeg);
-		}
+		void setRotationEuler(const Vector3& eulerDeg) { m_entity.getTransform().setEulerDegrees(eulerDeg); }
 
-		Vector3 getScale() const
-		{
-			return m_entity.getTransform().scale;
-		}
+		Vector3 getScale() const { return m_entity.getTransform().scale; }
 
-		void setScale(const Vector3& s)
-		{
-			m_entity.getTransform().scale = s;
-		}
+		void setScale(const Vector3& s) { m_entity.getTransform().scale = s; }
 
-		Vector3 getForward() const
-		{
-			return m_entity.getTransform().getForward();
-		}
+		Vector3 getForward() const { return m_entity.getTransform().getForward(); }
 
-		Vector3 getRight() const
-		{
-			return m_entity.getTransform().getRight();
-		}
+		Vector3 getRight() const { return m_entity.getTransform().getRight(); }
 
-		Vector3 getUp() const
-		{
-			return m_entity.getTransform().getUp();
-		}
+		Vector3 getUp() const { return m_entity.getTransform().getUp(); }
 
-		void translate(const Vector3& delta)
-		{
-			m_entity.getTransform().position += delta;
-		}
+		void translate(const Vector3& delta) { m_entity.getTransform().position += delta; }
 
 		void rotateY(float deltaDeg)
 		{
@@ -371,20 +363,11 @@ namespace Core
 		}
 
 		// Input Helpers
-		bool isKeyDown(Platform::KeyCode key) const
-		{
-			return Platform::Input::isKeyPressed(key);
-		}
+		bool isKeyDown(Platform::KeyCode key) const { return Platform::Input::isKeyPressed(key); }
 
-		bool isKeyJustPressed(Platform::KeyCode key) const
-		{
-			return Platform::Input::isKeyJustPressed(key);
-		}
+		bool isKeyJustPressed(Platform::KeyCode key) const { return Platform::Input::isKeyJustPressed(key); }
 
-		bool isKeyJustReleased(Platform::KeyCode key) const
-		{
-			return Platform::Input::isKeyJustReleased(key);
-		}
+		bool isKeyJustReleased(Platform::KeyCode key) const { return Platform::Input::isKeyJustReleased(key); }
 
 		bool isMouseButtonDown(Platform::MouseCode button) const
 		{

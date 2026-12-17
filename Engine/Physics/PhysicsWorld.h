@@ -40,59 +40,28 @@ namespace Physics
 		void init(const Vector3& gravity, float fixedTimeStep) override;
 		void step(Core::Scene& scene, float fixedTimeStep) override;
 
-		bool raycast(
-			Core::Scene& scene,
-			const Vector3& origin,
-			const Vector3& dir,
-			float maxDist,
-			RaycastHit& outHit,
+		bool raycast(Core::Scene& scene, const Vector3& origin, const Vector3& dir, float maxDist, RaycastHit& outHit,
 			uint16_t layerMask = 0xFFFF,
-			QueryTriggerInteraction triggerInteraction = QueryTriggerInteraction::Collide
-		) override;
+			QueryTriggerInteraction triggerInteraction = QueryTriggerInteraction::Collide) override;
 
-		bool sphereCast(
-			Core::Scene& scene,
-			const Vector3& origin,
-			float radius,
-			const Vector3& dir,
-			float maxDist,
-			SweepHit& outHit,
-			uint16_t layerMask = 0xFFFF,
-			QueryTriggerInteraction triggerInteraction = QueryTriggerInteraction::Collide
-		) override;
+		bool sphereCast(Core::Scene& scene, const Vector3& origin, float radius, const Vector3& dir, float maxDist,
+			SweepHit& outHit, uint16_t layerMask = 0xFFFF,
+			QueryTriggerInteraction triggerInteraction = QueryTriggerInteraction::Collide) override;
 
-		bool boxCast(
-			Core::Scene& scene,
-			const Vector3& origin,
-			const Vector3& halfExtents,
-			const Quaternion& orientation,
-			const Vector3& dir,
-			float maxDist,
-			SweepHit& outHit,
+		bool boxCast(Core::Scene& scene, const Vector3& origin, const Vector3& halfExtents,
+			const Quaternion& orientation, const Vector3& dir, float maxDist, SweepHit& outHit,
 			uint16_t layerMask = 0xFFFF,
-			QueryTriggerInteraction triggerInteraction = QueryTriggerInteraction::Collide
-		) override;
+			QueryTriggerInteraction triggerInteraction = QueryTriggerInteraction::Collide) override;
 
-		void raycastAll(
-			Core::Scene& scene,
-			const Vector3& origin,
-			const Vector3& dir,
-			float maxDist,
-			std::vector<RaycastHit>& outHits,
-			uint16_t layerMask = 0xFFFF,
+		void raycastAll(Core::Scene& scene, const Vector3& origin, const Vector3& dir, float maxDist,
+			std::vector<RaycastHit>& outHits, uint16_t layerMask = 0xFFFF,
 			QueryTriggerInteraction triggerInteraction = QueryTriggerInteraction::Collide,
-			uint32_t maxHits = 64
-		) override;
+			uint32_t maxHits = 64) override;
 
-		void overlapSphere(
-			Core::Scene& scene,
-			const Vector3& center,
-			float radius,
-			std::vector<Core::Entity>& outEntities,
-			uint16_t layerMask = 0xFFFF,
+		void overlapSphere(Core::Scene& scene, const Vector3& center, float radius,
+			std::vector<Core::Entity>& outEntities, uint16_t layerMask = 0xFFFF,
 			QueryTriggerInteraction triggerInteraction = QueryTriggerInteraction::Collide,
-			uint32_t maxHits = 64
-		) override;
+			uint32_t maxHits = 64) override;
 
 		void setCollisionMatrix(const std::array<uint16_t, 16>& matrix) override { m_collisionMatrix = matrix; }
 		const std::array<uint16_t, 16>& getCollisionMatrix() const override { return m_collisionMatrix; }
@@ -117,38 +86,22 @@ namespace Physics
 
 	private:
 		bool canCollide(uint8_t layerA, uint8_t layerB) const noexcept;
-		void dispatchEvents(
-			Core::Scene& scene,
-			std::span<const std::pair<uint64_t, uint64_t>> currentCollisions,
-			std::span<const std::pair<uint64_t, uint64_t>> currentTriggers
-		);
-		void executeBroadphase(
-			Core::Scene& scene,
-			std::pmr::vector<entt::entity>& outColliderEntities,
-			std::pmr::vector<std::pair<size_t, size_t>>& outCandidatePairs
-		);
-		void solveConstraints(
-			Core::Scene& scene,
-			float fixedTimeStep,
-			int iter,
-			std::span<const entt::entity> colliderEntities,
-			std::span<const std::pair<size_t, size_t>> candidatePairs,
+		void dispatchEvents(Core::Scene& scene, std::span<const std::pair<uint64_t, uint64_t>> currentCollisions,
+			std::span<const std::pair<uint64_t, uint64_t>> currentTriggers);
+		void executeBroadphase(Core::Scene& scene, std::pmr::vector<entt::entity>& outColliderEntities,
+			std::pmr::vector<std::pair<size_t, size_t>>& outCandidatePairs);
+		void solveConstraints(Core::Scene& scene, float fixedTimeStep, int iter,
+			std::span<const entt::entity> colliderEntities, std::span<const std::pair<size_t, size_t>> candidatePairs,
 			std::pmr::vector<std::pair<uint64_t, uint64_t>>& currentCollisions,
-			std::pmr::vector<std::pair<uint64_t, uint64_t>>& currentTriggers
-		);
-		void solveJointConstraints(
-			Core::Scene& scene,
-			float fixedTimeStep,
-			int iter,
-			int solverIterations,
-			std::span<const JointConstraint> sortedJoints
-		);
+			std::pmr::vector<std::pair<uint64_t, uint64_t>>& currentTriggers);
+		void solveJointConstraints(Core::Scene& scene, float fixedTimeStep, int iter, int solverIterations,
+			std::span<const JointConstraint> sortedJoints);
 
 		Vector3 m_gravity = Vector3(0.0f, -9.81f, 0.0f);
 		float m_fixedTimeStep = 1.0f / 60.0f;
 		std::array<uint16_t, 16> m_collisionMatrix{};
 
-		Core::Random m_simRng{ 0x5EED1234ULL };
+		Core::Random m_simRng{0x5EED1234ULL};
 		uint64_t m_simSeed = 0x5EED1234ULL;
 		uint64_t m_tickIndex = 0;
 		uint32_t m_lastStepBroadphasePairs = 0;

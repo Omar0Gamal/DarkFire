@@ -107,32 +107,37 @@ namespace Core
 }
 
 // Lazy evaluation log macros
-#define DF_LOG_TRACE(category, fmt, ...) \
-	do { \
-		if (::Core::Log::Get().isLevelEnabled(::Core::LogLevel::Trace)) \
-			::Core::Log::Get().trace(category, fmt, ##__VA_ARGS__); \
+#define DF_LOG_TRACE(category, fmt, ...)                                                                               \
+	do                                                                                                                 \
+	{                                                                                                                  \
+		if (::Core::Log::Get().isLevelEnabled(::Core::LogLevel::Trace))                                                \
+			::Core::Log::Get().trace(category, fmt, ##__VA_ARGS__);                                                    \
 	} while (0)
 
-#define DF_LOG_INFO(category, fmt, ...) \
-	do { \
-		if (::Core::Log::Get().isLevelEnabled(::Core::LogLevel::Info)) \
-			::Core::Log::Get().info(category, fmt, ##__VA_ARGS__); \
+#define DF_LOG_INFO(category, fmt, ...)                                                                                \
+	do                                                                                                                 \
+	{                                                                                                                  \
+		if (::Core::Log::Get().isLevelEnabled(::Core::LogLevel::Info))                                                 \
+			::Core::Log::Get().info(category, fmt, ##__VA_ARGS__);                                                     \
 	} while (0)
 
-#define DF_LOG_WARN(category, fmt, ...) \
-	do { \
-		if (::Core::Log::Get().isLevelEnabled(::Core::LogLevel::Warn)) \
-			::Core::Log::Get().warn(category, fmt, ##__VA_ARGS__); \
+#define DF_LOG_WARN(category, fmt, ...)                                                                                \
+	do                                                                                                                 \
+	{                                                                                                                  \
+		if (::Core::Log::Get().isLevelEnabled(::Core::LogLevel::Warn))                                                 \
+			::Core::Log::Get().warn(category, fmt, ##__VA_ARGS__);                                                     \
 	} while (0)
 
-#define DF_LOG_ERROR(category, fmt, ...) \
-	do { \
-		if (::Core::Log::Get().isLevelEnabled(::Core::LogLevel::Error)) \
-			::Core::Log::Get().error(category, fmt, ##__VA_ARGS__); \
+#define DF_LOG_ERROR(category, fmt, ...)                                                                               \
+	do                                                                                                                 \
+	{                                                                                                                  \
+		if (::Core::Log::Get().isLevelEnabled(::Core::LogLevel::Error))                                                \
+			::Core::Log::Get().error(category, fmt, ##__VA_ARGS__);                                                    \
 	} while (0)
 
-#define DF_LOG_FATAL(category, fmt, ...) \
-	do { \
-		if (::Core::Log::Get().isLevelEnabled(::Core::LogLevel::Fatal)) \
-			::Core::Log::Get().fatal(category, fmt, ##__VA_ARGS__); \
+#define DF_LOG_FATAL(category, fmt, ...)                                                                               \
+	do                                                                                                                 \
+	{                                                                                                                  \
+		if (::Core::Log::Get().isLevelEnabled(::Core::LogLevel::Fatal))                                                \
+			::Core::Log::Get().fatal(category, fmt, ##__VA_ARGS__);                                                    \
 	} while (0)

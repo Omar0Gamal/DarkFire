@@ -213,12 +213,8 @@ namespace Editor
 	void EditorCamera::updateMatrices()
 	{
 		m_viewMatrix = Core::Math::lookAtLH(m_position, m_position + m_forward, m_up);
-		m_projectionMatrix = Core::Math::perspectiveFovLH_ReversedZ(
-			Core::Math::toRadians(m_fov),
-			m_aspectRatio,
-			m_nearZ,
-			m_farZ
-		);
+		m_projectionMatrix =
+			Core::Math::perspectiveFovLH_ReversedZ(Core::Math::toRadians(m_fov), m_aspectRatio, m_nearZ, m_farZ);
 		m_viewProjMatrix = m_viewMatrix * m_projectionMatrix;
 		m_invViewProjMatrix = m_viewProjMatrix.Invert();
 	}

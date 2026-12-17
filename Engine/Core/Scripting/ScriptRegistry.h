@@ -21,9 +21,7 @@ namespace Core
 		void registerScript(const std::string& name)
 		{
 			static_assert(std::is_base_of_v<ScriptableEntity, T>, "T must derive from ScriptableEntity");
-			m_factories[name] = []() -> std::shared_ptr<ScriptableEntity> {
-				return std::make_shared<T>();
-			};
+			m_factories[name] = []() -> std::shared_ptr<ScriptableEntity> { return std::make_shared<T>(); };
 			if (std::find(m_scriptNames.begin(), m_scriptNames.end(), name) == m_scriptNames.end())
 			{
 				m_scriptNames.push_back(name);

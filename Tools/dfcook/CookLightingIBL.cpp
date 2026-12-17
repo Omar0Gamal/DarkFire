@@ -29,8 +29,10 @@ namespace dfcook
 		{
 			static const float pitchRad = 66.0f * (PI / 180.0f);
 			static const float yawRad = -37.5f * (PI / 180.0f);
-			static const Vec3 sunDir = []() {
-				Vec3 d(std::cos(pitchRad) * std::cos(yawRad), std::sin(pitchRad), std::cos(pitchRad) * std::sin(yawRad));
+			static const Vec3 sunDir = []()
+			{
+				Vec3 d(std::cos(pitchRad) * std::cos(yawRad), std::sin(pitchRad),
+					std::cos(pitchRad) * std::sin(yawRad));
 				d.Normalize();
 				return d;
 			}();
@@ -96,15 +98,19 @@ namespace dfcook
 
 		const uint64_t brdfHash = CombineHashes(static_cast<uint64_t>(kCookerVersion), 0x42524446ULL);
 		const uint64_t colorHash = CombineHashes(static_cast<uint64_t>(kCookerVersion), 0x434F4C52ULL);
-		const uint64_t envHash = CombineHashes(static_cast<uint64_t>(kCookerVersion) ^ 0x454E5649ULL, static_cast<uint64_t>(quality));
+		const uint64_t envHash =
+			CombineHashes(static_cast<uint64_t>(kCookerVersion) ^ 0x454E5649ULL, static_cast<uint64_t>(quality));
 
 		const std::filesystem::path brdfPath = outBakedDir / "BrdfLut.dds";
 		const std::filesystem::path colorPath = outBakedDir / "ColorLut.dds";
 		const std::filesystem::path envPath = outBakedDir / "DefaultEnvIBL.dds";
 
-		const bool brdfCached = cache && std::filesystem::exists(brdfPath) && cache->isKeyUpToDate("/Content/Baked/BrdfLut.dds#cook", brdfHash);
-		const bool colorCached = cache && std::filesystem::exists(colorPath) && cache->isKeyUpToDate("/Content/Baked/ColorLut.dds#cook", colorHash);
-		const bool envCached = cache && std::filesystem::exists(envPath) && cache->isKeyUpToDate("/Content/Baked/DefaultEnvIBL.dds#cook", envHash);
+		const bool brdfCached = cache && std::filesystem::exists(brdfPath) &&
+								cache->isKeyUpToDate("/Content/Baked/BrdfLut.dds#cook", brdfHash);
+		const bool colorCached = cache && std::filesystem::exists(colorPath) &&
+								 cache->isKeyUpToDate("/Content/Baked/ColorLut.dds#cook", colorHash);
+		const bool envCached = cache && std::filesystem::exists(envPath) &&
+							   cache->isKeyUpToDate("/Content/Baked/DefaultEnvIBL.dds#cook", envHash);
 
 		if (brdfCached && colorCached && envCached)
 		{
@@ -138,8 +144,18 @@ namespace dfcook
 			uint32_t mipCount = 6;
 			uint32_t ggxSamples = 64;
 
-			if (quality == BakeQuality::Balanced) { envWidth = 512; envHeight = 256; ggxSamples = 128; }
-			else if (quality == BakeQuality::Production) { envWidth = 512; envHeight = 256; ggxSamples = 256; }
+			if (quality == BakeQuality::Balanced)
+			{
+				envWidth = 512;
+				envHeight = 256;
+				ggxSamples = 128;
+			}
+			else if (quality == BakeQuality::Production)
+			{
+				envWidth = 512;
+				envHeight = 256;
+				ggxSamples = 256;
+			}
 
 			DirectX::ScratchImage envScratch;
 			HRESULT hr = envScratch.Initialize2D(DXGI_FORMAT_R16G16B16A16_FLOAT, envWidth, envHeight, 1, mipCount);
@@ -168,43 +184,46 @@ namespace dfcook
 					uint32_t endY = std::min(h, startY + mipRowsPerThread);
 					if (startY >= h) break;
 
-					workers.emplace_back([img, startY, endY, w, h, roughness, ggxSamples]() {
-						for (uint32_t y = startY; y < endY; ++y)
+					workers.emplace_back(
+						[img, startY, endY, w, h, roughness, ggxSamples]()
 						{
-							float v = (static_cast<float>(y) + 0.5f) / static_cast<float>(h);
-							float theta = (0.5f - v) * PI;
-							float sinTheta = std::sin(theta);
-							float cosTheta = std::cos(theta);
-							uint16_t* row = reinterpret_cast<uint16_t*>(img->pixels + y * img->rowPitch);
-
-							for (uint32_t x = 0; x < w; ++x)
+							for (uint32_t y = startY; y < endY; ++y)
 							{
-								float u = (static_cast<float>(x) + 0.5f) / static_cast<float>(w);
-								float phi = (u - 0.5f) * 2.0f * PI;
-								Vec3 N(cosTheta * std::cos(phi), sinTheta, cosTheta * std::sin(phi));
-								N.Normalize();
-								Vec3 col = PrefilterEnvMapGGX(N, roughness, ggxSamples);
-								row[x * 4 + 0] = FloatToHalf(col.x);
-								row[x * 4 + 1] = FloatToHalf(col.y);
-								row[x * 4 + 2] = FloatToHalf(col.z);
-								row[x * 4 + 3] = FloatToHalf(1.0f);
+								float v = (static_cast<float>(y) + 0.5f) / static_cast<float>(h);
+								float theta = (0.5f - v) * PI;
+								float sinTheta = std::sin(theta);
+								float cosTheta = std::cos(theta);
+								uint16_t* row = reinterpret_cast<uint16_t*>(img->pixels + y * img->rowPitch);
+
+								for (uint32_t x = 0; x < w; ++x)
+								{
+									float u = (static_cast<float>(x) + 0.5f) / static_cast<float>(w);
+									float phi = (u - 0.5f) * 2.0f * PI;
+									Vec3 N(cosTheta * std::cos(phi), sinTheta, cosTheta * std::sin(phi));
+									N.Normalize();
+									Vec3 col = PrefilterEnvMapGGX(N, roughness, ggxSamples);
+									row[x * 4 + 0] = FloatToHalf(col.x);
+									row[x * 4 + 1] = FloatToHalf(col.y);
+									row[x * 4 + 2] = FloatToHalf(col.z);
+									row[x * 4 + 3] = FloatToHalf(1.0f);
+								}
 							}
-						}
-					});
+						});
 				}
-				for (auto& worker : workers) if (worker.joinable()) worker.join();
+				for (auto& worker : workers)
+					if (worker.joinable()) worker.join();
 				workers.clear();
 			}
 
-			hr = DirectX::SaveToDDSFile(
-				envScratch.GetImages(), envScratch.GetImageCount(), envScratch.GetMetadata(),
+			hr = DirectX::SaveToDDSFile(envScratch.GetImages(), envScratch.GetImageCount(), envScratch.GetMetadata(),
 				DirectX::DDS_FLAGS_NONE, envPath.c_str());
 			if (FAILED(hr))
 			{
 				std::cerr << "[dfcook] Failed to save Environment IBL DDS: " << envPath.string() << std::endl;
 				return false;
 			}
-			std::cout << "[dfcook] Baked " << mipCount << "-Mip Environment IBL (" << envWidth << "x" << envHeight << ") -> DefaultEnvIBL.dds" << std::endl;
+			std::cout << "[dfcook] Baked " << mipCount << "-Mip Environment IBL (" << envWidth << "x" << envHeight
+					  << ") -> DefaultEnvIBL.dds" << std::endl;
 			if (cache)
 			{
 				cache->invalidatePathMemo(envPath);

@@ -26,7 +26,7 @@ namespace Core::RHI
 	{
 	public:
 		static constexpr size_t DEFAULT_CAPACITY = 16 * 1024 * 1024; // 16 MB
-		static constexpr size_t ALIGNMENT = 256;                    // 256-byte alignment
+		static constexpr size_t ALIGNMENT = 256;                     // 256-byte alignment
 
 		UploadRing() = default;
 		~UploadRing() = default;

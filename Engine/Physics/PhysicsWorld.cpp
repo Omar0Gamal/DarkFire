@@ -54,9 +54,8 @@ namespace Physics
 
 	bool PhysicsWorld::removeJoint(uint32_t jointId)
 	{
-		auto it = std::remove_if(m_joints.begin(), m_joints.end(), [jointId](const JointConstraint& j) {
-			return j.jointId == jointId;
-		});
+		auto it = std::remove_if(m_joints.begin(), m_joints.end(),
+			[jointId](const JointConstraint& j) { return j.jointId == jointId; });
 		if (it != m_joints.end())
 		{
 			m_joints.erase(it, m_joints.end());
@@ -104,9 +103,8 @@ namespace Physics
 		{
 			rbEntities.push_back(entity);
 		}
-		std::sort(rbEntities.begin(), rbEntities.end(), [&](entt::entity a, entt::entity b) {
-			return GetEntityCanonicalUUID(reg, a) < GetEntityCanonicalUUID(reg, b);
-		});
+		std::sort(rbEntities.begin(), rbEntities.end(), [&](entt::entity a, entt::entity b)
+			{ return GetEntityCanonicalUUID(reg, a) < GetEntityCanonicalUUID(reg, b); });
 
 		uint32_t activeBodiesCount = 0;
 
@@ -203,11 +201,13 @@ namespace Physics
 			for (auto waterEntity : waterView)
 			{
 				const auto& water = waterView.get<Core::WaterComponent>(waterEntity);
-				float surfaceY = water.waterLevel + std::sin(transform.position.x * water.waveFrequency) * water.waveAmplitude * 0.5f;
+				float surfaceY = water.waterLevel +
+								 std::sin(transform.position.x * water.waveFrequency) * water.waveAmplitude * 0.5f;
 
 				if (transform.position.y < surfaceY + colliderRadius)
 				{
-					float submerged = std::clamp((surfaceY + colliderRadius - transform.position.y) / (2.0f * colliderRadius), 0.0f, 1.0f);
+					float submerged = std::clamp(
+						(surfaceY + colliderRadius - transform.position.y) / (2.0f * colliderRadius), 0.0f, 1.0f);
 					state.linearVelocity.y += (9.81f * water.buoyancyDensity * submerged) * fixedTimeStep;
 					state.linearVelocity *= std::max(0.0f, 1.0f - water.fluidDrag * submerged * fixedTimeStep);
 				}
@@ -279,7 +279,8 @@ namespace Physics
 							{
 								float tMid = (tLo + tHi) * 0.5f;
 								sweepTrans.position = transform.position + sweepDir * tMid;
-								Vector3 midNorm; float midPen = 0.0f;
+								Vector3 midNorm;
+								float midPen = 0.0f;
 								if (TestColliderPair(sweepCol, sweepTrans, obstacleCol, obstacleTrans, midNorm, midPen))
 								{
 									tHi = tMid;
@@ -341,11 +342,13 @@ namespace Physics
 		{
 			sortedJoints.reserve(m_joints.size());
 			sortedJoints.assign(m_joints.begin(), m_joints.end());
-			std::sort(sortedJoints.begin(), sortedJoints.end(), [](const JointConstraint& a, const JointConstraint& b) {
-				if (a.entityAUuid != b.entityAUuid) return a.entityAUuid < b.entityAUuid;
-				if (a.entityBUuid != b.entityBUuid) return a.entityBUuid < b.entityBUuid;
-				return a.jointId < b.jointId;
-			});
+			std::sort(sortedJoints.begin(), sortedJoints.end(),
+				[](const JointConstraint& a, const JointConstraint& b)
+				{
+					if (a.entityAUuid != b.entityAUuid) return a.entityAUuid < b.entityAUuid;
+					if (a.entityBUuid != b.entityBUuid) return a.entityBUuid < b.entityBUuid;
+					return a.jointId < b.jointId;
+				});
 		}
 
 		size_t numColliders = colliderEntities.size();
@@ -356,7 +359,8 @@ namespace Physics
 			{
 				if (numColliders > 0)
 				{
-					solveConstraints(scene, fixedTimeStep, iter, colliderEntities, candidatePairs, currentCollisions, currentTriggers);
+					solveConstraints(scene, fixedTimeStep, iter, colliderEntities, candidatePairs, currentCollisions,
+						currentTriggers);
 				}
 				if (!sortedJoints.empty())
 				{
@@ -366,13 +370,14 @@ namespace Physics
 		}
 
 		std::sort(currentCollisions.begin(), currentCollisions.end());
-		currentCollisions.erase(std::unique(currentCollisions.begin(), currentCollisions.end()), currentCollisions.end());
+		currentCollisions.erase(std::unique(currentCollisions.begin(), currentCollisions.end()),
+			currentCollisions.end());
 
 		std::sort(currentTriggers.begin(), currentTriggers.end());
 		currentTriggers.erase(std::unique(currentTriggers.begin(), currentTriggers.end()), currentTriggers.end());
 
 		// Prune obsolete contact manifolds
-		for (auto it = m_manifolds.begin(); it != m_manifolds.end(); )
+		for (auto it = m_manifolds.begin(); it != m_manifolds.end();)
 		{
 			if (!std::binary_search(currentCollisions.begin(), currentCollisions.end(), it->first))
 			{

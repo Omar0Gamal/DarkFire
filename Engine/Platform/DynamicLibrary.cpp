@@ -31,7 +31,8 @@ namespace Platform
 		if (!handle)
 		{
 			DWORD err = GetLastError();
-			return Core::Result<DynamicLibrary>::Err("Failed to load dynamic library: " + path.string() + " (Error code: " + std::to_string(err) + ")");
+			return Core::Result<DynamicLibrary>::Err(
+				"Failed to load dynamic library: " + path.string() + " (Error code: " + std::to_string(err) + ")");
 		}
 		return Core::Result<DynamicLibrary>::Ok(DynamicLibrary(handle));
 	}

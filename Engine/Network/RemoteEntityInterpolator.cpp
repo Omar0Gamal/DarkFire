@@ -116,10 +116,8 @@ namespace Core::Network
 		float h01 = -2.0f * u3 + 3.0f * u2;
 		float h11 = u3 - u2;
 
-		Vector3 hermitePos = s0->position * h00
-			+ s0->velocity * (h10 * deltaSec)
-			+ s1->position * h01
-			+ s1->velocity * (h11 * deltaSec);
+		Vector3 hermitePos =
+			s0->position * h00 + s0->velocity * (h10 * deltaSec) + s1->position * h01 + s1->velocity * (h11 * deltaSec);
 
 		// Overshoot clamping against bounding box of [p0, p1]
 		Vector3 bMin = Vector3::Min(s0->position, s1->position);

@@ -69,7 +69,7 @@ namespace Editor
 		{
 			if (m_history && m_selection)
 			{
-				auto duplicated = Clipboard::Duplicate({ entity }, m_scene.get(), *m_history);
+				auto duplicated = Clipboard::Duplicate({entity}, m_scene.get(), *m_history);
 				if (!duplicated.empty())
 				{
 					m_selection->select(duplicated[0], false);
@@ -145,7 +145,8 @@ namespace Editor
 
 	void HierarchyPanel::drawPanelContextMenu()
 	{
-		auto registerNewEntity = [&](Core::Entity ent) {
+		auto registerNewEntity = [&](Core::Entity ent)
+		{
 			if (m_history)
 			{
 				m_history->execute(std::make_unique<CreateEntityCommand>(m_scene.get(), ent));
@@ -313,8 +314,10 @@ namespace Editor
 				{
 					if (m_history)
 					{
-						Core::UUID oldParent = droppedEntity.getParent().isValid() ? droppedEntity.getParent().getUUID() : Core::UUID(0);
-						m_history->execute(std::make_unique<ReparentCommand>(m_scene.get(), droppedEntity.getUUID(), oldParent, entity.getUUID()));
+						Core::UUID oldParent =
+							droppedEntity.getParent().isValid() ? droppedEntity.getParent().getUUID() : Core::UUID(0);
+						m_history->execute(std::make_unique<ReparentCommand>(m_scene.get(), droppedEntity.getUUID(),
+							oldParent, entity.getUUID()));
 					}
 					else
 					{

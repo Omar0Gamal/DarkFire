@@ -51,9 +51,10 @@ TEST_CASE("M9.1: Material Editor Controller & Live Instance Preview")
 		controller.setAoMultiplier(0.7f);
 		CHECK(controller.getAoMultiplier() == doctest::Approx(0.7f));
 
-		controller.setPermutationFlags(Core::Renderer::ShaderPermutationFlags::HasAlbedoMap |
-		                               Core::Renderer::ShaderPermutationFlags::Clearcoat);
-		CHECK(Core::Renderer::hasFlag(controller.getPermutationFlags(), Core::Renderer::ShaderPermutationFlags::Clearcoat));
+		controller.setPermutationFlags(
+			Core::Renderer::ShaderPermutationFlags::HasAlbedoMap | Core::Renderer::ShaderPermutationFlags::Clearcoat);
+		CHECK(Core::Renderer::hasFlag(controller.getPermutationFlags(),
+			Core::Renderer::ShaderPermutationFlags::Clearcoat));
 
 		controller.saveMaterial();
 		CHECK_FALSE(controller.isDirty());
@@ -171,7 +172,7 @@ TEST_CASE("M9.3: Universal Typed Asset Drag-and-Drop & Viewport Ergonomics")
 		auto e3 = scene.createEntity("E3");
 
 		Editor::SelectionContext sel;
-		sel.selectRange({ e1, e2, e3 });
+		sel.selectRange({e1, e2, e3});
 		CHECK(sel.getCount() == 3);
 		CHECK(sel.isSelected(e1));
 		CHECK(sel.isSelected(e2));
@@ -200,7 +201,8 @@ TEST_CASE("M9.3: Universal Typed Asset Drag-and-Drop & Viewport Ergonomics")
 		c2.getTransform().position = Core::Vector3(10.0f, 0.0f, 0.0f);
 
 		Editor::CommandHistory history;
-		auto groupCmd = std::make_unique<Editor::GroupEntitiesCommand>(&scene, std::vector<Core::Entity>{ c1, c2 }, "GroupParent");
+		auto groupCmd =
+			std::make_unique<Editor::GroupEntitiesCommand>(&scene, std::vector<Core::Entity>{c1, c2}, "GroupParent");
 		auto* cmdPtr = groupCmd.get();
 		history.execute(std::move(groupCmd));
 
@@ -310,7 +312,8 @@ TEST_CASE("M9.4: Data-Driven InputActionMap & Zero-Allocation Queries")
 			Core::Vector2 axis2D = Platform::Input::getComposite2DAxis("Move2D");
 			(void)axis2D;
 
-			CHECK_MESSAGE(zeroHeap.getAllocationDelta() == 0, "InputActionMap queries allocated on the heap in steady state!");
+			CHECK_MESSAGE(zeroHeap.getAllocationDelta() == 0,
+				"InputActionMap queries allocated on the heap in steady state!");
 		}
 	}
 

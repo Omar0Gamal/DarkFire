@@ -12,7 +12,8 @@ namespace Physics
 	{
 	}
 
-	void KinematicCharacterController::move(Core::Scene& scene, PhysicsWorld& physics, Core::Entity characterEntity, const Vector3& displacement, float dt)
+	void KinematicCharacterController::move(Core::Scene& scene, PhysicsWorld& physics, Core::Entity characterEntity,
+		const Vector3& displacement, float dt)
 	{
 		DF_PROFILE_SCOPE("KinematicCharacterController::move");
 		if (!characterEntity.isValid())
@@ -28,7 +29,8 @@ namespace Physics
 		// 1. Initial overlap depenetration recovery
 		{
 			SweepHit depenHit;
-			if (physics.sphereCast(scene, currentPos, m_params.radius, Vector3(0.0f, -1.0f, 0.0f), 0.001f, depenHit, mask))
+			if (physics.sphereCast(scene, currentPos, m_params.radius, Vector3(0.0f, -1.0f, 0.0f), 0.001f, depenHit,
+					mask))
 			{
 				if (depenHit.startPenetrating)
 				{
@@ -109,12 +111,14 @@ namespace Physics
 						const Vector3 stepFwdPos = stepUpPos + moveDir * forwardDist;
 						SweepHit stepDownHit;
 						// Sweep back down
-						if (physics.sphereCast(scene, stepFwdPos, m_params.radius, -up, stepH + m_params.skinWidth, stepDownHit, mask))
+						if (physics.sphereCast(scene, stepFwdPos, m_params.radius, -up, stepH + m_params.skinWidth,
+								stepDownHit, mask))
 						{
 							const float landCos = std::clamp(stepDownHit.normal.Dot(up), -1.0f, 1.0f);
 							if (std::acos(landCos) <= m_params.maxSlopeAngleRad)
 							{
-								currentPos = stepFwdPos - up * (std::max)(0.0f, stepDownHit.distance - m_params.skinWidth);
+								currentPos =
+									stepFwdPos - up * (std::max)(0.0f, stepDownHit.distance - m_params.skinWidth);
 								remaining = Vector3::Zero;
 								steppedUp = true;
 							}

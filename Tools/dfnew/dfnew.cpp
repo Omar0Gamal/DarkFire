@@ -21,16 +21,15 @@ static std::string ToLowerCopy(std::string_view text)
 static bool IsExcludedTemplateDirectory(const fs::path& dirPath)
 {
 	const std::string name = ToLowerCopy(dirPath.filename().string());
-	return name == "bin" || name == "bin-int" || name == "build" ||
-		name == "intermediate" || name == ".vs" || name == ".git";
+	return name == "bin" || name == "bin-int" || name == "build" || name == "intermediate" || name == ".vs" ||
+		   name == ".git";
 }
 
 static bool IsNonProjectArtifactExtension(std::string_view ext)
 {
-	return ext == ".vcxproj" || ext == ".filters" || ext == ".user" ||
-		ext == ".sln" || ext == ".slnx" || ext == ".pdb" ||
-		ext == ".dll" || ext == ".exe" || ext == ".ilk" ||
-		ext == ".exp" || ext == ".log" || ext == ".ini";
+	return ext == ".vcxproj" || ext == ".filters" || ext == ".user" || ext == ".sln" || ext == ".slnx" ||
+		   ext == ".pdb" || ext == ".dll" || ext == ".exe" || ext == ".ilk" || ext == ".exp" || ext == ".log" ||
+		   ext == ".ini";
 }
 
 static bool ShouldSkipTemplateFile(const fs::path& filePath)
@@ -45,9 +44,9 @@ static bool ShouldSkipTemplateFile(const fs::path& filePath)
 	{
 		const fs::path underlying = filePath.stem();
 		const std::string underlyingExt = ToLowerCopy(underlying.extension().string());
-		if (IsNonProjectArtifactExtension(underlyingExt) || underlyingExt == ".dfproj" ||
-			underlyingExt == ".cpp" || underlyingExt == ".c" || underlyingExt == ".cc" ||
-			underlyingExt == ".h" || underlyingExt == ".hpp" || underlyingExt == ".inl")
+		if (IsNonProjectArtifactExtension(underlyingExt) || underlyingExt == ".dfproj" || underlyingExt == ".cpp" ||
+			underlyingExt == ".c" || underlyingExt == ".cc" || underlyingExt == ".h" || underlyingExt == ".hpp" ||
+			underlyingExt == ".inl")
 		{
 			return true;
 		}
@@ -117,7 +116,8 @@ int main(int argc, char** argv)
 
 	if (projectName.empty())
 	{
-		std::cout << "Usage: dfnew <ProjectName> [--template <Empty3D|Playground3D|GraphicsTest3D>] [--path <DestinationPath>]\n";
+		std::cout << "Usage: dfnew <ProjectName> [--template <Empty3D|Playground3D|GraphicsTest3D>] [--path "
+					 "<DestinationPath>]\n";
 		return 1;
 	}
 

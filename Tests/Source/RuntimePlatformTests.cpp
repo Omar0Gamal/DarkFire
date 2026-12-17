@@ -59,12 +59,23 @@ TEST_SUITE("Milestone P5: Runtime, Scripting & Physics")
 			int updateCount = 0;
 			int fixedCount = 0;
 
-			explicit DummyLayer(std::string name) : Layer(std::move(name)) {}
+			explicit DummyLayer(std::string name)
+				: Layer(std::move(name))
+			{
+			}
 
 			void onAttach() override { attached = true; }
 			void onDetach() override { attached = false; }
-			void onUpdate(float dt) override { (void)dt; ++updateCount; }
-			void onFixedUpdate(float fixedDt) override { (void)fixedDt; ++fixedCount; }
+			void onUpdate(float dt) override
+			{
+				(void)dt;
+				++updateCount;
+			}
+			void onFixedUpdate(float fixedDt) override
+			{
+				(void)fixedDt;
+				++fixedCount;
+			}
 		};
 
 		Runtime::LayerStack stack;

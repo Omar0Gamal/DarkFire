@@ -5,8 +5,8 @@
 #include <thread>
 
 #if defined(TRACY_ENABLE)
-	#include "tracy/Tracy.hpp"
-	#include "tracy/TracyC.h"
+#include "tracy/Tracy.hpp"
+#include "tracy/TracyC.h"
 #endif
 
 namespace Core
@@ -140,7 +140,8 @@ namespace Core
 			return true;
 		}
 		const auto start = std::chrono::steady_clock::now();
-		while (std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count() < timeoutMs)
+		while (std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count() <
+			   timeoutMs)
 		{
 			if (IsConnected())
 			{
@@ -155,7 +156,8 @@ namespace Core
 #endif
 	}
 
-	ScopedZone::ScopedZone(const char* name, const char* function, const char* file, uint32_t line, uint32_t color) noexcept
+	ScopedZone::ScopedZone(const char* name, const char* function, const char* file, uint32_t line,
+		uint32_t color) noexcept
 	{
 #if defined(TRACY_ENABLE)
 		const char* safeFile = file ? file : "";
@@ -165,16 +167,8 @@ namespace Core
 		const size_t funcLen = std::strlen(safeFunc);
 		const size_t nameLen = std::strlen(safeName);
 
-		const uint64_t srcloc = ___tracy_alloc_srcloc_name(
-			line,
-			safeFile,
-			fileLen,
-			safeFunc,
-			funcLen,
-			safeName,
-			nameLen,
-			color
-		);
+		const uint64_t srcloc =
+			___tracy_alloc_srcloc_name(line, safeFile, fileLen, safeFunc, funcLen, safeName, nameLen, color);
 		TracyCZoneCtx ctx = ___tracy_emit_zone_begin_alloc(srcloc, 1);
 		m_id = ctx.id;
 		m_active = ctx.active;
@@ -192,7 +186,7 @@ namespace Core
 #if defined(TRACY_ENABLE)
 		if (m_active != 0)
 		{
-			___tracy_emit_zone_end(TracyCZoneCtx{ m_id, m_active });
+			___tracy_emit_zone_end(TracyCZoneCtx{m_id, m_active});
 		}
 #endif
 	}

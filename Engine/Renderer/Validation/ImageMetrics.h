@@ -26,7 +26,7 @@ namespace Core::Renderer::Validation
 		uint32_t gridRows = 4;
 		uint32_t gridCols = 6;
 		// Sky patch visible through the Sponza roof opening at the reference camera.
-		NormalizedRect skyRect{ 0.453f, 0.0f, 0.547f, 0.12f };
+		NormalizedRect skyRect{0.453f, 0.0f, 0.547f, 0.12f};
 		// Linear-luminance threshold under which a pixel counts as "near black".
 		float nearBlackThreshold = 0.01f;
 	};
@@ -35,12 +35,12 @@ namespace Core::Renderer::Validation
 	{
 		uint32_t width = 0;
 		uint32_t height = 0;
-		double meanLuminance = 0.0;     // linear (Rec.709 weights)
+		double meanLuminance = 0.0; // linear (Rec.709 weights)
 		double p5 = 0.0, p25 = 0.0, p50 = 0.0, p75 = 0.0, p95 = 0.0;
-		double nearBlackPercent = 0.0;  // 0..100
-		double meanSaturation = 0.0;    // HSV saturation on sRGB values, 0..1
-		double skyLuminance = 0.0;      // linear mean luminance inside skyRect
-		double skySrgb[3] = { 0.0, 0.0, 0.0 }; // mean sRGB 0..255 inside skyRect
+		double nearBlackPercent = 0.0;       // 0..100
+		double meanSaturation = 0.0;         // HSV saturation on sRGB values, 0..1
+		double skyLuminance = 0.0;           // linear mean luminance inside skyRect
+		double skySrgb[3] = {0.0, 0.0, 0.0}; // mean sRGB 0..255 inside skyRect
 		uint32_t gridRows = 0;
 		uint32_t gridCols = 0;
 		std::vector<double> regionLuminance; // row-major gridRows x gridCols, linear mean
@@ -80,18 +80,20 @@ namespace Core::Renderer::Validation
 			const ImageStatsOptions& options = {});
 
 		// Loads any WIC-readable image (PNG/JPG) as tightly packed RGBA8.
-		static bool LoadRGBA8(const std::string& path, std::vector<uint8_t>& outPixels, uint32_t& outWidth, uint32_t& outHeight);
+		static bool LoadRGBA8(const std::string& path, std::vector<uint8_t>& outPixels, uint32_t& outWidth,
+			uint32_t& outHeight);
 
 		static ImageComparison Compare(const ImageStats& ours, const ImageStats& reference);
 
 		// Loads both files, requires identical dimensions. Returns nullopt (and fills error) on failure.
-		static std::optional<ImageComparison> CompareFiles(const std::string& oursPath, const std::string& referencePath,
-			std::string* error = nullptr, const ImageStatsOptions& options = {});
+		static std::optional<ImageComparison> CompareFiles(const std::string& oursPath,
+			const std::string& referencePath, std::string* error = nullptr, const ImageStatsOptions& options = {});
 
 		static std::vector<ValidationCheckResult> Evaluate(const ImageComparison& comparison,
 			const ReferenceMatchThresholds& thresholds = {});
 
 		static std::string ToJson(const ImageComparison& comparison, const std::vector<ValidationCheckResult>& checks);
-		static std::string ToTextReport(const ImageComparison& comparison, const std::vector<ValidationCheckResult>& checks);
+		static std::string ToTextReport(const ImageComparison& comparison,
+			const std::vector<ValidationCheckResult>& checks);
 	};
 }

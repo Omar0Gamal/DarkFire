@@ -8,9 +8,8 @@ namespace Core::Renderer
 {
 	static std::string ToLower(std::string str)
 	{
-		std::transform(str.begin(), str.end(), str.begin(), [](unsigned char c) {
-			return static_cast<char>(std::tolower(c));
-		});
+		std::transform(str.begin(), str.end(), str.begin(),
+			[](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 		return str;
 	}
 
@@ -28,53 +27,54 @@ namespace Core::Renderer
 		std::string stem = ToLower(texturePath.stem().string());
 
 		// 1. Packed ORM / ARM
-		if (ContainsAny(stem, { "_orm", "-orm", "_arm", "-arm", "occlusionroughnessmetallic", "metallicroughness" }))
+		if (ContainsAny(stem, {"_orm", "-orm", "_arm", "-arm", "occlusionroughnessmetallic", "metallicroughness"}))
 		{
 			return PBRMapType::ORM;
 		}
 
 		// 2. Normal Map (check GL vs DX)
-		if (ContainsAny(stem, { "_normal_gl", "-normal_gl", "_norm_gl", "-norm_gl", "_normalgl", "normal_opengl", "_n_gl" }))
+		if (ContainsAny(stem,
+				{"_normal_gl", "-normal_gl", "_norm_gl", "-norm_gl", "_normalgl", "normal_opengl", "_n_gl"}))
 		{
 			return PBRMapType::NormalGL;
 		}
-		if (ContainsAny(stem, { "normal", "norm", "nrm", "_nor" }))
+		if (ContainsAny(stem, {"normal", "norm", "nrm", "_nor"}))
 		{
 			return PBRMapType::Normal;
 		}
 
 		// 3. Base Color / Albedo
-		if (ContainsAny(stem, { "basecolor", "base_color", "albedo", "diffuse", "diff", "_color", "_col", "_bc", "_d" }))
+		if (ContainsAny(stem, {"basecolor", "base_color", "albedo", "diffuse", "diff", "_color", "_col", "_bc", "_d"}))
 		{
 			return PBRMapType::BaseColor;
 		}
 
 		// 4. Roughness
-		if (ContainsAny(stem, { "roughness", "rough", "_rgh", "_r" }))
+		if (ContainsAny(stem, {"roughness", "rough", "_rgh", "_r"}))
 		{
 			return PBRMapType::Roughness;
 		}
 
 		// 5. Metallic
-		if (ContainsAny(stem, { "metallic", "metalness", "metal", "_met", "_m" }))
+		if (ContainsAny(stem, {"metallic", "metalness", "metal", "_met", "_m"}))
 		{
 			return PBRMapType::Metallic;
 		}
 
 		// 6. Ambient Occlusion
-		if (ContainsAny(stem, { "ambientocclusion", "ambient_occlusion", "_ao", "-ao", "occlusion", "_occ" }))
+		if (ContainsAny(stem, {"ambientocclusion", "ambient_occlusion", "_ao", "-ao", "occlusion", "_occ"}))
 		{
 			return PBRMapType::AmbientOcclusion;
 		}
 
 		// 7. Emissive
-		if (ContainsAny(stem, { "emissive", "emission", "emit", "_e" }))
+		if (ContainsAny(stem, {"emissive", "emission", "emit", "_e"}))
 		{
 			return PBRMapType::Emissive;
 		}
 
 		// 8. Height / Displacement
-		if (ContainsAny(stem, { "height", "displacement", "disp" }))
+		if (ContainsAny(stem, {"height", "displacement", "disp"}))
 		{
 			return PBRMapType::Height;
 		}
@@ -82,7 +82,8 @@ namespace Core::Renderer
 		return PBRMapType::Unknown;
 	}
 
-	PBRTextureSet PBRTextureImporter::scanDirectory(const std::filesystem::path& dirPath, const std::string& preferredName)
+	PBRTextureSet PBRTextureImporter::scanDirectory(const std::filesystem::path& dirPath,
+		const std::string& preferredName)
 	{
 		PBRTextureSet set{};
 		set.materialName = preferredName.empty() ? dirPath.stem().string() : preferredName;
@@ -92,7 +93,7 @@ namespace Core::Renderer
 			return set;
 		}
 
-		const std::vector<std::string> validExts = { ".png", ".jpg", ".jpeg", ".tga", ".dds", ".bmp", ".tif", ".tiff" };
+		const std::vector<std::string> validExts = {".png", ".jpg", ".jpeg", ".tga", ".dds", ".bmp", ".tif", ".tiff"};
 
 		for (const auto& entry : std::filesystem::directory_iterator(dirPath))
 		{
@@ -104,47 +105,44 @@ namespace Core::Renderer
 			PBRMapType type = deduceMapType(entry.path());
 			switch (type)
 			{
-			case PBRMapType::BaseColor:
-				if (set.baseColorPath.empty()) set.baseColorPath = entry.path();
-				break;
-			case PBRMapType::Normal:
-				if (set.normalPath.empty()) set.normalPath = entry.path();
-				break;
-			case PBRMapType::NormalGL:
-				if (set.normalPath.empty())
-				{
-					set.normalPath = entry.path();
-					set.isNormalGL = true;
-				}
-				break;
-			case PBRMapType::ORM:
-				if (set.ormPath.empty()) set.ormPath = entry.path();
-				break;
-			case PBRMapType::Roughness:
-				if (set.roughnessPath.empty()) set.roughnessPath = entry.path();
-				break;
-			case PBRMapType::Metallic:
-				if (set.metallicPath.empty()) set.metallicPath = entry.path();
-				break;
-			case PBRMapType::AmbientOcclusion:
-				if (set.aoPath.empty()) set.aoPath = entry.path();
-				break;
-			case PBRMapType::Emissive:
-				if (set.emissivePath.empty()) set.emissivePath = entry.path();
-				break;
-			default:
-				break;
+				case PBRMapType::BaseColor:
+					if (set.baseColorPath.empty()) set.baseColorPath = entry.path();
+					break;
+				case PBRMapType::Normal:
+					if (set.normalPath.empty()) set.normalPath = entry.path();
+					break;
+				case PBRMapType::NormalGL:
+					if (set.normalPath.empty())
+					{
+						set.normalPath = entry.path();
+						set.isNormalGL = true;
+					}
+					break;
+				case PBRMapType::ORM:
+					if (set.ormPath.empty()) set.ormPath = entry.path();
+					break;
+				case PBRMapType::Roughness:
+					if (set.roughnessPath.empty()) set.roughnessPath = entry.path();
+					break;
+				case PBRMapType::Metallic:
+					if (set.metallicPath.empty()) set.metallicPath = entry.path();
+					break;
+				case PBRMapType::AmbientOcclusion:
+					if (set.aoPath.empty()) set.aoPath = entry.path();
+					break;
+				case PBRMapType::Emissive:
+					if (set.emissivePath.empty()) set.emissivePath = entry.path();
+					break;
+				default:
+					break;
 			}
 		}
 
 		return set;
 	}
 
-	bool PBRTextureImporter::packORM(
-		const std::filesystem::path& aoPath,
-		const std::filesystem::path& roughnessPath,
-		const std::filesystem::path& metallicPath,
-		const std::filesystem::path& outputPath)
+	bool PBRTextureImporter::packORM(const std::filesystem::path& aoPath, const std::filesystem::path& roughnessPath,
+		const std::filesystem::path& metallicPath, const std::filesystem::path& outputPath)
 	{
 		DirectX::ScratchImage imgAO, imgRough, imgMetal;
 		bool hasAO = !aoPath.empty() && std::filesystem::exists(aoPath);
@@ -158,7 +156,8 @@ namespace Core::Renderer
 
 		size_t width = 1024, height = 1024;
 
-		if (hasRough && SUCCEEDED(DirectX::LoadFromWICFile(roughnessPath.c_str(), DirectX::WIC_FLAGS_NONE, nullptr, imgRough)))
+		if (hasRough &&
+			SUCCEEDED(DirectX::LoadFromWICFile(roughnessPath.c_str(), DirectX::WIC_FLAGS_NONE, nullptr, imgRough)))
 		{
 			width = imgRough.GetMetadata().width;
 			height = imgRough.GetMetadata().height;
@@ -168,7 +167,8 @@ namespace Core::Renderer
 			width = imgAO.GetMetadata().width;
 			height = imgAO.GetMetadata().height;
 		}
-		else if (hasMetal && SUCCEEDED(DirectX::LoadFromWICFile(metallicPath.c_str(), DirectX::WIC_FLAGS_NONE, nullptr, imgMetal)))
+		else if (hasMetal &&
+				 SUCCEEDED(DirectX::LoadFromWICFile(metallicPath.c_str(), DirectX::WIC_FLAGS_NONE, nullptr, imgMetal)))
 		{
 			width = imgMetal.GetMetadata().width;
 			height = imgMetal.GetMetadata().height;
@@ -179,25 +179,25 @@ namespace Core::Renderer
 		if (hasRough)
 		{
 			if (imgRough.GetMetadata().format != DXGI_FORMAT_R8G8B8A8_UNORM)
-				DirectX::Convert(*imgRough.GetImage(0, 0, 0), DXGI_FORMAT_R8G8B8A8_UNORM, DirectX::TEX_FILTER_DEFAULT, DirectX::TEX_THRESHOLD_DEFAULT, roughConv);
-			else
-				roughConv = std::move(imgRough);
+				DirectX::Convert(*imgRough.GetImage(0, 0, 0), DXGI_FORMAT_R8G8B8A8_UNORM, DirectX::TEX_FILTER_DEFAULT,
+					DirectX::TEX_THRESHOLD_DEFAULT, roughConv);
+			else roughConv = std::move(imgRough);
 		}
 
 		if (hasAO)
 		{
 			if (imgAO.GetMetadata().format != DXGI_FORMAT_R8G8B8A8_UNORM)
-				DirectX::Convert(*imgAO.GetImage(0, 0, 0), DXGI_FORMAT_R8G8B8A8_UNORM, DirectX::TEX_FILTER_DEFAULT, DirectX::TEX_THRESHOLD_DEFAULT, aoConv);
-			else
-				aoConv = std::move(imgAO);
+				DirectX::Convert(*imgAO.GetImage(0, 0, 0), DXGI_FORMAT_R8G8B8A8_UNORM, DirectX::TEX_FILTER_DEFAULT,
+					DirectX::TEX_THRESHOLD_DEFAULT, aoConv);
+			else aoConv = std::move(imgAO);
 		}
 
 		if (hasMetal)
 		{
 			if (imgMetal.GetMetadata().format != DXGI_FORMAT_R8G8B8A8_UNORM)
-				DirectX::Convert(*imgMetal.GetImage(0, 0, 0), DXGI_FORMAT_R8G8B8A8_UNORM, DirectX::TEX_FILTER_DEFAULT, DirectX::TEX_THRESHOLD_DEFAULT, metalConv);
-			else
-				metalConv = std::move(imgMetal);
+				DirectX::Convert(*imgMetal.GetImage(0, 0, 0), DXGI_FORMAT_R8G8B8A8_UNORM, DirectX::TEX_FILTER_DEFAULT,
+					DirectX::TEX_THRESHOLD_DEFAULT, metalConv);
+			else metalConv = std::move(imgMetal);
 		}
 
 		DirectX::ScratchImage ormImage;
@@ -234,20 +234,14 @@ namespace Core::Renderer
 		std::error_code ec;
 		std::filesystem::create_directories(outputPath.parent_path(), ec);
 
-		HRESULT hr = DirectX::SaveToWICFile(
-			*ormImage.GetImage(0, 0, 0),
-			DirectX::WIC_FLAGS_NONE,
-			DirectX::GetWICCodec(DirectX::WIC_CODEC_PNG),
-			outputPath.c_str()
-		);
+		HRESULT hr = DirectX::SaveToWICFile(*ormImage.GetImage(0, 0, 0), DirectX::WIC_FLAGS_NONE,
+			DirectX::GetWICCodec(DirectX::WIC_CODEC_PNG), outputPath.c_str());
 
 		return SUCCEEDED(hr);
 	}
 
-	std::shared_ptr<Material> PBRTextureImporter::importFromDirectory(
-		const std::filesystem::path& dirPath,
-		const std::filesystem::path& outputMatPath,
-		bool autoPackORM)
+	std::shared_ptr<Material> PBRTextureImporter::importFromDirectory(const std::filesystem::path& dirPath,
+		const std::filesystem::path& outputMatPath, bool autoPackORM)
 	{
 		PBRTextureSet set = scanDirectory(dirPath);
 		auto mat = std::make_shared<Material>(set.materialName);

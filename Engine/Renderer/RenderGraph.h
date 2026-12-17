@@ -39,9 +39,7 @@ namespace Core::Renderer
 		TransientResourcePool(const TransientResourcePool&) = delete;
 		TransientResourcePool& operator=(const TransientResourcePool&) = delete;
 
-		std::shared_ptr<RHI::IGpuTexture> acquire(
-			const RHI::GpuTextureDesc& desc,
-			uint32_t firstPass,
+		std::shared_ptr<RHI::IGpuTexture> acquire(const RHI::GpuTextureDesc& desc, uint32_t firstPass,
 			uint32_t lastPass);
 
 		void resetFrame();
@@ -105,9 +103,7 @@ namespace Core::Renderer
 		RenderGraph& operator=(const RenderGraph&) = delete;
 
 		RGTextureHandle declareTransientTexture(std::string name, const RHI::GpuTextureDesc& desc);
-		RGTextureHandle importExternalTexture(
-			std::string name,
-			std::shared_ptr<RHI::IGpuTexture> texture,
+		RGTextureHandle importExternalTexture(std::string name, std::shared_ptr<RHI::IGpuTexture> texture,
 			bool isTemporalHistory = false);
 
 		void addPass(std::string name, bool hasSideEffects, SetupFn setup, ExecuteFn execute);
@@ -120,7 +116,10 @@ namespace Core::Renderer
 		void execute(RHI::IDeviceContext& context);
 		void reset();
 
-		[[nodiscard]] const std::vector<std::string>& getCompiledPassOrder() const noexcept { return m_compiledPassNames; }
+		[[nodiscard]] const std::vector<std::string>& getCompiledPassOrder() const noexcept
+		{
+			return m_compiledPassNames;
+		}
 		[[nodiscard]] uint32_t getActivePassCount() const noexcept { return m_activePassCount; }
 		[[nodiscard]] uint32_t getCulledPassCount() const noexcept { return m_culledPassCount; }
 		[[nodiscard]] uint32_t getTransientTextureCount() const noexcept { return m_transientTextureCount; }

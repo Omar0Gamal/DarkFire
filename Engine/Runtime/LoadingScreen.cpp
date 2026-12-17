@@ -10,13 +10,8 @@
 
 namespace Runtime
 {
-	void LoadingScreen::begin(
-		const std::string& projectName,
-		Platform::Window* window,
-		Core::RHI::IRHIDevice* device,
-		Core::RHI::ISwapChain* swapChain,
-		bool imguiReady,
-		bool visualEnabled)
+	void LoadingScreen::begin(const std::string& projectName, Platform::Window* window, Core::RHI::IRHIDevice* device,
+		Core::RHI::ISwapChain* swapChain, bool imguiReady, bool visualEnabled)
 	{
 		if (m_active)
 		{
@@ -29,7 +24,8 @@ namespace Runtime
 		m_device = device;
 		m_swapChain = swapChain;
 		m_imguiReady = imguiReady;
-		m_visualEnabled = visualEnabled && imguiReady && (swapChain != nullptr) && (device != nullptr) && (window != nullptr);
+		m_visualEnabled =
+			visualEnabled && imguiReady && (swapChain != nullptr) && (device != nullptr) && (window != nullptr);
 		m_progress = 0.0f;
 		m_currentStage.clear();
 		m_currentDetail.clear();
@@ -180,7 +176,7 @@ namespace Runtime
 		}
 
 		auto ctx = m_device->getImmediate();
-		std::shared_ptr<Core::RHI::IGpuTexture> rtvs[] = { backBuffer };
+		std::shared_ptr<Core::RHI::IGpuTexture> rtvs[] = {backBuffer};
 		ctx->setRenderTargets(rtvs, nullptr);
 		ctx->clearRenderTarget(backBuffer, Core::Color(0.055f, 0.062f, 0.082f, 1.0f));
 
@@ -201,9 +197,8 @@ namespace Runtime
 		ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.085f, 0.095f, 0.125f, 0.96f));
 		ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.24f, 0.30f, 0.42f, 0.75f));
 
-		constexpr ImGuiWindowFlags kCardFlags =
-			ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
-			ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize;
+		constexpr ImGuiWindowFlags kCardFlags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+												ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize;
 
 		if (ImGui::Begin("##DarkFireLoadingScreen", nullptr, kCardFlags))
 		{
@@ -224,8 +219,7 @@ namespace Runtime
 			ImGui::PopStyleColor(2);
 
 			ImGui::Spacing();
-			ImGui::Text("%s: %s",
-				m_currentStage.empty() ? "Initializing" : m_currentStage.c_str(),
+			ImGui::Text("%s: %s", m_currentStage.empty() ? "Initializing" : m_currentStage.c_str(),
 				m_currentDetail.empty() ? "..." : m_currentDetail.c_str());
 
 			if (!m_stages.empty())
@@ -266,16 +260,14 @@ namespace Runtime
 						ImGui::TextDisabled("%u", st.itemCount);
 
 						ImGui::TableNextColumn();
-						if (st.elapsedMs >= 1000.0)
-							ImGui::Text("%.2f s", st.elapsedMs / 1000.0);
-						else
-							ImGui::Text("%.0f ms", st.elapsedMs);
+						if (st.elapsedMs >= 1000.0) ImGui::Text("%.2f s", st.elapsedMs / 1000.0);
+						else ImGui::Text("%.0f ms", st.elapsedMs);
 
 						ImGui::TableNextColumn();
 						const float share = static_cast<float>(std::clamp(st.elapsedMs / totalMs, 0.0, 1.0));
 						const ImVec4 barCol = (st.elapsedMs >= maxStageMs * 0.99 && totalMs > 50.0)
-							? ImVec4(0.95f, 0.62f, 0.22f, 1.0f)
-							: ImVec4(0.32f, 0.62f, 0.88f, 1.0f);
+												  ? ImVec4(0.95f, 0.62f, 0.22f, 1.0f)
+												  : ImVec4(0.32f, 0.62f, 0.88f, 1.0f);
 						ImGui::PushStyleColor(ImGuiCol_PlotHistogram, barCol);
 						ImGui::ProgressBar(share, ImVec2(124.0f, 12.0f), "");
 						ImGui::PopStyleColor();

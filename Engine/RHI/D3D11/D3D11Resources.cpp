@@ -6,7 +6,8 @@
 
 namespace Core::RHI
 {
-	Result<std::shared_ptr<IGpuBuffer>, std::string> D3D11RHIDevice::createBuffer(const GpuBufferDesc& desc, const void* initialData)
+	Result<std::shared_ptr<IGpuBuffer>, std::string> D3D11RHIDevice::createBuffer(const GpuBufferDesc& desc,
+		const void* initialData)
 	{
 		if (!m_device)
 		{
@@ -40,7 +41,8 @@ namespace Core::RHI
 		const HRESULT hr = m_device->CreateBuffer(&bDesc, initialData ? &subData : nullptr, buffer.GetAddressOf());
 		if (FAILED(hr))
 		{
-			return Result<std::shared_ptr<IGpuBuffer>, std::string>::error("CreateBuffer failed with HRESULT " + std::to_string(hr));
+			return Result<std::shared_ptr<IGpuBuffer>, std::string>::error(
+				"CreateBuffer failed with HRESULT " + std::to_string(hr));
 		}
 
 		ComPtr<ID3D11ShaderResourceView> srv;
@@ -83,10 +85,12 @@ namespace Core::RHI
 			}
 		}
 
-		return Result<std::shared_ptr<IGpuBuffer>, std::string>::ok(std::make_shared<D3D11Buffer>(desc, buffer, srv, uav));
+		return Result<std::shared_ptr<IGpuBuffer>, std::string>::ok(
+			std::make_shared<D3D11Buffer>(desc, buffer, srv, uav));
 	}
 
-	Result<std::shared_ptr<IGpuTexture>, std::string> D3D11RHIDevice::createTexture(const GpuTextureDesc& desc, const void* initialData)
+	Result<std::shared_ptr<IGpuTexture>, std::string> D3D11RHIDevice::createTexture(const GpuTextureDesc& desc,
+		const void* initialData)
 	{
 		if (initialData)
 		{
@@ -99,7 +103,8 @@ namespace Core::RHI
 		return createTextureSubresources(desc, {});
 	}
 
-	Result<std::shared_ptr<IGpuTexture>, std::string> D3D11RHIDevice::createTextureSubresources(const GpuTextureDesc& desc, std::span<const SubresourceData> subresources)
+	Result<std::shared_ptr<IGpuTexture>, std::string> D3D11RHIDevice::createTextureSubresources(
+		const GpuTextureDesc& desc, std::span<const SubresourceData> subresources)
 	{
 		if (!m_device)
 		{
@@ -131,10 +136,12 @@ namespace Core::RHI
 			}
 
 			ComPtr<ID3D11Texture3D> texture3D;
-			const HRESULT hr = m_device->CreateTexture3D(&t3Desc, d3dSub.empty() ? nullptr : d3dSub.data(), texture3D.GetAddressOf());
+			const HRESULT hr =
+				m_device->CreateTexture3D(&t3Desc, d3dSub.empty() ? nullptr : d3dSub.data(), texture3D.GetAddressOf());
 			if (FAILED(hr))
 			{
-				return Result<std::shared_ptr<IGpuTexture>, std::string>::error("CreateTexture3D failed with HRESULT " + std::to_string(hr));
+				return Result<std::shared_ptr<IGpuTexture>, std::string>::error(
+					"CreateTexture3D failed with HRESULT " + std::to_string(hr));
 			}
 
 			ComPtr<ID3D11ShaderResourceView> srv;
@@ -161,8 +168,7 @@ namespace Core::RHI
 			}
 
 			return Result<std::shared_ptr<IGpuTexture>, std::string>::ok(
-				std::make_shared<D3D11Texture>(desc, texture3D, srv, nullptr, nullptr, uav)
-			);
+				std::make_shared<D3D11Texture>(desc, texture3D, srv, nullptr, nullptr, uav));
 		}
 
 		D3D11_TEXTURE2D_DESC tDesc{};
@@ -215,10 +221,12 @@ namespace Core::RHI
 		}
 
 		ComPtr<ID3D11Texture2D> texture;
-		const HRESULT hr = m_device->CreateTexture2D(&tDesc, d3dSub.empty() ? nullptr : d3dSub.data(), texture.GetAddressOf());
+		const HRESULT hr =
+			m_device->CreateTexture2D(&tDesc, d3dSub.empty() ? nullptr : d3dSub.data(), texture.GetAddressOf());
 		if (FAILED(hr))
 		{
-			return Result<std::shared_ptr<IGpuTexture>, std::string>::error("CreateTexture2D failed with HRESULT " + std::to_string(hr));
+			return Result<std::shared_ptr<IGpuTexture>, std::string>::error(
+				"CreateTexture2D failed with HRESULT " + std::to_string(hr));
 		}
 
 		ComPtr<ID3D11ShaderResourceView> srv;
@@ -263,7 +271,8 @@ namespace Core::RHI
 				uavDesc.Format = ToDXGIFormat(desc.format);
 				uavDesc.ViewDimension = D3D11_UAV_DIMENSION_TEXTURE2D;
 				uavDesc.Texture2D.MipSlice = mip;
-				const HRESULT uavHr = m_device->CreateUnorderedAccessView(texture.Get(), &uavDesc, mipUAVs[mip].GetAddressOf());
+				const HRESULT uavHr =
+					m_device->CreateUnorderedAccessView(texture.Get(), &uavDesc, mipUAVs[mip].GetAddressOf());
 				if (FAILED(uavHr))
 				{
 					DF_LOG_ERROR("RHI", "Failed to create UAV for texture mip {}: HRESULT 0x{:08X}", mip, uavHr);

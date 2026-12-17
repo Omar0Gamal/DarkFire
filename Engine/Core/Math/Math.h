@@ -44,14 +44,32 @@ namespace Core
 		constexpr float DEG2RAD = PI / 180.0f;
 		constexpr float RAD2DEG = 180.0f / PI;
 
-		inline float toRadians(float degrees) noexcept { return degrees * DEG2RAD; }
-		inline float toDegrees(float radians) noexcept { return radians * RAD2DEG; }
+		inline float toRadians(float degrees) noexcept
+		{
+			return degrees * DEG2RAD;
+		}
+		inline float toDegrees(float radians) noexcept
+		{
+			return radians * RAD2DEG;
+		}
 
 		// Left-Handed Direction extraction (+X Right, +Y Up, +Z Forward)
-		inline Vector3 getRight(const Matrix& m) noexcept { return Vector3(m.m[0][0], m.m[0][1], m.m[0][2]); }
-		inline Vector3 getUp(const Matrix& m) noexcept { return Vector3(m.m[1][0], m.m[1][1], m.m[1][2]); }
-		inline Vector3 getForward(const Matrix& m) noexcept { return Vector3(m.m[2][0], m.m[2][1], m.m[2][2]); }
-		inline Vector3 getTranslation(const Matrix& m) noexcept { return Vector3(m.m[3][0], m.m[3][1], m.m[3][2]); }
+		inline Vector3 getRight(const Matrix& m) noexcept
+		{
+			return Vector3(m.m[0][0], m.m[0][1], m.m[0][2]);
+		}
+		inline Vector3 getUp(const Matrix& m) noexcept
+		{
+			return Vector3(m.m[1][0], m.m[1][1], m.m[1][2]);
+		}
+		inline Vector3 getForward(const Matrix& m) noexcept
+		{
+			return Vector3(m.m[2][0], m.m[2][1], m.m[2][2]);
+		}
+		inline Vector3 getTranslation(const Matrix& m) noexcept
+		{
+			return Vector3(m.m[3][0], m.m[3][1], m.m[3][2]);
+		}
 
 		// Left-Handed View Matrix (row vectors: v_view = v_world * V)
 		inline Matrix lookAtLH(const Vector3& eye, const Vector3& target, const Vector3& up) noexcept
@@ -111,26 +129,31 @@ namespace Core
 		}
 
 		// Decompose TRS Matrix into Translation, Rotation Quaternion, and Scale
-		inline bool decomposeTRS(const Matrix& m, Vector3& outTranslation, Quaternion& outRotation, Vector3& outScale) noexcept
+		inline bool decomposeTRS(const Matrix& m, Vector3& outTranslation, Quaternion& outRotation,
+			Vector3& outScale) noexcept
 		{
 			return const_cast<Matrix&>(m).Decompose(outScale, outRotation, outTranslation);
 		}
 
 		// Construct TRS Matrix from components
-		inline Matrix createTransformTRS(const Vector3& translation, const Quaternion& rotation, const Vector3& scale) noexcept
+		inline Matrix createTransformTRS(const Vector3& translation, const Quaternion& rotation,
+			const Vector3& scale) noexcept
 		{
-			return Matrix::CreateScale(scale) * Matrix::CreateFromQuaternion(rotation) * Matrix::CreateTranslation(translation);
+			return Matrix::CreateScale(scale) * Matrix::CreateFromQuaternion(rotation) *
+				   Matrix::CreateTranslation(translation);
 		}
 
 		// Euler-to-Quaternion matching Scale -> RotX -> RotY -> RotZ -> Translation
 		inline Quaternion eulerToQuaternion(float pitchX, float yawY, float rollZ) noexcept
 		{
-			Matrix rot = Matrix::CreateRotationX(pitchX) * Matrix::CreateRotationY(yawY) * Matrix::CreateRotationZ(rollZ);
+			Matrix rot =
+				Matrix::CreateRotationX(pitchX) * Matrix::CreateRotationY(yawY) * Matrix::CreateRotationZ(rollZ);
 			return Quaternion::CreateFromRotationMatrix(rot);
 		}
 
 		// Construct Transform Matrix from Euler Angles
-		inline Matrix createTransformEuler(const Vector3& translation, const Vector3& rotationEuler, const Vector3& scale) noexcept
+		inline Matrix createTransformEuler(const Vector3& translation, const Vector3& rotationEuler,
+			const Vector3& scale) noexcept
 		{
 			Matrix s = Matrix::CreateScale(scale);
 			Matrix rx = Matrix::CreateRotationX(rotationEuler.x);

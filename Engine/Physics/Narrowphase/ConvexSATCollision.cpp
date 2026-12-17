@@ -14,10 +14,9 @@
 
 namespace Physics
 {
-	bool TestConvexConvex(
-		const Core::ColliderComponent& colA, const Core::TransformComponent& transA,
-		const Core::ColliderComponent& colB, const Core::TransformComponent& transB,
-		Vector3& outNormal, float& outPenetration)
+	bool TestConvexConvex(const Core::ColliderComponent& colA, const Core::TransformComponent& transA,
+		const Core::ColliderComponent& colB, const Core::TransformComponent& transB, Vector3& outNormal,
+		float& outPenetration)
 	{
 		if (!colA.collisionMesh || !colB.collisionMesh)
 		{

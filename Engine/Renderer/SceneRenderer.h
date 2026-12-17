@@ -52,16 +52,15 @@ namespace Core::Renderer
 
 		// Entity Picking & Reversed-Z Ray Unprojection
 		[[nodiscard]] uint32_t readEntityId(uint32_t x, uint32_t y) const;
-		static Math::Ray unprojectRayReversedZ(
-			float screenX,
-			float screenY,
-			float viewportWidth,
-			float viewportHeight,
+		static Math::Ray unprojectRayReversedZ(float screenX, float screenY, float viewportWidth, float viewportHeight,
 			const Math::Matrix& invViewProj) noexcept;
 
-		static LodSelectionResult evaluateLodWithHysteresis(uint32_t availableLodCount, float distanceToCamera, int32_t lodBias, uint32_t previousLodIndex, float hysteresisRatio, float crossFadeWidth) noexcept;
+		static LodSelectionResult evaluateLodWithHysteresis(uint32_t availableLodCount, float distanceToCamera,
+			int32_t lodBias, uint32_t previousLodIndex, float hysteresisRatio, float crossFadeWidth) noexcept;
 		static float computeBayerDither4x4(uint32_t pixelX, uint32_t pixelY) noexcept;
-		static bool testInstanceVisibilityHiZ(const Math::BoundingBox& localBounds, const Math::Matrix& worldMatrix, const Math::Vector4 frustumPlanes[6], const Math::Matrix& prevViewProj, const HiZPyramidCPU* hiZPyramid, bool cameraCutOrDisoccluded) noexcept;
+		static bool testInstanceVisibilityHiZ(const Math::BoundingBox& localBounds, const Math::Matrix& worldMatrix,
+			const Math::Vector4 frustumPlanes[6], const Math::Matrix& prevViewProj, const HiZPyramidCPU* hiZPyramid,
+			bool cameraCutOrDisoccluded) noexcept;
 		void beginGpuPassZone(const char* passName);
 		void endGpuPassZone();
 
@@ -89,7 +88,10 @@ namespace Core::Renderer
 		[[nodiscard]] const GpuMesh& getGrassBladeMesh() const noexcept { return m_grassBladeMesh; }
 		[[nodiscard]] TexturePtr getVolumetricFogTexture() const noexcept { return m_volumetricFogIntegrated; }
 		[[nodiscard]] TexturePtr getMotionBlurTexture() const noexcept { return m_motionBlurTexture; }
-		[[nodiscard]] const ShadowAtlasAllocator& getShadowAtlasAllocator() const noexcept { return m_shadowAtlasAllocator; }
+		[[nodiscard]] const ShadowAtlasAllocator& getShadowAtlasAllocator() const noexcept
+		{
+			return m_shadowAtlasAllocator;
+		}
 		[[nodiscard]] RenderPipeline& getPipeline(RenderPipelineType type) noexcept;
 		[[nodiscard]] const RenderPipeline& getPipeline(RenderPipelineType type) const noexcept;
 
@@ -121,7 +123,10 @@ namespace Core::Renderer
 		static constexpr uint32_t kMaxDDGIPrimitives = 1024;
 
 		void resetDDGIHistory() noexcept { m_ddgiHistoryValid = false; }
-		[[nodiscard]] const std::vector<DDGIScenePrimitive>& getCachedDDGIPrimitives() const noexcept { return m_cachedDDGIPrimitives; }
+		[[nodiscard]] const std::vector<DDGIScenePrimitive>& getCachedDDGIPrimitives() const noexcept
+		{
+			return m_cachedDDGIPrimitives;
+		}
 
 	private:
 		RHI::IRHIDevice& m_device;
@@ -134,13 +139,13 @@ namespace Core::Renderer
 		uint32_t m_height = 720;
 
 		// Frame Targets
-		TexturePtr m_hdrTexture;       // R16G16B16A16_FLOAT
-		TexturePtr m_prevHdrTexture;   // R16G16B16A16_FLOAT previous frame copy for SSR
-		TexturePtr m_depthTexture;     // D32_FLOAT / R32_TYPELESS
-		TexturePtr m_entityIdTexture;  // R32_UINT
-		TexturePtr m_finalLdrTexture;  // R8G8B8A8_UNORM
-		// Target the most recent passPostProcess wrote (offscreen LDR, editor viewport texture or swap-chain back buffer).
-		// Weak so a held back-buffer reference never blocks IDXGISwapChain::ResizeBuffers.
+		TexturePtr m_hdrTexture;      // R16G16B16A16_FLOAT
+		TexturePtr m_prevHdrTexture;  // R16G16B16A16_FLOAT previous frame copy for SSR
+		TexturePtr m_depthTexture;    // D32_FLOAT / R32_TYPELESS
+		TexturePtr m_entityIdTexture; // R32_UINT
+		TexturePtr m_finalLdrTexture; // R8G8B8A8_UNORM
+		// Target the most recent passPostProcess wrote (offscreen LDR, editor viewport texture or swap-chain back
+		// buffer). Weak so a held back-buffer reference never blocks IDXGISwapChain::ResizeBuffers.
 		std::weak_ptr<RHI::IGpuTexture> m_lastFinalTarget;
 		TexturePtr m_shadowMapTexture; // 2048x2048 D32_FLOAT shadow depth map
 
@@ -160,7 +165,7 @@ namespace Core::Renderer
 		uint32_t m_gpuInstanceBufferCapacity = 0;
 		std::vector<const RenderMeshInstance*> m_cachedTransparentMeshes;
 
-				// Mesh, Material & Texture Caches
+		// Mesh, Material & Texture Caches
 		std::unordered_map<std::string, GpuMesh> m_meshCache;
 		std::unordered_map<std::string, std::shared_ptr<Material>> m_materialCache;
 		std::unordered_map<std::string, TexturePtr> m_textureCache;
@@ -225,15 +230,15 @@ namespace Core::Renderer
 		TexturePtr m_gbufferEmissiveAOTexture; // R16G16B16A16_FLOAT full-res
 		TexturePtr m_depthCopyTexture;         // D32_FLOAT copy for Forward+ Contact Shadows
 		TexturePtr m_proceduralEnvIBLTexture;  // 6-mip R16G16B16A16_FLOAT pre-convolved sky/sun IBL
-		TexturePtr m_specularIBLTexture;        // Slot 17: Local prefiltered reflection probe
-		TexturePtr m_irradianceIBLTexture;      // Slot 18: Diffuse irradiance probe
-		TexturePtr m_colorLutTexture;           // Slot 20: 3D Color grading LUT (32x32x32)
-		Math::Vector4 m_cachedEnvSkyZenith{ -1.0f, -1.0f, -1.0f, -1.0f };
-		Math::Vector4 m_cachedEnvSkyHorizon{ -1.0f, -1.0f, -1.0f, -1.0f };
-		Math::Vector4 m_cachedEnvSkyGround{ -1.0f, -1.0f, -1.0f, -1.0f };
-		Math::Vector4 m_cachedEnvSunDir{ 0.0f, 0.0f, 0.0f, -1.0f };
-		Math::Vector4 m_cachedEnvSunColor{ -1.0f, -1.0f, -1.0f, -1.0f };
-		std::string   m_cachedBakedProbePath;
+		TexturePtr m_specularIBLTexture;       // Slot 17: Local prefiltered reflection probe
+		TexturePtr m_irradianceIBLTexture;     // Slot 18: Diffuse irradiance probe
+		TexturePtr m_colorLutTexture;          // Slot 20: 3D Color grading LUT (32x32x32)
+		Math::Vector4 m_cachedEnvSkyZenith{-1.0f, -1.0f, -1.0f, -1.0f};
+		Math::Vector4 m_cachedEnvSkyHorizon{-1.0f, -1.0f, -1.0f, -1.0f};
+		Math::Vector4 m_cachedEnvSkyGround{-1.0f, -1.0f, -1.0f, -1.0f};
+		Math::Vector4 m_cachedEnvSunDir{0.0f, 0.0f, 0.0f, -1.0f};
+		Math::Vector4 m_cachedEnvSunColor{-1.0f, -1.0f, -1.0f, -1.0f};
+		std::string m_cachedBakedProbePath;
 
 		// Dedicated CBs
 		BufferPtr m_cbMaterial;
@@ -260,9 +265,9 @@ namespace Core::Renderer
 		std::shared_ptr<RHI::IDomainShader> m_dsStandard;
 
 		// Buildable Render Pipelines
-		RenderPipeline m_forwardPipeline{ RenderPipelineType::ForwardPlus };
-		RenderPipeline m_deferredPipeline{ RenderPipelineType::Deferred };
-		RenderPipeline m_customPipeline{ RenderPipelineType::Custom };
+		RenderPipeline m_forwardPipeline{RenderPipelineType::ForwardPlus};
+		RenderPipeline m_deferredPipeline{RenderPipelineType::Deferred};
+		RenderPipeline m_customPipeline{RenderPipelineType::Custom};
 
 		// Nature Shaders (Phases 5-7)
 		std::shared_ptr<RHI::IVertexShader> m_vsTerrain;
@@ -286,8 +291,8 @@ namespace Core::Renderer
 		BufferPtr m_cbTAA;
 		std::shared_ptr<RHI::IPixelShader> m_psTAA;
 		bool m_enableTAA = true;
-		Math::Vector2 m_jitterOffset{ 0.0f, 0.0f };
-		Math::Vector2 m_prevJitterOffset{ 0.0f, 0.0f };
+		Math::Vector2 m_jitterOffset{0.0f, 0.0f};
+		Math::Vector2 m_prevJitterOffset{0.0f, 0.0f};
 		Math::Matrix m_prevViewProjMatrix = Math::Matrix::Identity;
 		Math::Matrix m_prevCameraViewMatrix = Math::Matrix::Identity;
 		bool m_isCameraMoving = false;
@@ -333,10 +338,10 @@ namespace Core::Renderer
 		TexturePtr m_ddgiRadianceHistory;
 		TexturePtr m_ddgiDepthAtlas;
 		TexturePtr m_ddgiDepthHistory;
-		BufferPtr  m_bufDDGIPrimitives;
-		BufferPtr  m_bufDDGIProbeOffsets;
-		BufferPtr  m_bufDDGIBVHNodes;
-		BufferPtr  m_bufDDGITriangles;
+		BufferPtr m_bufDDGIPrimitives;
+		BufferPtr m_bufDDGIProbeOffsets;
+		BufferPtr m_bufDDGIBVHNodes;
+		BufferPtr m_bufDDGITriangles;
 		uint32_t m_ddgiBvhNodeCapacity = 0;
 		uint32_t m_ddgiTriangleCapacity = 0;
 		std::vector<DDGIBVHNode> m_cachedDDGIBVHs;
@@ -345,8 +350,8 @@ namespace Core::Renderer
 		uint32_t m_cachedDDGIBVHNodeCount = 0;
 		static constexpr uint32_t kMaxDDGIProbes = 2048;
 		bool m_ddgiHistoryValid = false;
-		Math::Vector3 m_prevDDGIOrigin{ 0.0f, 0.0f, 0.0f };
-		Math::Vector3 m_prevDDGICounts{ 0.0f, 0.0f, 0.0f };
+		Math::Vector3 m_prevDDGIOrigin{0.0f, 0.0f, 0.0f};
+		Math::Vector3 m_prevDDGICounts{0.0f, 0.0f, 0.0f};
 		float m_prevDDGISpacing = 0.0f;
 		TexturePtr m_sssIntermediateTexture;
 
@@ -386,7 +391,7 @@ namespace Core::Renderer
 		ComputeKernel m_csLuminanceAverage;
 
 		std::shared_ptr<RHI::IVertexShader> m_vsShadowParaboloid;
-		std::shared_ptr<RHI::IInputLayout>  m_inputLayoutShadowParaboloid;
+		std::shared_ptr<RHI::IInputLayout> m_inputLayoutShadowParaboloid;
 
 		ShadowAtlasAllocator m_shadowAtlasAllocator;
 
@@ -416,7 +421,8 @@ namespace Core::Renderer
 		void generateBRDFLUT();
 		void generateColorLUT();
 		void updateProceduralEnvIBL(const RenderScene& scene);
-		const std::vector<Submesh>& selectLodSubmeshes(const GpuMesh& gpuMesh, float distanceToCamera, int32_t lodBias, uint32_t& outTotalIndexCount) const;
+		const std::vector<Submesh>& selectLodSubmeshes(const GpuMesh& gpuMesh, float distanceToCamera, int32_t lodBias,
+			uint32_t& outTotalIndexCount) const;
 		void executePasses(const RenderScene& scene, const RenderView& view);
 		void passShadows(const RenderScene& scene, const RenderView& view);
 		void renderShadowCasters(const RenderScene& scene, const Math::Matrix& vp, uint32_t cascadeIdx);

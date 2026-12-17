@@ -68,34 +68,26 @@ TEST_SUITE("Milestone 12 - Efficiency and Repository Audit")
 	TEST_CASE("M12.1: Monolithic Modularization Integrity")
 	{
 		const std::filesystem::path repoRoot = resolveRepoRoot();
-		REQUIRE_MESSAGE(std::filesystem::exists(repoRoot / "Engine"), "Repository root directory could not be resolved");
+		REQUIRE_MESSAGE(std::filesystem::exists(repoRoot / "Engine"),
+			"Repository root directory could not be resolved");
 
-		const std::vector<std::string> decomposedUnits = {
-			"PhysicsWorldSolver.cpp", "PhysicsWorldBroadphase.cpp", "PhysicsWorldReplay.cpp",
-			"NetworkBitStream.cpp", "NetworkFragmentation.cpp", "NetworkSecurity.cpp", "NetworkSessionGuard.cpp",
-			"AudioBusManager.cpp", "AudioSpatializer.cpp", "AudioVoiceManager.cpp",
-			"D3D11Resources.cpp", "D3D11ShadersAndPipelines.cpp",
-			"ShaderPermutations.cpp", "ShaderFallbacks.cpp",
-			"D3D11ContextBindings.cpp", "D3D11ContextCommands.cpp",
-			"SceneRendererStates.cpp", "SceneRendererVisibility.cpp", "SceneRendererPicking.cpp",
-			"NetworkClockSync.cpp", "ClientPredictionEngine.cpp", "SnapshotDeltaCompressor.cpp",
-			"InterestManager.cpp", "RemoteEntityInterpolator.cpp",
-			"PhysicsWorldRaycasts.cpp", "PhysicsWorldSweeps.cpp", "PhysicsWorldOverlaps.cpp",
-			"HierarchyContextMenu.cpp", "HierarchyNodeModal.cpp",
-			"TriangleCollision.cpp", "MeshNarrowphaseBVH.cpp", "ConvexSATCollision.cpp",
-			"FbxAnimationLoader.cpp", "TextureMips.cpp", "BinaryMeshSerializer.cpp",
-			"PostProcessBloom.cpp", "CookBrdfLut.cpp", "InspectorEnvironment.cpp",
-			"BVHSerialization.cpp", "ShadowCache.cpp", "NatureTerrainPass.cpp",
-			"DDGIPass.cpp", "DDGIProbeRelocation.cpp", "CookPak.cpp"
-		};
+		const std::vector<std::string> decomposedUnits = {"PhysicsWorldSolver.cpp", "PhysicsWorldBroadphase.cpp",
+			"PhysicsWorldReplay.cpp", "NetworkBitStream.cpp", "NetworkFragmentation.cpp", "NetworkSecurity.cpp",
+			"NetworkSessionGuard.cpp", "AudioBusManager.cpp", "AudioSpatializer.cpp", "AudioVoiceManager.cpp",
+			"D3D11Resources.cpp", "D3D11ShadersAndPipelines.cpp", "ShaderPermutations.cpp", "ShaderFallbacks.cpp",
+			"D3D11ContextBindings.cpp", "D3D11ContextCommands.cpp", "SceneRendererStates.cpp",
+			"SceneRendererVisibility.cpp", "SceneRendererPicking.cpp", "NetworkClockSync.cpp",
+			"ClientPredictionEngine.cpp", "SnapshotDeltaCompressor.cpp", "InterestManager.cpp",
+			"RemoteEntityInterpolator.cpp", "PhysicsWorldRaycasts.cpp", "PhysicsWorldSweeps.cpp",
+			"PhysicsWorldOverlaps.cpp", "HierarchyContextMenu.cpp", "HierarchyNodeModal.cpp", "TriangleCollision.cpp",
+			"MeshNarrowphaseBVH.cpp", "ConvexSATCollision.cpp", "FbxAnimationLoader.cpp", "TextureMips.cpp",
+			"BinaryMeshSerializer.cpp", "PostProcessBloom.cpp", "CookBrdfLut.cpp", "InspectorEnvironment.cpp",
+			"BVHSerialization.cpp", "ShadowCache.cpp", "NatureTerrainPass.cpp", "DDGIPass.cpp",
+			"DDGIProbeRelocation.cpp", "CookPak.cpp"};
 
 		std::unordered_set<std::string> foundFiles;
-		const std::filesystem::path scanDirs[] = {
-			repoRoot / "Engine",
-			repoRoot / "Editor",
-			repoRoot / "Tools",
-			repoRoot / "Tests" / "Source"
-		};
+		const std::filesystem::path scanDirs[] = {repoRoot / "Engine", repoRoot / "Editor", repoRoot / "Tools",
+			repoRoot / "Tests" / "Source"};
 
 		for (const auto& dir : scanDirs)
 		{
@@ -116,7 +108,8 @@ TEST_SUITE("Milestone 12 - Efficiency and Repository Audit")
 					if (ext == ".cpp" || ext == ".h")
 					{
 						const size_t lines = countFileLines(entry.path());
-						CHECK_MESSAGE(lines <= 500, (entry.path().filename().string() + " exceeds 500 lines: " + std::to_string(lines)));
+						CHECK_MESSAGE(lines <= 500,
+							(entry.path().filename().string() + " exceeds 500 lines: " + std::to_string(lines)));
 					}
 				}
 			}
@@ -133,7 +126,8 @@ TEST_SUITE("Milestone 12 - Efficiency and Repository Audit")
 		const std::filesystem::path repoRoot = resolveRepoRoot();
 
 		// Verify absence of DarkFire.log and imgui.ini in repository root
-		CHECK_FALSE_MESSAGE(std::filesystem::exists(repoRoot / "DarkFire.log"), "DarkFire.log should not exist in repo root");
+		CHECK_FALSE_MESSAGE(std::filesystem::exists(repoRoot / "DarkFire.log"),
+			"DarkFire.log should not exist in repo root");
 		CHECK_FALSE_MESSAGE(std::filesystem::exists(repoRoot / "imgui.ini"), "imgui.ini should not exist in repo root");
 
 		// Verify absence of *.tracy files in repository root
@@ -190,7 +184,7 @@ TEST_SUITE("Milestone 12 - Efficiency and Repository Audit")
 		clip->addPositionKey(0, 0.0f, Core::Vector3::Zero);
 		clip->addPositionKey(0, 1.0f, Core::Vector3::Zero);
 		Core::Renderer::AnimationStateMachine animSm;
-		animSm.addState({ "Idle", clip, true, 1.0f });
+		animSm.addState({"Idle", clip, true, 1.0f});
 		animSm.setState("Idle", 0.0f);
 		std::vector<Core::Matrix4x4> palette(skeleton.getBoneCount());
 
@@ -216,7 +210,7 @@ TEST_SUITE("Milestone 12 - Efficiency and Repository Audit")
 		rectTransform.anchorMin = Core::Vector2(0.5f, 0.5f);
 		rectTransform.anchorMax = Core::Vector2(0.5f, 0.5f);
 		rectTransform.sizeDelta = Core::Vector2(100.0f, 50.0f);
-		const Core::UI::ComputedRect parentRect{ 0.0f, 0.0f, 1920.0f, 1080.0f };
+		const Core::UI::ComputedRect parentRect{0.0f, 0.0f, 1920.0f, 1080.0f};
 
 		// 7. UI Batcher
 		Core::UI::UIBatcher batcher(nullDevice, shaderLib);
@@ -226,12 +220,12 @@ TEST_SUITE("Milestone 12 - Efficiency and Repository Audit")
 		texDesc.format = Core::RHI::PixelFormat::R8G8B8A8_UNORM;
 		texDesc.bindFlags = Core::RHI::BufferBindFlags::ShaderResource;
 		auto dummyTex = *nullDevice.createTexture(texDesc);
-		const Core::UI::NineSliceBorder border{ 4.0f, 4.0f, 4.0f, 4.0f };
+		const Core::UI::NineSliceBorder border{4.0f, 4.0f, 4.0f, 4.0f};
 
 		// 8. UI Focus Navigator
 		Core::UI::UIFocusNavigator focusNav;
-		Core::UI::FocusWidget w1{ 1, Core::UI::ComputedRect{ 0.0f, 0.0f, 50.0f, 50.0f }, true, {} };
-		Core::UI::FocusWidget w2{ 2, Core::UI::ComputedRect{ 0.0f, 60.0f, 50.0f, 50.0f }, true, {} };
+		Core::UI::FocusWidget w1{1, Core::UI::ComputedRect{0.0f, 0.0f, 50.0f, 50.0f}, true, {}};
+		Core::UI::FocusWidget w2{2, Core::UI::ComputedRect{0.0f, 60.0f, 50.0f, 50.0f}, true, {}};
 		focusNav.registerWidget(w1);
 		focusNav.registerWidget(w2);
 		focusNav.setFocusedWidget(1);
@@ -247,9 +241,9 @@ TEST_SUITE("Milestone 12 - Efficiency and Repository Audit")
 			particles.simulateStepCPU(0.016f, partParams);
 			(void)canvas.solveRect(rectTransform, parentRect);
 			batcher.begin(1920, 1080);
-			batcher.drawSprite(Core::UI::ComputedRect{ 0.0f, 0.0f, 100.0f, 100.0f }, dummyTex);
-			batcher.pushClipRect(Core::UI::ComputedRect{ 10.0f, 10.0f, 80.0f, 80.0f });
-			batcher.drawNineSlice(Core::UI::ComputedRect{ 15.0f, 15.0f, 50.0f, 50.0f }, dummyTex, border);
+			batcher.drawSprite(Core::UI::ComputedRect{0.0f, 0.0f, 100.0f, 100.0f}, dummyTex);
+			batcher.pushClipRect(Core::UI::ComputedRect{10.0f, 10.0f, 80.0f, 80.0f});
+			batcher.drawNineSlice(Core::UI::ComputedRect{15.0f, 15.0f, 50.0f, 50.0f}, dummyTex, border);
 			batcher.popClipRect();
 			focusNav.navigate(Core::UI::NavDirection::Down);
 			focusNav.navigate(Core::UI::NavDirection::Up);
@@ -275,9 +269,9 @@ TEST_SUITE("Milestone 12 - Efficiency and Repository Audit")
 				CHECK(solved.width == doctest::Approx(100.0f));
 
 				batcher.begin(1920, 1080);
-				batcher.drawSprite(Core::UI::ComputedRect{ 0.0f, 0.0f, 100.0f, 100.0f }, dummyTex);
-				batcher.pushClipRect(Core::UI::ComputedRect{ 10.0f, 10.0f, 80.0f, 80.0f });
-				batcher.drawNineSlice(Core::UI::ComputedRect{ 15.0f, 15.0f, 50.0f, 50.0f }, dummyTex, border);
+				batcher.drawSprite(Core::UI::ComputedRect{0.0f, 0.0f, 100.0f, 100.0f}, dummyTex);
+				batcher.pushClipRect(Core::UI::ComputedRect{10.0f, 10.0f, 80.0f, 80.0f});
+				batcher.drawNineSlice(Core::UI::ComputedRect{15.0f, 15.0f, 50.0f, 50.0f}, dummyTex, border);
 				batcher.popClipRect();
 
 				focusNav.navigate(Core::UI::NavDirection::Down);
@@ -355,7 +349,7 @@ TEST_SUITE("Milestone 12 - Efficiency and Repository Audit")
 				clip->addPositionKey(0, 1.0f, Core::Vector3(0.0f, 0.0f, 1.0f));
 
 				Core::Renderer::AnimationStateMachine animSm;
-				animSm.addState({ "Run", clip, true, 1.0f });
+				animSm.addState({"Run", clip, true, 1.0f});
 				animSm.setState("Run", 0.0f);
 				std::vector<Core::Matrix4x4> palette(skeleton.getBoneCount());
 				animSm.update(0.016f, palette, skeleton);
@@ -385,7 +379,7 @@ TEST_SUITE("Milestone 12 - Efficiency and Repository Audit")
 				Core::UI::UICanvas canvas;
 				canvas.setReferenceResolution(1920, 1080);
 				Core::UI::RectTransform rt{};
-				Core::UI::ComputedRect pr{ 0.0f, 0.0f, 1920.0f, 1080.0f };
+				Core::UI::ComputedRect pr{0.0f, 0.0f, 1920.0f, 1080.0f};
 				(void)canvas.solveRect(rt, pr);
 			}
 
@@ -420,7 +414,7 @@ TEST_SUITE("Milestone 12 - Efficiency and Repository Audit")
 			// 11. UIFocusNavigator
 			{
 				Core::UI::UIFocusNavigator nav;
-				Core::UI::FocusWidget fw{ 1, Core::UI::ComputedRect{ 0.0f, 0.0f, 10.0f, 10.0f }, true, {} };
+				Core::UI::FocusWidget fw{1, Core::UI::ComputedRect{0.0f, 0.0f, 10.0f, 10.0f}, true, {}};
 				nav.registerWidget(fw);
 				(void)nav.navigate(Core::UI::NavDirection::Down);
 				nav.clearWidgets();

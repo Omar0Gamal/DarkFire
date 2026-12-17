@@ -20,19 +20,16 @@ namespace Editor
 
 			ImGui::Text("Script Class Name:");
 			ImGui::SetNextItemWidth(350.0f);
-			if (ImGui::InputTextWithHint("##ScriptName", "e.g. EnemyController, CameraFollow", m_scriptName, sizeof(m_scriptName)))
+			if (ImGui::InputTextWithHint("##ScriptName", "e.g. EnemyController, CameraFollow", m_scriptName,
+					sizeof(m_scriptName)))
 			{
 				m_statusMessage.clear();
 			}
 
 			ImGui::Spacing();
 			ImGui::Text("Script Template:");
-			const char* templates[] = {
-				"Gameplay Entity (Movement, Physics & Input)",
-				"Rotator / Environmental Animator",
-				"Trigger Zone / Volume",
-				"Custom Logic Minimal"
-			};
+			const char* templates[] = {"Gameplay Entity (Movement, Physics & Input)",
+				"Rotator / Environmental Animator", "Trigger Zone / Volume", "Custom Logic Minimal"};
 			ImGui::SetNextItemWidth(350.0f);
 			ImGui::Combo("##Template", &m_selectedTemplate, templates, 4);
 
@@ -80,7 +77,8 @@ namespace Editor
 							out << "\t\t\texposeFloat(\"Speed\", m_speed, 1.0f, 50.0f, 0.2f);\n";
 							out << "\t\t}\n\n";
 							out << "\t\tvoid onStart() override\n\t\t{\n";
-							out << "\t\t\tCore::Log::Get().info(\"Game\", \"" << className << " started on entity: {}\", getEntity().getName());\n";
+							out << "\t\t\tCore::Log::Get().info(\"Game\", \"" << className
+								<< " started on entity: {}\", getEntity().getName());\n";
 							out << "\t\t}\n\n";
 							out << "\t\tvoid onUpdate(float deltaTime) override\n\t\t{\n";
 							out << "\t\t\tCore::Vector2 moveInput = getMovementInput2D();\n";
@@ -105,10 +103,12 @@ namespace Editor
 						else if (m_selectedTemplate == 2) // Trigger Zone
 						{
 							out << "\t\tvoid onTriggerEnter(Core::Entity other) override\n\t\t{\n";
-							out << "\t\t\tCore::Log::Get().info(\"Game\", \"" << className << ": Entity entered trigger!\");\n";
+							out << "\t\t\tCore::Log::Get().info(\"Game\", \"" << className
+								<< ": Entity entered trigger!\");\n";
 							out << "\t\t}\n\n";
 							out << "\t\tvoid onTriggerExit(Core::Entity other) override\n\t\t{\n";
-							out << "\t\t\tCore::Log::Get().info(\"Game\", \"" << className << ": Entity exited trigger!\");\n";
+							out << "\t\t\tCore::Log::Get().info(\"Game\", \"" << className
+								<< ": Entity exited trigger!\");\n";
 							out << "\t\t}\n";
 						}
 						else // Minimal
@@ -120,7 +120,8 @@ namespace Editor
 						out << "\t};\n}\n";
 						out.close();
 
-						m_statusMessage = "Created script: " + filePath.string() + "\nPress F7 to build and hot-reload!";
+						m_statusMessage =
+							"Created script: " + filePath.string() + "\nPress F7 to build and hot-reload!";
 						Core::Log::Get().info("Editor", "Created C++ script file at: {}", filePath.string());
 					}
 					else

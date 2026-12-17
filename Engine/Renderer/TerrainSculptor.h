@@ -22,14 +22,15 @@ namespace Core::Renderer
 		TerrainBrushMode mode = TerrainBrushMode::Raise;
 		float radius = 5.0f;
 		float strength = 1.0f;
-		float falloff = 0.5f; // 0 = sharp, 1 = smooth cosine/cubic
+		float falloff = 0.5f;      // 0 = sharp, 1 = smooth cosine/cubic
 		float targetHeight = 0.0f; // for Flatten
 	};
 
 	class DF_API TerrainSculptor
 	{
 	public:
-		static void applyBrush(TerrainComponent& terrain, const Vector3& worldHitPoint, const TerrainBrushSettings& settings, float dt);
+		static void applyBrush(TerrainComponent& terrain, const Vector3& worldHitPoint,
+			const TerrainBrushSettings& settings, float dt);
 
 		static void applyBrush(std::vector<float>& heights, uint32_t width, uint32_t depth, float cellSize,
 			const Vector3& worldHitPoint, const TerrainBrushSettings& settings, float dt);

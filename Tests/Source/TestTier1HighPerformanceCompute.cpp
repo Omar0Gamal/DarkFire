@@ -10,7 +10,7 @@
 #include "Engine/Shaders/Shared/Bindings.h"
 
 #ifdef _MSC_VER
-#pragma warning(disable: 5285)
+#pragma warning(disable : 5285)
 #endif
 #include "doctest/doctest.h"
 
@@ -84,7 +84,8 @@ TEST_SUITE("Tier 1: High-Performance GPU Compute & Temporal Foundations")
 		const float farZ = 250.0f;
 		const float logRatio = std::log(farZ / nearZ);
 
-		auto computeSliceZ = [nearZ, logRatio](float depth) -> uint32_t {
+		auto computeSliceZ = [nearZ, logRatio](float depth) -> uint32_t
+		{
 			float clampedDepth = std::clamp(depth, nearZ, 250.0f);
 			float ratio = std::log(clampedDepth / nearZ) / logRatio;
 			return std::clamp(static_cast<uint32_t>(ratio * 24.0f), 0u, 23u);
@@ -107,7 +108,8 @@ TEST_SUITE("Tier 1: High-Performance GPU Compute & Temporal Foundations")
 		scene.camera.nearZ = nearZ;
 		scene.camera.farZ = farZ;
 		scene.camera.fov = 1.0472f; // 60 deg
-		scene.camera.viewMatrix = Math::lookAtLH(scene.camera.position, scene.camera.position + scene.camera.forward, Math::Vector3(0.0f, 1.0f, 0.0f));
+		scene.camera.viewMatrix = Math::lookAtLH(scene.camera.position, scene.camera.position + scene.camera.forward,
+			Math::Vector3(0.0f, 1.0f, 0.0f));
 		scene.camera.projMatrix = Math::perspectiveFovLH(scene.camera.fov, 16.0f / 9.0f, nearZ, farZ);
 		scene.camera.viewProjMatrix = scene.camera.viewMatrix * scene.camera.projMatrix;
 
@@ -115,7 +117,8 @@ TEST_SUITE("Tier 1: High-Performance GPU Compute & Temporal Foundations")
 		{
 			RenderLight light{};
 			light.type = (i % 2 == 0) ? 1 : 2; // Point or Spot
-			light.position = Math::Vector3(static_cast<float>(i % 8 - 4) * 3.0f, 1.0f, static_cast<float>(i / 8) * 5.0f);
+			light.position =
+				Math::Vector3(static_cast<float>(i % 8 - 4) * 3.0f, 1.0f, static_cast<float>(i / 8) * 5.0f);
 			light.direction = Math::Vector3(0.0f, -1.0f, 0.0f);
 			light.range = 8.0f;
 			light.color = Math::Vector3(1.0f, 0.8f, 0.6f);
@@ -182,7 +185,8 @@ TEST_SUITE("Tier 1: High-Performance GPU Compute & Temporal Foundations")
 		scene.camera.nearZ = 0.1f;
 		scene.camera.farZ = 100.0f;
 		scene.camera.fov = 1.0472f;
-		scene.camera.viewMatrix = Math::lookAtLH(scene.camera.position, scene.camera.position + scene.camera.forward, Math::Vector3(0.0f, 1.0f, 0.0f));
+		scene.camera.viewMatrix = Math::lookAtLH(scene.camera.position, scene.camera.position + scene.camera.forward,
+			Math::Vector3(0.0f, 1.0f, 0.0f));
 		scene.camera.projMatrix = Math::perspectiveFovLH(scene.camera.fov, 16.0f / 9.0f, 0.1f, 100.0f);
 		scene.camera.viewProjMatrix = scene.camera.viewMatrix * scene.camera.projMatrix;
 
@@ -194,7 +198,8 @@ TEST_SUITE("Tier 1: High-Performance GPU Compute & Temporal Foundations")
 		for (int f = 0; f < 16; ++f)
 		{
 			scene.camera.position.x += 0.05f;
-			scene.camera.viewMatrix = Math::lookAtLH(scene.camera.position, scene.camera.position + scene.camera.forward, Math::Vector3(0.0f, 1.0f, 0.0f));
+			scene.camera.viewMatrix = Math::lookAtLH(scene.camera.position,
+				scene.camera.position + scene.camera.forward, Math::Vector3(0.0f, 1.0f, 0.0f));
 			scene.camera.viewProjMatrix = scene.camera.viewMatrix * scene.camera.projMatrix;
 
 			renderer.render(scene, view);

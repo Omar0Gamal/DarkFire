@@ -75,13 +75,15 @@ namespace dfcook
 					if (!bytes.empty())
 					{
 						WriteFileAtomically(outMeshPath, bytes.data(), bytes.size());
-						std::cout << "[dfcook] Cooked dfmesh: " << relPath.string() << " -> " << outMeshPath.filename().string() << std::endl;
+						std::cout << "[dfcook] Cooked dfmesh: " << relPath.string() << " -> "
+								  << outMeshPath.filename().string() << std::endl;
 						if (cache) cache->update(entry.path(), vkey);
 					}
 				}
 				else
 				{
-					// If target .dfmesh already exists in outMeshPath with valid DFMS header, preserve it and update cache
+					// If target .dfmesh already exists in outMeshPath with valid DFMS header, preserve it and update
+					// cache
 					if (std::filesystem::exists(outMeshPath))
 					{
 						auto existingBytes = ReadDiskFile(outMeshPath);
@@ -101,7 +103,8 @@ namespace dfcook
 						if (!bytes.empty())
 						{
 							WriteFileAtomically(outMeshPath, bytes.data(), bytes.size());
-							std::cout << "[dfcook] Cooked companion dfmesh: " << companionPath.filename().string() << " -> " << outMeshPath.filename().string() << std::endl;
+							std::cout << "[dfcook] Cooked companion dfmesh: " << companionPath.filename().string()
+									  << " -> " << outMeshPath.filename().string() << std::endl;
 							if (cache) cache->update(entry.path(), vkey);
 						}
 					}
@@ -109,7 +112,8 @@ namespace dfcook
 					{
 						std::string marker = "DFMESH_MARKER:" + entry.path().filename().string() + "\n";
 						WriteFileAtomically(outMeshPath, marker.data(), marker.size());
-						std::cout << "[dfcook] Cooked mesh marker: " << relPath.string() << " -> " << outMeshPath.filename().string() << std::endl;
+						std::cout << "[dfcook] Cooked mesh marker: " << relPath.string() << " -> "
+								  << outMeshPath.filename().string() << std::endl;
 						if (cache) cache->update(entry.path(), vkey);
 					}
 				}

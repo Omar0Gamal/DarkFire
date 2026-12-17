@@ -24,15 +24,15 @@ namespace Core
 		bool isExcludedScanDirectory(const std::filesystem::path& dirPath)
 		{
 			const std::string name = toLowerCopy(dirPath.filename().string());
-			return name == "source" || name == "build" || name == "bin" ||
-				name == "bin-int" || name == "intermediate" || name == ".vs" || name == ".git";
+			return name == "source" || name == "build" || name == "bin" || name == "bin-int" ||
+				   name == "intermediate" || name == ".vs" || name == ".git";
 		}
 
 		bool isAutoManagedAssetFile(const std::filesystem::path& filePath)
 		{
 			const std::string ext = toLowerCopy(filePath.extension().string());
-			if (ext == ".meta" || ext == ".cpp" || ext == ".c" || ext == ".cc" || ext == ".cxx" ||
-				ext == ".h" || ext == ".hpp" || ext == ".hh" || ext == ".inl")
+			if (ext == ".meta" || ext == ".cpp" || ext == ".c" || ext == ".cc" || ext == ".cxx" || ext == ".h" ||
+				ext == ".hpp" || ext == ".hh" || ext == ".inl")
 			{
 				return false;
 			}
@@ -143,8 +143,7 @@ namespace Core
 
 		std::error_code ec;
 		for (auto it = std::filesystem::recursive_directory_iterator(directory, ec);
-			it != std::filesystem::recursive_directory_iterator() && !ec;
-			it.increment(ec))
+			it != std::filesystem::recursive_directory_iterator() && !ec; it.increment(ec))
 		{
 			const auto& path = it->path();
 			if (it->is_directory(ec))
@@ -308,7 +307,8 @@ namespace Core
 		}
 		catch (const std::exception& e)
 		{
-			Log::Get().error("AssetManager", "Failed to rename asset {} to {}: {}", oldPath.string(), newPath.string(), e.what());
+			Log::Get().error("AssetManager", "Failed to rename asset {} to {}: {}", oldPath.string(), newPath.string(),
+				e.what());
 			return false;
 		}
 
@@ -316,7 +316,8 @@ namespace Core
 		m_pathToGuid[newNorm] = guid;
 		m_assets[guid].filePath = newPath;
 
-		Log::Get().info("AssetManager", "Renamed asset from {} to {} (GUID: {})", oldPath.string(), newPath.string(), guid.value());
+		Log::Get().info("AssetManager", "Renamed asset from {} to {} (GUID: {})", oldPath.string(), newPath.string(),
+			guid.value());
 		return true;
 	}
 
@@ -366,50 +367,52 @@ namespace Core
 	std::future<bool> AssetManager::loadAssetAsync(AssetGuid guid)
 	{
 		// Spawn async task on thread pool
-		return std::async(std::launch::async, [this, guid]() -> bool {
-			std::filesystem::path filePath;
+		return std::async(std::launch::async,
+			[this, guid]() -> bool
 			{
-				std::lock_guard<std::recursive_mutex> lock(m_mutex);
-				auto it = m_assets.find(guid);
-				if (it == m_assets.end())
+				std::filesystem::path filePath;
+				{
+					std::lock_guard<std::recursive_mutex> lock(m_mutex);
+					auto it = m_assets.find(guid);
+					if (it == m_assets.end())
+					{
+						return false;
+					}
+					filePath = it->second.filePath;
+				}
+
+				if (!std::filesystem::exists(filePath))
 				{
 					return false;
 				}
-				filePath = it->second.filePath;
-			}
 
-			if (!std::filesystem::exists(filePath))
-			{
-				return false;
-			}
-
-			// Read file content (CPU-side decode)
-			std::ifstream file(filePath, std::ios::binary | std::ios::ate);
-			if (!file.is_open())
-			{
-				return false;
-			}
-
-			std::streamsize size = file.tellg();
-			file.seekg(0, std::ios::beg);
-			std::vector<char> buffer(static_cast<size_t>(size));
-			if (!file.read(buffer.data(), size))
-			{
-				return false;
-			}
-
-			// Mark loaded in metadata
-			{
-				std::lock_guard<std::recursive_mutex> lock(m_mutex);
-				auto it = m_assets.find(guid);
-				if (it != m_assets.end())
+				// Read file content (CPU-side decode)
+				std::ifstream file(filePath, std::ios::binary | std::ios::ate);
+				if (!file.is_open())
 				{
-					it->second.isLoaded = true;
+					return false;
 				}
-			}
 
-			return true;
-		});
+				std::streamsize size = file.tellg();
+				file.seekg(0, std::ios::beg);
+				std::vector<char> buffer(static_cast<size_t>(size));
+				if (!file.read(buffer.data(), size))
+				{
+					return false;
+				}
+
+				// Mark loaded in metadata
+				{
+					std::lock_guard<std::recursive_mutex> lock(m_mutex);
+					auto it = m_assets.find(guid);
+					if (it != m_assets.end())
+					{
+						it->second.isLoaded = true;
+					}
+				}
+
+				return true;
+			});
 	}
 
 	std::vector<AssetMetadata> AssetManager::getAllAssets() const

@@ -1,5 +1,5 @@
 #ifdef _MSC_VER
-#pragma warning(disable: 5285)
+#pragma warning(disable : 5285)
 #endif
 #include "doctest/doctest.h"
 
@@ -19,7 +19,8 @@
 
 TEST_SUITE("MemoryTracking")
 {
-	TEST_CASE("TrackedAllocator & MemorySystem - Scoped Tagging, Canaries, Clean/Dead Poison, Overflow Detection/Repair, and Leaks")
+	TEST_CASE("TrackedAllocator & MemorySystem - Scoped Tagging, Canaries, Clean/Dead Poison, Overflow "
+			  "Detection/Repair, and Leaks")
 	{
 		SUBCASE("ScopedMemoryTag Stack Push and Pop")
 		{
@@ -50,10 +51,11 @@ TEST_SUITE("MemoryTracking")
 			REQUIRE(ptr != nullptr);
 
 			const uint8_t* bytePtr = static_cast<const uint8_t*>(ptr);
-			const auto* header = reinterpret_cast<const Core::AllocationHeader*>(bytePtr - sizeof(Core::AllocationHeader));
+			const auto* header =
+				reinterpret_cast<const Core::AllocationHeader*>(bytePtr - sizeof(Core::AllocationHeader));
 
 			CHECK(header->frontCanary == Core::TrackedAllocator::FRONT_CANARY); // 0xCAFEBABE
-			CHECK(header->magic == 0x44464D4D); // 'DFMM'
+			CHECK(header->magic == 0x44464D4D);                                 // 'DFMM'
 			CHECK(header->size == allocBytes);
 			CHECK(header->tag == Core::MemoryTag::Core);
 

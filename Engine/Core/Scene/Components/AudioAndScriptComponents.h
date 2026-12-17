@@ -54,7 +54,7 @@ namespace Core
 
 		void addScript(const std::string& name, std::shared_ptr<ScriptableEntity> inst = nullptr)
 		{
-			scripts.push_back(ScriptInstance{ name, std::move(inst), true, false });
+			scripts.push_back(ScriptInstance{name, std::move(inst), true, false});
 		}
 	};
 
@@ -74,7 +74,8 @@ namespace Core
 
 	struct DF_API AudioSourceComponent
 	{
-		std::string clipPath = "builtin:ocean_waves"; // "builtin:ocean_waves", "builtin:wind", or file path (.wav/.mp3/.flac)
+		std::string clipPath =
+			"builtin:ocean_waves"; // "builtin:ocean_waves", "builtin:wind", or file path (.wav/.mp3/.flac)
 		float volume = 0.8f;
 		float pitch = 1.0f;
 		bool loop = true;

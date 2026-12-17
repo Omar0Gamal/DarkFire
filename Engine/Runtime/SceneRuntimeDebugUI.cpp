@@ -11,19 +11,21 @@
 
 namespace Runtime
 {
-static const char* kScreenshotDestination = "Docs/images/engine.png";
-static float s_screenshotToastTimer = 0.0f;
-static std::string s_screenshotToastText;
+	static const char* kScreenshotDestination = "Docs/images/engine.png";
+	static float s_screenshotToastTimer = 0.0f;
+	static std::string s_screenshotToastText;
 
-// Capture happens in Application before ImGui/Present, so UI and overlays never end up in the image.
-static void RequestRuntimeScreenshot()
-{
-	Application::Get().requestScreenshot(kScreenshotDestination, [](bool ok, const std::string& path)
+	// Capture happens in Application before ImGui/Present, so UI and overlays never end up in the image.
+	static void RequestRuntimeScreenshot()
 	{
-		s_screenshotToastText = ok ? ("Screenshot saved to " + path) : std::string("Failed to save screenshot!");
-		s_screenshotToastTimer = 3.5f;
-	});
-}
+		Application::Get().requestScreenshot(kScreenshotDestination,
+			[](bool ok, const std::string& path)
+			{
+				s_screenshotToastText =
+					ok ? ("Screenshot saved to " + path) : std::string("Failed to save screenshot!");
+				s_screenshotToastTimer = 3.5f;
+			});
+	}
 
 	void SceneRuntimeLayer::onImGuiRender()
 	{
@@ -36,7 +38,7 @@ static void RequestRuntimeScreenshot()
 		}
 
 		if (Platform::Input::isKeyJustPressed(Platform::KeyCode::G) ||
-		    Platform::Input::isKeyJustPressed(Platform::KeyCode::Tab))
+			Platform::Input::isKeyJustPressed(Platform::KeyCode::Tab))
 		{
 			m_showEffectsMenu = !m_showEffectsMenu;
 		}
@@ -52,10 +54,8 @@ static void RequestRuntimeScreenshot()
 				m_showReflectionProbeGizmo = !m_showReflectionProbeGizmo;
 			}
 
-			const Platform::KeyCode valKeys[6] = {
-				Platform::KeyCode::F1, Platform::KeyCode::F2, Platform::KeyCode::F3,
-				Platform::KeyCode::F4, Platform::KeyCode::F5, Platform::KeyCode::F6
-			};
+			const Platform::KeyCode valKeys[6] = {Platform::KeyCode::F1, Platform::KeyCode::F2, Platform::KeyCode::F3,
+				Platform::KeyCode::F4, Platform::KeyCode::F5, Platform::KeyCode::F6};
 			for (int k = 0; k < 6; ++k)
 			{
 				if (Platform::Input::isKeyJustPressed(valKeys[k]))
@@ -95,7 +95,8 @@ static void RequestRuntimeScreenshot()
 			if (!hud.showOverlay) continue;
 
 			ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
-				ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav;
+									 ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing |
+									 ImGuiWindowFlags_NoNav;
 			ImGui::SetNextWindowPos(ImVec2(16.0f, 16.0f), ImGuiCond_Always);
 			ImGui::SetNextWindowBgAlpha(0.75f);
 			if (ImGui::Begin("##InGameHUDTelemetry", nullptr, flags))
@@ -106,11 +107,11 @@ static void RequestRuntimeScreenshot()
 				float ms = 1000.0f / (fps > 0.0f ? fps : 60.0f);
 				auto& app = Application::Get();
 				ImGui::TextColored(ImVec4(0.4f, 0.9f, 0.4f, 1.0f), "GPU: %s (%u MB VRAM)",
-					app.getDevice().getAdapterName().c_str(),
-					app.getDevice().getDedicatedVramMB());
+					app.getDevice().getAdapterName().c_str(), app.getDevice().getDedicatedVramMB());
 				ImGui::Text("FPS: %.1f (%.2f ms) | %s", fps, ms, app.isVSync() ? "VSync: ON" : "VSync: OFF");
 				const auto& r = Application::Get().getRenderer();
-				ImGui::Text("Draw Calls: %u | Batches: %u | Instances: %u", r.getDrawCallCount(), r.getBatchCount(), r.getInstanceCount());
+				ImGui::Text("Draw Calls: %u | Batches: %u | Instances: %u", r.getDrawCallCount(), r.getBatchCount(),
+					r.getInstanceCount());
 
 				ImGui::Spacing();
 				ImGui::Spacing();
@@ -124,7 +125,9 @@ static void RequestRuntimeScreenshot()
 				ImGui::PopStyleColor(3);
 
 				ImGui::Spacing();
-				if (ImGui::Button(m_showEffectsMenu ? "Hide Effects & Shaders Menu [G / Tab]" : "Open Effects & Shaders Menu [G / Tab]", ImVec2(-1.0f, 26.0f)))
+				if (ImGui::Button(m_showEffectsMenu ? "Hide Effects & Shaders Menu [G / Tab]"
+													: "Open Effects & Shaders Menu [G / Tab]",
+						ImVec2(-1.0f, 26.0f)))
 				{
 					m_showEffectsMenu = !m_showEffectsMenu;
 				}
@@ -165,11 +168,13 @@ static void RequestRuntimeScreenshot()
 			if (pp || env)
 			{
 				const ImGuiIO& io = ImGui::GetIO();
-				ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x - 16.0f, 16.0f), ImGuiCond_FirstUseEver, ImVec2(1.0f, 0.0f));
+				ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x - 16.0f, 16.0f), ImGuiCond_FirstUseEver,
+					ImVec2(1.0f, 0.0f));
 				ImGui::SetNextWindowSize(ImVec2(410.0f, 0.0f), ImGuiCond_FirstUseEver);
 				ImGui::SetNextWindowBgAlpha(0.85f);
 
-				if (ImGui::Begin("Graphics & Lighting Options", &m_showEffectsMenu, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings))
+				if (ImGui::Begin("Graphics & Lighting Options", &m_showEffectsMenu,
+						ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings))
 				{
 					auto* m_renderer = &Application::Get().getRenderer();
 					ImGui::TextColored(ImVec4(0.35f, 0.85f, 1.0f, 1.0f), "Draw Calls: %u | Batches: %u | Instances: %u",
@@ -202,7 +207,8 @@ static void RequestRuntimeScreenshot()
 								}
 								if (env) env->enableFog = false;
 								auto ddgiView = m_scene->view<Core::DDGIProbeVolumeComponent>();
-								for (auto de : ddgiView) ddgiView.get<Core::DDGIProbeVolumeComponent>(de).enabled = false;
+								for (auto de : ddgiView)
+									ddgiView.get<Core::DDGIProbeVolumeComponent>(de).enabled = false;
 							}
 							ImGui::SameLine();
 							if (ImGui::Button("Medium", ImVec2(90.0f, 26.0f)))
@@ -223,7 +229,8 @@ static void RequestRuntimeScreenshot()
 								}
 								if (env) env->enableFog = false;
 								auto ddgiView = m_scene->view<Core::DDGIProbeVolumeComponent>();
-								for (auto de : ddgiView) ddgiView.get<Core::DDGIProbeVolumeComponent>(de).enabled = false;
+								for (auto de : ddgiView)
+									ddgiView.get<Core::DDGIProbeVolumeComponent>(de).enabled = false;
 							}
 							ImGui::SameLine();
 							if (ImGui::Button("High", ImVec2(90.0f, 26.0f)))
@@ -242,9 +249,18 @@ static void RequestRuntimeScreenshot()
 									pp->enableTAA = true;
 									pp->enableTessellation = false;
 								}
-								if (env) { env->enableFog = true; env->fogDensity = 0.0015f; }
+								if (env)
+								{
+									env->enableFog = true;
+									env->fogDensity = 0.0015f;
+								}
 								auto ddgiView = m_scene->view<Core::DDGIProbeVolumeComponent>();
-								for (auto de : ddgiView) { auto& d = ddgiView.get<Core::DDGIProbeVolumeComponent>(de); d.enabled = true; d.intensity = 1.0f; }
+								for (auto de : ddgiView)
+								{
+									auto& d = ddgiView.get<Core::DDGIProbeVolumeComponent>(de);
+									d.enabled = true;
+									d.intensity = 1.0f;
+								}
 							}
 							ImGui::SameLine();
 							if (ImGui::Button("Ultra", ImVec2(90.0f, 26.0f)))
@@ -263,9 +279,18 @@ static void RequestRuntimeScreenshot()
 									pp->enableTAA = true;
 									pp->enableTessellation = false;
 								}
-								if (env) { env->enableFog = true; env->fogDensity = 0.0020f; }
+								if (env)
+								{
+									env->enableFog = true;
+									env->fogDensity = 0.0020f;
+								}
 								auto ddgiView = m_scene->view<Core::DDGIProbeVolumeComponent>();
-								for (auto de : ddgiView) { auto& d = ddgiView.get<Core::DDGIProbeVolumeComponent>(de); d.enabled = true; d.intensity = 1.25f; }
+								for (auto de : ddgiView)
+								{
+									auto& d = ddgiView.get<Core::DDGIProbeVolumeComponent>(de);
+									d.enabled = true;
+									d.intensity = 1.25f;
+								}
 							}
 
 							ImGui::Separator();
@@ -273,7 +298,8 @@ static void RequestRuntimeScreenshot()
 							{
 								ImGui::TextColored(ImVec4(0.4f, 0.9f, 1.0f, 1.0f), "Display & Pipeline:");
 								int curPipeline = static_cast<int>(pp->renderPipeline);
-								if (ImGui::Combo("Render Pipeline", &curPipeline, "Forward+ (High Framerate)\0Deferred PBR (G-Buffer Fidelity)\0\0"))
+								if (ImGui::Combo("Render Pipeline", &curPipeline,
+										"Forward+ (High Framerate)\0Deferred PBR (G-Buffer Fidelity)\0\0"))
 								{
 									pp->renderPipeline = static_cast<uint8_t>(curPipeline);
 								}
@@ -285,7 +311,7 @@ static void RequestRuntimeScreenshot()
 
 								ImGui::Separator();
 								ImGui::TextColored(ImVec4(0.4f, 0.9f, 1.0f, 1.0f), "Anti-Aliasing:");
-								const char* aaModes[] = { "Disabled", "FXAA (Fast)", "TAA (Filmic Temporal)" };
+								const char* aaModes[] = {"Disabled", "FXAA (Fast)", "TAA (Filmic Temporal)"};
 								int curAA = pp->enableTAA ? 2 : (pp->enableFXAA ? 1 : 0);
 								if (ImGui::Combo("Anti-Aliasing Mode", &curAA, aaModes, 3))
 								{
@@ -294,14 +320,17 @@ static void RequestRuntimeScreenshot()
 								}
 								if (pp->enableTAA || pp->enableFXAA)
 								{
-									ImGui::SliderFloat("Texture Sharpness (CAS)", &pp->casSharpening, 0.0f, 1.0f, "%.2f");
+									ImGui::SliderFloat("Texture Sharpness (CAS)", &pp->casSharpening, 0.0f, 1.0f,
+										"%.2f");
 									ImGui::SliderFloat("Local Exposure", &pp->localExposure, 0.0f, 1.0f, "%.2f");
 								}
 
 								ImGui::Separator();
 								ImGui::TextColored(ImVec4(0.4f, 0.9f, 1.0f, 1.0f), "Lighting & Visuals:");
-								const char* shadowModes[] = { "Disabled", "Standard (4-CSM)", "PCSS Soft Shadows", "Ultra (PCSS + Contact)" };
-								int curShadow = !pp->enableShadows ? 0 : (pp->enableContactShadows ? 3 : (pp->enablePCSS ? 2 : 1));
+								const char* shadowModes[] = {"Disabled", "Standard (4-CSM)", "PCSS Soft Shadows",
+									"Ultra (PCSS + Contact)"};
+								int curShadow =
+									!pp->enableShadows ? 0 : (pp->enableContactShadows ? 3 : (pp->enablePCSS ? 2 : 1));
 								if (ImGui::Combo("Shadow Quality", &curShadow, shadowModes, 4))
 								{
 									pp->enableShadows = (curShadow > 0);
@@ -312,7 +341,8 @@ static void RequestRuntimeScreenshot()
 								ImGui::Checkbox("Ambient Occlusion (SSAO)", &pp->enableSSAO);
 								ImGui::Checkbox("Screen-Space Reflections (SSR)", &pp->enableSSR);
 
-								RenderProbeLiveEditingControls(m_scene, pp, m_showDDGIProbesGizmo, m_showReflectionProbeGizmo, true);
+								RenderProbeLiveEditingControls(m_scene, pp, m_showDDGIProbesGizmo,
+									m_showReflectionProbeGizmo, true);
 
 								if (env)
 								{
@@ -335,7 +365,8 @@ static void RequestRuntimeScreenshot()
 								{
 									ImGui::SliderFloat("Manual Exposure", &pp->exposure, 0.1f, 3.0f, "%.2f");
 								}
-								const char* tonemappers[] = { "ACES Filmic (Vibrant)", "Reinhard", "Linear", "AgX", "Khronos Neutral", "Reinhard-Jodie" };
+								const char* tonemappers[] = {"ACES Filmic (Vibrant)", "Reinhard", "Linear", "AgX",
+									"Khronos Neutral", "Reinhard-Jodie"};
 								int curTm = static_cast<int>(pp->tonemapper);
 								if (ImGui::Combo("Tonemapper Mode", &curTm, tonemappers, 6))
 								{
@@ -351,7 +382,8 @@ static void RequestRuntimeScreenshot()
 						// =========================================================================
 						if (ImGui::BeginTabItem("Advanced"))
 						{
-							RenderAdvancedDeveloperToolsTab(m_scene, pp, env, m_showDDGIProbesGizmo, m_showReflectionProbeGizmo);
+							RenderAdvancedDeveloperToolsTab(m_scene, pp, env, m_showDDGIProbesGizmo,
+								m_showReflectionProbeGizmo);
 							ImGui::EndTabItem();
 						}
 
@@ -375,21 +407,20 @@ static void RequestRuntimeScreenshot()
 		{
 			ImGui::SetNextWindowPos(ImVec2(16.0f, 320.0f), ImGuiCond_FirstUseEver);
 			ImGui::SetNextWindowBgAlpha(0.85f);
-			if (ImGui::Begin("Graphics Validation HUD [F1-F6]", nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings))
+			if (ImGui::Begin("Graphics Validation HUD [F1-F6]", nullptr,
+					ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings))
 			{
 				ImGui::TextColored(ImVec4(0.35f, 1.0f, 0.55f, 1.0f), "%s",
-					Core::Renderer::Validation::GraphicsValidationSuite::GetTestDisplayName(static_cast<uint32_t>(m_activeValidationTestId)).c_str());
+					Core::Renderer::Validation::GraphicsValidationSuite::GetTestDisplayName(
+						static_cast<uint32_t>(m_activeValidationTestId))
+						.c_str());
 				ImGui::Text("Debug View: %s",
-					Core::Renderer::Validation::GraphicsValidationSuite::GetDebugViewDisplayName(m_validationDebugView).c_str());
+					Core::Renderer::Validation::GraphicsValidationSuite::GetDebugViewDisplayName(m_validationDebugView)
+						.c_str());
 				int dv = static_cast<int>(m_validationDebugView);
-				const char* valViews[] = {
-					"0: Final Lit + Tonemapped",
-					"1: Albedo Clay Override (0.8)",
-					"2: Raw SSAO Buffer",
-					"3: Raw DDGI Irradiance",
-					"4: DDGI Probe Debug Spheres",
-					"5: White Furnace Heatmap"
-				};
+				const char* valViews[] = {"0: Final Lit + Tonemapped", "1: Albedo Clay Override (0.8)",
+					"2: Raw SSAO Buffer", "3: Raw DDGI Irradiance", "4: DDGI Probe Debug Spheres",
+					"5: White Furnace Heatmap"};
 				if (ImGui::Combo("Validation Debug View", &dv, valViews, 6))
 				{
 					m_validationDebugView = static_cast<uint32_t>(dv);
@@ -410,11 +441,13 @@ static void RequestRuntimeScreenshot()
 		if (s_screenshotToastTimer > 0.0f)
 		{
 			s_screenshotToastTimer -= ImGui::GetIO().DeltaTime;
-			ImGui::SetNextWindowPos(ImVec2(ImGui::GetIO().DisplaySize.x * 0.5f, 24.0f), ImGuiCond_Always, ImVec2(0.5f, 0.0f));
+			ImGui::SetNextWindowPos(ImVec2(ImGui::GetIO().DisplaySize.x * 0.5f, 24.0f), ImGuiCond_Always,
+				ImVec2(0.5f, 0.0f));
 			ImGui::SetNextWindowBgAlpha(0.9f);
 			if (ImGui::Begin("##ScreenshotToast", nullptr,
-				ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
-				ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav))
+					ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
+						ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing |
+						ImGuiWindowFlags_NoNav))
 			{
 				ImGui::TextColored(ImVec4(0.3f, 1.0f, 0.5f, 1.0f), " %s ", s_screenshotToastText.c_str());
 			}

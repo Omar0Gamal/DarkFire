@@ -14,12 +14,18 @@ namespace Core
 		{
 			switch (level)
 			{
-			case LogLevel::Trace: return "TRACE";
-			case LogLevel::Info:  return "INFO";
-			case LogLevel::Warn:  return "WARN";
-			case LogLevel::Error: return "ERROR";
-			case LogLevel::Fatal: return "FATAL";
-			default:              return "UNKNOWN";
+				case LogLevel::Trace:
+					return "TRACE";
+				case LogLevel::Info:
+					return "INFO";
+				case LogLevel::Warn:
+					return "WARN";
+				case LogLevel::Error:
+					return "ERROR";
+				case LogLevel::Fatal:
+					return "FATAL";
+				default:
+					return "UNKNOWN";
 			}
 		}
 
@@ -31,8 +37,8 @@ namespace Core
 			tm localTm;
 			localtime_s(&localTm, &time);
 			char buf[64];
-			std::snprintf(buf, sizeof(buf), "%02d:%02d:%02d.%03lld",
-				localTm.tm_hour, localTm.tm_min, localTm.tm_sec, static_cast<long long>(ms.count()));
+			std::snprintf(buf, sizeof(buf), "%02d:%02d:%02d.%03lld", localTm.tm_hour, localTm.tm_min, localTm.tm_sec,
+				static_cast<long long>(ms.count()));
 			return std::string(buf);
 		}
 	}
@@ -90,8 +96,7 @@ namespace Core
 		std::string catStr(category);
 
 		// Format output line: [HH:MM:SS.mmm] [LEVEL] [Category] message\n
-		std::string formatted = std::format("[{}] [{}] [{}] {}\n",
-			timeStr, LevelToString(level), catStr, message);
+		std::string formatted = std::format("[{}] [{}] [{}] {}\n", timeStr, LevelToString(level), catStr, message);
 
 		uint32_t profilerColor = 0;
 		bool emitProfiler = false;
@@ -133,12 +138,7 @@ namespace Core
 		}
 
 		// 4. Ring buffer sink
-		m_ringBuffer[m_ringHead] = LogMessage{
-			level,
-			std::move(catStr),
-			std::move(message),
-			std::move(timeStr)
-		};
+		m_ringBuffer[m_ringHead] = LogMessage{level, std::move(catStr), std::move(message), std::move(timeStr)};
 		m_ringHead = (m_ringHead + 1) % RING_CAPACITY;
 		if (m_ringHead == 0)
 		{

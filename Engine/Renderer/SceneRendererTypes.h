@@ -34,7 +34,7 @@ namespace Core::Renderer
 		uint32_t indexCountPerInstance = 0;
 		uint32_t instanceCount = 0;
 		uint32_t startIndexLocation = 0;
-		int32_t  baseVertexLocation = 0;
+		int32_t baseVertexLocation = 0;
 		uint32_t startInstanceLocation = 0;
 	};
 
@@ -51,7 +51,7 @@ namespace Core::Renderer
 		Math::Vector2 viewportSize;
 		float nearZ = 0.1f;
 		float farZ = 250.0f;
-		Math::Vector2 pad0{ 0.0f, 0.0f };
+		Math::Vector2 pad0{0.0f, 0.0f};
 	};
 
 	struct CBClusterAssign
@@ -59,7 +59,7 @@ namespace Core::Renderer
 		Math::Matrix viewMatrix;
 		uint32_t lightCount = 0;
 		uint32_t maxIndices = 0;
-		Math::Vector2 pad0{ 0.0f, 0.0f };
+		Math::Vector2 pad0{0.0f, 0.0f};
 	};
 
 	struct CBCullData

@@ -12,15 +12,9 @@
 
 namespace Physics
 {
-	void PhysicsWorld::overlapSphere(
-		Core::Scene& scene,
-		const Vector3& center,
-		float radius,
-		std::vector<Core::Entity>& outEntities,
-		uint16_t layerMask,
-		QueryTriggerInteraction triggerInteraction,
-		uint32_t maxHits
-	)
+	void PhysicsWorld::overlapSphere(Core::Scene& scene, const Vector3& center, float radius,
+		std::vector<Core::Entity>& outEntities, uint16_t layerMask, QueryTriggerInteraction triggerInteraction,
+		uint32_t maxHits)
 	{
 		outEntities.clear();
 
@@ -70,13 +64,15 @@ namespace Physics
 		}
 
 		// Sort deterministically by (distanceSq, uuid)
-		std::sort(candidates.begin(), candidates.end(), [](const OverlapItem& a, const OverlapItem& b) {
-			if (std::abs(a.distanceSq - b.distanceSq) > 1e-5f)
+		std::sort(candidates.begin(), candidates.end(),
+			[](const OverlapItem& a, const OverlapItem& b)
 			{
-				return a.distanceSq < b.distanceSq;
-			}
-			return a.uuid < b.uuid;
-		});
+				if (std::abs(a.distanceSq - b.distanceSq) > 1e-5f)
+				{
+					return a.distanceSq < b.distanceSq;
+				}
+				return a.uuid < b.uuid;
+			});
 
 		uint32_t count = std::min(static_cast<uint32_t>(candidates.size()), maxHits);
 		outEntities.reserve(count);

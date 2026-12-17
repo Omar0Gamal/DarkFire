@@ -30,11 +30,7 @@ namespace Core::RHI
 		}
 #endif
 
-		const D3D_FEATURE_LEVEL featureLevels[] =
-		{
-			D3D_FEATURE_LEVEL_11_1,
-			D3D_FEATURE_LEVEL_11_0
-		};
+		const D3D_FEATURE_LEVEL featureLevels[] = {D3D_FEATURE_LEVEL_11_1, D3D_FEATURE_LEVEL_11_0};
 
 		D3D_FEATURE_LEVEL featureLevelOut = D3D_FEATURE_LEVEL_11_0;
 		ComPtr<ID3D11DeviceContext> context;
@@ -49,7 +45,8 @@ namespace Core::RHI
 		if (dxgiFactory1)
 		{
 			ComPtr<IDXGIAdapter1> curAdapter;
-			for (UINT i = 0; dxgiFactory1->EnumAdapters1(i, curAdapter.ReleaseAndGetAddressOf()) != DXGI_ERROR_NOT_FOUND; ++i)
+			for (UINT i = 0;
+				dxgiFactory1->EnumAdapters1(i, curAdapter.ReleaseAndGetAddressOf()) != DXGI_ERROR_NOT_FOUND; ++i)
 			{
 				DXGI_ADAPTER_DESC1 desc{};
 				curAdapter->GetDesc1(&desc);
@@ -60,8 +57,8 @@ namespace Core::RHI
 
 				char nameBuf[256];
 				WideCharToMultiByte(CP_UTF8, 0, desc.Description, -1, nameBuf, sizeof(nameBuf), nullptr, nullptr);
-				DF_LOG_INFO("RHI", "Found GPU Adapter [{}]: '{}' (Dedicated VRAM: {} MB, Shared: {} MB)",
-					i, nameBuf, static_cast<uint32_t>(desc.DedicatedVideoMemory / (1024 * 1024)),
+				DF_LOG_INFO("RHI", "Found GPU Adapter [{}]: '{}' (Dedicated VRAM: {} MB, Shared: {} MB)", i, nameBuf,
+					static_cast<uint32_t>(desc.DedicatedVideoMemory / (1024 * 1024)),
 					static_cast<uint32_t>(desc.SharedSystemMemory / (1024 * 1024)));
 
 				if (desc.DedicatedVideoMemory > maxDedicatedVram || !selectedAdapter)
@@ -79,52 +76,30 @@ namespace Core::RHI
 			selectedAdapter->GetDesc1(&selDesc);
 			char selName[256];
 			WideCharToMultiByte(CP_UTF8, 0, selDesc.Description, -1, selName, sizeof(selName), nullptr, nullptr);
-			DF_LOG_INFO("RHI", "Selecting High-Performance Discrete GPU: '{}' ({} MB VRAM)", selName, static_cast<uint32_t>(selDesc.DedicatedVideoMemory / (1024 * 1024)));
+			DF_LOG_INFO("RHI", "Selecting High-Performance Discrete GPU: '{}' ({} MB VRAM)", selName,
+				static_cast<uint32_t>(selDesc.DedicatedVideoMemory / (1024 * 1024)));
 
-			hr = D3D11CreateDevice(
-				selectedAdapter.Get(),
+			hr = D3D11CreateDevice(selectedAdapter.Get(),
 				D3D_DRIVER_TYPE_UNKNOWN, // Must be D3D_DRIVER_TYPE_UNKNOWN when pAdapter != nullptr
-				nullptr,
-				createDeviceFlags,
-				featureLevels,
-				static_cast<UINT>(std::size(featureLevels)),
-				D3D11_SDK_VERSION,
-				m_device.GetAddressOf(),
-				&featureLevelOut,
-				context.GetAddressOf());
+				nullptr, createDeviceFlags, featureLevels, static_cast<UINT>(std::size(featureLevels)),
+				D3D11_SDK_VERSION, m_device.GetAddressOf(), &featureLevelOut, context.GetAddressOf());
 		}
 
 		// Fallback to default hardware adapter if selected adapter failed
 		if (FAILED(hr))
 		{
-			hr = D3D11CreateDevice(
-				nullptr,
-				D3D_DRIVER_TYPE_HARDWARE,
-				nullptr,
-				createDeviceFlags,
-				featureLevels,
-				static_cast<UINT>(std::size(featureLevels)),
-				D3D11_SDK_VERSION,
-				m_device.GetAddressOf(),
-				&featureLevelOut,
-				context.GetAddressOf());
+			hr = D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, createDeviceFlags, featureLevels,
+				static_cast<UINT>(std::size(featureLevels)), D3D11_SDK_VERSION, m_device.GetAddressOf(),
+				&featureLevelOut, context.GetAddressOf());
 		}
 
 		// Fallback to WARP if hardware adapter is unavailable (headless environments / CI)
 		if (FAILED(hr))
 		{
 			DF_LOG_WARN("RHI", "D3D11CreateDevice with HARDWARE failed (0x{:08X}). Falling back to WARP.", hr);
-			hr = D3D11CreateDevice(
-				nullptr,
-				D3D_DRIVER_TYPE_WARP,
-				nullptr,
-				createDeviceFlags,
-				featureLevels,
-				static_cast<UINT>(std::size(featureLevels)),
-				D3D11_SDK_VERSION,
-				m_device.GetAddressOf(),
-				&featureLevelOut,
-				context.GetAddressOf());
+			hr = D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_WARP, nullptr, createDeviceFlags, featureLevels,
+				static_cast<UINT>(std::size(featureLevels)), D3D11_SDK_VERSION, m_device.GetAddressOf(),
+				&featureLevelOut, context.GetAddressOf());
 		}
 
 		if (FAILED(hr) && (createDeviceFlags & D3D11_CREATE_DEVICE_DEBUG))
@@ -133,47 +108,23 @@ namespace Core::RHI
 			createDeviceFlags &= ~D3D11_CREATE_DEVICE_DEBUG;
 			if (selectedAdapter)
 			{
-				hr = D3D11CreateDevice(
-					selectedAdapter.Get(),
-					D3D_DRIVER_TYPE_UNKNOWN,
-					nullptr,
-					createDeviceFlags,
-					featureLevels,
-					static_cast<UINT>(std::size(featureLevels)),
-					D3D11_SDK_VERSION,
-					m_device.GetAddressOf(),
-					&featureLevelOut,
-					context.GetAddressOf());
+				hr = D3D11CreateDevice(selectedAdapter.Get(), D3D_DRIVER_TYPE_UNKNOWN, nullptr, createDeviceFlags,
+					featureLevels, static_cast<UINT>(std::size(featureLevels)), D3D11_SDK_VERSION,
+					m_device.GetAddressOf(), &featureLevelOut, context.GetAddressOf());
 			}
 
 			if (FAILED(hr))
 			{
-				hr = D3D11CreateDevice(
-					nullptr,
-					D3D_DRIVER_TYPE_HARDWARE,
-					nullptr,
-					createDeviceFlags,
-					featureLevels,
-					static_cast<UINT>(std::size(featureLevels)),
-					D3D11_SDK_VERSION,
-					m_device.GetAddressOf(),
-					&featureLevelOut,
-					context.GetAddressOf());
+				hr = D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, createDeviceFlags, featureLevels,
+					static_cast<UINT>(std::size(featureLevels)), D3D11_SDK_VERSION, m_device.GetAddressOf(),
+					&featureLevelOut, context.GetAddressOf());
 			}
 
 			if (FAILED(hr))
 			{
-				hr = D3D11CreateDevice(
-					nullptr,
-					D3D_DRIVER_TYPE_WARP,
-					nullptr,
-					createDeviceFlags,
-					featureLevels,
-					static_cast<UINT>(std::size(featureLevels)),
-					D3D11_SDK_VERSION,
-					m_device.GetAddressOf(),
-					&featureLevelOut,
-					context.GetAddressOf());
+				hr = D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_WARP, nullptr, createDeviceFlags, featureLevels,
+					static_cast<UINT>(std::size(featureLevels)), D3D11_SDK_VERSION, m_device.GetAddressOf(),
+					&featureLevelOut, context.GetAddressOf());
 			}
 		}
 
@@ -233,16 +184,16 @@ namespace Core::RHI
 				const HMODULE hAmdAgs = GetModuleHandleA("amd_ags_x64.dll");
 				m_lowLatencyCaps.antiLagSupported = (m_lowLatencyCaps.vendor == GpuVendor::AMD && hAmdAgs != nullptr);
 
-				DF_LOG_INFO("RHI", "Vendor Detection: ID=0x{:04X}, Vendor={}, Reflex={}, AntiLag={}, WaitableSwapChain={}",
+				DF_LOG_INFO("RHI",
+					"Vendor Detection: ID=0x{:04X}, Vendor={}, Reflex={}, AntiLag={}, WaitableSwapChain={}",
 					m_lowLatencyCaps.vendorId, static_cast<int>(m_lowLatencyCaps.vendor),
 					m_lowLatencyCaps.reflexSupported, m_lowLatencyCaps.antiLagSupported,
 					m_lowLatencyCaps.waitableSwapChainSupported);
 			}
 		}
 
-		DF_LOG_INFO("RHI", "Active GPU: '{}' (Dedicated VRAM: {} MB, Feature Level {})",
-			m_adapterDescription, m_dedicatedVramMB,
-			(featureLevelOut == D3D_FEATURE_LEVEL_11_1 ? "11_1" : "11_0"));
+		DF_LOG_INFO("RHI", "Active GPU: '{}' (Dedicated VRAM: {} MB, Feature Level {})", m_adapterDescription,
+			m_dedicatedVramMB, (featureLevelOut == D3D_FEATURE_LEVEL_11_1 ? "11_1" : "11_0"));
 		return true;
 	}
 
@@ -276,9 +227,8 @@ namespace Core::RHI
 		m_device.Reset();
 	}
 
-
-
-	Result<std::unique_ptr<ISwapChain>, std::string> D3D11RHIDevice::createSwapChain(void* windowHandle, uint32_t width, uint32_t height)
+	Result<std::unique_ptr<ISwapChain>, std::string> D3D11RHIDevice::createSwapChain(void* windowHandle, uint32_t width,
+		uint32_t height)
 	{
 		auto hwnd = static_cast<HWND>(windowHandle);
 		if (!hwnd || !m_dxgiFactory || width == 0 || height == 0)
@@ -305,33 +255,25 @@ namespace Core::RHI
 		desc.Scaling = DXGI_SCALING_STRETCH;
 		desc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
 		desc.AlphaMode = DXGI_ALPHA_MODE_UNSPECIFIED;
-		desc.Flags = (allowTearing ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0) | DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
+		desc.Flags = (allowTearing ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0) |
+					 DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
 
 		ComPtr<IDXGISwapChain1> swapChain1;
-		HRESULT hr = m_dxgiFactory->CreateSwapChainForHwnd(
-			m_device.Get(),
-			hwnd,
-			&desc,
-			nullptr,
-			nullptr,
+		HRESULT hr = m_dxgiFactory->CreateSwapChainForHwnd(m_device.Get(), hwnd, &desc, nullptr, nullptr,
 			swapChain1.GetAddressOf());
 
 		if (FAILED(hr))
 		{
 			// Fallback without waitable object flag if unsupported
 			desc.Flags = allowTearing ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0;
-			hr = m_dxgiFactory->CreateSwapChainForHwnd(
-				m_device.Get(),
-				hwnd,
-				&desc,
-				nullptr,
-				nullptr,
+			hr = m_dxgiFactory->CreateSwapChainForHwnd(m_device.Get(), hwnd, &desc, nullptr, nullptr,
 				swapChain1.GetAddressOf());
 		}
 
 		if (FAILED(hr))
 		{
-			return Result<std::unique_ptr<ISwapChain>, std::string>::error("CreateSwapChainForHwnd failed with HRESULT " + std::to_string(hr));
+			return Result<std::unique_ptr<ISwapChain>, std::string>::error(
+				"CreateSwapChainForHwnd failed with HRESULT " + std::to_string(hr));
 		}
 
 		// Disable automatic Alt+Enter
@@ -401,8 +343,9 @@ namespace Core::RHI
 	{
 		(void)minimumIntervalUs;
 		m_lowLatencyCaps.activeMode = mode;
-		// If vendor SDK DLL is dynamically loaded, route to NvAPI_D3D_SetSleepMode / agsDriverExtensionsDX11_SetLowLatencyMode.
-		// Safe fallback: mode tracking is active and waitable swap chain (latency 1) is used.
+		// If vendor SDK DLL is dynamically loaded, route to NvAPI_D3D_SetSleepMode /
+		// agsDriverExtensionsDX11_SetLowLatencyMode. Safe fallback: mode tracking is active and waitable swap chain
+		// (latency 1) is used.
 		return true;
 	}
 
@@ -410,7 +353,8 @@ namespace Core::RHI
 	{
 		(void)marker;
 		m_lastLatencyFrameId = frameId;
-		// If vendor SDK DLL is dynamically loaded, route to NvAPI_D3D_SetLatencyMarker / agsDriverExtensionsDX11_SetLatencyMarker.
+		// If vendor SDK DLL is dynamically loaded, route to NvAPI_D3D_SetLatencyMarker /
+		// agsDriverExtensionsDX11_SetLatencyMarker.
 	}
 
 	void D3D11RHIDevice::lowLatencySleep() noexcept

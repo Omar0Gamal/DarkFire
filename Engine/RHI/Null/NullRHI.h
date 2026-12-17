@@ -13,7 +13,8 @@ namespace Core::RHI
 	class StateCache
 	{
 	public:
-		std::shared_ptr<StateType> getOrCreate(const DescType& desc, uint64_t hash, std::function<std::shared_ptr<StateType>()> createFn)
+		std::shared_ptr<StateType> getOrCreate(const DescType& desc, uint64_t hash,
+			std::function<std::shared_ptr<StateType>()> createFn)
 		{
 			auto it = m_cache.find(hash);
 			if (it != m_cache.end())
@@ -121,9 +122,12 @@ namespace Core::RHI
 	{
 	public:
 		explicit NullVertexShader(std::span<const uint8_t> bytecode)
-			: m_bytecode(bytecode.begin(), bytecode.end()) {}
+			: m_bytecode(bytecode.begin(), bytecode.end())
+		{
+		}
 		void* getNativeHandle() const override { return const_cast<uint8_t*>(m_bytecode.data()); }
 		const std::vector<uint8_t>& getBytecode() const override { return m_bytecode; }
+
 	private:
 		std::vector<uint8_t> m_bytecode;
 	};
@@ -132,9 +136,12 @@ namespace Core::RHI
 	{
 	public:
 		explicit NullPixelShader(std::span<const uint8_t> bytecode)
-			: m_bytecode(bytecode.begin(), bytecode.end()) {}
+			: m_bytecode(bytecode.begin(), bytecode.end())
+		{
+		}
 		void* getNativeHandle() const override { return const_cast<uint8_t*>(m_bytecode.data()); }
 		const std::vector<uint8_t>& getBytecode() const override { return m_bytecode; }
+
 	private:
 		std::vector<uint8_t> m_bytecode;
 	};
@@ -143,9 +150,12 @@ namespace Core::RHI
 	{
 	public:
 		explicit NullHullShader(std::span<const uint8_t> bytecode)
-			: m_bytecode(bytecode.begin(), bytecode.end()) {}
+			: m_bytecode(bytecode.begin(), bytecode.end())
+		{
+		}
 		void* getNativeHandle() const override { return const_cast<uint8_t*>(m_bytecode.data()); }
 		const std::vector<uint8_t>& getBytecode() const override { return m_bytecode; }
+
 	private:
 		std::vector<uint8_t> m_bytecode;
 	};
@@ -154,9 +164,12 @@ namespace Core::RHI
 	{
 	public:
 		explicit NullDomainShader(std::span<const uint8_t> bytecode)
-			: m_bytecode(bytecode.begin(), bytecode.end()) {}
+			: m_bytecode(bytecode.begin(), bytecode.end())
+		{
+		}
 		void* getNativeHandle() const override { return const_cast<uint8_t*>(m_bytecode.data()); }
 		const std::vector<uint8_t>& getBytecode() const override { return m_bytecode; }
+
 	private:
 		std::vector<uint8_t> m_bytecode;
 	};
@@ -165,9 +178,12 @@ namespace Core::RHI
 	{
 	public:
 		explicit NullComputeShader(std::span<const uint8_t> bytecode)
-			: m_bytecode(bytecode.begin(), bytecode.end()) {}
+			: m_bytecode(bytecode.begin(), bytecode.end())
+		{
+		}
 		void* getNativeHandle() const override { return const_cast<uint8_t*>(m_bytecode.data()); }
 		const std::vector<uint8_t>& getBytecode() const override { return m_bytecode; }
+
 	private:
 		std::vector<uint8_t> m_bytecode;
 	};
@@ -176,9 +192,12 @@ namespace Core::RHI
 	{
 	public:
 		explicit NullInputLayout(std::span<const InputElementDesc> elements)
-			: m_elements(elements.begin(), elements.end()) {}
+			: m_elements(elements.begin(), elements.end())
+		{
+		}
 		void* getNativeHandle() const override { return const_cast<NullInputLayout*>(this); }
 		const std::vector<InputElementDesc>& getElements() const { return m_elements; }
+
 	private:
 		std::vector<InputElementDesc> m_elements;
 	};
@@ -186,9 +205,13 @@ namespace Core::RHI
 	class DF_API NullRasterizerState : public IRasterizerState
 	{
 	public:
-		explicit NullRasterizerState(const RasterizerStateDesc& desc) : m_desc(desc) {}
+		explicit NullRasterizerState(const RasterizerStateDesc& desc)
+			: m_desc(desc)
+		{
+		}
 		void* getNativeHandle() const override { return const_cast<NullRasterizerState*>(this); }
 		const RasterizerStateDesc& getDesc() const { return m_desc; }
+
 	private:
 		RasterizerStateDesc m_desc;
 	};
@@ -196,9 +219,13 @@ namespace Core::RHI
 	class DF_API NullDepthStencilState : public IDepthStencilState
 	{
 	public:
-		explicit NullDepthStencilState(const DepthStencilStateDesc& desc) : m_desc(desc) {}
+		explicit NullDepthStencilState(const DepthStencilStateDesc& desc)
+			: m_desc(desc)
+		{
+		}
 		void* getNativeHandle() const override { return const_cast<NullDepthStencilState*>(this); }
 		const DepthStencilStateDesc& getDesc() const { return m_desc; }
+
 	private:
 		DepthStencilStateDesc m_desc;
 	};
@@ -206,9 +233,13 @@ namespace Core::RHI
 	class DF_API NullBlendState : public IBlendState
 	{
 	public:
-		explicit NullBlendState(const BlendStateDesc& desc) : m_desc(desc) {}
+		explicit NullBlendState(const BlendStateDesc& desc)
+			: m_desc(desc)
+		{
+		}
 		void* getNativeHandle() const override { return const_cast<NullBlendState*>(this); }
 		const BlendStateDesc& getDesc() const { return m_desc; }
+
 	private:
 		BlendStateDesc m_desc;
 	};
@@ -216,9 +247,13 @@ namespace Core::RHI
 	class DF_API NullSamplerState : public ISamplerState
 	{
 	public:
-		explicit NullSamplerState(const SamplerStateDesc& desc) : m_desc(desc) {}
+		explicit NullSamplerState(const SamplerStateDesc& desc)
+			: m_desc(desc)
+		{
+		}
 		void* getNativeHandle() const override { return const_cast<NullSamplerState*>(this); }
 		const SamplerStateDesc& getDesc() const { return m_desc; }
+
 	private:
 		SamplerStateDesc m_desc;
 	};
@@ -263,13 +298,16 @@ namespace Core::RHI
 		~NullDeviceContext() override = default;
 
 		void setViewport(const Viewport& viewport) override { m_viewport = viewport; }
-		void setRenderTargets(std::span<const std::shared_ptr<IGpuTexture>> rtvTextures, std::shared_ptr<IGpuTexture> dsvTexture) override;
+		void setRenderTargets(std::span<const std::shared_ptr<IGpuTexture>> rtvTextures,
+			std::shared_ptr<IGpuTexture> dsvTexture) override;
 		void clearRenderTarget(const std::shared_ptr<IGpuTexture>& texture, const Color& color) override;
-		void clearDepthStencil(const std::shared_ptr<IGpuTexture>& texture, float depth = 0.0f, uint8_t stencil = 0) override;
+		void clearDepthStencil(const std::shared_ptr<IGpuTexture>& texture, float depth = 0.0f,
+			uint8_t stencil = 0) override;
 
 		void setPrimitiveTopology(PrimitiveTopology topology) override { m_topology = topology; }
 		void setInputLayout(const std::shared_ptr<IInputLayout>& layout) override { m_inputLayout = layout; }
-		void setVertexBuffer(uint32_t slot, const std::shared_ptr<IGpuBuffer>& buffer, uint32_t stride, uint32_t offset) override;
+		void setVertexBuffer(uint32_t slot, const std::shared_ptr<IGpuBuffer>& buffer, uint32_t stride,
+			uint32_t offset) override;
 		void setIndexBuffer(const std::shared_ptr<IGpuBuffer>& buffer, PixelFormat format, uint32_t offset) override;
 
 		void setVertexShader(const std::shared_ptr<IVertexShader>& vs) override { m_vertexShader = vs; }
@@ -278,21 +316,48 @@ namespace Core::RHI
 
 		void setConstantBufferVS(uint32_t slot, const std::shared_ptr<IGpuBuffer>& buffer) override;
 		void setConstantBufferPS(uint32_t slot, const std::shared_ptr<IGpuBuffer>& buffer) override;
-		void setConstantBufferCS(uint32_t slot, IGpuBuffer* buffer) override { (void)slot; (void)buffer; }
-		void setConstantBufferSubrangeVS(uint32_t slot, const std::shared_ptr<IGpuBuffer>& buffer, uint32_t firstConstant16, uint32_t numConstants16) override;
-		void setConstantBufferSubrangePS(uint32_t slot, const std::shared_ptr<IGpuBuffer>& buffer, uint32_t firstConstant16, uint32_t numConstants16) override;
+		void setConstantBufferCS(uint32_t slot, IGpuBuffer* buffer) override
+		{
+			(void)slot;
+			(void)buffer;
+		}
+		void setConstantBufferSubrangeVS(uint32_t slot, const std::shared_ptr<IGpuBuffer>& buffer,
+			uint32_t firstConstant16, uint32_t numConstants16) override;
+		void setConstantBufferSubrangePS(uint32_t slot, const std::shared_ptr<IGpuBuffer>& buffer,
+			uint32_t firstConstant16, uint32_t numConstants16) override;
 
 		void setShaderResourceVS(uint32_t slot, const std::shared_ptr<IGpuTexture>& texture) override;
 		void setShaderResourceBufferVS(uint32_t slot, const std::shared_ptr<IGpuBuffer>& buffer) override;
 		void setShaderResourcePS(uint32_t slot, const std::shared_ptr<IGpuTexture>& texture) override;
 		void setShaderResourceBufferPS(uint32_t slot, const std::shared_ptr<IGpuBuffer>& buffer) override;
-		void setShaderResourceCS(uint32_t slot, IGpuTexture* texture) override { (void)slot; (void)texture; }
-		void setShaderResourceBufferCS(uint32_t slot, IGpuBuffer* buffer) override { (void)slot; (void)buffer; }
-		void setUnorderedAccessViewCS(uint32_t slot, IGpuTexture* texture, uint32_t mipSlice = 0) override { (void)slot; (void)texture; (void)mipSlice; }
-		void setUnorderedAccessBufferCS(uint32_t slot, IGpuBuffer* buffer) override { (void)slot; (void)buffer; }
+		void setShaderResourceCS(uint32_t slot, IGpuTexture* texture) override
+		{
+			(void)slot;
+			(void)texture;
+		}
+		void setShaderResourceBufferCS(uint32_t slot, IGpuBuffer* buffer) override
+		{
+			(void)slot;
+			(void)buffer;
+		}
+		void setUnorderedAccessViewCS(uint32_t slot, IGpuTexture* texture, uint32_t mipSlice = 0) override
+		{
+			(void)slot;
+			(void)texture;
+			(void)mipSlice;
+		}
+		void setUnorderedAccessBufferCS(uint32_t slot, IGpuBuffer* buffer) override
+		{
+			(void)slot;
+			(void)buffer;
+		}
 		void setSamplerVS(uint32_t slot, const std::shared_ptr<ISamplerState>& sampler) override;
 		void setSamplerPS(uint32_t slot, const std::shared_ptr<ISamplerState>& sampler) override;
-		void setSamplerCS(uint32_t slot, IGpuSampler* sampler) override { (void)slot; (void)sampler; }
+		void setSamplerCS(uint32_t slot, IGpuSampler* sampler) override
+		{
+			(void)slot;
+			(void)sampler;
+		}
 
 		void setRasterizerState(const std::shared_ptr<IRasterizerState>& state) override { m_rasterizerState = state; }
 		void setDepthStencilState(const std::shared_ptr<IDepthStencilState>& state, uint32_t stencilRef = 0) override
@@ -314,11 +379,15 @@ namespace Core::RHI
 
 		void draw(uint32_t vertexCount, uint32_t startVertexLocation) override;
 		void drawIndexed(uint32_t indexCount, uint32_t startIndexLocation, int32_t baseVertexLocation) override;
-		void drawIndexedInstanced(uint32_t indexCountPerInstance, uint32_t instanceCount, uint32_t startIndexLocation, int32_t baseVertexLocation, uint32_t startInstanceLocation) override;
-		void drawIndexedInstancedIndirect(const std::shared_ptr<IGpuBuffer>& argumentBuffer, uint32_t offsetBytes) override;
+		void drawIndexedInstanced(uint32_t indexCountPerInstance, uint32_t instanceCount, uint32_t startIndexLocation,
+			int32_t baseVertexLocation, uint32_t startInstanceLocation) override;
+		void drawIndexedInstancedIndirect(const std::shared_ptr<IGpuBuffer>& argumentBuffer,
+			uint32_t offsetBytes) override;
 		void dispatch(uint32_t threadGroupCountX, uint32_t threadGroupCountY, uint32_t threadGroupCountZ) override
 		{
-			(void)threadGroupCountX; (void)threadGroupCountY; (void)threadGroupCountZ;
+			(void)threadGroupCountX;
+			(void)threadGroupCountY;
+			(void)threadGroupCountZ;
 			m_dispatchCallCount++;
 		}
 
@@ -343,7 +412,7 @@ namespace Core::RHI
 		std::shared_ptr<IRasterizerState> m_rasterizerState;
 		std::shared_ptr<IDepthStencilState> m_depthStencilState;
 		std::shared_ptr<IBlendState> m_blendState;
-		float m_blendFactor[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
+		float m_blendFactor[4] = {1.0f, 1.0f, 1.0f, 1.0f};
 		uint32_t m_stencilRef = 0;
 		uint32_t m_drawCallCount = 0;
 		uint32_t m_drawIndexedCallCount = 0;
@@ -359,23 +428,31 @@ namespace Core::RHI
 		std::string_view getBackendName() const override { return "Null"; }
 		std::shared_ptr<IDeviceContext> getImmediate() override { return m_immediateContext; }
 
-		Result<std::shared_ptr<IGpuBuffer>, std::string> createBuffer(const GpuBufferDesc& desc, const void* initialData = nullptr) override;
-		Result<std::shared_ptr<IGpuTexture>, std::string> createTexture(const GpuTextureDesc& desc, const void* initialData = nullptr) override;
+		Result<std::shared_ptr<IGpuBuffer>, std::string> createBuffer(const GpuBufferDesc& desc,
+			const void* initialData = nullptr) override;
+		Result<std::shared_ptr<IGpuTexture>, std::string> createTexture(const GpuTextureDesc& desc,
+			const void* initialData = nullptr) override;
 
-		Result<std::shared_ptr<IVertexShader>, std::string> createVertexShader(std::span<const uint8_t> bytecode) override;
-		Result<std::shared_ptr<IPixelShader>, std::string> createPixelShader(std::span<const uint8_t> bytecode) override;
+		Result<std::shared_ptr<IVertexShader>, std::string> createVertexShader(
+			std::span<const uint8_t> bytecode) override;
+		Result<std::shared_ptr<IPixelShader>, std::string> createPixelShader(
+			std::span<const uint8_t> bytecode) override;
 		Result<std::shared_ptr<IHullShader>, std::string> createHullShader(std::span<const uint8_t> bytecode) override;
-		Result<std::shared_ptr<IDomainShader>, std::string> createDomainShader(std::span<const uint8_t> bytecode) override;
-		Result<std::shared_ptr<IComputeShader>, std::string> createComputeShader(std::span<const uint8_t> bytecode) override;
+		Result<std::shared_ptr<IDomainShader>, std::string> createDomainShader(
+			std::span<const uint8_t> bytecode) override;
+		Result<std::shared_ptr<IComputeShader>, std::string> createComputeShader(
+			std::span<const uint8_t> bytecode) override;
 
-		Result<std::shared_ptr<IInputLayout>, std::string> createInputLayout(std::span<const InputElementDesc> elements, std::span<const uint8_t> vsBytecode) override;
+		Result<std::shared_ptr<IInputLayout>, std::string> createInputLayout(std::span<const InputElementDesc> elements,
+			std::span<const uint8_t> vsBytecode) override;
 
 		std::shared_ptr<IRasterizerState> getOrCreateRasterizerState(const RasterizerStateDesc& desc) override;
 		std::shared_ptr<IDepthStencilState> getOrCreateDepthStencilState(const DepthStencilStateDesc& desc) override;
 		std::shared_ptr<IBlendState> getOrCreateBlendState(const BlendStateDesc& desc) override;
 		std::shared_ptr<ISamplerState> getOrCreateSamplerState(const SamplerStateDesc& desc) override;
 
-		Result<std::unique_ptr<ISwapChain>, std::string> createSwapChain(void* windowHandle, uint32_t width, uint32_t height) override;
+		Result<std::unique_ptr<ISwapChain>, std::string> createSwapChain(void* windowHandle, uint32_t width,
+			uint32_t height) override;
 
 		// Milestone 4.3: Low-Latency Frame Markers & Capability Tracking
 		LowLatencyCapabilities getLowLatencyCapabilities() const noexcept override { return m_lowLatencyCaps; }

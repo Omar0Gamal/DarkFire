@@ -51,13 +51,8 @@ namespace Editor
 	class ModifyTransformCommand : public ICommand
 	{
 	public:
-		ModifyTransformCommand(
-			Core::Scene* scene,
-			Core::UUID uuid,
-			const Core::TransformComponent& oldTransform,
-			const Core::TransformComponent& newTransform,
-			bool isContinuousDrag = false
-		);
+		ModifyTransformCommand(Core::Scene* scene, Core::UUID uuid, const Core::TransformComponent& oldTransform,
+			const Core::TransformComponent& newTransform, bool isContinuousDrag = false);
 
 		void execute() override;
 		void undo() override;
@@ -77,12 +72,7 @@ namespace Editor
 	class ReparentCommand : public ICommand
 	{
 	public:
-		ReparentCommand(
-			Core::Scene* scene,
-			Core::UUID entityUuid,
-			Core::UUID oldParentUuid,
-			Core::UUID newParentUuid
-		);
+		ReparentCommand(Core::Scene* scene, Core::UUID entityUuid, Core::UUID oldParentUuid, Core::UUID newParentUuid);
 
 		void execute() override;
 		void undo() override;
@@ -120,11 +110,8 @@ namespace Editor
 	class GroupEntitiesCommand : public ICommand
 	{
 	public:
-		GroupEntitiesCommand(
-			Core::Scene* scene,
-			const std::vector<Core::Entity>& entitiesToGroup,
-			std::string groupName = "Group"
-		);
+		GroupEntitiesCommand(Core::Scene* scene, const std::vector<Core::Entity>& entitiesToGroup,
+			std::string groupName = "Group");
 
 		void execute() override;
 		void undo() override;

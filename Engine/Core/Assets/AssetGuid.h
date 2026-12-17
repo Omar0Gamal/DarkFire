@@ -36,9 +36,6 @@ namespace std
 	template<>
 	struct hash<Core::AssetGuid>
 	{
-		size_t operator()(const Core::AssetGuid& guid) const noexcept
-		{
-			return std::hash<uint64_t>{}(guid.value());
-		}
+		size_t operator()(const Core::AssetGuid& guid) const noexcept { return std::hash<uint64_t>{}(guid.value()); }
 	};
 }

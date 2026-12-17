@@ -20,7 +20,8 @@ namespace Core
 		bool isOrthographic = false;
 		float orthoWidth = 10.0f;
 		float orthoHeight = 10.0f;
-		bool interpolate = false; // Explicit camera interpolation policy: disabled by default to prevent rubber-banding on variable-rate/freelook cameras and avoid double interpolation
+		bool interpolate = false; // Explicit camera interpolation policy: disabled by default to prevent rubber-banding
+								  // on variable-rate/freelook cameras and avoid double interpolation
 
 		Matrix getProjection(float aspectRatio) const noexcept
 		{
@@ -201,8 +202,8 @@ namespace Core
 		// Bounce-only albedo boost (as in Unity's lightmapper "Albedo Boost"): bounce albedo = albedo^(1/boost).
 		// 1 = physical. Brightens multi-bounce fill in dark-textured scenes without exceeding albedo 1.
 		float albedoBoost = 1.0f;
-		// Fraction of the average (direction-independent) sky radiance added on top of DDGI WITHOUT probe occlusion (AO still
-		// applies). 0 = physical. Emulates engines whose ambient is unoccluded skybox SH (e.g. Unity without GI).
+		// Fraction of the average (direction-independent) sky radiance added on top of DDGI WITHOUT probe occlusion (AO
+		// still applies). 0 = physical. Emulates engines whose ambient is unoccluded skybox SH (e.g. Unity without GI).
 		float unoccludedSkyFraction = 0.0f;
 	};
 

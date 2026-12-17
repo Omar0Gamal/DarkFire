@@ -21,9 +21,8 @@ namespace Core
 
 		bool operator==(const PropertyOverrideKey& other) const noexcept
 		{
-			return targetEntityUuid == other.targetEntityUuid &&
-			       componentName == other.componentName &&
-			       propertyName == other.propertyName;
+			return targetEntityUuid == other.targetEntityUuid && componentName == other.componentName &&
+				   propertyName == other.propertyName;
 		}
 	};
 }
@@ -71,12 +70,8 @@ namespace Core
 	class DF_API NestedPrefabSystem
 	{
 	public:
-		static Result<Entity, std::string> instantiatePrefab(
-			Scene& scene,
-			AssetGuid prefabGuid,
-			const PrefabOverrideMap* overrides = nullptr,
-			Entity parent = Entity{}
-		);
+		static Result<Entity, std::string> instantiatePrefab(Scene& scene, AssetGuid prefabGuid,
+			const PrefabOverrideMap* overrides = nullptr, Entity parent = Entity{});
 
 		// Template registry (supports in-memory test prefabs and disk prefabs)
 		static void registerPrefabTemplate(AssetGuid guid, std::string serializedSceneJson);
@@ -96,7 +91,8 @@ namespace Core
 		static bool propagatePrefabChanges(Scene& scene, AssetGuid prefabGuid);
 
 		// Asset reference repair and resolution
-		static bool repairMovedAssetReference(AssetGuid guid, const std::filesystem::path& oldPath, const std::filesystem::path& newPath);
+		static bool repairMovedAssetReference(AssetGuid guid, const std::filesystem::path& oldPath,
+			const std::filesystem::path& newPath);
 		static std::filesystem::path resolvePrefabPath(AssetGuid guid, std::string_view fallbackPath);
 
 	private:

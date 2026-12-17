@@ -83,53 +83,46 @@ TEST_SUITE("Phase D — Milestone 7: Profile-Driven Render Architecture, Special
 
 		CHECK(graph.getTransientTextureCount() == 8);
 
-		// 2. Add Passes: ShadowPass -> GBufferPass -> UnusedDebugPass -> SSAOPass -> DeferredLightingPass -> TAAPass -> TonemapPass
+		// 2. Add Passes: ShadowPass -> GBufferPass -> UnusedDebugPass -> SSAOPass -> DeferredLightingPass -> TAAPass ->
+		// TonemapPass
 		graph.addPass(
-			"ShadowPass",
-			false,
-			[&](RGPassBuilder& builder) {
-				builder.writeTexture(hShadow, RGResourceAccess::DSV);
-			},
-			[](RGPassContext&) {}
-		);
+			"ShadowPass", false, [&](RGPassBuilder& builder) { builder.writeTexture(hShadow, RGResourceAccess::DSV); },
+			[](RGPassContext&) {});
 
 		graph.addPass(
-			"GBufferPass",
-			false,
-			[&](RGPassBuilder& builder) {
+			"GBufferPass", false,
+			[&](RGPassBuilder& builder)
+			{
 				builder.writeTexture(hAlbedo, RGResourceAccess::RTV);
 				builder.writeTexture(hNormal, RGResourceAccess::RTV);
 				builder.writeTexture(hDepth, RGResourceAccess::DSV);
 			},
-			[](RGPassContext&) {}
-		);
+			[](RGPassContext&) {});
 
 		// UnusedDebugPass: writes to DebugTexture, which is never read by downstream passes
 		graph.addPass(
-			"UnusedDebugPass",
-			false,
-			[&](RGPassBuilder& builder) {
+			"UnusedDebugPass", false,
+			[&](RGPassBuilder& builder)
+			{
 				builder.readTexture(hAlbedo);
 				builder.writeTexture(hDebug, RGResourceAccess::RTV);
 			},
-			[](RGPassContext&) {}
-		);
+			[](RGPassContext&) {});
 
 		graph.addPass(
-			"SSAOPass",
-			false,
-			[&](RGPassBuilder& builder) {
+			"SSAOPass", false,
+			[&](RGPassBuilder& builder)
+			{
 				builder.readTexture(hDepth);
 				builder.readTexture(hNormal);
 				builder.writeTexture(hSSAO, RGResourceAccess::RTV);
 			},
-			[](RGPassContext&) {}
-		);
+			[](RGPassContext&) {});
 
 		graph.addPass(
-			"DeferredLightingPass",
-			false,
-			[&](RGPassBuilder& builder) {
+			"DeferredLightingPass", false,
+			[&](RGPassBuilder& builder)
+			{
 				builder.readTexture(hAlbedo);
 				builder.readTexture(hNormal);
 				builder.readTexture(hDepth);
@@ -137,29 +130,26 @@ TEST_SUITE("Phase D — Milestone 7: Profile-Driven Render Architecture, Special
 				builder.readTexture(hSSAO);
 				builder.writeTexture(hHDR, RGResourceAccess::RTV);
 			},
-			[](RGPassContext&) {}
-		);
+			[](RGPassContext&) {});
 
 		graph.addPass(
-			"TAAPass",
-			false,
-			[&](RGPassBuilder& builder) {
+			"TAAPass", false,
+			[&](RGPassBuilder& builder)
+			{
 				builder.readTexture(hHDR);
 				builder.readTexture(hTAAHistory);
 				builder.writeTexture(hTAAResolved, RGResourceAccess::RTV);
 			},
-			[](RGPassContext&) {}
-		);
+			[](RGPassContext&) {});
 
 		graph.addPass(
-			"TonemapPass",
-			false,
-			[&](RGPassBuilder& builder) {
+			"TonemapPass", false,
+			[&](RGPassBuilder& builder)
+			{
 				builder.readTexture(hTAAResolved);
 				builder.writeTexture(hBackBuffer, RGResourceAccess::RTV);
 			},
-			[](RGPassContext&) {}
-		);
+			[](RGPassContext&) {});
 
 		// 3. Compile DAG
 		const bool compileOk = graph.compile();
@@ -173,7 +163,8 @@ TEST_SUITE("Phase D — Milestone 7: Profile-Driven Render Architecture, Special
 		const auto& order = graph.getCompiledPassOrder();
 		REQUIRE(order.size() == 6);
 
-		auto getPassIndex = [&](const std::string& name) -> int {
+		auto getPassIndex = [&](const std::string& name) -> int
+		{
 			for (size_t i = 0; i < order.size(); ++i)
 			{
 				if (order[i] == name) return static_cast<int>(i);
@@ -231,33 +222,33 @@ TEST_SUITE("Phase D — Milestone 7: Profile-Driven Render Architecture, Special
 	TEST_CASE("Milestone 7.2: Shader Permutation Key Canonicalization, Stripping & Cooking")
 	{
 		// 1. Raw permutation flags for an advanced surface material
-		const uint32_t surfaceFlags =
-			static_cast<uint32_t>(ShaderPermutationFlags::HasAlbedoMap) |
-			static_cast<uint32_t>(ShaderPermutationFlags::HasNormalMap) |
-			static_cast<uint32_t>(ShaderPermutationFlags::HasOrmMap) |
-			static_cast<uint32_t>(ShaderPermutationFlags::Clearcoat) |
-			static_cast<uint32_t>(ShaderPermutationFlags::Anisotropy) |
-			static_cast<uint32_t>(ShaderPermutationFlags::Subsurface) |
-			static_cast<uint32_t>(ShaderPermutationFlags::AlphaCutout);
+		const uint32_t surfaceFlags = static_cast<uint32_t>(ShaderPermutationFlags::HasAlbedoMap) |
+									  static_cast<uint32_t>(ShaderPermutationFlags::HasNormalMap) |
+									  static_cast<uint32_t>(ShaderPermutationFlags::HasOrmMap) |
+									  static_cast<uint32_t>(ShaderPermutationFlags::Clearcoat) |
+									  static_cast<uint32_t>(ShaderPermutationFlags::Anisotropy) |
+									  static_cast<uint32_t>(ShaderPermutationFlags::Subsurface) |
+									  static_cast<uint32_t>(ShaderPermutationFlags::AlphaCutout);
 
 		// Verify ShadowCaster and DepthPrepass strip surface-only flags to the exact same canonical key
-		const uint32_t depthKey = ShaderLibrary::canonicalizePermutationKey(surfaceFlags, ShaderPassStage::DepthPrepass);
-		const uint32_t shadowKey = ShaderLibrary::canonicalizePermutationKey(surfaceFlags, ShaderPassStage::ShadowCaster);
+		const uint32_t depthKey =
+			ShaderLibrary::canonicalizePermutationKey(surfaceFlags, ShaderPassStage::DepthPrepass);
+		const uint32_t shadowKey =
+			ShaderLibrary::canonicalizePermutationKey(surfaceFlags, ShaderPassStage::ShadowCaster);
 
 		CHECK(depthKey == shadowKey);
 
 		// Only AlphaCutout and HasAlbedoMap are preserved
-		const uint32_t expectedDepthKey =
-			static_cast<uint32_t>(ShaderPermutationFlags::AlphaCutout) |
-			static_cast<uint32_t>(ShaderPermutationFlags::HasAlbedoMap);
+		const uint32_t expectedDepthKey = static_cast<uint32_t>(ShaderPermutationFlags::AlphaCutout) |
+										  static_cast<uint32_t>(ShaderPermutationFlags::HasAlbedoMap);
 		CHECK(depthKey == expectedDepthKey);
 
 		// Verify mutually exclusive shading model resolution (Subsurface vs Cloth)
-		const uint32_t conflictingFlags =
-			static_cast<uint32_t>(ShaderPermutationFlags::Subsurface) |
-			static_cast<uint32_t>(ShaderPermutationFlags::Cloth) |
-			static_cast<uint32_t>(ShaderPermutationFlags::HasAlbedoMap);
-		const uint32_t resolvedSurfaceKey = ShaderLibrary::canonicalizePermutationKey(conflictingFlags, ShaderPassStage::SurfaceShading);
+		const uint32_t conflictingFlags = static_cast<uint32_t>(ShaderPermutationFlags::Subsurface) |
+										  static_cast<uint32_t>(ShaderPermutationFlags::Cloth) |
+										  static_cast<uint32_t>(ShaderPermutationFlags::HasAlbedoMap);
+		const uint32_t resolvedSurfaceKey =
+			ShaderLibrary::canonicalizePermutationKey(conflictingFlags, ShaderPassStage::SurfaceShading);
 		CHECK((resolvedSurfaceKey & static_cast<uint32_t>(ShaderPermutationFlags::Subsurface)) != 0);
 		CHECK((resolvedSurfaceKey & static_cast<uint32_t>(ShaderPermutationFlags::Cloth)) == 0);
 
@@ -289,7 +280,8 @@ TEST_SUITE("Phase D — Milestone 7: Profile-Driven Render Architecture, Special
 
 	TEST_CASE("Milestone 7.3: Two-Phase Hi-Z Occlusion Culling vs CPU Reference & Camera-Cut Safety")
 	{
-		// 1. Construct 64x64 HiZPyramidCPU with a wall occluder in reversed-Z (depth = 0.8f, where 1.0 is near and 0.0 is far)
+		// 1. Construct 64x64 HiZPyramidCPU with a wall occluder in reversed-Z (depth = 0.8f, where 1.0 is near and 0.0
+		// is far)
 		HiZPyramidCPU hiZ{};
 		hiZ.initialize(64, 64, 0.0f);
 
@@ -305,12 +297,12 @@ TEST_SUITE("Phase D — Milestone 7: Profile-Driven Render Architecture, Special
 
 		// Set up 6-plane frustum bounding box [-10, 10]
 		Math::Vector4 frustumPlanes[6] = {
-			Math::Vector4( 1.0f,  0.0f,  0.0f, 10.0f), // Left
-			Math::Vector4(-1.0f,  0.0f,  0.0f, 10.0f), // Right
-			Math::Vector4( 0.0f,  1.0f,  0.0f, 10.0f), // Bottom
-			Math::Vector4( 0.0f, -1.0f,  0.0f, 10.0f), // Top
-			Math::Vector4( 0.0f,  0.0f,  1.0f, 10.0f), // Near
-			Math::Vector4( 0.0f,  0.0f, -1.0f, 10.0f)  // Far
+			Math::Vector4(1.0f, 0.0f, 0.0f, 10.0f),  // Left
+			Math::Vector4(-1.0f, 0.0f, 0.0f, 10.0f), // Right
+			Math::Vector4(0.0f, 1.0f, 0.0f, 10.0f),  // Bottom
+			Math::Vector4(0.0f, -1.0f, 0.0f, 10.0f), // Top
+			Math::Vector4(0.0f, 0.0f, 1.0f, 10.0f),  // Near
+			Math::Vector4(0.0f, 0.0f, -1.0f, 10.0f)  // Far
 		};
 
 		// Identity prevViewProj: clipPos = (x, y, z, 1.0f) * I -> NDC = (x, y, z), UV = (0.5*x + 0.5, -0.5*y + 0.5)
@@ -318,49 +310,26 @@ TEST_SUITE("Phase D — Milestone 7: Profile-Driven Render Architecture, Special
 
 		// 2. Test Object in front of wall (reversed-Z depth = 0.9f > 0.8f) -> Visible
 		Math::BoundingBox frontBox(Math::Vector3(0.0f, 0.0f, 0.9f), Math::Vector3(0.1f, 0.1f, 0.01f));
-		const bool visFront = SceneRenderer::testInstanceVisibilityHiZ(
-			frontBox,
-			Math::Matrix{},
-			frustumPlanes,
-			prevViewProj,
-			&hiZ,
-			false
-		);
+		const bool visFront = SceneRenderer::testInstanceVisibilityHiZ(frontBox, Math::Matrix{}, frustumPlanes,
+			prevViewProj, &hiZ, false);
 		CHECK(visFront == true);
 
 		// 3. Test Object behind wall (reversed-Z depth = 0.3f < 0.8f) -> Occluded
 		Math::BoundingBox behindBox(Math::Vector3(0.0f, 0.0f, 0.3f), Math::Vector3(0.1f, 0.1f, 0.01f));
-		const bool visBehind = SceneRenderer::testInstanceVisibilityHiZ(
-			behindBox,
-			Math::Matrix{},
-			frustumPlanes,
-			prevViewProj,
-			&hiZ,
-			false
-		);
+		const bool visBehind = SceneRenderer::testInstanceVisibilityHiZ(behindBox, Math::Matrix{}, frustumPlanes,
+			prevViewProj, &hiZ, false);
 		CHECK(visBehind == false);
 
-		// 4. Test Camera-Cut safety: Same object behind wall with cameraCutOrDisoccluded = true -> Conservatively Visible
-		const bool visCameraCut = SceneRenderer::testInstanceVisibilityHiZ(
-			behindBox,
-			Math::Matrix{},
-			frustumPlanes,
-			prevViewProj,
-			&hiZ,
-			true
-		);
+		// 4. Test Camera-Cut safety: Same object behind wall with cameraCutOrDisoccluded = true -> Conservatively
+		// Visible
+		const bool visCameraCut = SceneRenderer::testInstanceVisibilityHiZ(behindBox, Math::Matrix{}, frustumPlanes,
+			prevViewProj, &hiZ, true);
 		CHECK(visCameraCut == true);
 
 		// 5. Test Object straddling near plane (w <= 0.001f or corners crossing near plane) -> Conservatively Visible
 		Math::BoundingBox straddleBox(Math::Vector3(0.0f, 0.0f, 0.0f), Math::Vector3(0.1f, 0.1f, 0.05f));
-		const bool visStraddle = SceneRenderer::testInstanceVisibilityHiZ(
-			straddleBox,
-			Math::Matrix{},
-			frustumPlanes,
-			prevViewProj,
-			&hiZ,
-			false
-		);
+		const bool visStraddle = SceneRenderer::testInstanceVisibilityHiZ(straddleBox, Math::Matrix{}, frustumPlanes,
+			prevViewProj, &hiZ, false);
 		CHECK(visStraddle == true);
 	}
 
@@ -376,14 +345,8 @@ TEST_SUITE("Phase D — Milestone 7: Profile-Driven Render Architecture, Special
 		for (int frame = 0; frame < 20; ++frame)
 		{
 			const float distance = (frame % 2 == 0) ? 24.5f : 25.5f;
-			auto res = SceneRenderer::evaluateLodWithHysteresis(
-				kAvailableLodCount,
-				distance,
-				0,
-				activeLod,
-				kHysteresisRatio,
-				kCrossFadeWidth
-			);
+			auto res = SceneRenderer::evaluateLodWithHysteresis(kAvailableLodCount, distance, 0, activeLod,
+				kHysteresisRatio, kCrossFadeWidth);
 			CHECK(res.activeLodIndex == 0);
 			activeLod = res.activeLodIndex;
 		}
@@ -393,14 +356,8 @@ TEST_SUITE("Phase D — Milestone 7: Profile-Driven Render Architecture, Special
 		for (int frame = 0; frame < 20; ++frame)
 		{
 			const float distance = (frame % 2 == 0) ? 25.5f : 24.5f;
-			auto res = SceneRenderer::evaluateLodWithHysteresis(
-				kAvailableLodCount,
-				distance,
-				0,
-				activeLod,
-				kHysteresisRatio,
-				kCrossFadeWidth
-			);
+			auto res = SceneRenderer::evaluateLodWithHysteresis(kAvailableLodCount, distance, 0, activeLod,
+				kHysteresisRatio, kCrossFadeWidth);
 			CHECK(res.activeLodIndex == 1);
 			activeLod = res.activeLodIndex;
 		}

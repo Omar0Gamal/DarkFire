@@ -33,14 +33,42 @@ namespace
 
 		void onCreate() override { ++createCount; }
 		void onStart() override { ++startCount; }
-		void onUpdate(float dt) override { (void)dt; ++updateCount; }
-		void onFixedUpdate(float fixedDt) override { (void)fixedDt; ++fixedUpdateCount; }
-		void onLateUpdate(float dt) override { (void)dt; ++lateUpdateCount; }
+		void onUpdate(float dt) override
+		{
+			(void)dt;
+			++updateCount;
+		}
+		void onFixedUpdate(float fixedDt) override
+		{
+			(void)fixedDt;
+			++fixedUpdateCount;
+		}
+		void onLateUpdate(float dt) override
+		{
+			(void)dt;
+			++lateUpdateCount;
+		}
 		void onDestroy() override { ++destroyCount; }
-		void onCollisionEnter(Core::Entity other) override { (void)other; ++collisionEnterCount; }
-		void onCollisionExit(Core::Entity other) override { (void)other; ++collisionExitCount; }
-		void onTriggerEnter(Core::Entity other) override { (void)other; ++triggerEnterCount; }
-		void onTriggerExit(Core::Entity other) override { (void)other; ++triggerExitCount; }
+		void onCollisionEnter(Core::Entity other) override
+		{
+			(void)other;
+			++collisionEnterCount;
+		}
+		void onCollisionExit(Core::Entity other) override
+		{
+			(void)other;
+			++collisionExitCount;
+		}
+		void onTriggerEnter(Core::Entity other) override
+		{
+			(void)other;
+			++triggerEnterCount;
+		}
+		void onTriggerExit(Core::Entity other) override
+		{
+			(void)other;
+			++triggerExitCount;
+		}
 	};
 }
 
@@ -85,7 +113,7 @@ TEST_SUITE("Milestone P5: Runtime, Scripting & Physics")
 		auto ent = scene.createEntity("CustomActor");
 		auto& sc = ent.addComponent<Core::ScriptsComponent>();
 		sc.addScript("KnownScript");
-		sc.missingScripts.push_back(Core::MissingScriptData{ "FutureModuleScript", "{\"speed\": 10.5}" });
+		sc.missingScripts.push_back(Core::MissingScriptData{"FutureModuleScript", "{\"speed\": 10.5}"});
 
 		Core::SceneSerializer serializer(&scene);
 		std::string jsonStr = serializer.serializeToString();
@@ -355,13 +383,7 @@ TEST_SUITE("Milestone P5: Runtime, Scripting & Physics")
 		col.radius = 1.0f;
 
 		Physics::RaycastHit hit;
-		bool hasHit = physics.raycast(
-			scene,
-			Vector3(0.0f, 0.0f, 0.0f),
-			Vector3(0.0f, 0.0f, 1.0f),
-			50.0f,
-			hit
-		);
+		bool hasHit = physics.raycast(scene, Vector3(0.0f, 0.0f, 0.0f), Vector3(0.0f, 0.0f, 1.0f), 50.0f, hit);
 
 		REQUIRE(hasHit);
 		CHECK(hit.hasHit);

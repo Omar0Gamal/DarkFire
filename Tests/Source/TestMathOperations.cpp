@@ -1,5 +1,5 @@
 #ifdef _MSC_VER
-#pragma warning(disable: 5285)
+#pragma warning(disable : 5285)
 #endif
 #include "doctest/doctest.h"
 #include "Engine/Core/Math/Math.h"
@@ -91,7 +91,8 @@ TEST_CASE("Math::Operations - LookAtLH, TRS Decomposition, and Euler")
 	SUBCASE("TRS decompose and reconstruct")
 	{
 		DirectX::SimpleMath::Vector3 origT(15.0f, -25.0f, 50.0f);
-		DirectX::SimpleMath::Quaternion origR = DirectX::SimpleMath::Quaternion::CreateFromAxisAngle(DirectX::SimpleMath::Vector3(0, 1, 0), Core::Math::toRadians(45.0f));
+		DirectX::SimpleMath::Quaternion origR = DirectX::SimpleMath::Quaternion::CreateFromAxisAngle(
+			DirectX::SimpleMath::Vector3(0, 1, 0), Core::Math::toRadians(45.0f));
 		DirectX::SimpleMath::Vector3 origS(2.0f, 3.0f, 4.0f);
 
 		auto trs = Core::Math::createTransformTRS(origT, origR, origS);
@@ -123,7 +124,8 @@ TEST_CASE("Math::Operations - LookAtLH, TRS Decomposition, and Euler")
 	SUBCASE("Euler to Quaternion order Scale -> RotX -> RotY -> RotZ -> Translation")
 	{
 		DirectX::SimpleMath::Vector3 t(1.0f, 2.0f, 3.0f);
-		DirectX::SimpleMath::Vector3 rotEuler(Core::Math::toRadians(30.0f), Core::Math::toRadians(45.0f), Core::Math::toRadians(60.0f));
+		DirectX::SimpleMath::Vector3 rotEuler(Core::Math::toRadians(30.0f), Core::Math::toRadians(45.0f),
+			Core::Math::toRadians(60.0f));
 		DirectX::SimpleMath::Vector3 s(1.0f, 1.0f, 1.0f);
 
 		auto matEuler = Core::Math::createTransformEuler(t, rotEuler, s);

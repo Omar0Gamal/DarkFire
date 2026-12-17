@@ -38,10 +38,9 @@ namespace GraphicsTest3D
 		sRb.mass = 2.0f;
 		sRb.isKinematic = false;
 
-		std::vector<Core::Vector3> bvhVerts = {
-			Core::Vector3(-1.0f, 0.0f, -1.0f), Core::Vector3(1.0f, 0.0f, -1.0f), Core::Vector3(0.0f, 1.0f, 1.0f)
-		};
-		std::vector<uint32_t> bvhIndices = { 0, 1, 2 };
+		std::vector<Core::Vector3> bvhVerts = {Core::Vector3(-1.0f, 0.0f, -1.0f), Core::Vector3(1.0f, 0.0f, -1.0f),
+			Core::Vector3(0.0f, 1.0f, 1.0f)};
+		std::vector<uint32_t> bvhIndices = {0, 1, 2};
 		m_testBvh = std::make_shared<Physics::BVH>();
 		m_testBvh->build(bvhVerts, bvhIndices);
 

@@ -22,13 +22,8 @@ namespace Runtime
 	class DF_API LoadingScreen
 	{
 	public:
-		void begin(
-			const std::string& projectName,
-			Platform::Window* window,
-			Core::RHI::IRHIDevice* device,
-			Core::RHI::ISwapChain* swapChain,
-			bool imguiReady,
-			bool visualEnabled);
+		void begin(const std::string& projectName, Platform::Window* window, Core::RHI::IRHIDevice* device,
+			Core::RHI::ISwapChain* swapChain, bool imguiReady, bool visualEnabled);
 
 		void update(float progress, const char* stageName, const char* detail, bool forcePresent = false);
 		void finish();

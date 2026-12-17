@@ -29,9 +29,7 @@ TEST_CASE("Milestone 8.1: In-Engine CVar Registry & Terminal Autocomplete")
 
 	// Test CVar callback
 	bool callbackTriggered = false;
-	testVar->onChange = [&](const Core::CVarValue&) {
-		callbackTriggered = true;
-	};
+	testVar->onChange = [&](const Core::CVarValue&) { callbackTriggered = true; };
 	cvars.execute("test.latency 50.0");
 	CHECK(callbackTriggered == true);
 	CHECK(testVar->asFloat() == doctest::Approx(50.0f));

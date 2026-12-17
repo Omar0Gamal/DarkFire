@@ -13,12 +13,8 @@ namespace GraphicsTest3D
 	BenchmarkAllMilestones::BenchmarkAllMilestones()
 	{
 		m_bonePalette.resize(4, Core::Matrix4x4());
-		m_trailPoints = {
-			Core::Vector3(0.0f, 0.0f, 0.0f),
-			Core::Vector3(0.0f, 1.0f, 1.0f),
-			Core::Vector3(0.0f, 2.0f, 2.0f),
-			Core::Vector3(0.0f, 3.0f, 3.0f)
-		};
+		m_trailPoints = {Core::Vector3(0.0f, 0.0f, 0.0f), Core::Vector3(0.0f, 1.0f, 1.0f),
+			Core::Vector3(0.0f, 2.0f, 2.0f), Core::Vector3(0.0f, 3.0f, 3.0f)};
 		m_ribbonVertices.reserve(32);
 		m_ribbonIndices.reserve(64);
 		m_cachedCodepoints.reserve(64);
@@ -123,17 +119,20 @@ namespace GraphicsTest3D
 		// M10: Texture Streamer, Animation Rig, KCC & Particles
 		{
 			m_textureStreamer = std::make_unique<Core::Renderer::TextureStreamer>(device, 1024 * 1024);
-			m_textureStreamer->requestMipResidency("Assets/Models/Sponza/Lion_Albedo.dds", 0, 10.0f, Core::Vector3(0.0f, 0.0f, 0.0f), 256 * 1024);
-			m_textureStreamer->requestMipResidency("Assets/Textures/05-18_Day_D.dds", 0, 8.0f, Core::Vector3(0.0f, 10.0f, 0.0f), 512 * 1024);
+			m_textureStreamer->requestMipResidency("Assets/Models/Sponza/Lion_Albedo.dds", 0, 10.0f,
+				Core::Vector3(0.0f, 0.0f, 0.0f), 256 * 1024);
+			m_textureStreamer->requestMipResidency("Assets/Textures/05-18_Day_D.dds", 0, 8.0f,
+				Core::Vector3(0.0f, 10.0f, 0.0f), 512 * 1024);
 
 			uint32_t root = m_skeleton.addBone("Root", -1, Core::Matrix4x4::CreateTranslation(0.0f, 0.0f, 0.0f));
-			uint32_t spine = m_skeleton.addBone("Spine", static_cast<int32_t>(root), Core::Matrix4x4::CreateTranslation(0.0f, 1.0f, 0.0f));
+			uint32_t spine = m_skeleton.addBone("Spine", static_cast<int32_t>(root),
+				Core::Matrix4x4::CreateTranslation(0.0f, 1.0f, 0.0f));
 			(void)spine;
 
 			auto idleClip = std::make_shared<Core::Renderer::AnimationClip>("Idle", 2.0f);
 			idleClip->addPositionKey(0, 0.0f, Core::Vector3(0.0f, 0.0f, 0.0f));
 			idleClip->addPositionKey(0, 2.0f, Core::Vector3(0.0f, 0.0f, 0.0f));
-			m_animStateMachine.addState({ "Idle", idleClip, true, 1.0f });
+			m_animStateMachine.addState({"Idle", idleClip, true, 1.0f});
 			m_animStateMachine.setState("Idle", 0.0f);
 			m_bonePalette.resize(m_skeleton.getBoneCount(), Core::Matrix4x4());
 
@@ -150,13 +149,13 @@ namespace GraphicsTest3D
 			m_particleParams.emissionRate = 200.0f;
 			m_particleParams.lifetime = 2.5f;
 
-			m_trailPoints = { Core::Vector3(0.0f, 0.0f, 0.0f), Core::Vector3(1.0f, 1.0f, 1.0f) };
+			m_trailPoints = {Core::Vector3(0.0f, 0.0f, 0.0f), Core::Vector3(1.0f, 1.0f, 1.0f)};
 			m_ribbonVertices.reserve(32);
 			m_ribbonIndices.reserve(64);
 			m_cachedCodepoints.reserve(128);
 
 			auto circle = Core::Renderer::SplineCrossSection::createCircle(0.3f, 6);
-			std::vector<Core::Vector3> pts = { Core::Vector3(0.0f, 0.0f, 0.0f), Core::Vector3(0.0f, 1.0f, 2.0f) };
+			std::vector<Core::Vector3> pts = {Core::Vector3(0.0f, 0.0f, 0.0f), Core::Vector3(0.0f, 1.0f, 2.0f)};
 			auto splineMesh = Core::Renderer::SplineMeshExtruder::extrude(pts, circle, false, 4);
 			(void)Core::Renderer::SplineMeshExtruder::generateCollision(splineMesh);
 
@@ -165,12 +164,14 @@ namespace GraphicsTest3D
 			brush.radius = 3.0f;
 			brush.strength = 2.0f;
 			brush.mode = Core::Renderer::TerrainBrushMode::Raise;
-			Core::Renderer::TerrainSculptor::applyBrush(heights, 16, 16, 1.0f, Core::Vector3(0.0f, 0.0f, 0.0f), brush, 1.0f);
+			Core::Renderer::TerrainSculptor::applyBrush(heights, 16, 16, 1.0f, Core::Vector3(0.0f, 0.0f, 0.0f), brush,
+				1.0f);
 
 			Core::Renderer::FoliagePaintSettings foliageSettings{};
 			foliageSettings.radius = 5.0f;
 			(void)Core::Renderer::FoliagePainter::paintInstances(Core::Vector3(0.0f, 0.0f, 0.0f), foliageSettings,
-				[](const Core::Vector3& pos, Core::Vector3& outSurface, Core::Vector3& outNormal) {
+				[](const Core::Vector3& pos, Core::Vector3& outSurface, Core::Vector3& outNormal)
+				{
 					outSurface = Core::Vector3(pos.x, 0.0f, pos.z);
 					outNormal = Core::Vector3(0.0f, 1.0f, 0.0f);
 					return true;
@@ -211,14 +212,14 @@ namespace GraphicsTest3D
 
 			Core::UI::FocusWidget w1{};
 			w1.widgetId = 101;
-			w1.bounds = Core::UI::ComputedRect{ 50.0f, 50.0f, 200.0f, 40.0f };
+			w1.bounds = Core::UI::ComputedRect{50.0f, 50.0f, 200.0f, 40.0f};
 			w1.isFocusable = true;
 			w1.explicitLinks[static_cast<size_t>(Core::UI::NavDirection::Down)] = 102;
 			m_focusNavigator.registerWidget(w1);
 
 			Core::UI::FocusWidget w2{};
 			w2.widgetId = 102;
-			w2.bounds = Core::UI::ComputedRect{ 50.0f, 100.0f, 200.0f, 40.0f };
+			w2.bounds = Core::UI::ComputedRect{50.0f, 100.0f, 200.0f, 40.0f};
 			w2.isFocusable = true;
 			w2.explicitLinks[static_cast<size_t>(Core::UI::NavDirection::Up)] = 101;
 			m_focusNavigator.registerWidget(w2);
@@ -254,14 +255,15 @@ namespace GraphicsTest3D
 		{
 			m_gpuParticles->simulateStepCPU(dt, m_particleParams);
 			m_trailPoints[0] = cameraPos;
-			Core::Renderer::GpuParticleSimulator::generateRibbonStrip(m_trailPoints, cameraPos, 0.2f, m_ribbonVertices, m_ribbonIndices);
+			Core::Renderer::GpuParticleSimulator::generateRibbonStrip(m_trailPoints, cameraPos, 0.2f, m_ribbonVertices,
+				m_ribbonIndices);
 		}
 
 		// M11: UI Rect solve, navigation, font & localization
 		Core::UI::RectTransform rt{};
 		rt.anchoredPosition = Core::Vector2(20.0f, 20.0f);
 		rt.sizeDelta = Core::Vector2(400.0f, 120.0f);
-		const Core::UI::ComputedRect parentRect{ 0.0f, 0.0f, 1920.0f, 1080.0f };
+		const Core::UI::ComputedRect parentRect{0.0f, 0.0f, 1920.0f, 1080.0f};
 		(void)m_uiCanvas.solveRect(rt, parentRect);
 
 		(void)m_focusNavigator.navigate(Core::UI::NavDirection::Down);
@@ -271,7 +273,8 @@ namespace GraphicsTest3D
 		(void)m_localization.getCulture();
 	}
 
-	void BenchmarkAllMilestones::renderMilestonesUI(Core::RHI::IDeviceContext* ctx, uint32_t screenWidth, uint32_t screenHeight)
+	void BenchmarkAllMilestones::renderMilestonesUI(Core::RHI::IDeviceContext* ctx, uint32_t screenWidth,
+		uint32_t screenHeight)
 	{
 		DF_PROFILE_SCOPE("BenchmarkAllMilestones::renderMilestonesUI");
 		if (!m_uiBatcher)
@@ -285,11 +288,11 @@ namespace GraphicsTest3D
 
 		if (m_dummyTexture)
 		{
-			Core::UI::NineSliceBorder border{ 8.0f, 8.0f, 8.0f, 8.0f };
-			Core::UI::ComputedRect panelRect{ safeRect.x + 10.0f, safeRect.y + 10.0f, 320.0f, 80.0f };
+			Core::UI::NineSliceBorder border{8.0f, 8.0f, 8.0f, 8.0f};
+			Core::UI::ComputedRect panelRect{safeRect.x + 10.0f, safeRect.y + 10.0f, 320.0f, 80.0f};
 			m_uiBatcher->drawNineSlice(panelRect, m_dummyTexture, border, Core::Color(0.1f, 0.1f, 0.1f, 0.8f), 64, 64);
 
-			Core::UI::ComputedRect iconRect{ panelRect.x + 12.0f, panelRect.y + 16.0f, 48.0f, 48.0f };
+			Core::UI::ComputedRect iconRect{panelRect.x + 12.0f, panelRect.y + 16.0f, 48.0f, 48.0f};
 			m_uiBatcher->drawSprite(iconRect, m_dummyTexture, Core::Color(0.2f, 0.8f, 1.0f, 1.0f));
 		}
 

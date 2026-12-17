@@ -20,22 +20,25 @@ namespace Editor
 	public:
 		SceneViewportPanel() = default;
 
-		void onImGuiRender(
-			std::shared_ptr<Core::Scene>& activeScene,
+		void onImGuiRender(std::shared_ptr<Core::Scene>& activeScene,
 			std::shared_ptr<Core::RHI::IGpuTexture> viewportTexture,
-			std::shared_ptr<Core::RHI::IGpuTexture> gameViewportTexture,
-			EditorCamera& camera,
-			SelectionContext& selectionContext,
-			CommandHistory& commandHistory,
-			bool* p_open = nullptr
-		);
+			std::shared_ptr<Core::RHI::IGpuTexture> gameViewportTexture, EditorCamera& camera,
+			SelectionContext& selectionContext, CommandHistory& commandHistory, bool* p_open = nullptr);
 
 		uint32_t getWidth() const noexcept { return m_viewportWidth; }
 		uint32_t getHeight() const noexcept { return m_viewportHeight; }
 		uint32_t getPendingWidth() const noexcept { return m_pendingViewportWidth; }
 		uint32_t getPendingHeight() const noexcept { return m_pendingViewportHeight; }
-		void clearPendingResize() noexcept { m_pendingViewportWidth = 0; m_pendingViewportHeight = 0; }
-		void setSize(uint32_t w, uint32_t h) { m_viewportWidth = w; m_viewportHeight = h; }
+		void clearPendingResize() noexcept
+		{
+			m_pendingViewportWidth = 0;
+			m_pendingViewportHeight = 0;
+		}
+		void setSize(uint32_t w, uint32_t h)
+		{
+			m_viewportWidth = w;
+			m_viewportHeight = h;
+		}
 
 		bool isHovered() const noexcept { return m_viewportHovered; }
 		bool isFocused() const noexcept { return m_viewportFocused; }
@@ -50,12 +53,8 @@ namespace Editor
 		void setFXAAEnabled(bool enabled) noexcept { m_enableFXAA = enabled; }
 
 		// Framing & PIE Eject
-		static Core::Vector3 computeSelectionFramingPosition(
-			const Core::Vector3& boundsCenter,
-			const Core::Vector3& boundsExtents,
-			float fovDegrees,
-			const Core::Vector3& cameraForward
-		)
+		static Core::Vector3 computeSelectionFramingPosition(const Core::Vector3& boundsCenter,
+			const Core::Vector3& boundsExtents, float fovDegrees, const Core::Vector3& cameraForward)
 		{
 			float radius = boundsExtents.Length();
 			if (radius < 0.1f) radius = 1.0f;
@@ -90,12 +89,8 @@ namespace Editor
 		void setOnSceneModified(std::function<void()> cb) { m_onSceneModified = std::move(cb); }
 
 	private:
-		void drawGizmo(
-			std::shared_ptr<Core::Scene>& activeScene,
-			EditorCamera& camera,
-			SelectionContext& selectionContext,
-			CommandHistory& commandHistory
-		);
+		void drawGizmo(std::shared_ptr<Core::Scene>& activeScene, EditorCamera& camera,
+			SelectionContext& selectionContext, CommandHistory& commandHistory);
 
 		uint32_t m_viewportWidth = 1280;
 		uint32_t m_viewportHeight = 720;

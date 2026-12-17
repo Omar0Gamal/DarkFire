@@ -20,12 +20,16 @@ namespace GraphicsTest3D
 		m_cipherBuffer.resize(64);
 		m_replicatedEntities.resize(1);
 
-		static const uint8_t warmupPlain[16] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 };
-		Core::Network::PacketCipherAEAD::encrypt(m_sessionKeyObj, 1, nullptr, 0, warmupPlain, 16, m_cipherBuffer, m_cipherTag);
-		(void)Core::Network::PacketCipherAEAD::decrypt(m_sessionKeyObj, 1, nullptr, 0, m_cipherBuffer.data(), 16, m_cipherTag);
+		static const uint8_t warmupPlain[16] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16};
+		Core::Network::PacketCipherAEAD::encrypt(m_sessionKeyObj, 1, nullptr, 0, warmupPlain, 16, m_cipherBuffer,
+			m_cipherTag);
+		(void)Core::Network::PacketCipherAEAD::decrypt(m_sessionKeyObj, 1, nullptr, 0, m_cipherBuffer.data(), 16,
+			m_cipherTag);
 
-		Core::Network::InterestManager::ClientInterestContext clientCtx{ 1, Core::Vector3(0.0f, 0.0f, 0.0f), 100.0f, 256 };
-		std::vector<Core::Network::InterestManager::EntityInterestData> interestData = { { 1, Core::Vector3(0.0f, 0.0f, 0.0f), 1.0f } };
+		Core::Network::InterestManager::ClientInterestContext clientCtx{1, Core::Vector3(0.0f, 0.0f, 0.0f), 100.0f,
+			256};
+		std::vector<Core::Network::InterestManager::EntityInterestData> interestData = {
+			{1, Core::Vector3(0.0f, 0.0f, 0.0f), 1.0f}};
 		(void)m_interestMgr.selectEntitiesForClient(clientCtx, interestData, 24);
 
 		m_remoteInterpolator.setInterpolationDelayMs(100.0);
@@ -71,8 +75,9 @@ namespace GraphicsTest3D
 			(void)reader.readBits(8);
 			(void)reader.readFloat();
 
-			static const uint8_t plain[16] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 };
-			Core::Network::PacketCipherAEAD::encrypt(m_sessionKeyObj, 1, nullptr, 0, plain, 16, m_cipherBuffer, m_cipherTag);
+			static const uint8_t plain[16] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16};
+			Core::Network::PacketCipherAEAD::encrypt(m_sessionKeyObj, 1, nullptr, 0, plain, 16, m_cipherBuffer,
+				m_cipherTag);
 
 			static uint32_t s_seq = 1;
 			if (m_replayWindow.checkSequence(s_seq))
@@ -86,7 +91,8 @@ namespace GraphicsTest3D
 			m_replicatedEntities[0].entityUuid = 1;
 			m_replicatedEntities[0].position = cameraPos;
 			m_snapshotBitWriter.clear();
-			Core::Network::SnapshotDeltaCompressor::compressWorldSnapshot(m_snapshotBitWriter, m_replicatedEntities, nullptr);
+			Core::Network::SnapshotDeltaCompressor::compressWorldSnapshot(m_snapshotBitWriter, m_replicatedEntities,
+				nullptr);
 			m_snapshotBitWriter.flushBits();
 
 			(void)m_remoteInterpolator.getInterpolatedPosition(50.0 + static_cast<double>(dt) * 10.0, dt);
@@ -109,7 +115,8 @@ namespace GraphicsTest3D
 			(void)Physics::ComputeCombinedTireForces(tireParams, 4000.0f, 0.08f, 0.02f, 1.0f);
 
 			Physics::AerodynamicsParams aeroParams{};
-			(void)Physics::ComputeAerodynamicWrench(aeroParams, Core::Vector3(0.0f, 0.0f, 20.0f), Core::Quaternion(0.0f, 0.0f, 0.0f, 1.0f));
+			(void)Physics::ComputeAerodynamicWrench(aeroParams, Core::Vector3(0.0f, 0.0f, 20.0f),
+				Core::Quaternion(0.0f, 0.0f, 0.0f, 1.0f));
 		}
 
 		// M7: Permutations, Bayer Dither & LOD Evaluation
@@ -126,7 +133,8 @@ namespace GraphicsTest3D
 			Core::Math::BoundingBox box(Core::Vector3(0.0f, 0.0f, 0.0f), Core::Vector3(1.0f, 1.0f, 1.0f));
 			Core::Math::Vector4 frustumPlanes[6]{};
 			const Core::Matrix4x4 identMat{};
-			(void)Core::Renderer::SceneRenderer::testInstanceVisibilityHiZ(box, identMat, frustumPlanes, identMat, nullptr, true);
+			(void)Core::Renderer::SceneRenderer::testInstanceVisibilityHiZ(box, identMat, frustumPlanes, identMat,
+				nullptr, true);
 		}
 
 		// M8: CVar System Query & Profiler Plot

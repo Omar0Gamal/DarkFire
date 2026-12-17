@@ -9,12 +9,9 @@
 
 namespace Editor
 {
-	ModifyMaterialPropertyCommand::ModifyMaterialPropertyCommand(
-		MaterialEditorController* controller,
-		MaterialPropertyId propertyId,
-		const MaterialPropertySnapshot& oldState,
-		const MaterialPropertySnapshot& newState,
-		std::string name)
+	ModifyMaterialPropertyCommand::ModifyMaterialPropertyCommand(MaterialEditorController* controller,
+		MaterialPropertyId propertyId, const MaterialPropertySnapshot& oldState,
+		const MaterialPropertySnapshot& newState, std::string name)
 		: m_controller(controller)
 		, m_propertyId(propertyId)
 		, m_oldState(oldState)
@@ -44,10 +41,8 @@ namespace Editor
 		return sizeof(*this) + m_name.capacity();
 	}
 
-	MaterialEditorController::MaterialEditorController(
-		Core::RHI::IRHIDevice* device,
-		Core::Renderer::ShaderLibrary* shaderLib,
-		CommandHistory* history)
+	MaterialEditorController::MaterialEditorController(Core::RHI::IRHIDevice* device,
+		Core::Renderer::ShaderLibrary* shaderLib, CommandHistory* history)
 		: m_device(device)
 		, m_shaderLib(shaderLib)
 		, m_history(history)
@@ -55,8 +50,7 @@ namespace Editor
 		initPreviewResources();
 	}
 
-	MaterialEditorController::MaterialEditorController(
-		Core::RHI::IRHIDevice& device,
+	MaterialEditorController::MaterialEditorController(Core::RHI::IRHIDevice& device,
 		Core::Renderer::ShaderLibrary& shaderLib)
 		: m_device(&device)
 		, m_shaderLib(&shaderLib)
@@ -139,15 +133,13 @@ namespace Editor
 		m_isDirty = false;
 	}
 
-	void MaterialEditorController::pushPropertyCommand(
-		MaterialPropertyId propertyId,
-		const MaterialPropertySnapshot& oldSnapshot,
-		const MaterialPropertySnapshot& newSnapshot)
+	void MaterialEditorController::pushPropertyCommand(MaterialPropertyId propertyId,
+		const MaterialPropertySnapshot& oldSnapshot, const MaterialPropertySnapshot& newSnapshot)
 	{
 		if (m_history)
 		{
-			m_history->execute(std::make_unique<ModifyMaterialPropertyCommand>(
-				this, propertyId, oldSnapshot, newSnapshot));
+			m_history->execute(
+				std::make_unique<ModifyMaterialPropertyCommand>(this, propertyId, oldSnapshot, newSnapshot));
 		}
 		else
 		{
@@ -285,41 +277,40 @@ namespace Editor
 		return s;
 	}
 
-	void MaterialEditorController::applyPropertySnapshot(
-		const MaterialPropertySnapshot& snapshot,
+	void MaterialEditorController::applyPropertySnapshot(const MaterialPropertySnapshot& snapshot,
 		MaterialPropertyId propertyId)
 	{
 		if (!m_activeMaterial) return;
 
 		switch (propertyId)
 		{
-		case MaterialPropertyId::BaseColor:
-			m_activeMaterial->setBaseColor(snapshot.baseColor);
-			break;
-		case MaterialPropertyId::Roughness:
-			m_activeMaterial->setRoughness(snapshot.roughness);
-			break;
-		case MaterialPropertyId::Metallic:
-			m_activeMaterial->setMetallic(snapshot.metallic);
-			break;
-		case MaterialPropertyId::NormalStrength:
-			m_activeMaterial->setNormalScale(snapshot.normalStrength);
-			break;
-		case MaterialPropertyId::EmissiveColor:
-			m_activeMaterial->setEmissiveColor(snapshot.emissiveColor);
-			break;
-		case MaterialPropertyId::EmissiveIntensity:
-			m_activeMaterial->setEmissiveIntensity(snapshot.emissiveIntensity);
-			break;
-		case MaterialPropertyId::AlphaCutoff:
-			m_activeMaterial->setAlphaCutoff(snapshot.alphaCutoff);
-			break;
-		case MaterialPropertyId::AoMultiplier:
-			m_activeMaterial->setOcclusionStrength(snapshot.aoMultiplier);
-			break;
-		case MaterialPropertyId::PermutationFlags:
-			m_permutationFlags = snapshot.permutationFlags;
-			break;
+			case MaterialPropertyId::BaseColor:
+				m_activeMaterial->setBaseColor(snapshot.baseColor);
+				break;
+			case MaterialPropertyId::Roughness:
+				m_activeMaterial->setRoughness(snapshot.roughness);
+				break;
+			case MaterialPropertyId::Metallic:
+				m_activeMaterial->setMetallic(snapshot.metallic);
+				break;
+			case MaterialPropertyId::NormalStrength:
+				m_activeMaterial->setNormalScale(snapshot.normalStrength);
+				break;
+			case MaterialPropertyId::EmissiveColor:
+				m_activeMaterial->setEmissiveColor(snapshot.emissiveColor);
+				break;
+			case MaterialPropertyId::EmissiveIntensity:
+				m_activeMaterial->setEmissiveIntensity(snapshot.emissiveIntensity);
+				break;
+			case MaterialPropertyId::AlphaCutoff:
+				m_activeMaterial->setAlphaCutoff(snapshot.alphaCutoff);
+				break;
+			case MaterialPropertyId::AoMultiplier:
+				m_activeMaterial->setOcclusionStrength(snapshot.aoMultiplier);
+				break;
+			case MaterialPropertyId::PermutationFlags:
+				m_permutationFlags = snapshot.permutationFlags;
+				break;
 		}
 		m_isDirty = true;
 	}
@@ -361,7 +352,7 @@ namespace Editor
 
 		ImGui::Separator();
 
-		const char* geomNames[] = { "Sphere", "Rounded Cube", "Teapot", "Plane" };
+		const char* geomNames[] = {"Sphere", "Rounded Cube", "Teapot", "Plane"};
 		int currentGeom = static_cast<int>(m_previewState.geometry);
 		if (ImGui::Combo("Geometry", &currentGeom, geomNames, IM_ARRAYSIZE(geomNames)))
 		{
@@ -381,7 +372,7 @@ namespace Editor
 		if (m_activeMaterial)
 		{
 			auto baseCol = getBaseColor();
-			float colArr[4] = { baseCol.x, baseCol.y, baseCol.z, baseCol.w };
+			float colArr[4] = {baseCol.x, baseCol.y, baseCol.z, baseCol.w};
 			if (ImGui::ColorEdit4("Base Color", colArr))
 			{
 				setBaseColor(Core::Vector4(colArr[0], colArr[1], colArr[2], colArr[3]));
@@ -406,7 +397,7 @@ namespace Editor
 			}
 
 			auto emissiveCol = getEmissiveColor();
-			float emArr[3] = { emissiveCol.x, emissiveCol.y, emissiveCol.z };
+			float emArr[3] = {emissiveCol.x, emissiveCol.y, emissiveCol.z};
 			if (ImGui::ColorEdit3("Emissive Color", emArr))
 			{
 				setEmissiveColor(Core::Vector3(emArr[0], emArr[1], emArr[2]));

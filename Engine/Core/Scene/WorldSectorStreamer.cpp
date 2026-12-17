@@ -4,10 +4,7 @@
 
 namespace Core
 {
-	WorldSectorStreamer::WorldSectorStreamer(
-		float sectorSize,
-		float loadRadius,
-		float unloadRadius)
+	WorldSectorStreamer::WorldSectorStreamer(float sectorSize, float loadRadius, float unloadRadius)
 		: m_sectorSize(sectorSize)
 		, m_loadRadius(loadRadius)
 		, m_unloadRadius(unloadRadius)
@@ -37,12 +34,9 @@ namespace Core
 			for (int32_t x = minX; x <= maxX; ++x)
 			{
 				WorldSectorDesc s{};
-				s.coord = { x, z };
-				s.center = Vector3(
-					static_cast<float>(x) * m_sectorSize + (m_sectorSize * 0.5f),
-					0.0f,
-					static_cast<float>(z) * m_sectorSize + (m_sectorSize * 0.5f)
-				);
+				s.coord = {x, z};
+				s.center = Vector3(static_cast<float>(x) * m_sectorSize + (m_sectorSize * 0.5f), 0.0f,
+					static_cast<float>(z) * m_sectorSize + (m_sectorSize * 0.5f));
 				s.radius = m_sectorSize * 0.7071f;
 				s.state = SectorState::Unloaded;
 				s.entityCount = 64;
@@ -64,12 +58,9 @@ namespace Core
 		}
 
 		WorldSectorDesc desc{};
-		desc.coord = SectorCoord{ x, z };
-		desc.center = Vector3(
-			static_cast<float>(x) * m_sectorSize + (m_sectorSize * 0.5f),
-			0.0f,
-			static_cast<float>(z) * m_sectorSize + (m_sectorSize * 0.5f)
-		);
+		desc.coord = SectorCoord{x, z};
+		desc.center = Vector3(static_cast<float>(x) * m_sectorSize + (m_sectorSize * 0.5f), 0.0f,
+			static_cast<float>(z) * m_sectorSize + (m_sectorSize * 0.5f));
 		desc.radius = m_sectorSize * 0.7071f;
 		desc.entityCount = entityCount;
 		desc.memoryBytes = memoryBytes;
@@ -156,10 +147,7 @@ namespace Core
 		m_loadedCount = 0;
 	}
 
-	void WorldSectorStreamer::update(
-		const Vector3& cameraPosition,
-		const Vector3& cameraVelocity,
-		float dt) noexcept
+	void WorldSectorStreamer::update(const Vector3& cameraPosition, const Vector3& cameraVelocity, float dt) noexcept
 	{
 		// Velocity lookahead to prioritize loading in movement direction
 		const Vector3 predictedPos = cameraPosition + cameraVelocity * std::clamp(dt, 0.0f, 0.5f);

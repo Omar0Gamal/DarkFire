@@ -24,7 +24,8 @@
 #include <windows.h>
 
 // Request high-performance discrete GPU on hybrid / Optimus laptops
-extern "C" {
+extern "C"
+{
 	__declspec(dllexport) DWORD NvOptimusEnablement = 0x00000001;
 	__declspec(dllexport) int AmdPowerXpressRequestHighPerformance = 1;
 }
@@ -93,10 +94,10 @@ int main(int argc, char** argv)
 			Core::Renderer::SceneRenderer renderer(*rhiDevice);
 			if (opts.validateGfxArg == "all" || opts.validateGfxArg == "ALL")
 			{
-				auto report = Core::Renderer::Validation::GraphicsValidationSuite::RunAll(renderer, opts.validateOutDir);
+				auto report =
+					Core::Renderer::Validation::GraphicsValidationSuite::RunAll(renderer, opts.validateOutDir);
 				ctx.log.info("Player", "Graphics Validation Suite complete: {} (report: {})",
-					report.allPassed ? "ALL TESTS PASSED" : "FAILURES DETECTED",
-					report.reportMarkdownPath);
+					report.allPassed ? "ALL TESTS PASSED" : "FAILURES DETECTED", report.reportMarkdownPath);
 				return report.allPassed ? 0 : 1;
 			}
 
@@ -106,14 +107,14 @@ int main(int argc, char** argv)
 			Core::Renderer::Validation::ValidationSuiteReport singleReport{};
 			singleReport.allPassed = res.passed;
 			singleReport.results.push_back(res);
-			Core::Renderer::Validation::GraphicsValidationSuite::WriteReportMarkdown(
-				singleReport, opts.validateOutDir + "/validation_report.md");
+			Core::Renderer::Validation::GraphicsValidationSuite::WriteReportMarkdown(singleReport,
+				opts.validateOutDir + "/validation_report.md");
 
 			if (opts.overrideDebugView >= 0)
 			{
 				Core::Renderer::RenderScene dvScene{};
-				if (Core::Renderer::Validation::GraphicsValidationSuite::BuildTestScene(
-					static_cast<uint32_t>(singleId), renderer, dvScene))
+				if (Core::Renderer::Validation::GraphicsValidationSuite::BuildTestScene(static_cast<uint32_t>(singleId),
+						renderer, dvScene))
 				{
 					dvScene.environment.debugView = static_cast<uint32_t>(opts.overrideDebugView);
 					Core::Renderer::RenderView rv{};
@@ -122,7 +123,9 @@ int main(int argc, char** argv)
 					uint32_t warmups = (singleId == 4 || singleId == 5) ? 120u : 4u;
 					if (singleId == 4 || singleId == 5) renderer.resetDDGIHistory();
 					for (uint32_t f = 0; f < warmups; ++f) renderer.render(dvScene, rv);
-					renderer.saveScreenshot(opts.validateOutDir + "/cli_test" + std::to_string(singleId) + "_view" + std::to_string(opts.overrideDebugView) + ".png", nullptr);
+					renderer.saveScreenshot(opts.validateOutDir + "/cli_test" + std::to_string(singleId) + "_view" +
+												std::to_string(opts.overrideDebugView) + ".png",
+						nullptr);
 				}
 			}
 
@@ -133,7 +136,8 @@ int main(int argc, char** argv)
 		{
 			std::error_code ec;
 			std::filesystem::create_directories(opts.userDir, ec);
-			ctx.log.info("Player", "User directory configured: {} (Instance ID: {})", opts.userDir.string(), opts.instanceId);
+			ctx.log.info("Player", "User directory configured: {} (Instance ID: {})", opts.userDir.string(),
+				opts.instanceId);
 		}
 
 		// If no explicit project path, look in exeDir
@@ -364,7 +368,8 @@ int main(int argc, char** argv)
 		std::string startSceneToLoad = opts.overrideScene.empty() ? config.startScene : opts.overrideScene;
 		std::filesystem::path scenePath = projectDir / startSceneToLoad;
 		std::string vscenePath = "/" + startSceneToLoad;
-		if (std::filesystem::exists(scenePath) || ctx.vfs.exists(vscenePath) || ctx.vfs.exists("/Scenes/" + scenePath.filename().string()))
+		if (std::filesystem::exists(scenePath) || ctx.vfs.exists(vscenePath) ||
+			ctx.vfs.exists("/Scenes/" + scenePath.filename().string()))
 		{
 			ctx.log.info("Player", "Loading start scene: {}", startSceneToLoad);
 			sceneLayer->loadScene(scenePath);
@@ -403,7 +408,9 @@ int main(int argc, char** argv)
 			{
 				// Captured inside the final frame before Present (see Application::requestScreenshot)
 				screenshotOk = false;
-				app.requestScreenshot(opts.screenshotPath, [&screenshotOk](bool ok, const std::string&) { screenshotOk = ok; }, opts.maxFrames);
+				app.requestScreenshot(
+					opts.screenshotPath, [&screenshotOk](bool ok, const std::string&) { screenshotOk = ok; },
+					opts.maxFrames);
 			}
 			app.run(opts.maxFrames);
 			if (!screenshotOk)

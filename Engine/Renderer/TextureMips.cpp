@@ -17,7 +17,8 @@ namespace Core::Renderer
 		CoInitializeEx(nullptr, COINIT_MULTITHREADED);
 #endif
 	}
-	std::shared_ptr<RHI::IGpuTexture> SceneRenderer::getOrCreateORMTexture(const std::string& roughnessPath, const std::string& metallicPath)
+	std::shared_ptr<RHI::IGpuTexture> SceneRenderer::getOrCreateORMTexture(const std::string& roughnessPath,
+		const std::string& metallicPath)
 	{
 		std::string cacheKey = "orm:" + roughnessPath + "|" + metallicPath;
 		auto it = m_textureCache.find(cacheKey);
@@ -81,7 +82,9 @@ namespace Core::Renderer
 
 		DF_PROFILE_SCOPE("SceneRenderer::BuildORMTexture");
 
-		auto loadSingleImage = [](const std::string& path, DirectX::TexMetadata& meta, DirectX::ScratchImage& scratch) -> bool {
+		auto loadSingleImage = [](const std::string& path, DirectX::TexMetadata& meta,
+								   DirectX::ScratchImage& scratch) -> bool
+		{
 			if (path.empty()) return false;
 			auto binRes = Core::AssetPathResolver::readBinary(path);
 			if (!binRes.isOk() || binRes.value().empty()) return false;
@@ -96,7 +99,8 @@ namespace Core::Renderer
 			}
 
 			HRESULT hr = E_FAIL;
-			if (ext == ".dds") hr = DirectX::LoadFromDDSMemory(bytes.data(), bytes.size(), DirectX::DDS_FLAGS_NONE, &meta, scratch);
+			if (ext == ".dds")
+				hr = DirectX::LoadFromDDSMemory(bytes.data(), bytes.size(), DirectX::DDS_FLAGS_NONE, &meta, scratch);
 			else if (ext == ".tga") hr = DirectX::LoadFromTGAMemory(bytes.data(), bytes.size(), &meta, scratch);
 			else
 			{
@@ -140,7 +144,9 @@ namespace Core::Renderer
 		const DirectX::Image* roughImg = hasRough ? roughScratch.GetImage(0, 0, 0) : nullptr;
 		const DirectX::Image* metalImg = hasMetal ? metalScratch.GetImage(0, 0, 0) : nullptr;
 
-		auto getByteSample = [](const DirectX::Image* img, DXGI_FORMAT fmt, size_t x, size_t y, size_t w, size_t h, uint8_t defVal) -> uint8_t {
+		auto getByteSample = [](const DirectX::Image* img, DXGI_FORMAT fmt, size_t x, size_t y, size_t w, size_t h,
+								 uint8_t defVal) -> uint8_t
+		{
 			if (!img || w == 0 || h == 0) return defVal;
 			size_t sx = x * img->width / w;
 			size_t sy = y * img->height / h;
@@ -165,17 +171,23 @@ namespace Core::Renderer
 		};
 
 		bool isConstantMetal = !hasMetal || (metalMeta.width <= 1 && metalMeta.height <= 1);
-		uint8_t constMetalVal = isConstantMetal ? (hasMetal ? getByteSample(metalImg, metalMeta.format, 0, 0, 1, 1, 0) : 0) : 0;
+		uint8_t constMetalVal =
+			isConstantMetal ? (hasMetal ? getByteSample(metalImg, metalMeta.format, 0, 0, 1, 1, 0) : 0) : 0;
 
 		bool directRough = hasRough && (roughMeta.width == width && roughMeta.height == height);
-		bool isRoughR8 = directRough && (roughMeta.format == DXGI_FORMAT_R8_UNORM || roughMeta.format == DXGI_FORMAT_A8_UNORM || roughMeta.format == DXGI_FORMAT_R8_UINT);
+		bool isRoughR8 =
+			directRough && (roughMeta.format == DXGI_FORMAT_R8_UNORM || roughMeta.format == DXGI_FORMAT_A8_UNORM ||
+							   roughMeta.format == DXGI_FORMAT_R8_UINT);
 		size_t roughBpp = directRough ? (DirectX::BitsPerPixel(roughMeta.format) / 8) : 1;
 
 		for (size_t y = 0; y < height; ++y)
 		{
 			uint8_t* dstRow = dstImage->pixels + y * dstImage->rowPitch;
 			const uint8_t* roughRow = directRough ? (roughImg->pixels + y * roughImg->rowPitch) : nullptr;
-			const uint8_t* metalRow = (!isConstantMetal && hasMetal && metalMeta.width == width && metalMeta.height == height) ? (metalImg->pixels + y * metalImg->rowPitch) : nullptr;
+			const uint8_t* metalRow =
+				(!isConstantMetal && hasMetal && metalMeta.width == width && metalMeta.height == height)
+					? (metalImg->pixels + y * metalImg->rowPitch)
+					: nullptr;
 			size_t metalBpp = metalRow ? (DirectX::BitsPerPixel(metalMeta.format) / 8) : 1;
 
 			for (size_t x = 0; x < width; ++x)
@@ -236,7 +248,8 @@ namespace Core::Renderer
 				auto slashPos = after.find('/');
 				if (slashPos != std::string::npos)
 				{
-					physicalOrmDdsPath = std::filesystem::path("Build") / after.substr(0, slashPos) / "Cache" / "Textures" / after.substr(slashPos + 1);
+					physicalOrmDdsPath = std::filesystem::path("Build") / after.substr(0, slashPos) / "Cache" /
+										 "Textures" / after.substr(slashPos + 1);
 				}
 			}
 			if (physicalOrmDdsPath.empty())
@@ -269,13 +282,8 @@ namespace Core::Renderer
 
 			std::error_code ec;
 			std::filesystem::create_directories(physicalOrmDdsPath.parent_path(), ec);
-			DirectX::SaveToDDSFile(
-				finalScratch.GetImages(),
-				finalScratch.GetImageCount(),
-				finalScratch.GetMetadata(),
-				DirectX::DDS_FLAGS_NONE,
-				physicalOrmDdsPath.c_str()
-			);
+			DirectX::SaveToDDSFile(finalScratch.GetImages(), finalScratch.GetImageCount(), finalScratch.GetMetadata(),
+				DirectX::DDS_FLAGS_NONE, physicalOrmDdsPath.c_str());
 		}
 
 		std::vector<RHI::SubresourceData> subresources(finalMeta.mipLevels);
@@ -303,7 +311,8 @@ namespace Core::Renderer
 		if (texRes.isOk())
 		{
 			m_textureCache[cacheKey] = *texRes;
-			DF_LOG_INFO("Renderer", "Generated ORM texture '{}' ({}x{}, {} mips)", cacheKey, texDesc.width, texDesc.height, texDesc.mipLevels);
+			DF_LOG_INFO("Renderer", "Generated ORM texture '{}' ({}x{}, {} mips)", cacheKey, texDesc.width,
+				texDesc.height, texDesc.mipLevels);
 			return *texRes;
 		}
 
@@ -330,7 +339,8 @@ namespace Core::Renderer
 		{
 			// Decompress to the matching colour space: decoding a BC*_SRGB block into plain UNORM would
 			// linearize the bytes, and the explicit sRGB decode below would then darken them a second time.
-			const DXGI_FORMAT target = DirectX::IsSRGB(mipImg->format) ? DXGI_FORMAT_R8G8B8A8_UNORM_SRGB : DXGI_FORMAT_R8G8B8A8_UNORM;
+			const DXGI_FORMAT target =
+				DirectX::IsSRGB(mipImg->format) ? DXGI_FORMAT_R8G8B8A8_UNORM_SRGB : DXGI_FORMAT_R8G8B8A8_UNORM;
 			if (FAILED(DirectX::Decompress(*mipImg, target, decompressed)))
 			{
 				return Math::Vector3(1.0f, 1.0f, 1.0f);
@@ -349,7 +359,8 @@ namespace Core::Renderer
 		}
 		if (mipImg && mipImg->format != DXGI_FORMAT_R8G8B8A8_UNORM)
 		{
-			if (SUCCEEDED(DirectX::Convert(*mipImg, DXGI_FORMAT_R8G8B8A8_UNORM, DirectX::TEX_FILTER_DEFAULT, DirectX::TEX_THRESHOLD_DEFAULT, rgbaImg)))
+			if (SUCCEEDED(DirectX::Convert(*mipImg, DXGI_FORMAT_R8G8B8A8_UNORM, DirectX::TEX_FILTER_DEFAULT,
+					DirectX::TEX_THRESHOLD_DEFAULT, rgbaImg)))
 			{
 				mipImg = rgbaImg.GetImage(0, 0, 0);
 			}
@@ -360,7 +371,8 @@ namespace Core::Renderer
 			return Math::Vector3(1.0f, 1.0f, 1.0f);
 		}
 
-		auto toLinear = [sRGB](uint8_t byteVal) -> float {
+		auto toLinear = [sRGB](uint8_t byteVal) -> float
+		{
 			const float c = static_cast<float>(byteVal) / 255.0f;
 			if (!sRGB) return c;
 			return (c <= 0.04045f) ? (c / 12.92f) : std::pow((c + 0.055f) / 1.055f, 2.4f);
@@ -376,7 +388,8 @@ namespace Core::Renderer
 			const uint8_t* row = mipImg->pixels + y * mipImg->rowPitch;
 			for (size_t x = 0; x < mipImg->width; ++x)
 			{
-				const Math::Vector3 lin(toLinear(row[x * 4u + 0u]), toLinear(row[x * 4u + 1u]), toLinear(row[x * 4u + 2u]));
+				const Math::Vector3 lin(toLinear(row[x * 4u + 0u]), toLinear(row[x * 4u + 1u]),
+					toLinear(row[x * 4u + 2u]));
 				allSum += lin;
 				totalCount++;
 				if (row[x * 4u + 3u] >= 32u)
@@ -396,8 +409,8 @@ namespace Core::Renderer
 	{
 		if (sRGB && scratchImage && m_textureAverageColorCache.find(texturePath) == m_textureAverageColorCache.end())
 		{
-			m_textureAverageColorCache[texturePath] = ComputeTextureAverageLinearAlbedo(
-				*static_cast<const DirectX::ScratchImage*>(scratchImage), true);
+			m_textureAverageColorCache[texturePath] =
+				ComputeTextureAverageLinearAlbedo(*static_cast<const DirectX::ScratchImage*>(scratchImage), true);
 		}
 	}
 

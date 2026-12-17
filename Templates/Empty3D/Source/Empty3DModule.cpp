@@ -8,20 +8,14 @@ namespace Empty3D
 	class Rotator : public Core::ScriptableEntity
 	{
 	public:
-		void onCreate() override
-		{
-			exposeFloat("Rotation Speed", m_rotationSpeed, -360.0f, 360.0f, 1.0f);
-		}
+		void onCreate() override { exposeFloat("Rotation Speed", m_rotationSpeed, -360.0f, 360.0f, 1.0f); }
 
 		void onStart() override
 		{
 			Core::Log::Get().info("Empty3D", "Rotator script started on entity '{}'", getEntity().getName());
 		}
 
-		void onUpdate(float deltaTime) override
-		{
-			rotateY(m_rotationSpeed * deltaTime);
-		}
+		void onUpdate(float deltaTime) override { rotateY(m_rotationSpeed * deltaTime); }
 
 	private:
 		float m_rotationSpeed = 45.0f;
@@ -32,11 +26,7 @@ extern "C"
 {
 	DF_MODULE_API Core::ModuleInfo DF_GetModuleInfo()
 	{
-		return Core::ModuleInfo{
-			"Empty3D",
-			"1.0.0",
-			Core::DARKFIRE_API_VERSION
-		};
+		return Core::ModuleInfo{"Empty3D", "1.0.0", Core::DARKFIRE_API_VERSION};
 	}
 
 	DF_MODULE_API void DF_RegisterTypes(Core::EngineContext& ctx)

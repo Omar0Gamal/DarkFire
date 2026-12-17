@@ -18,9 +18,16 @@ namespace Core::RHI
 	class D3D11Buffer : public IGpuBuffer
 	{
 	public:
-		D3D11Buffer(const GpuBufferDesc& desc, ComPtr<ID3D11Buffer> buffer, ComPtr<ID3D11ShaderResourceView> srv = nullptr);
-		D3D11Buffer(const GpuBufferDesc& desc, ComPtr<ID3D11Buffer> buffer, ComPtr<ID3D11ShaderResourceView> srv, ComPtr<ID3D11UnorderedAccessView> uav)
-			: m_desc(desc), m_buffer(std::move(buffer)), m_srv(std::move(srv)), m_uav(std::move(uav)) {}
+		D3D11Buffer(const GpuBufferDesc& desc, ComPtr<ID3D11Buffer> buffer,
+			ComPtr<ID3D11ShaderResourceView> srv = nullptr);
+		D3D11Buffer(const GpuBufferDesc& desc, ComPtr<ID3D11Buffer> buffer, ComPtr<ID3D11ShaderResourceView> srv,
+			ComPtr<ID3D11UnorderedAccessView> uav)
+			: m_desc(desc)
+			, m_buffer(std::move(buffer))
+			, m_srv(std::move(srv))
+			, m_uav(std::move(uav))
+		{
+		}
 		~D3D11Buffer() override;
 
 		void* getNativeHandle() const override { return m_buffer.Get(); }
@@ -43,27 +50,20 @@ namespace Core::RHI
 	class D3D11Texture : public IGpuTexture
 	{
 	public:
-		D3D11Texture(
-			const GpuTextureDesc& desc,
-			ComPtr<ID3D11Resource> resource,
-			ComPtr<ID3D11ShaderResourceView> srv,
-			ComPtr<ID3D11RenderTargetView> rtv,
-			ComPtr<ID3D11DepthStencilView> dsv);
-		D3D11Texture(
-			const GpuTextureDesc& desc,
-			ComPtr<ID3D11Resource> resource,
-			ComPtr<ID3D11ShaderResourceView> srv,
-			ComPtr<ID3D11RenderTargetView> rtv,
-			ComPtr<ID3D11DepthStencilView> dsv,
-			ComPtr<ID3D11UnorderedAccessView> uav,
-			std::vector<ComPtr<ID3D11UnorderedAccessView>> mipUAVs = {})
+		D3D11Texture(const GpuTextureDesc& desc, ComPtr<ID3D11Resource> resource, ComPtr<ID3D11ShaderResourceView> srv,
+			ComPtr<ID3D11RenderTargetView> rtv, ComPtr<ID3D11DepthStencilView> dsv);
+		D3D11Texture(const GpuTextureDesc& desc, ComPtr<ID3D11Resource> resource, ComPtr<ID3D11ShaderResourceView> srv,
+			ComPtr<ID3D11RenderTargetView> rtv, ComPtr<ID3D11DepthStencilView> dsv,
+			ComPtr<ID3D11UnorderedAccessView> uav, std::vector<ComPtr<ID3D11UnorderedAccessView>> mipUAVs = {})
 			: m_desc(desc)
 			, m_resource(std::move(resource))
 			, m_srv(std::move(srv))
 			, m_rtv(std::move(rtv))
 			, m_dsv(std::move(dsv))
 			, m_uav(std::move(uav))
-			, m_mipUAVs(std::move(mipUAVs)) {}
+			, m_mipUAVs(std::move(mipUAVs))
+		{
+		}
 		~D3D11Texture() override;
 
 		void* getNativeHandle() const override { return m_resource.Get(); }

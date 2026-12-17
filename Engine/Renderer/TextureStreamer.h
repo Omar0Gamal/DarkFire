@@ -24,8 +24,12 @@ namespace Core::Renderer
 		bool isCancelled = false;
 
 		MipStreamRequest() = default;
-		MipStreamRequest(std::string_view path, uint32_t desiredMip, float prio, const Vector3& worldPos = Vector3::Zero, size_t bytes = 0)
-			: desiredMipLevel(desiredMip), priority(prio), worldPosition(worldPos), estimatedBytes(bytes)
+		MipStreamRequest(std::string_view path, uint32_t desiredMip, float prio,
+			const Vector3& worldPos = Vector3::Zero, size_t bytes = 0)
+			: desiredMipLevel(desiredMip)
+			, priority(prio)
+			, worldPosition(worldPos)
+			, estimatedBytes(bytes)
 		{
 			setPath(path);
 		}
@@ -37,10 +41,7 @@ namespace Core::Renderer
 			texturePath[copyLen] = '\0';
 		}
 
-		[[nodiscard]] std::string_view getPath() const noexcept
-		{
-			return std::string_view(texturePath);
-		}
+		[[nodiscard]] std::string_view getPath() const noexcept { return std::string_view(texturePath); }
 	};
 
 	class DF_API TextureStreamer
@@ -49,10 +50,12 @@ namespace Core::Renderer
 		static constexpr uint32_t FALLBACK_RESIDENT_MIPS = 3;
 		static constexpr size_t DEFAULT_MAX_UPLOAD_BYTES_PER_FRAME = 8 * 1024 * 1024; // 8 MB
 
-		explicit TextureStreamer(RHI::IRHIDevice& device, size_t maxUploadBytesPerFrame = DEFAULT_MAX_UPLOAD_BYTES_PER_FRAME);
+		explicit TextureStreamer(RHI::IRHIDevice& device,
+			size_t maxUploadBytesPerFrame = DEFAULT_MAX_UPLOAD_BYTES_PER_FRAME);
 		~TextureStreamer();
 
-		static uint32_t calculateDesiredMipLevel(float distance, float thresholdDistance = 10.0f, uint32_t maxMipLevels = 10) noexcept;
+		static uint32_t calculateDesiredMipLevel(float distance, float thresholdDistance = 10.0f,
+			uint32_t maxMipLevels = 10) noexcept;
 
 		void requestMipResidency(std::string_view texturePath, uint32_t desiredMipLevel, float priority,
 			const Vector3& worldPos = Vector3::Zero, size_t estimatedBytes = 0);
@@ -61,7 +64,8 @@ namespace Core::Renderer
 
 		void cancelPendingRequests() noexcept;
 
-		void cancelOutOfViewRequests(const Vector3& cameraPos, const Vector3& cameraForward, float maxDistance) noexcept;
+		void cancelOutOfViewRequests(const Vector3& cameraPos, const Vector3& cameraForward,
+			float maxDistance) noexcept;
 
 		[[nodiscard]] size_t getActiveTransferBytes() const noexcept { return m_activeTransferBytes; }
 		[[nodiscard]] uint32_t getPendingRequestCount() const noexcept;

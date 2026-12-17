@@ -21,13 +21,8 @@
 
 namespace dfcook
 {
-	static bool CompileShader(
-		const std::filesystem::path& hlslPath,
-		const std::string& entryPoint,
-		const std::string& profile,
-		const std::filesystem::path& outCsoPath,
-		size_t& outSize,
-		std::string& outError)
+	static bool CompileShader(const std::filesystem::path& hlslPath, const std::string& entryPoint,
+		const std::string& profile, const std::filesystem::path& outCsoPath, size_t& outSize, std::string& outError)
 	{
 		UINT flags = D3DCOMPILE_ENABLE_STRICTNESS | D3DCOMPILE_OPTIMIZATION_LEVEL3 | D3DCOMPILE_PACK_MATRIX_ROW_MAJOR;
 
@@ -35,16 +30,8 @@ namespace dfcook
 		ID3DBlob* errorBlob = nullptr;
 		std::wstring wpath = hlslPath.wstring();
 
-		HRESULT hr = D3DCompileFromFile(
-			wpath.c_str(),
-			nullptr,
-			D3D_COMPILE_STANDARD_FILE_INCLUDE,
-			entryPoint.c_str(),
-			profile.c_str(),
-			flags,
-			0,
-			&codeBlob,
-			&errorBlob);
+		HRESULT hr = D3DCompileFromFile(wpath.c_str(), nullptr, D3D_COMPILE_STANDARD_FILE_INCLUDE, entryPoint.c_str(),
+			profile.c_str(), flags, 0, &codeBlob, &errorBlob);
 
 		if (FAILED(hr))
 		{
@@ -93,7 +80,8 @@ namespace dfcook
 		return true;
 	}
 
-	bool CookShaders(const std::filesystem::path& shadersInDir, const std::filesystem::path& shadersOutDir, CookCache* cache)
+	bool CookShaders(const std::filesystem::path& shadersInDir, const std::filesystem::path& shadersOutDir,
+		CookCache* cache)
 	{
 		std::cout << "[dfcook] Checking shaders from: " << shadersInDir.string() << std::endl;
 
@@ -147,7 +135,7 @@ namespace dfcook
 				continue;
 			}
 
-			jobs.push_back({ entry.path(), outCso, profile, vkey, shaderHash });
+			jobs.push_back({entry.path(), outCso, profile, vkey, shaderHash});
 		}
 
 		if (jobs.empty())
@@ -157,38 +145,41 @@ namespace dfcook
 		}
 
 		const size_t numWorkers = std::min<size_t>(jobs.size(), std::max(1u, std::thread::hardware_concurrency()));
-		std::atomic<size_t> nextIdx{ 0 };
+		std::atomic<size_t> nextIdx{0};
 		std::mutex ioMutex;
 		std::vector<std::thread> workers;
 		workers.reserve(numWorkers);
 
 		for (size_t t = 0; t < numWorkers; ++t)
 		{
-			workers.emplace_back([&]() {
-				for (;;)
+			workers.emplace_back(
+				[&]()
 				{
-					const size_t idx = nextIdx.fetch_add(1, std::memory_order_relaxed);
-					if (idx >= jobs.size()) break;
-
-					ShaderJob& job = jobs[idx];
-					job.ok = CompileShader(job.hlslPath, "main", job.profile, job.outCso, job.outBytes, job.errMsg);
-
-					std::lock_guard<std::mutex> lk(ioMutex);
-					if (job.ok)
+					for (;;)
 					{
-						std::cout << "[dfcook] Compiled " << job.hlslPath.filename().string()
-						          << " (" << job.profile << ") -> " << job.outCso.filename().string()
-						          << " (" << job.outBytes << " bytes)" << std::endl;
+						const size_t idx = nextIdx.fetch_add(1, std::memory_order_relaxed);
+						if (idx >= jobs.size()) break;
+
+						ShaderJob& job = jobs[idx];
+						job.ok = CompileShader(job.hlslPath, "main", job.profile, job.outCso, job.outBytes, job.errMsg);
+
+						std::lock_guard<std::mutex> lk(ioMutex);
+						if (job.ok)
+						{
+							std::cout << "[dfcook] Compiled " << job.hlslPath.filename().string() << " (" << job.profile
+									  << ") -> " << job.outCso.filename().string() << " (" << job.outBytes << " bytes)"
+									  << std::endl;
+						}
+						else
+						{
+							std::cerr << "[dfcook] Failed compiling " << job.hlslPath.filename().string() << " ("
+									  << job.profile << "): " << job.errMsg << std::endl;
+						}
 					}
-					else
-					{
-						std::cerr << "[dfcook] Failed compiling " << job.hlslPath.filename().string()
-						          << " (" << job.profile << "): " << job.errMsg << std::endl;
-					}
-				}
-			});
+				});
 		}
-		for (auto& w : workers) if (w.joinable()) w.join();
+		for (auto& w : workers)
+			if (w.joinable()) w.join();
 
 		bool allSucceeded = true;
 		for (const auto& job : jobs)
@@ -200,11 +191,14 @@ namespace dfcook
 			else if (cache)
 			{
 				cache->invalidatePathMemo(job.outCso);
-				cache->setKeyHash(job.vkey, job.expectedHash ? job.expectedHash : CookCache::ComputeShaderHashWithIncludes(job.hlslPath, cache));
+				cache->setKeyHash(job.vkey, job.expectedHash
+												? job.expectedHash
+												: CookCache::ComputeShaderHashWithIncludes(job.hlslPath, cache));
 			}
 		}
 
-		std::cout << "[dfcook] Shaders: compiled " << jobs.size() << ", skipped " << skippedShaders << " cached." << std::endl;
+		std::cout << "[dfcook] Shaders: compiled " << jobs.size() << ", skipped " << skippedShaders << " cached."
+				  << std::endl;
 		return allSucceeded;
 	}
 }

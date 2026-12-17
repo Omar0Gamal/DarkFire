@@ -62,7 +62,7 @@ namespace Core::Renderer
 					float d01 = prevMip.depths[static_cast<size_t>(srcY1) * prevMip.width + srcX0];
 					float d11 = prevMip.depths[static_cast<size_t>(srcY1) * prevMip.width + srcX1];
 
-					nextMip.depths[static_cast<size_t>(y) * nextW + x] = std::min({ d00, d10, d01, d11 });
+					nextMip.depths[static_cast<size_t>(y) * nextW + x] = std::min({d00, d10, d01, d11});
 				}
 			}
 
@@ -84,10 +84,8 @@ namespace Core::Renderer
 		uint32_t mipLevel = 0;
 		if (maxDelta > 1.0f)
 		{
-			mipLevel = static_cast<uint32_t>(std::clamp(
-				static_cast<int>(std::ceil(std::log2(maxDelta))),
-				0,
-				static_cast<int>(maxMip)));
+			mipLevel = static_cast<uint32_t>(
+				std::clamp(static_cast<int>(std::ceil(std::log2(maxDelta))), 0, static_cast<int>(maxMip)));
 		}
 
 		const auto& mip = mips[mipLevel];
@@ -101,15 +99,11 @@ namespace Core::Renderer
 		float d01 = mip.depths[static_cast<size_t>(y1) * mip.width + x0];
 		float d11 = mip.depths[static_cast<size_t>(y1) * mip.width + x1];
 
-		return std::min({ d00, d10, d01, d11 });
+		return std::min({d00, d10, d01, d11});
 	}
 
-	bool SceneRenderer::testInstanceVisibilityHiZ(
-		const Math::BoundingBox& localBounds,
-		const Math::Matrix& worldMatrix,
-		const Math::Vector4 frustumPlanes[6],
-		const Math::Matrix& prevViewProj,
-		const HiZPyramidCPU* hiZPyramid,
+	bool SceneRenderer::testInstanceVisibilityHiZ(const Math::BoundingBox& localBounds, const Math::Matrix& worldMatrix,
+		const Math::Vector4 frustumPlanes[6], const Math::Matrix& prevViewProj, const HiZPyramidCPU* hiZPyramid,
 		bool cameraCutOrDisoccluded) noexcept
 	{
 		Math::Vector3 corners[8];
@@ -158,9 +152,8 @@ namespace Core::Renderer
 
 		for (int i = 0; i < 8; ++i)
 		{
-			Math::Vector4 clipPos = Math::Vector4::Transform(
-				Math::Vector4(corners[i].x, corners[i].y, corners[i].z, 1.0f),
-				prevViewProj);
+			Math::Vector4 clipPos =
+				Math::Vector4::Transform(Math::Vector4(corners[i].x, corners[i].y, corners[i].z, 1.0f), prevViewProj);
 
 			if (clipPos.w <= kNearClip)
 			{
@@ -202,13 +195,8 @@ namespace Core::Renderer
 		return true;
 	}
 
-	LodSelectionResult SceneRenderer::evaluateLodWithHysteresis(
-		uint32_t availableLodCount,
-		float distanceToCamera,
-		int32_t lodBias,
-		uint32_t previousLodIndex,
-		float hysteresisRatio,
-		float crossFadeWidth) noexcept
+	LodSelectionResult SceneRenderer::evaluateLodWithHysteresis(uint32_t availableLodCount, float distanceToCamera,
+		int32_t lodBias, uint32_t previousLodIndex, float hysteresisRatio, float crossFadeWidth) noexcept
 	{
 		LodSelectionResult result{};
 		if (availableLodCount == 0)
@@ -235,10 +223,12 @@ namespace Core::Renderer
 			return result;
 		}
 
-		constexpr float kBaseThresholds[] = { 25.0f, 60.0f, 150.0f, 300.0f, 600.0f };
-		auto getThreshold = [&](uint32_t lod) -> float {
+		constexpr float kBaseThresholds[] = {25.0f, 60.0f, 150.0f, 300.0f, 600.0f};
+		auto getThreshold = [&](uint32_t lod) -> float
+		{
 			if (lod < std::size(kBaseThresholds)) return kBaseThresholds[lod];
-			return kBaseThresholds[std::size(kBaseThresholds) - 1] * std::pow(2.0f, static_cast<float>(lod - std::size(kBaseThresholds) + 1));
+			return kBaseThresholds[std::size(kBaseThresholds) - 1] *
+				   std::pow(2.0f, static_cast<float>(lod - std::size(kBaseThresholds) + 1));
 		};
 
 		uint32_t currentLod = std::min(previousLodIndex, availableLodCount - 1);
@@ -307,12 +297,7 @@ namespace Core::Renderer
 
 	float SceneRenderer::computeBayerDither4x4(uint32_t pixelX, uint32_t pixelY) noexcept
 	{
-		constexpr uint8_t kBayer4x4[4][4] = {
-			{  0,  8,  2, 10 },
-			{ 12,  4, 14,  6 },
-			{  3, 11,  1,  9 },
-			{ 15,  7, 13,  5 }
-		};
+		constexpr uint8_t kBayer4x4[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
 		return static_cast<float>(kBayer4x4[pixelY % 4][pixelX % 4]) / 16.0f;
 	}
 }

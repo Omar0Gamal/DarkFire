@@ -59,12 +59,10 @@ namespace Core::Renderer
 		node.isTemporalHistory = false;
 		m_textures.push_back(std::move(node));
 		m_transientTextureCount++;
-		return RGTextureHandle{ id };
+		return RGTextureHandle{id};
 	}
 
-	RGTextureHandle RenderGraph::importExternalTexture(
-		std::string name,
-		std::shared_ptr<RHI::IGpuTexture> texture,
+	RGTextureHandle RenderGraph::importExternalTexture(std::string name, std::shared_ptr<RHI::IGpuTexture> texture,
 		bool isTemporalHistory)
 	{
 		const uint32_t id = static_cast<uint32_t>(m_textures.size());
@@ -79,7 +77,7 @@ namespace Core::Renderer
 		node.externalTexture = std::move(texture);
 		node.physicalTexture = node.externalTexture;
 		m_textures.push_back(std::move(node));
-		return RGTextureHandle{ id };
+		return RGTextureHandle{id};
 	}
 
 	void RenderGraph::addPass(std::string name, bool hasSideEffects, SetupFn setup, ExecuteFn execute)
@@ -152,7 +150,8 @@ namespace Core::Renderer
 
 		for (uint32_t i = 0; i < passCount; ++i)
 		{
-			auto addEdge = [&](uint32_t u, uint32_t v) {
+			auto addEdge = [&](uint32_t u, uint32_t v)
+			{
 				if (u != v && u < passCount && v < passCount)
 				{
 					if (std::find(adj[u].begin(), adj[u].end(), v) == adj[u].end())
@@ -332,7 +331,8 @@ namespace Core::Renderer
 		for (uint32_t scheduleIdx = 0; scheduleIdx < static_cast<uint32_t>(m_compiledPassIndices.size()); ++scheduleIdx)
 		{
 			const uint32_t passIdx = m_compiledPassIndices[scheduleIdx];
-			auto updateTexLifetime = [&](RGTextureHandle handle) {
+			auto updateTexLifetime = [&](RGTextureHandle handle)
+			{
 				if (handle.id < m_textures.size())
 				{
 					auto& tex = m_textures[handle.id];
@@ -391,13 +391,14 @@ namespace Core::Renderer
 				{
 					const RGResourceAccess oldAccess = it->second;
 					if (oldAccess == RGResourceAccess::SRV &&
-						(access == RGResourceAccess::RTV || access == RGResourceAccess::DSV || access == RGResourceAccess::UAV))
+						(access == RGResourceAccess::RTV || access == RGResourceAccess::DSV ||
+							access == RGResourceAccess::UAV))
 					{
 						m_resolvedHazardCount++;
 					}
 					else if (oldAccess != access &&
-						((oldAccess == RGResourceAccess::RTV && access == RGResourceAccess::DSV) ||
-						 (oldAccess == RGResourceAccess::DSV && access == RGResourceAccess::RTV)))
+							 ((oldAccess == RGResourceAccess::RTV && access == RGResourceAccess::DSV) ||
+								 (oldAccess == RGResourceAccess::DSV && access == RGResourceAccess::RTV)))
 					{
 						m_resolvedHazardCount++;
 					}
@@ -419,7 +420,8 @@ namespace Core::Renderer
 				if (it != m_resourceStates.end())
 				{
 					const RGResourceAccess oldAccess = it->second;
-					if ((oldAccess == RGResourceAccess::RTV || oldAccess == RGResourceAccess::DSV || oldAccess == RGResourceAccess::UAV) &&
+					if ((oldAccess == RGResourceAccess::RTV || oldAccess == RGResourceAccess::DSV ||
+							oldAccess == RGResourceAccess::UAV) &&
 						oldAccess != RGResourceAccess::SRV)
 					{
 						m_resolvedHazardCount++;

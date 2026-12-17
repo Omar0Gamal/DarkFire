@@ -41,21 +41,23 @@ namespace Core::Renderer
 		std::vector<Sample> samples;
 
 		void addSample(float val, std::shared_ptr<AnimationClip> clip);
-		bool sample(float param, float time, int32_t boneIndex, Vector3& outPos, Quaternion& outRot, Vector3& outScale) const noexcept;
+		bool sample(float param, float time, int32_t boneIndex, Vector3& outPos, Quaternion& outRot,
+			Vector3& outScale) const noexcept;
 	};
 
 	struct DF_API BlendSpace2D
 	{
 		struct Sample
 		{
-			Vector2 position{ 0.0f, 0.0f };
+			Vector2 position{0.0f, 0.0f};
 			std::shared_ptr<AnimationClip> clip;
 		};
 
 		std::vector<Sample> samples;
 
 		void addSample(const Vector2& pos, std::shared_ptr<AnimationClip> clip);
-		bool sample(const Vector2& param, float time, int32_t boneIndex, Vector3& outPos, Quaternion& outRot, Vector3& outScale) const noexcept;
+		bool sample(const Vector2& param, float time, int32_t boneIndex, Vector3& outPos, Quaternion& outRot,
+			Vector3& outScale) const noexcept;
 	};
 
 	class DF_API AnimationStateMachine

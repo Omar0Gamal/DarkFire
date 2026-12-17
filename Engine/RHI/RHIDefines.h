@@ -191,13 +191,10 @@ namespace Core::RHI
 
 		bool operator==(const RasterizerStateDesc& o) const noexcept
 		{
-			return cullMode == o.cullMode &&
-				fillMode == o.fillMode &&
-				frontCounterClockwise == o.frontCounterClockwise &&
-				depthBias == o.depthBias &&
-				slopeScaledDepthBias == o.slopeScaledDepthBias &&
-				depthClipEnable == o.depthClipEnable &&
-				scissorEnable == o.scissorEnable;
+			return cullMode == o.cullMode && fillMode == o.fillMode &&
+				   frontCounterClockwise == o.frontCounterClockwise && depthBias == o.depthBias &&
+				   slopeScaledDepthBias == o.slopeScaledDepthBias && depthClipEnable == o.depthClipEnable &&
+				   scissorEnable == o.scissorEnable;
 		}
 	};
 
@@ -210,10 +207,8 @@ namespace Core::RHI
 
 		bool operator==(const DepthStencilStateDesc& o) const noexcept
 		{
-			return depthEnable == o.depthEnable &&
-				depthWrite == o.depthWrite &&
-				depthFunc == o.depthFunc &&
-				stencilEnable == o.stencilEnable;
+			return depthEnable == o.depthEnable && depthWrite == o.depthWrite && depthFunc == o.depthFunc &&
+				   stencilEnable == o.stencilEnable;
 		}
 	};
 
@@ -230,14 +225,9 @@ namespace Core::RHI
 
 		bool operator==(const BlendStateDesc& o) const noexcept
 		{
-			return blendEnable == o.blendEnable &&
-				srcBlend == o.srcBlend &&
-				destBlend == o.destBlend &&
-				blendOp == o.blendOp &&
-				srcBlendAlpha == o.srcBlendAlpha &&
-				destBlendAlpha == o.destBlendAlpha &&
-				blendOpAlpha == o.blendOpAlpha &&
-				renderTargetWriteMask == o.renderTargetWriteMask;
+			return blendEnable == o.blendEnable && srcBlend == o.srcBlend && destBlend == o.destBlend &&
+				   blendOp == o.blendOp && srcBlendAlpha == o.srcBlendAlpha && destBlendAlpha == o.destBlendAlpha &&
+				   blendOpAlpha == o.blendOpAlpha && renderTargetWriteMask == o.renderTargetWriteMask;
 		}
 	};
 
@@ -250,23 +240,16 @@ namespace Core::RHI
 		ComparisonFunc comparisonFunc = ComparisonFunc::Never;
 		float minLOD = 0.0f;
 		float maxLOD = 3.402823466e+38F;
-		float borderColor[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
+		float borderColor[4] = {1.0f, 1.0f, 1.0f, 1.0f};
 		uint32_t maxAnisotropy = 16;
 
 		bool operator==(const SamplerStateDesc& o) const noexcept
 		{
-			return filter == o.filter &&
-				addressU == o.addressU &&
-				addressV == o.addressV &&
-				addressW == o.addressW &&
-				comparisonFunc == o.comparisonFunc &&
-				minLOD == o.minLOD &&
-				maxLOD == o.maxLOD &&
-				borderColor[0] == o.borderColor[0] &&
-				borderColor[1] == o.borderColor[1] &&
-				borderColor[2] == o.borderColor[2] &&
-				borderColor[3] == o.borderColor[3] &&
-				maxAnisotropy == o.maxAnisotropy;
+			return filter == o.filter && addressU == o.addressU && addressV == o.addressV && addressW == o.addressW &&
+				   comparisonFunc == o.comparisonFunc && minLOD == o.minLOD && maxLOD == o.maxLOD &&
+				   borderColor[0] == o.borderColor[0] && borderColor[1] == o.borderColor[1] &&
+				   borderColor[2] == o.borderColor[2] && borderColor[3] == o.borderColor[3] &&
+				   maxAnisotropy == o.maxAnisotropy;
 		}
 	};
 

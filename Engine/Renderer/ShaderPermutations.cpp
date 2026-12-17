@@ -14,9 +14,8 @@ namespace Core::Renderer
 		uint32_t canonical = rawFlags;
 		if (passStage == ShaderPassStage::DepthPrepass || passStage == ShaderPassStage::ShadowCaster)
 		{
-			constexpr uint32_t kAllowedDepthShadowFlags =
-				static_cast<uint32_t>(ShaderPermutationFlags::AlphaCutout) |
-				static_cast<uint32_t>(ShaderPermutationFlags::HasAlbedoMap);
+			constexpr uint32_t kAllowedDepthShadowFlags = static_cast<uint32_t>(ShaderPermutationFlags::AlphaCutout) |
+														  static_cast<uint32_t>(ShaderPermutationFlags::HasAlbedoMap);
 			canonical &= kAllowedDepthShadowFlags;
 		}
 		else
@@ -75,13 +74,12 @@ namespace Core::Renderer
 		return defines;
 	}
 
-	Result<ShaderPermutationStats, std::string> ShaderLibrary::cookMaterialPermutation(
-		const std::string& shaderName,
-		uint32_t rawFlags,
-		ShaderPassStage passStage)
+	Result<ShaderPermutationStats, std::string> ShaderLibrary::cookMaterialPermutation(const std::string& shaderName,
+		uint32_t rawFlags, ShaderPassStage passStage)
 	{
 		const uint32_t canonicalKey = canonicalizePermutationKey(rawFlags, passStage);
-		const std::string cacheKey = shaderName + "@stage" + std::to_string(static_cast<uint8_t>(passStage)) + "_0x" + std::to_string(canonicalKey);
+		const std::string cacheKey = shaderName + "@stage" + std::to_string(static_cast<uint8_t>(passStage)) + "_0x" +
+									 std::to_string(canonicalKey);
 
 		auto it = m_permutationCache.find(cacheKey);
 		if (it != m_permutationCache.end())
@@ -141,18 +139,16 @@ namespace Core::Renderer
 		}
 		else
 		{
-			auto fbRes = compileSource(g_FallbackMagentaShaderHLSL, "FallbackPermutation.hlsl", "main", "ps_5_0", defines);
+			auto fbRes =
+				compileSource(g_FallbackMagentaShaderHLSL, "FallbackPermutation.hlsl", "main", "ps_5_0", defines);
 			if (fbRes)
 			{
 				bytecode = std::move(*fbRes);
 			}
 			else
 			{
-				const uint8_t dummyBytecode[] = {
-					0x44, 0x58, 0x42, 0x43, 0x01, 0x02, 0x03, 0x04,
-					0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C,
-					0xDE, 0xAD, 0xBE, 0xEF, 0x00, 0x00, 0x00, 0x01
-				};
+				const uint8_t dummyBytecode[] = {0x44, 0x58, 0x42, 0x43, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08,
+					0x09, 0x0A, 0x0B, 0x0C, 0xDE, 0xAD, 0xBE, 0xEF, 0x00, 0x00, 0x00, 0x01};
 				bytecode.assign(std::begin(dummyBytecode), std::end(dummyBytecode));
 			}
 		}

@@ -12,11 +12,9 @@
 
 namespace Physics
 {
-	bool TestSphereSphere(
-		const Core::ColliderComponent& colA, const Core::TransformComponent& transA,
-		const Core::ColliderComponent& colB, const Core::TransformComponent& transB,
-		Vector3& outNormal, float& outPenetration
-	)
+	bool TestSphereSphere(const Core::ColliderComponent& colA, const Core::TransformComponent& transA,
+		const Core::ColliderComponent& colB, const Core::TransformComponent& transB, Vector3& outNormal,
+		float& outPenetration)
 	{
 		Vector3 delta = transB.position - transA.position;
 		float distSq = delta.LengthSquared();
@@ -31,22 +29,17 @@ namespace Physics
 		return false;
 	}
 
-	bool TestBoxSphere(
-		const Core::ColliderComponent& colBox, const Core::TransformComponent& transBox,
-		const Core::ColliderComponent& colSphere, const Core::TransformComponent& transSphere,
-		Vector3& outNormal, float& outPenetration
-	)
+	bool TestBoxSphere(const Core::ColliderComponent& colBox, const Core::TransformComponent& transBox,
+		const Core::ColliderComponent& colSphere, const Core::TransformComponent& transSphere, Vector3& outNormal,
+		float& outPenetration)
 	{
 		Vector3 halfBox = colBox.size * 0.5f;
 		Quaternion invRotBox;
 		transBox.rotation.Inverse(invRotBox);
 		Vector3 localSpherePos = Vector3::Transform(transSphere.position - transBox.position, invRotBox);
 
-		Vector3 localClamped = Vector3(
-			std::clamp(localSpherePos.x, -halfBox.x, halfBox.x),
-			std::clamp(localSpherePos.y, -halfBox.y, halfBox.y),
-			std::clamp(localSpherePos.z, -halfBox.z, halfBox.z)
-		);
+		Vector3 localClamped = Vector3(std::clamp(localSpherePos.x, -halfBox.x, halfBox.x),
+			std::clamp(localSpherePos.y, -halfBox.y, halfBox.y), std::clamp(localSpherePos.z, -halfBox.z, halfBox.z));
 		Vector3 localDelta = localSpherePos - localClamped;
 		float distSq = localDelta.LengthSquared();
 
@@ -75,12 +68,36 @@ namespace Physics
 			float minDist = distPosY;
 			Vector3 localNorm = Vector3(0.0f, 1.0f, 0.0f);
 
-			if (distPosX < minDist) { minDist = distPosX; localNorm = Vector3(1.0f, 0.0f, 0.0f); }
-			if (distNegX < minDist) { minDist = distNegX; localNorm = Vector3(-1.0f, 0.0f, 0.0f); }
-			if (distPosY < minDist) { minDist = distPosY; localNorm = Vector3(0.0f, 1.0f, 0.0f); }
-			if (distNegY < minDist) { minDist = distNegY; localNorm = Vector3(0.0f, -1.0f, 0.0f); }
-			if (distPosZ < minDist) { minDist = distPosZ; localNorm = Vector3(0.0f, 0.0f, 1.0f); }
-			if (distNegZ < minDist) { minDist = distNegZ; localNorm = Vector3(0.0f, 0.0f, -1.0f); }
+			if (distPosX < minDist)
+			{
+				minDist = distPosX;
+				localNorm = Vector3(1.0f, 0.0f, 0.0f);
+			}
+			if (distNegX < minDist)
+			{
+				minDist = distNegX;
+				localNorm = Vector3(-1.0f, 0.0f, 0.0f);
+			}
+			if (distPosY < minDist)
+			{
+				minDist = distPosY;
+				localNorm = Vector3(0.0f, 1.0f, 0.0f);
+			}
+			if (distNegY < minDist)
+			{
+				minDist = distNegY;
+				localNorm = Vector3(0.0f, -1.0f, 0.0f);
+			}
+			if (distPosZ < minDist)
+			{
+				minDist = distPosZ;
+				localNorm = Vector3(0.0f, 0.0f, 1.0f);
+			}
+			if (distNegZ < minDist)
+			{
+				minDist = distNegZ;
+				localNorm = Vector3(0.0f, 0.0f, -1.0f);
+			}
 
 			outNormal = Vector3::Transform(localNorm, transBox.rotation);
 			outPenetration = colSphere.radius + minDist;
@@ -88,11 +105,9 @@ namespace Physics
 		}
 	}
 
-	bool TestCapsuleSphere(
-		const Core::ColliderComponent& colCap, const Core::TransformComponent& transCap,
-		const Core::ColliderComponent& colSphere, const Core::TransformComponent& transSphere,
-		Vector3& outNormal, float& outPenetration
-	)
+	bool TestCapsuleSphere(const Core::ColliderComponent& colCap, const Core::TransformComponent& transCap,
+		const Core::ColliderComponent& colSphere, const Core::TransformComponent& transSphere, Vector3& outNormal,
+		float& outPenetration)
 	{
 		float halfSeg = std::max(0.0f, colCap.height * 0.5f - colCap.radius);
 		Vector3 up = transCap.getUp();
@@ -131,12 +146,8 @@ namespace Physics
 		return false;
 	}
 
-	void ClosestPtSegmentSegment(
-		const Vector3& p0, const Vector3& p1,
-		const Vector3& q0, const Vector3& q1,
-		float& s, float& t,
-		Vector3& c1, Vector3& c2
-	)
+	void ClosestPtSegmentSegment(const Vector3& p0, const Vector3& p1, const Vector3& q0, const Vector3& q1, float& s,
+		float& t, Vector3& c1, Vector3& c2)
 	{
 		Vector3 u = p1 - p0;
 		Vector3 v = q1 - q0;
@@ -150,13 +161,29 @@ namespace Physics
 		s = 0.0f;
 		t = 0.0f;
 
-		if (a < 1e-6f && c < 1e-6f) { s = 0.0f; t = 0.0f; }
-		else if (a < 1e-6f) { s = 0.0f; t = std::clamp(e / c, 0.0f, 1.0f); }
-		else if (c < 1e-6f) { t = 0.0f; s = std::clamp(-d / a, 0.0f, 1.0f); }
+		if (a < 1e-6f && c < 1e-6f)
+		{
+			s = 0.0f;
+			t = 0.0f;
+		}
+		else if (a < 1e-6f)
+		{
+			s = 0.0f;
+			t = std::clamp(e / c, 0.0f, 1.0f);
+		}
+		else if (c < 1e-6f)
+		{
+			t = 0.0f;
+			s = std::clamp(-d / a, 0.0f, 1.0f);
+		}
 		else
 		{
 			float denom = a * c - b * b;
-			if (denom < 1e-6f) { s = 0.0f; t = std::clamp(e / c, 0.0f, 1.0f); }
+			if (denom < 1e-6f)
+			{
+				s = 0.0f;
+				t = std::clamp(e / c, 0.0f, 1.0f);
+			}
 			else
 			{
 				s = std::clamp((b * e - c * d) / denom, 0.0f, 1.0f);
@@ -178,11 +205,9 @@ namespace Physics
 		c2 = q0 + v * t;
 	}
 
-	bool TestCapsuleCapsule(
-		const Core::ColliderComponent& colA, const Core::TransformComponent& transA,
-		const Core::ColliderComponent& colB, const Core::TransformComponent& transB,
-		Vector3& outNormal, float& outPenetration
-	)
+	bool TestCapsuleCapsule(const Core::ColliderComponent& colA, const Core::TransformComponent& transA,
+		const Core::ColliderComponent& colB, const Core::TransformComponent& transB, Vector3& outNormal,
+		float& outPenetration)
 	{
 		float halfSegA = std::max(0.0f, colA.height * 0.5f - colA.radius);
 		Vector3 upA = transA.getUp();

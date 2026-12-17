@@ -171,7 +171,7 @@ namespace Core
 			uint64_t parentUuid = entityNode.value("parent", (uint64_t)0);
 			if (parentUuid != 0)
 			{
-				hierarchyPairs.push_back({ entity, parentUuid });
+				hierarchyPairs.push_back({entity, parentUuid});
 			}
 
 			// Deserialize components
@@ -271,7 +271,8 @@ namespace Core
 		return root.dump(4);
 	}
 
-	std::vector<Entity> SceneSerializer::deserializeEntities(const std::string& jsonString, bool remapUuids, const Vector3& positionOffset)
+	std::vector<Entity> SceneSerializer::deserializeEntities(const std::string& jsonString, bool remapUuids,
+		const Vector3& positionOffset)
 	{
 		std::vector<Entity> result;
 		nlohmann::ordered_json root;
@@ -308,7 +309,7 @@ namespace Core
 		}
 		else if (root.is_object() && root.contains("uuid"))
 		{
-			entitiesArray = nlohmann::ordered_json::array({ root });
+			entitiesArray = nlohmann::ordered_json::array({root});
 		}
 		else
 		{
@@ -326,7 +327,11 @@ namespace Core
 		}
 
 		const auto& registry = ComponentRegistry::Get();
-		struct HierPair { Entity ent; uint64_t parentUuid; };
+		struct HierPair
+		{
+			Entity ent;
+			uint64_t parentUuid;
+		};
 		std::vector<HierPair> hierPairs;
 
 		for (const auto& node : entitiesArray)
@@ -346,12 +351,12 @@ namespace Core
 				{
 					if (uuidMap.contains(parentVal))
 					{
-						hierPairs.push_back({ ent, uuidMap[parentVal] });
+						hierPairs.push_back({ent, uuidMap[parentVal]});
 					}
 				}
 				else
 				{
-					hierPairs.push_back({ ent, parentVal });
+					hierPairs.push_back({ent, parentVal});
 				}
 			}
 

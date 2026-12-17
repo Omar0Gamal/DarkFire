@@ -26,7 +26,7 @@ TEST_CASE("Milestone 4.1: DXGI Waitable SwapChain & Latency Interface")
 
 	// Verify latency bounds validation
 	CHECK(swapChain.setMaximumFrameLatency(0) == false);  // Rejects 0
-	CHECK(swapChain.getMaximumFrameLatency() == 3);      // Preserves prior valid latency
+	CHECK(swapChain.getMaximumFrameLatency() == 3);       // Preserves prior valid latency
 	CHECK(swapChain.setMaximumFrameLatency(32) == false); // Rejects > 16
 	CHECK(swapChain.getMaximumFrameLatency() == 3);
 

@@ -12,8 +12,8 @@ namespace Core::Renderer
 {
 	const GpuMesh& SceneRenderer::getOrCreateWaterMesh(const Core::WaterComponent& wc)
 	{
-		uint64_t key = (static_cast<uint64_t>(wc.gridResolution) << 32)
-			^ static_cast<uint64_t>(std::bit_cast<uint32_t>(wc.planeSize));
+		uint64_t key = (static_cast<uint64_t>(wc.gridResolution) << 32) ^
+					   static_cast<uint64_t>(std::bit_cast<uint32_t>(wc.planeSize));
 
 		auto it = m_waterMeshCache.find(key);
 		if (it != m_waterMeshCache.end())
@@ -26,7 +26,6 @@ namespace Core::Renderer
 		auto [insertedIt, inserted] = m_waterMeshCache.emplace(key, std::move(gpu));
 		return insertedIt->second;
 	}
-
 
 	void SceneRenderer::passWater(const RenderScene& scene)
 	{
@@ -49,10 +48,10 @@ namespace Core::Renderer
 		}
 
 		// 2. Set render target to HDR + entity ID without DSV, so m_depthTexture can be read in PS as SRV (t9)
-		std::shared_ptr<RHI::IGpuTexture> rtvs[] = { m_hdrTexture, m_entityIdTexture };
+		std::shared_ptr<RHI::IGpuTexture> rtvs[] = {m_hdrTexture, m_entityIdTexture};
 		m_context->setRenderTargets(std::span(rtvs), nullptr);
 
-		RHI::Viewport fullVp{ 0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f };
+		RHI::Viewport fullVp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
 		m_context->setViewport(fullVp);
 
 		m_context->setPrimitiveTopology(RHI::PrimitiveTopology::TriangleList);
@@ -84,9 +83,11 @@ namespace Core::Renderer
 		if (m_brdfLutTexture) m_context->setShaderResourcePS(DF_SLOT_TEX_BRDF_LUT, m_brdfLutTexture);
 		if (m_bufLights) m_context->setShaderResourceBufferPS(DF_SLOT_BUF_LIGHTS, m_bufLights);
 		if (m_bufClusterGrid) m_context->setShaderResourceBufferPS(DF_SLOT_BUF_CLUSTER_GRID, m_bufClusterGrid);
-		if (m_bufClusterLightIndices) m_context->setShaderResourceBufferPS(DF_SLOT_BUF_CLUSTER_INDICES, m_bufClusterLightIndices);
+		if (m_bufClusterLightIndices)
+			m_context->setShaderResourceBufferPS(DF_SLOT_BUF_CLUSTER_INDICES, m_bufClusterLightIndices);
 		if (m_shadowMapTexture) m_context->setShaderResourcePS(DF_SLOT_TEX_SHADOW_MAP, m_shadowMapTexture);
-		if (m_volumetricFogIntegrated) m_context->setShaderResourcePS(DF_SLOT_TEX_VOLUMETRIC_FOG, m_volumetricFogIntegrated);
+		if (m_volumetricFogIntegrated)
+			m_context->setShaderResourcePS(DF_SLOT_TEX_VOLUMETRIC_FOG, m_volumetricFogIntegrated);
 		if (m_cbShadow) m_context->setConstantBufferPS(DF_SLOT_CB_SHADOW, m_cbShadow);
 
 		if (m_samplerLinearClamp) m_context->setSamplerPS(DF_SLOT_SMP_LINEAR_CLAMP, m_samplerLinearClamp);
@@ -99,13 +100,20 @@ namespace Core::Renderer
 			if (!gpuMesh.vertexBuffer || !gpuMesh.indexBuffer || gpuMesh.indexCount == 0) continue;
 
 			CBWater cb{};
-			cb.waveParams = Math::Vector4(wi.component.waveAmplitude, wi.component.waveFrequency, wi.component.waveSpeed, wi.component.waveSteepness);
-			cb.shallowColor = Math::Vector4(wi.component.shallowColor.R(), wi.component.shallowColor.G(), wi.component.shallowColor.B(), wi.component.shallowColor.A());
-			cb.deepColor = Math::Vector4(wi.component.deepColor.R(), wi.component.deepColor.G(), wi.component.deepColor.B(), wi.component.deepColor.A());
-			cb.foamColor = Math::Vector4(wi.component.foamColor.R(), wi.component.foamColor.G(), wi.component.foamColor.B(), wi.component.foamColor.A());
-			cb.opticalParams = Math::Vector4(wi.component.depthAbsorption, wi.component.foamDepthThreshold, wi.component.refractionStrength, wi.component.causticsIntensity);
-			cb.waterExtra = Math::Vector4(wi.component.waterLevel, wi.component.planeSize, wi.component.sssIntensity, wi.component.jacobianThreshold);
-			cb.sssColor = Math::Vector4(wi.component.sssColor.R(), wi.component.sssColor.G(), wi.component.sssColor.B(), wi.component.windAngle);
+			cb.waveParams = Math::Vector4(wi.component.waveAmplitude, wi.component.waveFrequency,
+				wi.component.waveSpeed, wi.component.waveSteepness);
+			cb.shallowColor = Math::Vector4(wi.component.shallowColor.R(), wi.component.shallowColor.G(),
+				wi.component.shallowColor.B(), wi.component.shallowColor.A());
+			cb.deepColor = Math::Vector4(wi.component.deepColor.R(), wi.component.deepColor.G(),
+				wi.component.deepColor.B(), wi.component.deepColor.A());
+			cb.foamColor = Math::Vector4(wi.component.foamColor.R(), wi.component.foamColor.G(),
+				wi.component.foamColor.B(), wi.component.foamColor.A());
+			cb.opticalParams = Math::Vector4(wi.component.depthAbsorption, wi.component.foamDepthThreshold,
+				wi.component.refractionStrength, wi.component.causticsIntensity);
+			cb.waterExtra = Math::Vector4(wi.component.waterLevel, wi.component.planeSize, wi.component.sssIntensity,
+				wi.component.jacobianThreshold);
+			cb.sssColor = Math::Vector4(wi.component.sssColor.R(), wi.component.sssColor.G(), wi.component.sssColor.B(),
+				wi.component.windAngle);
 
 			if (m_cbWater)
 			{
@@ -122,7 +130,8 @@ namespace Core::Renderer
 			auto alloc = m_uploadRing.allocate(sizeof(CBPerObject), &obj);
 			if (alloc.isValid())
 			{
-				m_context->setConstantBufferSubrangeVS(DF_SLOT_CB_PER_OBJECT, alloc.buffer, alloc.firstConstant16, alloc.numConstants16);
+				m_context->setConstantBufferSubrangeVS(DF_SLOT_CB_PER_OBJECT, alloc.buffer, alloc.firstConstant16,
+					alloc.numConstants16);
 			}
 
 			m_context->setVertexBuffer(0, gpuMesh.vertexBuffer, sizeof(VertexMesh), 0);
@@ -145,7 +154,8 @@ namespace Core::Renderer
 		m_context->setRenderTargets({}, nullptr);
 	}
 
-	void SceneRenderer::passDebugLines([[maybe_unused]] const RenderScene& scene, [[maybe_unused]] const RenderView& view)
+	void SceneRenderer::passDebugLines([[maybe_unused]] const RenderScene& scene,
+		[[maybe_unused]] const RenderView& view)
 	{
 		const auto& vertices = DebugRenderer::getVertices();
 		if (vertices.empty() || !m_vsDebugLine || !m_psDebugLine || !m_hdrTexture)
@@ -185,7 +195,7 @@ namespace Core::Renderer
 			m_context->updateSubresource(m_vbDebugLines, vertices.data(), vertexCount * sizeof(DebugVertex));
 		}
 
-		std::shared_ptr<RHI::IGpuTexture> rtvs[] = { m_hdrTexture };
+		std::shared_ptr<RHI::IGpuTexture> rtvs[] = {m_hdrTexture};
 		m_context->setRenderTargets(std::span(rtvs), m_depthTexture);
 
 		RHI::Viewport vp{};

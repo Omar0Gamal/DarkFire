@@ -45,8 +45,10 @@ namespace Platform
 		static void setGamepadVibration(float leftMotor, float rightMotor, uint32_t playerIndex = 0) noexcept;
 
 		// Action & Axis Mapping
-		static void bindAction(const std::string& actionName, KeyCode key, GamepadButton gamepadBtn = GamepadButton::Count);
-		static void bindAxis(const std::string& axisName, KeyCode positiveKey, KeyCode negativeKey, GamepadAxis gamepadAxis = GamepadAxis::Count);
+		static void bindAction(const std::string& actionName, KeyCode key,
+			GamepadButton gamepadBtn = GamepadButton::Count);
+		static void bindAxis(const std::string& axisName, KeyCode positiveKey, KeyCode negativeKey,
+			GamepadAxis gamepadAxis = GamepadAxis::Count);
 		static bool isActionPressed(const std::string& actionName, uint32_t playerIndex = 0) noexcept;
 		static bool isActionJustPressed(const std::string& actionName, uint32_t playerIndex = 0) noexcept;
 		static float getAxis(const std::string& axisName, uint32_t playerIndex = 0) noexcept;
@@ -92,9 +94,9 @@ namespace Platform
 			std::array<bool, static_cast<size_t>(MouseCode::Count)> currentButtons{};
 			std::array<bool, static_cast<size_t>(MouseCode::Count)> previousButtons{};
 
-			Vector2 mousePosition{ 0.0f, 0.0f };
-			Vector2 previousMousePosition{ 0.0f, 0.0f };
-			Vector2 mouseDelta{ 0.0f, 0.0f };
+			Vector2 mousePosition{0.0f, 0.0f};
+			Vector2 previousMousePosition{0.0f, 0.0f};
+			Vector2 mouseDelta{0.0f, 0.0f};
 			float mouseScrollDelta = 0.0f;
 			bool firstMouseMove = true;
 

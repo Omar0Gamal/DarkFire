@@ -25,10 +25,14 @@ namespace Core::UI
 		const float sh = static_cast<float>(screenHeight);
 
 		// Interpret <= 1.0f as normalized fraction, > 1.0f as absolute pixels
-		const float left = (m_safeAreaMargins.x <= 1.0f && m_safeAreaMargins.x > 0.0f) ? (m_safeAreaMargins.x * sw) : m_safeAreaMargins.x;
-		const float right = (m_safeAreaMargins.y <= 1.0f && m_safeAreaMargins.y > 0.0f) ? (m_safeAreaMargins.y * sw) : m_safeAreaMargins.y;
-		const float top = (m_safeAreaMargins.z <= 1.0f && m_safeAreaMargins.z > 0.0f) ? (m_safeAreaMargins.z * sh) : m_safeAreaMargins.z;
-		const float bottom = (m_safeAreaMargins.w <= 1.0f && m_safeAreaMargins.w > 0.0f) ? (m_safeAreaMargins.w * sh) : m_safeAreaMargins.w;
+		const float left = (m_safeAreaMargins.x <= 1.0f && m_safeAreaMargins.x > 0.0f) ? (m_safeAreaMargins.x * sw)
+																					   : m_safeAreaMargins.x;
+		const float right = (m_safeAreaMargins.y <= 1.0f && m_safeAreaMargins.y > 0.0f) ? (m_safeAreaMargins.y * sw)
+																						: m_safeAreaMargins.y;
+		const float top = (m_safeAreaMargins.z <= 1.0f && m_safeAreaMargins.z > 0.0f) ? (m_safeAreaMargins.z * sh)
+																					  : m_safeAreaMargins.z;
+		const float bottom = (m_safeAreaMargins.w <= 1.0f && m_safeAreaMargins.w > 0.0f) ? (m_safeAreaMargins.w * sh)
+																						 : m_safeAreaMargins.w;
 
 		ComputedRect r{};
 		r.x = left;

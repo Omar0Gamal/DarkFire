@@ -13,11 +13,9 @@
 // Box-vs-capsule and oriented-box (OBB) collision tests.
 namespace Physics
 {
-	bool TestBoxCapsule(
-		const Core::ColliderComponent& colBox, const Core::TransformComponent& transBox,
-		const Core::ColliderComponent& colCap, const Core::TransformComponent& transCap,
-		Vector3& outNormal, float& outPenetration
-	)
+	bool TestBoxCapsule(const Core::ColliderComponent& colBox, const Core::TransformComponent& transBox,
+		const Core::ColliderComponent& colCap, const Core::TransformComponent& transCap, Vector3& outNormal,
+		float& outPenetration)
 	{
 		Vector3 halfBox = colBox.size * 0.5f;
 		float halfSeg = std::max(0.0f, colCap.height * 0.5f - colCap.radius);
@@ -39,8 +37,8 @@ namespace Physics
 		for (int i = 0; i < 3; ++i)
 		{
 			float p0Comp = (i == 0) ? p0Local.x : (i == 1 ? p0Local.y : p0Local.z);
-			float uComp  = (i == 0) ? uLocal.x  : (i == 1 ? uLocal.y  : uLocal.z);
-			float hComp  = (i == 0) ? halfBox.x : (i == 1 ? halfBox.y : halfBox.z);
+			float uComp = (i == 0) ? uLocal.x : (i == 1 ? uLocal.y : uLocal.z);
+			float hComp = (i == 0) ? halfBox.x : (i == 1 ? halfBox.y : halfBox.z);
 
 			if (std::abs(uComp) < 1e-6f)
 			{
@@ -82,12 +80,36 @@ namespace Physics
 			float minDist = distPosY;
 			Vector3 localNorm = Vector3(0.0f, 1.0f, 0.0f);
 
-			if (distPosX < minDist) { minDist = distPosX; localNorm = Vector3(1.0f, 0.0f, 0.0f); }
-			if (distNegX < minDist) { minDist = distNegX; localNorm = Vector3(-1.0f, 0.0f, 0.0f); }
-			if (distPosY < minDist) { minDist = distPosY; localNorm = Vector3(0.0f, 1.0f, 0.0f); }
-			if (distNegY < minDist) { minDist = distNegY; localNorm = Vector3(0.0f, -1.0f, 0.0f); }
-			if (distPosZ < minDist) { minDist = distPosZ; localNorm = Vector3(0.0f, 0.0f, 1.0f); }
-			if (distNegZ < minDist) { minDist = distNegZ; localNorm = Vector3(0.0f, 0.0f, -1.0f); }
+			if (distPosX < minDist)
+			{
+				minDist = distPosX;
+				localNorm = Vector3(1.0f, 0.0f, 0.0f);
+			}
+			if (distNegX < minDist)
+			{
+				minDist = distNegX;
+				localNorm = Vector3(-1.0f, 0.0f, 0.0f);
+			}
+			if (distPosY < minDist)
+			{
+				minDist = distPosY;
+				localNorm = Vector3(0.0f, 1.0f, 0.0f);
+			}
+			if (distNegY < minDist)
+			{
+				minDist = distNegY;
+				localNorm = Vector3(0.0f, -1.0f, 0.0f);
+			}
+			if (distPosZ < minDist)
+			{
+				minDist = distPosZ;
+				localNorm = Vector3(0.0f, 0.0f, 1.0f);
+			}
+			if (distNegZ < minDist)
+			{
+				minDist = distNegZ;
+				localNorm = Vector3(0.0f, 0.0f, -1.0f);
+			}
 
 			outNormal = Vector3::Transform(localNorm, transBox.rotation);
 			outPenetration = colCap.radius + minDist;
@@ -95,13 +117,11 @@ namespace Physics
 		}
 
 		// Segment is completely outside box: find closest point on segment to Box AABB
-		auto distSqToAABB = [&](float tVal) -> float {
+		auto distSqToAABB = [&](float tVal) -> float
+		{
 			Vector3 pt = p0Local + uLocal * tVal;
-			Vector3 clamped(
-				std::clamp(pt.x, -halfBox.x, halfBox.x),
-				std::clamp(pt.y, -halfBox.y, halfBox.y),
-				std::clamp(pt.z, -halfBox.z, halfBox.z)
-			);
+			Vector3 clamped(std::clamp(pt.x, -halfBox.x, halfBox.x), std::clamp(pt.y, -halfBox.y, halfBox.y),
+				std::clamp(pt.z, -halfBox.z, halfBox.z));
 			return (pt - clamped).LengthSquared();
 		};
 
@@ -135,7 +155,8 @@ namespace Physics
 		float bestT = (aVal + bVal) * 0.5f;
 		float minVal = distSqToAABB(bestT);
 
-		auto checkCandT = [&](float candT) {
+		auto checkCandT = [&](float candT)
+		{
 			if (candT >= 0.0f && candT <= 1.0f)
 			{
 				float val = distSqToAABB(candT);
@@ -150,11 +171,8 @@ namespace Physics
 		checkCandT(1.0f);
 
 		Vector3 closestLocalPt = p0Local + uLocal * bestT;
-		Vector3 localClamped = Vector3(
-			std::clamp(closestLocalPt.x, -halfBox.x, halfBox.x),
-			std::clamp(closestLocalPt.y, -halfBox.y, halfBox.y),
-			std::clamp(closestLocalPt.z, -halfBox.z, halfBox.z)
-		);
+		Vector3 localClamped = Vector3(std::clamp(closestLocalPt.x, -halfBox.x, halfBox.x),
+			std::clamp(closestLocalPt.y, -halfBox.y, halfBox.y), std::clamp(closestLocalPt.z, -halfBox.z, halfBox.z));
 		Vector3 localDelta = closestLocalPt - localClamped;
 		float distSq = localDelta.LengthSquared();
 
@@ -196,13 +214,11 @@ namespace Physics
 
 			L /= std::sqrt(lenSq);
 
-			float rA = a.extents.x * std::abs(a.axes[0].Dot(L))
-			         + a.extents.y * std::abs(a.axes[1].Dot(L))
-			         + a.extents.z * std::abs(a.axes[2].Dot(L));
+			float rA = a.extents.x * std::abs(a.axes[0].Dot(L)) + a.extents.y * std::abs(a.axes[1].Dot(L)) +
+					   a.extents.z * std::abs(a.axes[2].Dot(L));
 
-			float rB = b.extents.x * std::abs(b.axes[0].Dot(L))
-			         + b.extents.y * std::abs(b.axes[1].Dot(L))
-			         + b.extents.z * std::abs(b.axes[2].Dot(L));
+			float rB = b.extents.x * std::abs(b.axes[0].Dot(L)) + b.extents.y * std::abs(b.axes[1].Dot(L)) +
+					   b.extents.z * std::abs(b.axes[2].Dot(L));
 
 			float s = std::abs(D.Dot(L));
 			float overlap = (rA + rB) - s;

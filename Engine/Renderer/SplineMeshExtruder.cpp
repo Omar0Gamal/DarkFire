@@ -34,10 +34,7 @@ namespace Core::Renderer
 	}
 
 	MeshData SplineMeshExtruder::extrude(const std::vector<Vector3>& splinePoints,
-		const SplineCrossSection& crossSection,
-		bool isClosedLoop,
-		uint32_t segmentsPerCurve,
-		float textureVScale)
+		const SplineCrossSection& crossSection, bool isClosedLoop, uint32_t segmentsPerCurve, float textureVScale)
 	{
 		MeshData mesh;
 		if (splinePoints.size() < 2 || crossSection.points.size() < 2)
@@ -45,7 +42,8 @@ namespace Core::Renderer
 			return mesh;
 		}
 
-		const uint32_t curveSegments = isClosedLoop ? static_cast<uint32_t>(splinePoints.size()) : static_cast<uint32_t>(splinePoints.size() - 1);
+		const uint32_t curveSegments =
+			isClosedLoop ? static_cast<uint32_t>(splinePoints.size()) : static_cast<uint32_t>(splinePoints.size() - 1);
 		const uint32_t subsegs = (std::max)(1u, segmentsPerCurve);
 		const uint32_t totalRings = isClosedLoop ? (curveSegments * subsegs) : (curveSegments * subsegs + 1);
 		const size_t contourSize = crossSection.points.size();

@@ -39,7 +39,7 @@ namespace Editor
 		bool m_fullscreen = false;
 
 		// Physics
-		float m_gravity[3] = { 0.0f, -9.81f, 0.0f };
+		float m_gravity[3] = {0.0f, -9.81f, 0.0f};
 		float m_fixedTimeStep = 1.0f / 60.0f;
 		std::array<uint16_t, 16> m_collisionMatrix{};
 

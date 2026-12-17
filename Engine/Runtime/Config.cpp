@@ -41,8 +41,7 @@ namespace Runtime
 			{
 				return Core::Result<ProjectConfig, std::string>::Err(
 					"Unsupported schema version: " + std::to_string(fileSchemaVersion) +
-					" (engine supports up to version " + std::to_string(kCurrentSchemaVersion) + ")"
-				);
+					" (engine supports up to version " + std::to_string(kCurrentSchemaVersion) + ")");
 			}
 
 			if (fileSchemaVersion < kCurrentSchemaVersion)
@@ -85,11 +84,8 @@ namespace Runtime
 				const auto& phys = j["Physics"];
 				if (phys.contains("Gravity") && phys["Gravity"].is_array() && phys["Gravity"].size() == 3)
 				{
-					config.gravity = Vector3(
-						phys["Gravity"][0].get<float>(),
-						phys["Gravity"][1].get<float>(),
-						phys["Gravity"][2].get<float>()
-					);
+					config.gravity = Vector3(phys["Gravity"][0].get<float>(), phys["Gravity"][1].get<float>(),
+						phys["Gravity"][2].get<float>());
 				}
 				if (phys.contains("FixedTimeStep"))
 				{
@@ -132,7 +128,7 @@ namespace Runtime
 			j["Window"]["VSync"] = vsync;
 			j["Window"]["Fullscreen"] = fullscreen;
 
-			j["Physics"]["Gravity"] = { gravity.x, gravity.y, gravity.z };
+			j["Physics"]["Gravity"] = {gravity.x, gravity.y, gravity.z};
 			j["Physics"]["FixedTimeStep"] = fixedTimeStep;
 			std::vector<uint32_t> mat;
 			for (auto mask : collisionMatrix)

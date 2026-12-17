@@ -32,38 +32,18 @@ namespace Physics
 		void build(const std::vector<Vector3>& vertices, const std::vector<uint32_t>& indices);
 		void buildFromTriangles(const std::vector<Core::CollisionTriangle>& triangles);
 
-		bool raycast(
-			const Vector3& origin,
-			const Vector3& dir,
-			float maxDist,
-			float& outT,
-			Vector3& outNormal,
-			uint32_t& outTriangleIndex
-		) const;
+		bool raycast(const Vector3& origin, const Vector3& dir, float maxDist, float& outT, Vector3& outNormal,
+			uint32_t& outTriangleIndex) const;
 
-		bool raycastBruteForce(
-			const Vector3& origin,
-			const Vector3& dir,
-			float maxDist,
-			float& outT,
-			Vector3& outNormal,
-			uint32_t& outTriangleIndex
-		) const;
+		bool raycastBruteForce(const Vector3& origin, const Vector3& dir, float maxDist, float& outT,
+			Vector3& outNormal, uint32_t& outTriangleIndex) const;
 
 		bool serialize(std::vector<uint8_t>& outBytes) const;
 		bool deserialize(const void* data, size_t sizeBytes);
 
-		void queryAABB(
-			const Vector3& boxMin,
-			const Vector3& boxMax,
-			std::vector<uint32_t>& outTriangleIndices
-		) const;
+		void queryAABB(const Vector3& boxMin, const Vector3& boxMax, std::vector<uint32_t>& outTriangleIndices) const;
 
-		void querySphere(
-			const Vector3& center,
-			float radius,
-			std::vector<uint32_t>& outTriangleIndices
-		) const;
+		void querySphere(const Vector3& center, float radius, std::vector<uint32_t>& outTriangleIndices) const;
 
 		const std::vector<BVHNode>& getNodes() const noexcept { return m_nodes; }
 		const std::vector<Core::CollisionTriangle>& getTriangles() const noexcept { return m_triangles; }

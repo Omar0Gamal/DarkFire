@@ -73,11 +73,8 @@ namespace Physics
 			float w = std::max(0.001f, col->size.x);
 			float h = std::max(0.001f, col->size.y);
 			float d = std::max(0.001f, col->size.z);
-			return Vector3(
-				12.0f / (mass * (h * h + d * d)),
-				12.0f / (mass * (w * w + d * d)),
-				12.0f / (mass * (w * w + h * h))
-			);
+			return Vector3(12.0f / (mass * (h * h + d * d)), 12.0f / (mass * (w * w + d * d)),
+				12.0f / (mass * (w * w + h * h)));
 		}
 		else if (col->shape == Core::ColliderShape::Capsule)
 		{
@@ -92,11 +89,8 @@ namespace Physics
 			float w = std::max(0.001f, col->size.x);
 			float h = std::max(0.001f, col->size.y);
 			float d = std::max(0.001f, col->size.z);
-			return Vector3(
-				12.0f / (mass * (h * h + d * d)),
-				12.0f / (mass * (w * w + d * d)),
-				12.0f / (mass * (w * w + h * h))
-			);
+			return Vector3(12.0f / (mass * (h * h + d * d)), 12.0f / (mass * (w * w + d * d)),
+				12.0f / (mass * (w * w + h * h)));
 		}
 	}
 
@@ -113,13 +107,13 @@ namespace Physics
 		return Vector3::Transform(localScaled, rot);
 	}
 
-	inline Vector3 ComputeContactPoint(
-		const Core::ColliderComponent& colA, const Core::TransformComponent& transA, bool dynamicA,
-		const Core::ColliderComponent& colB, const Core::TransformComponent& transB, bool dynamicB,
-		const Vector3& normal, float penetration
-	)
+	inline Vector3 ComputeContactPoint(const Core::ColliderComponent& colA, const Core::TransformComponent& transA,
+		bool dynamicA, const Core::ColliderComponent& colB, const Core::TransformComponent& transB, bool dynamicB,
+		const Vector3& normal, float penetration)
 	{
-		auto getSurfacePoint = [](const Core::ColliderComponent& col, const Core::TransformComponent& trans, const Vector3& dir) -> Vector3 {
+		auto getSurfacePoint = [](const Core::ColliderComponent& col, const Core::TransformComponent& trans,
+								   const Vector3& dir) -> Vector3
+		{
 			if (col.shape == Core::ColliderShape::Sphere)
 			{
 				return trans.position + dir * col.radius;
@@ -141,7 +135,8 @@ namespace Physics
 			{
 				float halfSeg = std::max(0.0f, col.height * 0.5f - col.radius);
 				Vector3 up = trans.getUp();
-				Vector3 center = (dir.Dot(up) >= 0.0f) ? (trans.position + up * halfSeg) : (trans.position - up * halfSeg);
+				Vector3 center =
+					(dir.Dot(up) >= 0.0f) ? (trans.position + up * halfSeg) : (trans.position - up * halfSeg);
 				return center + dir * col.radius;
 			}
 			return trans.position + dir * 0.5f;

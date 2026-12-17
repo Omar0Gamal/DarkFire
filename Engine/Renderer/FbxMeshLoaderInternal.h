@@ -10,7 +10,7 @@
 #include <cctype>
 
 #pragma warning(push)
-#pragma warning(disable: 4244 4267 4456 4457 4701 4702)
+#pragma warning(disable : 4244 4267 4456 4457 4701 4702)
 #include <ufbx.h>
 #pragma warning(pop)
 
@@ -48,7 +48,8 @@ namespace Core::Renderer
 		return stem;
 	}
 
-	inline void ComputeLengyelTangents(MeshData& data, uint32_t subFirstVert, uint32_t startIndexLocation, uint32_t indexCount)
+	inline void ComputeLengyelTangents(MeshData& data, uint32_t subFirstVert, uint32_t startIndexLocation,
+		uint32_t indexCount)
 	{
 		if (data.vertices.size() <= subFirstVert || indexCount == 0) return;
 
@@ -100,7 +101,8 @@ namespace Core::Renderer
 
 			if (t.LengthSquared() < 1e-16f)
 			{
-				Math::Vector3 arbT = (std::abs(norm.y) < 0.99f) ? norm.Cross(Math::Vector3(0.0f, 1.0f, 0.0f)) : norm.Cross(Math::Vector3(1.0f, 0.0f, 0.0f));
+				Math::Vector3 arbT = (std::abs(norm.y) < 0.99f) ? norm.Cross(Math::Vector3(0.0f, 1.0f, 0.0f))
+																: norm.Cross(Math::Vector3(1.0f, 0.0f, 0.0f));
 				arbT.Normalize();
 				vert.tangent = Math::Vector4(arbT.x, arbT.y, arbT.z, 1.0f);
 			}
@@ -113,7 +115,8 @@ namespace Core::Renderer
 				}
 				else
 				{
-					orthoT = (std::abs(norm.y) < 0.99f) ? norm.Cross(Math::Vector3(0.0f, 1.0f, 0.0f)) : norm.Cross(Math::Vector3(1.0f, 0.0f, 0.0f));
+					orthoT = (std::abs(norm.y) < 0.99f) ? norm.Cross(Math::Vector3(0.0f, 1.0f, 0.0f))
+														: norm.Cross(Math::Vector3(1.0f, 0.0f, 0.0f));
 					orthoT.Normalize();
 				}
 				float handedness = (norm.Cross(orthoT).Dot(b) < 0.0f) ? -1.0f : 1.0f;
@@ -122,22 +125,25 @@ namespace Core::Renderer
 		}
 	}
 
-	inline void ResolveFbxSubmeshMaterial(
-		const ufbx_material* mat,
-		const std::string& matName,
-		const std::function<std::string(const std::string&)>& findInLookup,
-		Submesh& sub)
+	inline void ResolveFbxSubmeshMaterial(const ufbx_material* mat, const std::string& matName,
+		const std::function<std::string(const std::string&)>& findInLookup, Submesh& sub)
 	{
 		std::string diffuseFilename;
 		if (mat)
 		{
 			if (mat->fbx.diffuse_color.texture && mat->fbx.diffuse_color.texture->filename.length > 0)
 			{
-				diffuseFilename = std::filesystem::path(std::string(mat->fbx.diffuse_color.texture->filename.data, mat->fbx.diffuse_color.texture->filename.length)).filename().string();
+				diffuseFilename = std::filesystem::path(std::string(mat->fbx.diffuse_color.texture->filename.data,
+															mat->fbx.diffuse_color.texture->filename.length))
+									  .filename()
+									  .string();
 			}
 			else if (mat->pbr.base_color.texture && mat->pbr.base_color.texture->filename.length > 0)
 			{
-				diffuseFilename = std::filesystem::path(std::string(mat->pbr.base_color.texture->filename.data, mat->pbr.base_color.texture->filename.length)).filename().string();
+				diffuseFilename = std::filesystem::path(std::string(mat->pbr.base_color.texture->filename.data,
+															mat->pbr.base_color.texture->filename.length))
+									  .filename()
+									  .string();
 			}
 		}
 
@@ -148,21 +154,31 @@ namespace Core::Renderer
 		{
 			if (mat->fbx.normal_map.texture && mat->fbx.normal_map.texture->filename.length > 0)
 			{
-				normalFilename = std::filesystem::path(std::string(mat->fbx.normal_map.texture->filename.data, mat->fbx.normal_map.texture->filename.length)).filename().string();
+				normalFilename = std::filesystem::path(std::string(mat->fbx.normal_map.texture->filename.data,
+														   mat->fbx.normal_map.texture->filename.length))
+									 .filename()
+									 .string();
 			}
 			if (mat->fbx.bump.texture && mat->fbx.bump.texture->filename.length > 0)
 			{
-				bumpFilename = std::filesystem::path(std::string(mat->fbx.bump.texture->filename.data, mat->fbx.bump.texture->filename.length)).filename().string();
+				bumpFilename = std::filesystem::path(
+					std::string(mat->fbx.bump.texture->filename.data, mat->fbx.bump.texture->filename.length))
+								   .filename()
+								   .string();
 			}
 			if (mat->fbx.ambient_color.texture && mat->fbx.ambient_color.texture->filename.length > 0)
 			{
-				ambientFilename = std::filesystem::path(std::string(mat->fbx.ambient_color.texture->filename.data, mat->fbx.ambient_color.texture->filename.length)).filename().string();
+				ambientFilename = std::filesystem::path(std::string(mat->fbx.ambient_color.texture->filename.data,
+															mat->fbx.ambient_color.texture->filename.length))
+									  .filename()
+									  .string();
 			}
 		}
 
-		// Packed metal-rough maps exported in the specular slot (Lumberyard/UE convention: G = roughness, B = metalness)
-		// and emission maps.
-		auto texFile = [](const ufbx_texture* tex) -> std::string {
+		// Packed metal-rough maps exported in the specular slot (Lumberyard/UE convention: G = roughness, B =
+		// metalness) and emission maps.
+		auto texFile = [](const ufbx_texture* tex) -> std::string
+		{
 			if (!tex || tex->filename.length == 0) return "";
 			return std::filesystem::path(std::string(tex->filename.data, tex->filename.length)).filename().string();
 		};
@@ -201,8 +217,10 @@ namespace Core::Renderer
 			if (roughnessFull.empty())
 			{
 				std::string lowerStem = ToLower(stem);
-				if (lowerStem.starts_with("sponza_curtain_")) roughnessFull = findInLookup("sponza_curtain_roughness.png");
-				else if (lowerStem.starts_with("sponza_fabric_")) roughnessFull = findInLookup("sponza_fabric_roughness.png");
+				if (lowerStem.starts_with("sponza_curtain_"))
+					roughnessFull = findInLookup("sponza_curtain_roughness.png");
+				else if (lowerStem.starts_with("sponza_fabric_"))
+					roughnessFull = findInLookup("sponza_fabric_roughness.png");
 			}
 		}
 
@@ -218,36 +236,31 @@ namespace Core::Renderer
 			if (metallicFull.empty())
 			{
 				std::string lowerStem = ToLower(stem);
-				if (lowerStem.starts_with("sponza_curtain_")) metallicFull = findInLookup("sponza_curtain_metallic.png");
-				else if (lowerStem.starts_with("sponza_fabric_")) metallicFull = findInLookup("sponza_fabric_metallic.png");
+				if (lowerStem.starts_with("sponza_curtain_"))
+					metallicFull = findInLookup("sponza_curtain_metallic.png");
+				else if (lowerStem.starts_with("sponza_fabric_"))
+					metallicFull = findInLookup("sponza_fabric_metallic.png");
 			}
 		}
 
 		std::string checkStr = ToLower(stem) + " " + ToLower(matName);
-		bool isFoliage = (checkStr.find("plant") != std::string::npos ||
-		                  checkStr.find("thorn") != std::string::npos ||
-		                  checkStr.find("leaf") != std::string::npos ||
-		                  checkStr.find("leaves") != std::string::npos ||
-		                  checkStr.find("foliage") != std::string::npos ||
-		                  checkStr.find("ivy") != std::string::npos ||
-		                  checkStr.find("vegetation") != std::string::npos ||
-		                  checkStr.find("branch") != std::string::npos ||
-		                  checkStr.find("bush") != std::string::npos ||
-		                  checkStr.find("grass") != std::string::npos ||
-		                  checkStr.find("tree") != std::string::npos);
+		bool isFoliage = (checkStr.find("plant") != std::string::npos || checkStr.find("thorn") != std::string::npos ||
+						  checkStr.find("leaf") != std::string::npos || checkStr.find("leaves") != std::string::npos ||
+						  checkStr.find("foliage") != std::string::npos || checkStr.find("ivy") != std::string::npos ||
+						  checkStr.find("vegetation") != std::string::npos ||
+						  checkStr.find("branch") != std::string::npos || checkStr.find("bush") != std::string::npos ||
+						  checkStr.find("grass") != std::string::npos || checkStr.find("tree") != std::string::npos);
 
-		bool isCutout = isFoliage ||
-		                (checkStr.find("chain") != std::string::npos ||
-		                 checkStr.find("cutout") != std::string::npos ||
-		                 checkStr.find("alpha") != std::string::npos);
+		bool isCutout =
+			isFoliage || (checkStr.find("chain") != std::string::npos || checkStr.find("cutout") != std::string::npos ||
+							 checkStr.find("alpha") != std::string::npos);
 
-		bool isCloth = (checkStr.find("curtain") != std::string::npos ||
-		                checkStr.find("fabric") != std::string::npos ||
-		                checkStr.find("cloth") != std::string::npos ||
-		                (checkStr.find("flag") != std::string::npos && checkStr.find("flagpole") == std::string::npos) ||
-		                checkStr.find("banner") != std::string::npos ||
-		                checkStr.find("tapestry") != std::string::npos ||
-		                checkStr.find("drape") != std::string::npos);
+		bool isCloth =
+			(checkStr.find("curtain") != std::string::npos || checkStr.find("fabric") != std::string::npos ||
+				checkStr.find("cloth") != std::string::npos ||
+				(checkStr.find("flag") != std::string::npos && checkStr.find("flagpole") == std::string::npos) ||
+				checkStr.find("banner") != std::string::npos || checkStr.find("tapestry") != std::string::npos ||
+				checkStr.find("drape") != std::string::npos);
 
 		std::string metalRoughFull;
 		if (roughnessFull.empty() && metallicFull.empty() && !specularFilename.empty())
@@ -258,12 +271,9 @@ namespace Core::Renderer
 
 		sub.isAlphaCutout = isCutout;
 		sub.isCloth = isCloth;
-		std::string matPath = "fbx_mat:" + matName +
-			"|albedo=" + albedoFull +
-			"|normal=" + normalFull +
-			"|roughness=" + roughnessFull +
-			"|metallic=" + metallicFull +
-			"|cutout=" + (isCutout ? "1" : "0");
+		std::string matPath = "fbx_mat:" + matName + "|albedo=" + albedoFull + "|normal=" + normalFull +
+							  "|roughness=" + roughnessFull + "|metallic=" + metallicFull +
+							  "|cutout=" + (isCutout ? "1" : "0");
 
 		if (!metalRoughFull.empty()) matPath += "|metalrough=" + metalRoughFull;
 		if (!emissiveFull.empty()) matPath += "|emissive=" + emissiveFull;
@@ -282,8 +292,8 @@ namespace Core::Renderer
 			std::string defaultMaterialPath;
 			bool isAlphaCutout = false;
 			bool isCloth = false;
-			Math::Vector3 minPt{ 1e30f, 1e30f, 1e30f };
-			Math::Vector3 maxPt{ -1e30f, -1e30f, -1e30f };
+			Math::Vector3 minPt{1e30f, 1e30f, 1e30f};
+			Math::Vector3 maxPt{-1e30f, -1e30f, -1e30f};
 			std::vector<uint32_t> mergedIndices;
 		};
 
@@ -313,12 +323,10 @@ namespace Core::Renderer
 			}
 
 			auto& g = groups[gIdx];
-			Math::Vector3 sMin(
-				sub.localBounds.Center.x - sub.localBounds.Extents.x,
+			Math::Vector3 sMin(sub.localBounds.Center.x - sub.localBounds.Extents.x,
 				sub.localBounds.Center.y - sub.localBounds.Extents.y,
 				sub.localBounds.Center.z - sub.localBounds.Extents.z);
-			Math::Vector3 sMax(
-				sub.localBounds.Center.x + sub.localBounds.Extents.x,
+			Math::Vector3 sMax(sub.localBounds.Center.x + sub.localBounds.Extents.x,
 				sub.localBounds.Center.y + sub.localBounds.Extents.y,
 				sub.localBounds.Center.z + sub.localBounds.Extents.z);
 			g.minPt = Math::Vector3::Min(g.minPt, sMin);
@@ -329,9 +337,8 @@ namespace Core::Renderer
 			g.mergedIndices.insert(g.mergedIndices.end(), startIt, endIt);
 		}
 
-		std::stable_sort(groups.begin(), groups.end(), [](const MatGroup& a, const MatGroup& b) {
-			return (!a.isAlphaCutout && b.isAlphaCutout);
-		});
+		std::stable_sort(groups.begin(), groups.end(),
+			[](const MatGroup& a, const MatGroup& b) { return (!a.isAlphaCutout && b.isAlphaCutout); });
 
 		std::vector<uint32_t> reorderedIndices;
 		reorderedIndices.reserve(data.indices.size());

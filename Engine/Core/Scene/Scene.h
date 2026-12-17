@@ -40,10 +40,16 @@ namespace Core
 		const entt::registry& getRegistry() const noexcept { return m_registry; }
 
 		template<typename... Components>
-		auto view() { return m_registry.view<Components...>(); }
+		auto view()
+		{
+			return m_registry.view<Components...>();
+		}
 
 		template<typename... Components>
-		auto view() const { return m_registry.view<Components...>(); }
+		auto view() const
+		{
+			return m_registry.view<Components...>();
+		}
 
 	private:
 		void updateTransformRecursive(entt::entity e, const Matrix& parentWorld, bool parentDirty);

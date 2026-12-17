@@ -59,7 +59,7 @@ namespace Core
 
 	struct DF_API SplineComponent
 	{
-		std::vector<Vector3> controlPoints = { Vector3(0.0f, 0.0f, 0.0f), Vector3(0.0f, 0.0f, 10.0f) };
+		std::vector<Vector3> controlPoints = {Vector3(0.0f, 0.0f, 0.0f), Vector3(0.0f, 0.0f, 10.0f)};
 		bool isClosedLoop = false;
 	};
 

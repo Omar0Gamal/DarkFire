@@ -16,9 +16,9 @@ struct PlayerOptions
 	std::string validateOutDir = "artifacts/gfx_validation";
 
 	// Reference comparison (requires --screenshot): measure the capture against a reference image.
-	std::string compareRefPath;   // --compare-ref <image>
-	std::string metricsOutPath;   // --metrics-out <json>, defaults to <screenshot>.metrics.json
-	bool gateOnMetrics = false;   // --gate: non-zero exit code if the comparison fails thresholds
+	std::string compareRefPath; // --compare-ref <image>
+	std::string metricsOutPath; // --metrics-out <json>, defaults to <screenshot>.metrics.json
+	bool gateOnMetrics = false; // --gate: non-zero exit code if the comparison fails thresholds
 
 	// --launch key=value (repeatable): forwarded to Application::setLaunchOption for game modules.
 	// --demo is shorthand for --launch demo.play=1.

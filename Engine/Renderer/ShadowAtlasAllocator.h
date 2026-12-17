@@ -26,7 +26,8 @@ namespace Core::Renderer
 		void initialize(uint32_t atlasWidth = 4096, uint32_t atlasHeight = 4096);
 		void reset();
 
-		bool allocate(uint32_t lightIndex, uint32_t requestedSize, uint32_t& outX, uint32_t& outY, uint32_t& outSize, Math::Vector4& outSubRectUV);
+		bool allocate(uint32_t lightIndex, uint32_t requestedSize, uint32_t& outX, uint32_t& outY, uint32_t& outSize,
+			Math::Vector4& outSubRectUV);
 
 		[[nodiscard]] uint32_t getAtlasWidth() const noexcept { return m_atlasWidth; }
 		[[nodiscard]] uint32_t getAtlasHeight() const noexcept { return m_atlasHeight; }
@@ -39,6 +40,7 @@ namespace Core::Renderer
 
 		std::vector<AtlasSlot> m_slots;
 
-		bool allocateNode(size_t nodeIndex, uint32_t requestedSize, uint32_t lightIndex, uint32_t& outX, uint32_t& outY, uint32_t& outSize);
+		bool allocateNode(size_t nodeIndex, uint32_t requestedSize, uint32_t lightIndex, uint32_t& outX, uint32_t& outY,
+			uint32_t& outSize);
 	};
 }

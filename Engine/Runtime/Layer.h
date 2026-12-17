@@ -21,7 +21,11 @@ namespace Runtime
 		virtual void onUpdate(float deltaTime) { (void)deltaTime; }
 		virtual void onFixedUpdate(float fixedDeltaTime) { (void)fixedDeltaTime; }
 		virtual void onImGuiRender() {}
-		virtual void onResize(uint32_t width, uint32_t height) { (void)width; (void)height; }
+		virtual void onResize(uint32_t width, uint32_t height)
+		{
+			(void)width;
+			(void)height;
+		}
 
 		const std::string& getName() const noexcept { return m_debugName; }
 

@@ -6,7 +6,7 @@
 #include <d3d11.h>
 
 #if defined(TRACY_ENABLE)
-	#include "tracy/TracyD3D11.hpp"
+#include "tracy/TracyD3D11.hpp"
 #endif
 
 namespace Core::Renderer
@@ -65,14 +65,19 @@ namespace Core::Renderer
 
 		// 9. Shaders & Input Layouts
 		const std::vector<RHI::InputElementDesc> inputElements = {
-			{ "POSITION", 0, RHI::PixelFormat::R32G32B32_FLOAT, 0, 0, false },
-			{ "NORMAL", 0, RHI::PixelFormat::R32G32B32_FLOAT, 0, 12, false },
-			{ "TEXCOORD", 0, RHI::PixelFormat::R32G32_FLOAT, 0, 24, false },
-			{ "TANGENT", 0, RHI::PixelFormat::R32G32B32A32_FLOAT, 0, 32, false },
-			{ "COLOR", 0, RHI::PixelFormat::R32G32B32A32_FLOAT, 0, 48, false }
-		};
+			{"POSITION", 0, RHI::PixelFormat::R32G32B32_FLOAT, 0, 0, false},
+			{"NORMAL", 0, RHI::PixelFormat::R32G32B32_FLOAT, 0, 12, false},
+			{"TEXCOORD", 0, RHI::PixelFormat::R32G32_FLOAT, 0, 24, false},
+			{"TANGENT", 0, RHI::PixelFormat::R32G32B32A32_FLOAT, 0, 32, false},
+			{"COLOR", 0, RHI::PixelFormat::R32G32B32A32_FLOAT, 0, 48, false}};
 
-		enum class ShaderStage { VS, PS, HS, DS };
+		enum class ShaderStage
+		{
+			VS,
+			PS,
+			HS,
+			DS
+		};
 		struct ShaderEntry
 		{
 			ShaderStage stage;
@@ -80,41 +85,29 @@ namespace Core::Renderer
 			void* targetPtr;
 		};
 
-		const ShaderEntry shaderTable[] = {
-			{ ShaderStage::VS, "StandardVS.hlsl",         &m_vsStandard },
-			{ ShaderStage::PS, "StandardPS.hlsl",         &m_psStandard },
-			{ ShaderStage::VS, "ShadowVS.hlsl",           &m_vsShadow },
-			{ ShaderStage::VS, "FullscreenVS.hlsl",       &m_vsFullscreen },
-			{ ShaderStage::PS, "SkyPS.hlsl",              &m_psSky },
-			{ ShaderStage::PS, "SSAOPS.hlsl",             &m_psSSAO },
-			{ ShaderStage::PS, "SSAOBlurPS.hlsl",         &m_psSSAOBlur },
-			{ ShaderStage::PS, "BloomPrefilterPS.hlsl",   &m_psBloomPrefilter },
-			{ ShaderStage::PS, "BloomDownsamplePS.hlsl",  &m_psBloomDownsample },
-			{ ShaderStage::PS, "BloomUpsamplePS.hlsl",    &m_psBloomUpsample },
-			{ ShaderStage::PS, "TonemapPS.hlsl",          &m_psTonemap },
-			{ ShaderStage::PS, "LocalExposureLumaPS.hlsl", &m_psLocalExposureLuma },
-			{ ShaderStage::PS, "LocalExposureDownPS.hlsl", &m_psLocalExposureDown },
-			{ ShaderStage::PS, "FXAAPS.hlsl",             &m_psFXAA },
-			{ ShaderStage::PS, "DepthCutoutPS.hlsl",      &m_psDepthCutout },
-			{ ShaderStage::PS, "ShadowCutoutPS.hlsl",     &m_psShadowCutout },
-			{ ShaderStage::PS, "GBufferPS.hlsl",          &m_psGBuffer },
-			{ ShaderStage::PS, "DeferredLightingPS.hlsl", &m_psDeferredLighting },
-			{ ShaderStage::VS, "DecalVS.hlsl",            &m_vsDecal },
-			{ ShaderStage::PS, "DecalPS.hlsl",            &m_psDecal },
-			{ ShaderStage::HS, "StandardHS.hlsl",         &m_hsStandard },
-			{ ShaderStage::DS, "StandardDS.hlsl",         &m_dsStandard },
-			{ ShaderStage::VS, "TerrainVS.hlsl",          &m_vsTerrain },
-			{ ShaderStage::PS, "TerrainPS.hlsl",          &m_psTerrain },
-			{ ShaderStage::VS, "GrassVS.hlsl",            &m_vsGrass },
-			{ ShaderStage::PS, "GrassPS.hlsl",            &m_psGrass },
-			{ ShaderStage::VS, "WaterVS.hlsl",            &m_vsWater },
-			{ ShaderStage::PS, "WaterPS.hlsl",            &m_psWater },
-			{ ShaderStage::PS, "TAAPS.hlsl",              &m_psTAA },
-			{ ShaderStage::PS, "SSRPS.hlsl",              &m_psSSR },
-			{ ShaderStage::PS, "SubsurfacePS.hlsl",       &m_psSubsurface },
-			{ ShaderStage::PS, "MotionBlurPS.hlsl",       &m_psMotionBlur },
-			{ ShaderStage::VS, "ShadowParaboloidVS.hlsl", &m_vsShadowParaboloid }
-		};
+		const ShaderEntry shaderTable[] = {{ShaderStage::VS, "StandardVS.hlsl", &m_vsStandard},
+			{ShaderStage::PS, "StandardPS.hlsl", &m_psStandard}, {ShaderStage::VS, "ShadowVS.hlsl", &m_vsShadow},
+			{ShaderStage::VS, "FullscreenVS.hlsl", &m_vsFullscreen}, {ShaderStage::PS, "SkyPS.hlsl", &m_psSky},
+			{ShaderStage::PS, "SSAOPS.hlsl", &m_psSSAO}, {ShaderStage::PS, "SSAOBlurPS.hlsl", &m_psSSAOBlur},
+			{ShaderStage::PS, "BloomPrefilterPS.hlsl", &m_psBloomPrefilter},
+			{ShaderStage::PS, "BloomDownsamplePS.hlsl", &m_psBloomDownsample},
+			{ShaderStage::PS, "BloomUpsamplePS.hlsl", &m_psBloomUpsample},
+			{ShaderStage::PS, "TonemapPS.hlsl", &m_psTonemap},
+			{ShaderStage::PS, "LocalExposureLumaPS.hlsl", &m_psLocalExposureLuma},
+			{ShaderStage::PS, "LocalExposureDownPS.hlsl", &m_psLocalExposureDown},
+			{ShaderStage::PS, "FXAAPS.hlsl", &m_psFXAA}, {ShaderStage::PS, "DepthCutoutPS.hlsl", &m_psDepthCutout},
+			{ShaderStage::PS, "ShadowCutoutPS.hlsl", &m_psShadowCutout},
+			{ShaderStage::PS, "GBufferPS.hlsl", &m_psGBuffer},
+			{ShaderStage::PS, "DeferredLightingPS.hlsl", &m_psDeferredLighting},
+			{ShaderStage::VS, "DecalVS.hlsl", &m_vsDecal}, {ShaderStage::PS, "DecalPS.hlsl", &m_psDecal},
+			{ShaderStage::HS, "StandardHS.hlsl", &m_hsStandard}, {ShaderStage::DS, "StandardDS.hlsl", &m_dsStandard},
+			{ShaderStage::VS, "TerrainVS.hlsl", &m_vsTerrain}, {ShaderStage::PS, "TerrainPS.hlsl", &m_psTerrain},
+			{ShaderStage::VS, "GrassVS.hlsl", &m_vsGrass}, {ShaderStage::PS, "GrassPS.hlsl", &m_psGrass},
+			{ShaderStage::VS, "WaterVS.hlsl", &m_vsWater}, {ShaderStage::PS, "WaterPS.hlsl", &m_psWater},
+			{ShaderStage::PS, "TAAPS.hlsl", &m_psTAA}, {ShaderStage::PS, "SSRPS.hlsl", &m_psSSR},
+			{ShaderStage::PS, "SubsurfacePS.hlsl", &m_psSubsurface},
+			{ShaderStage::PS, "MotionBlurPS.hlsl", &m_psMotionBlur},
+			{ShaderStage::VS, "ShadowParaboloidVS.hlsl", &m_vsShadowParaboloid}};
 
 		constexpr size_t shaderCount = std::size(shaderTable);
 		for (size_t i = 0; i < shaderCount; ++i)
@@ -123,22 +116,22 @@ namespace Core::Renderer
 			reportInitProgress(frac, "Graphics Shaders", shaderTable[i].file);
 			switch (shaderTable[i].stage)
 			{
-			case ShaderStage::VS:
-				if (auto r = m_shaderLibrary.getOrCreateVertexShader(shaderTable[i].file); r.isOk())
-					*static_cast<std::shared_ptr<RHI::IVertexShader>*>(shaderTable[i].targetPtr) = *r;
-				break;
-			case ShaderStage::PS:
-				if (auto r = m_shaderLibrary.getOrCreatePixelShader(shaderTable[i].file); r.isOk())
-					*static_cast<std::shared_ptr<RHI::IPixelShader>*>(shaderTable[i].targetPtr) = *r;
-				break;
-			case ShaderStage::HS:
-				if (auto r = m_shaderLibrary.getOrCreateHullShader(shaderTable[i].file); r.isOk())
-					*static_cast<std::shared_ptr<RHI::IHullShader>*>(shaderTable[i].targetPtr) = *r;
-				break;
-			case ShaderStage::DS:
-				if (auto r = m_shaderLibrary.getOrCreateDomainShader(shaderTable[i].file); r.isOk())
-					*static_cast<std::shared_ptr<RHI::IDomainShader>*>(shaderTable[i].targetPtr) = *r;
-				break;
+				case ShaderStage::VS:
+					if (auto r = m_shaderLibrary.getOrCreateVertexShader(shaderTable[i].file); r.isOk())
+						*static_cast<std::shared_ptr<RHI::IVertexShader>*>(shaderTable[i].targetPtr) = *r;
+					break;
+				case ShaderStage::PS:
+					if (auto r = m_shaderLibrary.getOrCreatePixelShader(shaderTable[i].file); r.isOk())
+						*static_cast<std::shared_ptr<RHI::IPixelShader>*>(shaderTable[i].targetPtr) = *r;
+					break;
+				case ShaderStage::HS:
+					if (auto r = m_shaderLibrary.getOrCreateHullShader(shaderTable[i].file); r.isOk())
+						*static_cast<std::shared_ptr<RHI::IHullShader>*>(shaderTable[i].targetPtr) = *r;
+					break;
+				case ShaderStage::DS:
+					if (auto r = m_shaderLibrary.getOrCreateDomainShader(shaderTable[i].file); r.isOk())
+						*static_cast<std::shared_ptr<RHI::IDomainShader>*>(shaderTable[i].targetPtr) = *r;
+					break;
 			}
 		}
 
@@ -208,9 +201,8 @@ namespace Core::Renderer
 		{
 			m_vsDebugLine = *vsDebugLineRes;
 			const std::vector<RHI::InputElementDesc> debugLineElements = {
-				{ "POSITION", 0, RHI::PixelFormat::R32G32B32_FLOAT, 0, 0, false },
-				{ "COLOR", 0, RHI::PixelFormat::R32G32B32A32_FLOAT, 0, 12, false }
-			};
+				{"POSITION", 0, RHI::PixelFormat::R32G32B32_FLOAT, 0, 0, false},
+				{"COLOR", 0, RHI::PixelFormat::R32G32B32A32_FLOAT, 0, 12, false}};
 			auto dlLayoutRes = m_device.createInputLayout(debugLineElements, m_vsDebugLine->getBytecode());
 			if (dlLayoutRes.isOk()) m_inputLayoutDebugLine = *dlLayoutRes;
 		}
@@ -305,11 +297,12 @@ namespace Core::Renderer
 
 		// Unit billboard quad for particles: XY [-0.5, 0.5] facing -Z
 		MeshData quadData;
-		quadData.vertices.push_back({ { -0.5f, -0.5f, 0.0f }, { 0.0f, 0.0f, -1.0f }, { 0.0f, 1.0f }, { 1.0f, 0.0f, 0.0f, 1.0f } });
-		quadData.vertices.push_back({ {  0.5f, -0.5f, 0.0f }, { 0.0f, 0.0f, -1.0f }, { 1.0f, 1.0f }, { 1.0f, 0.0f, 0.0f, 1.0f } });
-		quadData.vertices.push_back({ {  0.5f,  0.5f, 0.0f }, { 0.0f, 0.0f, -1.0f }, { 1.0f, 0.0f }, { 1.0f, 0.0f, 0.0f, 1.0f } });
-		quadData.vertices.push_back({ { -0.5f,  0.5f, 0.0f }, { 0.0f, 0.0f, -1.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f, 0.0f, 1.0f } });
-		quadData.indices = { 0, 1, 2, 0, 2, 3 };
+		quadData.vertices.push_back(
+			{{-0.5f, -0.5f, 0.0f}, {0.0f, 0.0f, -1.0f}, {0.0f, 1.0f}, {1.0f, 0.0f, 0.0f, 1.0f}});
+		quadData.vertices.push_back({{0.5f, -0.5f, 0.0f}, {0.0f, 0.0f, -1.0f}, {1.0f, 1.0f}, {1.0f, 0.0f, 0.0f, 1.0f}});
+		quadData.vertices.push_back({{0.5f, 0.5f, 0.0f}, {0.0f, 0.0f, -1.0f}, {1.0f, 0.0f}, {1.0f, 0.0f, 0.0f, 1.0f}});
+		quadData.vertices.push_back({{-0.5f, 0.5f, 0.0f}, {0.0f, 0.0f, -1.0f}, {0.0f, 0.0f}, {1.0f, 0.0f, 0.0f, 1.0f}});
+		quadData.indices = {0, 1, 2, 0, 2, 3};
 		m_billboardQuadMesh = createGpuMesh(quadData);
 
 		reportInitProgress(0.95f, "Renderer Targets", "Render pipelines & framebuffers");
@@ -322,13 +315,13 @@ namespace Core::Renderer
 	{
 		switch (type)
 		{
-		case RenderPipelineType::Deferred:
-			return m_deferredPipeline;
-		case RenderPipelineType::Custom:
-			return m_customPipeline;
-		case RenderPipelineType::ForwardPlus:
-		default:
-			return m_forwardPipeline;
+			case RenderPipelineType::Deferred:
+				return m_deferredPipeline;
+			case RenderPipelineType::Custom:
+				return m_customPipeline;
+			case RenderPipelineType::ForwardPlus:
+			default:
+				return m_forwardPipeline;
 		}
 	}
 
@@ -336,93 +329,119 @@ namespace Core::Renderer
 	{
 		switch (type)
 		{
-		case RenderPipelineType::Deferred:
-			return m_deferredPipeline;
-		case RenderPipelineType::Custom:
-			return m_customPipeline;
-		case RenderPipelineType::ForwardPlus:
-		default:
-			return m_forwardPipeline;
+			case RenderPipelineType::Deferred:
+				return m_deferredPipeline;
+			case RenderPipelineType::Custom:
+				return m_customPipeline;
+			case RenderPipelineType::ForwardPlus:
+			default:
+				return m_forwardPipeline;
 		}
 	}
 
 	void SceneRenderer::buildDefaultPipelines()
 	{
 		m_forwardPipeline.clear();
-		m_forwardPipeline.addLambdaPass("ShadowPass", [this](SceneRenderer&, const RenderScene& s, const RenderView& v) {
-			passShadows(s, v);
-		});
-		m_forwardPipeline.addLambdaPass("VolumetricFogPass", [this](SceneRenderer&, const RenderScene& s, const RenderView& v) {
-			passVolumetricFog(s, v);
-		});
-		m_forwardPipeline.addLambdaPass("DDGIPass", [this](SceneRenderer&, const RenderScene& s, const RenderView&) {
-			passDDGI(s);
-		});
-		m_forwardPipeline.addLambdaPass("DepthPrepass", [this](SceneRenderer&, const RenderScene& s, const RenderView& v) {
-			RHI::Viewport vp{ 0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f };
-			m_context->setViewport(vp);
-			bool ssaoEnabled = s.environment.enableSSAO;
-			if (v.overrides.overrideSSAO) ssaoEnabled = v.overrides.enableSSAO;
-			if (ssaoEnabled || s.environment.enableContactShadows)
+		m_forwardPipeline.addLambdaPass("ShadowPass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView& v) { passShadows(s, v); });
+		m_forwardPipeline.addLambdaPass("VolumetricFogPass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView& v) { passVolumetricFog(s, v); });
+		m_forwardPipeline.addLambdaPass("DDGIPass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView&) { passDDGI(s); });
+		m_forwardPipeline.addLambdaPass("DepthPrepass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView& v)
 			{
-				passDepthPrepass(s);
-			}
-		});
-		m_forwardPipeline.addLambdaPass("SSAOPass", [this](SceneRenderer&, const RenderScene& s, const RenderView& v) {
-			passSSAO(s, v);
-		});
-		m_forwardPipeline.addLambdaPass("ForwardOpaquePass", [this](SceneRenderer&, const RenderScene& s, const RenderView&) {
-			passOpaque(s);
-		});
-		m_forwardPipeline.addLambdaPass("HiZBuildPass", [this](SceneRenderer&, const RenderScene&, const RenderView&) {
-			passHiZBuild();
-		});
-		m_forwardPipeline.addLambdaPass("SSRPass", [this](SceneRenderer&, const RenderScene& s, const RenderView& v) {
-			passSSR(s, v);
-		});
-		m_forwardPipeline.addLambdaPass("DecalPass", [this](SceneRenderer&, const RenderScene& s, const RenderView&) {
-			passDecals(s, false);
-		});
-		m_forwardPipeline.addLambdaPass("TerrainPass", [this](SceneRenderer&, const RenderScene& s, const RenderView&) {
-			passTerrain(s);
-		});
-		m_forwardPipeline.addLambdaPass("FoliagePass", [this](SceneRenderer&, const RenderScene& s, const RenderView&) { passFoliage(s); });
-		m_forwardPipeline.addLambdaPass("SkyboxPass", [this](SceneRenderer&, const RenderScene& s, const RenderView&) { passSkybox(s); });
-		m_forwardPipeline.addLambdaPass("WaterPass", [this](SceneRenderer&, const RenderScene& s, const RenderView&) { passWater(s); });
-		m_forwardPipeline.addLambdaPass("TransparentPass", [this](SceneRenderer&, const RenderScene& s, const RenderView&) { passTransparent(s); });
-		m_forwardPipeline.addLambdaPass("SubsurfacePass", [this](SceneRenderer&, const RenderScene& s, const RenderView&) { passSubsurface(s); });
-		m_forwardPipeline.addLambdaPass("DebugLinesPass", [this](SceneRenderer&, const RenderScene& s, const RenderView& v) { passDebugLines(s, v); });
-		m_forwardPipeline.addLambdaPass("TAAPass", [this](SceneRenderer&, const RenderScene& s, const RenderView& v) { passTAA(s, v); });
-		m_forwardPipeline.addLambdaPass("MotionBlurPass", [this](SceneRenderer&, const RenderScene& s, const RenderView& v) { passMotionBlur(s, v); });
-		m_forwardPipeline.addLambdaPass("AutoExposurePass", [this](SceneRenderer&, const RenderScene& s, const RenderView& v) { passAutoExposure(s, v); });
-		m_forwardPipeline.addLambdaPass("BloomPass", [this](SceneRenderer&, const RenderScene& s, const RenderView&) { passBloom(s); });
-		m_forwardPipeline.addLambdaPass("PostProcessPass", [this](SceneRenderer&, const RenderScene& s, const RenderView& v) { passPostProcess(s, v); });
+				RHI::Viewport vp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
+				m_context->setViewport(vp);
+				bool ssaoEnabled = s.environment.enableSSAO;
+				if (v.overrides.overrideSSAO) ssaoEnabled = v.overrides.enableSSAO;
+				if (ssaoEnabled || s.environment.enableContactShadows)
+				{
+					passDepthPrepass(s);
+				}
+			});
+		m_forwardPipeline.addLambdaPass("SSAOPass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView& v) { passSSAO(s, v); });
+		m_forwardPipeline.addLambdaPass("ForwardOpaquePass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView&) { passOpaque(s); });
+		m_forwardPipeline.addLambdaPass("HiZBuildPass",
+			[this](SceneRenderer&, const RenderScene&, const RenderView&) { passHiZBuild(); });
+		m_forwardPipeline.addLambdaPass("SSRPass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView& v) { passSSR(s, v); });
+		m_forwardPipeline.addLambdaPass("DecalPass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView&) { passDecals(s, false); });
+		m_forwardPipeline.addLambdaPass("TerrainPass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView&) { passTerrain(s); });
+		m_forwardPipeline.addLambdaPass("FoliagePass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView&) { passFoliage(s); });
+		m_forwardPipeline.addLambdaPass("SkyboxPass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView&) { passSkybox(s); });
+		m_forwardPipeline.addLambdaPass("WaterPass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView&) { passWater(s); });
+		m_forwardPipeline.addLambdaPass("TransparentPass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView&) { passTransparent(s); });
+		m_forwardPipeline.addLambdaPass("SubsurfacePass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView&) { passSubsurface(s); });
+		m_forwardPipeline.addLambdaPass("DebugLinesPass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView& v) { passDebugLines(s, v); });
+		m_forwardPipeline.addLambdaPass("TAAPass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView& v) { passTAA(s, v); });
+		m_forwardPipeline.addLambdaPass("MotionBlurPass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView& v) { passMotionBlur(s, v); });
+		m_forwardPipeline.addLambdaPass("AutoExposurePass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView& v) { passAutoExposure(s, v); });
+		m_forwardPipeline.addLambdaPass("BloomPass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView&) { passBloom(s); });
+		m_forwardPipeline.addLambdaPass("PostProcessPass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView& v) { passPostProcess(s, v); });
 
 		m_deferredPipeline.clear();
-		m_deferredPipeline.addLambdaPass("ShadowPass", [this](SceneRenderer&, const RenderScene& s, const RenderView& v) { passShadows(s, v); });
-		m_deferredPipeline.addLambdaPass("VolumetricFogPass", [this](SceneRenderer&, const RenderScene& s, const RenderView& v) { passVolumetricFog(s, v); });
-		m_deferredPipeline.addLambdaPass("DDGIPass", [this](SceneRenderer&, const RenderScene& s, const RenderView&) { passDDGI(s); });
-		m_deferredPipeline.addLambdaPass("GBufferPass", [this](SceneRenderer&, const RenderScene& s, const RenderView&) {
-			RHI::Viewport vp{ 0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f };
-			m_context->setViewport(vp);
-			passGBuffer(s);
-		});
-		m_deferredPipeline.addLambdaPass("HiZBuildPass", [this](SceneRenderer&, const RenderScene&, const RenderView&) { passHiZBuild(); });
-		m_deferredPipeline.addLambdaPass("SSRPass", [this](SceneRenderer&, const RenderScene& s, const RenderView& v) { passSSR(s, v); });
-		m_deferredPipeline.addLambdaPass("DecalPass", [this](SceneRenderer&, const RenderScene& s, const RenderView&) { passDecals(s, true); });
-		m_deferredPipeline.addLambdaPass("SSAOPass", [this](SceneRenderer&, const RenderScene& s, const RenderView& v) { passSSAO(s, v); });
-		m_deferredPipeline.addLambdaPass("DeferredLightingPass", [this](SceneRenderer&, const RenderScene& s, const RenderView&) { passDeferredLighting(s); });
-		m_deferredPipeline.addLambdaPass("SubsurfacePass", [this](SceneRenderer&, const RenderScene& s, const RenderView&) { passSubsurface(s); });
-		m_deferredPipeline.addLambdaPass("TerrainPass", [this](SceneRenderer&, const RenderScene& s, const RenderView&) { passTerrain(s); });
-		m_deferredPipeline.addLambdaPass("FoliagePass", [this](SceneRenderer&, const RenderScene& s, const RenderView&) { passFoliage(s); });
-		m_deferredPipeline.addLambdaPass("SkyboxPass", [this](SceneRenderer&, const RenderScene& s, const RenderView&) { passSkybox(s); });
-		m_deferredPipeline.addLambdaPass("WaterPass", [this](SceneRenderer&, const RenderScene& s, const RenderView&) { passWater(s); });
-		m_deferredPipeline.addLambdaPass("TransparentPass", [this](SceneRenderer&, const RenderScene& s, const RenderView&) { passTransparent(s); });
-		m_deferredPipeline.addLambdaPass("DebugLinesPass", [this](SceneRenderer&, const RenderScene& s, const RenderView& v) { passDebugLines(s, v); });
-		m_deferredPipeline.addLambdaPass("TAAPass", [this](SceneRenderer&, const RenderScene& s, const RenderView& v) { passTAA(s, v); });
-		m_deferredPipeline.addLambdaPass("MotionBlurPass", [this](SceneRenderer&, const RenderScene& s, const RenderView& v) { passMotionBlur(s, v); });
-		m_deferredPipeline.addLambdaPass("AutoExposurePass", [this](SceneRenderer&, const RenderScene& s, const RenderView& v) { passAutoExposure(s, v); });
-		m_deferredPipeline.addLambdaPass("BloomPass", [this](SceneRenderer&, const RenderScene& s, const RenderView&) { passBloom(s); });
-		m_deferredPipeline.addLambdaPass("PostProcessPass", [this](SceneRenderer&, const RenderScene& s, const RenderView& v) { passPostProcess(s, v); });
+		m_deferredPipeline.addLambdaPass("ShadowPass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView& v) { passShadows(s, v); });
+		m_deferredPipeline.addLambdaPass("VolumetricFogPass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView& v) { passVolumetricFog(s, v); });
+		m_deferredPipeline.addLambdaPass("DDGIPass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView&) { passDDGI(s); });
+		m_deferredPipeline.addLambdaPass("GBufferPass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView&)
+			{
+				RHI::Viewport vp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
+				m_context->setViewport(vp);
+				passGBuffer(s);
+			});
+		m_deferredPipeline.addLambdaPass("HiZBuildPass",
+			[this](SceneRenderer&, const RenderScene&, const RenderView&) { passHiZBuild(); });
+		m_deferredPipeline.addLambdaPass("SSRPass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView& v) { passSSR(s, v); });
+		m_deferredPipeline.addLambdaPass("DecalPass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView&) { passDecals(s, true); });
+		m_deferredPipeline.addLambdaPass("SSAOPass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView& v) { passSSAO(s, v); });
+		m_deferredPipeline.addLambdaPass("DeferredLightingPass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView&) { passDeferredLighting(s); });
+		m_deferredPipeline.addLambdaPass("SubsurfacePass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView&) { passSubsurface(s); });
+		m_deferredPipeline.addLambdaPass("TerrainPass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView&) { passTerrain(s); });
+		m_deferredPipeline.addLambdaPass("FoliagePass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView&) { passFoliage(s); });
+		m_deferredPipeline.addLambdaPass("SkyboxPass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView&) { passSkybox(s); });
+		m_deferredPipeline.addLambdaPass("WaterPass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView&) { passWater(s); });
+		m_deferredPipeline.addLambdaPass("TransparentPass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView&) { passTransparent(s); });
+		m_deferredPipeline.addLambdaPass("DebugLinesPass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView& v) { passDebugLines(s, v); });
+		m_deferredPipeline.addLambdaPass("TAAPass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView& v) { passTAA(s, v); });
+		m_deferredPipeline.addLambdaPass("MotionBlurPass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView& v) { passMotionBlur(s, v); });
+		m_deferredPipeline.addLambdaPass("AutoExposurePass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView& v) { passAutoExposure(s, v); });
+		m_deferredPipeline.addLambdaPass("BloomPass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView&) { passBloom(s); });
+		m_deferredPipeline.addLambdaPass("PostProcessPass",
+			[this](SceneRenderer&, const RenderScene& s, const RenderView& v) { passPostProcess(s, v); });
 	}
 }

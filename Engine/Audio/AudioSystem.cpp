@@ -41,7 +41,8 @@ namespace Audio
 			}
 			else
 			{
-				Core::Log::Get().warn("Audio", "Failed to initialize miniaudio engine: code = {}", static_cast<int>(result));
+				Core::Log::Get().warn("Audio", "Failed to initialize miniaudio engine: code = {}",
+					static_cast<int>(result));
 				isInitialized = false;
 				return false;
 			}
@@ -99,9 +100,8 @@ namespace Audio
 				sortedBuses.emplace_back(getDepth(name), &node);
 			}
 		}
-		std::sort(sortedBuses.begin(), sortedBuses.end(), [](const auto& a, const auto& b) {
-			return a.first > b.first;
-		});
+		std::sort(sortedBuses.begin(), sortedBuses.end(),
+			[](const auto& a, const auto& b) { return a.first > b.first; });
 
 		for (auto& [depth, node] : sortedBuses)
 		{
@@ -135,7 +135,8 @@ namespace Audio
 			currentEntities.insert(entId);
 
 			auto& comp = sourceView.get<Core::AudioSourceComponent>(handle);
-			std::string desiredBus = !comp.customBusName.empty() ? comp.customBusName : std::string(busEnumToName(comp.bus));
+			std::string desiredBus =
+				!comp.customBusName.empty() ? comp.customBusName : std::string(busEnumToName(comp.bus));
 			auto it = activeSounds.find(entId);
 			if (it == activeSounds.end())
 			{
@@ -162,7 +163,7 @@ namespace Audio
 		}
 
 		// Clean up removed audio source entities
-		for (auto it = activeSounds.begin(); it != activeSounds.end(); )
+		for (auto it = activeSounds.begin(); it != activeSounds.end();)
 		{
 			if (currentEntities.find(it->first) == currentEntities.end())
 			{

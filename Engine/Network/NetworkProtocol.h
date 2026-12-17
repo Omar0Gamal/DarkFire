@@ -148,23 +148,12 @@ namespace Core::Network
 			uint16_t fragmentPayloadSize = 0;
 		};
 
-		static std::vector<std::vector<uint8_t>> fragmentPayload(
-			uint16_t fragmentId,
-			const uint8_t* payload,
-			size_t payloadSize,
-			size_t maxPacketSize = kMaxPacketMTU
-		);
+		static std::vector<std::vector<uint8_t>> fragmentPayload(uint16_t fragmentId, const uint8_t* payload,
+			size_t payloadSize, size_t maxPacketSize = kMaxPacketMTU);
 
-		Core::Result<std::optional<std::vector<uint8_t>>, std::string> reassembleFragment(
-			uint64_t clientId,
-			uint16_t fragmentId,
-			uint8_t fragmentIndex,
-			uint8_t fragmentCount,
-			uint16_t totalPayloadSize,
-			const uint8_t* fragmentData,
-			size_t fragmentSize,
-			double currentTimeSec
-		);
+		Core::Result<std::optional<std::vector<uint8_t>>, std::string> reassembleFragment(uint64_t clientId,
+			uint16_t fragmentId, uint8_t fragmentIndex, uint8_t fragmentCount, uint16_t totalPayloadSize,
+			const uint8_t* fragmentData, size_t fragmentSize, double currentTimeSec);
 
 		void purgeStaleAssemblies(double currentTimeSec, double maxAgeSec = 5.0);
 		void resetClient(uint64_t clientId);
@@ -195,15 +184,9 @@ namespace Core::Network
 	{
 		std::array<uint8_t, 32> key{};
 
-		bool operator==(const SessionKey256& other) const noexcept
-		{
-			return key == other.key;
-		}
+		bool operator==(const SessionKey256& other) const noexcept { return key == other.key; }
 
-		bool operator!=(const SessionKey256& other) const noexcept
-		{
-			return !(*this == other);
-		}
+		bool operator!=(const SessionKey256& other) const noexcept { return !(*this == other); }
 	};
 
 	class DF_API PacketCipherAEAD
@@ -213,53 +196,22 @@ namespace Core::Network
 		static constexpr size_t kTagBytes = 16;
 		static constexpr size_t kNonceBytes = 12;
 
-		static void encrypt(
-			const SessionKey256& sessionKey,
-			uint64_t sequenceNonce,
-			const uint8_t* aad,
-			size_t aadLen,
-			const uint8_t* plaintext,
-			size_t plaintextLen,
-			std::vector<uint8_t>& outCiphertext,
-			std::array<uint8_t, kTagBytes>& outTag
-		);
+		static void encrypt(const SessionKey256& sessionKey, uint64_t sequenceNonce, const uint8_t* aad, size_t aadLen,
+			const uint8_t* plaintext, size_t plaintextLen, std::vector<uint8_t>& outCiphertext,
+			std::array<uint8_t, kTagBytes>& outTag);
 
-		static bool decrypt(
-			const SessionKey256& sessionKey,
-			uint64_t sequenceNonce,
-			const uint8_t* aad,
-			size_t aadLen,
-			const uint8_t* ciphertext,
-			size_t ciphertextLen,
-			const std::array<uint8_t, kTagBytes>& tag,
-			std::vector<uint8_t>& outPlaintext
-		);
+		static bool decrypt(const SessionKey256& sessionKey, uint64_t sequenceNonce, const uint8_t* aad, size_t aadLen,
+			const uint8_t* ciphertext, size_t ciphertextLen, const std::array<uint8_t, kTagBytes>& tag,
+			std::vector<uint8_t>& outPlaintext);
 
-		static Core::Result<std::vector<uint8_t>, std::string> decrypt(
-			const SessionKey256& sessionKey,
-			uint64_t sequenceNonce,
-			const uint8_t* aad,
-			size_t aadLen,
-			const uint8_t* ciphertext,
-			size_t ciphertextLen,
-			const std::array<uint8_t, kTagBytes>& tag
-		);
+		static Core::Result<std::vector<uint8_t>, std::string> decrypt(const SessionKey256& sessionKey,
+			uint64_t sequenceNonce, const uint8_t* aad, size_t aadLen, const uint8_t* ciphertext, size_t ciphertextLen,
+			const std::array<uint8_t, kTagBytes>& tag);
 
-		static void chacha20(
-			const uint8_t key[32],
-			uint32_t counter,
-			const uint8_t nonce[12],
-			const uint8_t* in,
-			uint8_t* out,
-			size_t length
-		);
+		static void chacha20(const uint8_t key[32], uint32_t counter, const uint8_t nonce[12], const uint8_t* in,
+			uint8_t* out, size_t length);
 
-		static void poly1305(
-			const uint8_t key[32],
-			const uint8_t* msg,
-			size_t length,
-			uint8_t tag[16]
-		);
+		static void poly1305(const uint8_t key[32], const uint8_t* msg, size_t length, uint8_t tag[16]);
 
 		static bool constantTimeEqual16(const uint8_t a[16], const uint8_t b[16]) noexcept;
 	};
@@ -301,45 +253,24 @@ namespace Core::Network
 
 		ClientHelloMsg createClientHello();
 
-		ServerChallengeMsg handleClientHello(
-			const ClientHelloMsg& hello,
-			uint64_t clientEndpointId,
-			uint32_t currentTimestampSec
-		);
+		ServerChallengeMsg handleClientHello(const ClientHelloMsg& hello, uint64_t clientEndpointId,
+			uint32_t currentTimestampSec);
 
-		ClientAuthRequestMsg createAuthRequest(
-			const ServerChallengeMsg& challenge,
-			const std::string& publicIdentity
-		);
+		ClientAuthRequestMsg createAuthRequest(const ServerChallengeMsg& challenge, const std::string& publicIdentity);
 
 		Core::Result<std::pair<ServerAuthResponseMsg, SessionKey256>, std::string> handleAuthRequest(
-			const ClientAuthRequestMsg& req,
-			uint64_t clientEndpointId,
-			uint32_t currentTimestampSec,
-			uint32_t cookieMaxAgeSec = 10
-		);
+			const ClientAuthRequestMsg& req, uint64_t clientEndpointId, uint32_t currentTimestampSec,
+			uint32_t cookieMaxAgeSec = 10);
 
-		SessionKey256 deriveClientSessionKey(
-			uint64_t clientNonce,
-			uint64_t serverNonce,
-			const std::array<uint8_t, 16>& cookie,
-			const std::string& publicIdentity
-		);
+		SessionKey256 deriveClientSessionKey(uint64_t clientNonce, uint64_t serverNonce,
+			const std::array<uint8_t, 16>& cookie, const std::string& publicIdentity);
 
 	private:
-		std::array<uint8_t, 16> generateCookie(
-			uint64_t clientEndpointId,
-			uint64_t clientNonce,
-			uint64_t serverNonce,
-			uint32_t timestampSec
-		) const;
+		std::array<uint8_t, 16> generateCookie(uint64_t clientEndpointId, uint64_t clientNonce, uint64_t serverNonce,
+			uint32_t timestampSec) const;
 
-		SessionKey256 deriveSessionKey(
-			uint64_t clientNonce,
-			uint64_t serverNonce,
-			const std::array<uint8_t, 16>& cookie,
-			const std::string& publicIdentity
-		) const;
+		SessionKey256 deriveSessionKey(uint64_t clientNonce, uint64_t serverNonce,
+			const std::array<uint8_t, 16>& cookie, const std::string& publicIdentity) const;
 
 		std::array<uint8_t, 32> m_serverSecret{};
 		uint64_t m_nextClientId = 1000;
@@ -393,11 +324,8 @@ namespace Core::Network
 
 		bool checkAndConsumeRate(size_t packetBytes, double currentTimeSec);
 
-		Core::Result<void, std::string> validateClientInput(
-			PlayerInputCommand& cmd,
-			double currentServerTimeSec = 0.0,
-			bool checkTimestamp = false
-		);
+		Core::Result<void, std::string> validateClientInput(PlayerInputCommand& cmd, double currentServerTimeSec = 0.0,
+			bool checkTimestamp = false);
 
 		void reset();
 

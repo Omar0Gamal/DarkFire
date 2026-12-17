@@ -17,7 +17,7 @@
 #include <set>
 #include <vector>
 #ifdef _MSC_VER
-#pragma warning(disable: 5285)
+#pragma warning(disable : 5285)
 #endif
 #include "doctest/doctest.h"
 
@@ -95,12 +95,7 @@ TEST_SUITE("SceneRendererCore")
 		const Matrix invViewProj = viewProj.Invert();
 
 		// Center of screen: (960, 540)
-		auto rayCenter = SceneRenderer::unprojectRayReversedZ(
-			width * 0.5f,
-			height * 0.5f,
-			width,
-			height,
-			invViewProj);
+		auto rayCenter = SceneRenderer::unprojectRayReversedZ(width * 0.5f, height * 0.5f, width, height, invViewProj);
 
 		// In Left-Handed space looking forward (+Z), the ray must point along +Z
 		CHECK(rayCenter.direction.x == doctest::Approx(0.0f).epsilon(0.01f));
@@ -126,7 +121,8 @@ TEST_SUITE("SceneRendererCore")
 
 		RenderScene scene;
 		scene.camera.position = Vector3(0.0f, 0.0f, -5.0f);
-		scene.camera.viewMatrix = Math::lookAtLH(scene.camera.position, Vector3(0.0f, 0.0f, 0.0f), Vector3(0.0f, 1.0f, 0.0f));
+		scene.camera.viewMatrix =
+			Math::lookAtLH(scene.camera.position, Vector3(0.0f, 0.0f, 0.0f), Vector3(0.0f, 1.0f, 0.0f));
 		scene.camera.projMatrix = Math::perspectiveFovLH_ReversedZ(Math::toRadians(60.0f), 16.0f / 9.0f, 0.1f, 100.0f);
 		scene.camera.viewProjMatrix = scene.camera.viewMatrix * scene.camera.projMatrix;
 
@@ -345,7 +341,8 @@ TEST_SUITE("SceneRendererCore")
 			item.materialId = static_cast<uint32_t>(i % 5) + 1;
 			item.shaderVariantId = 1;
 			item.indexCount = 36;
-			item.sortKey = DrawItem::makeSortKey(RenderLayer::Opaque, item.shaderVariantId, item.materialId, item.meshId, 10.0f);
+			item.sortKey =
+				DrawItem::makeSortKey(RenderLayer::Opaque, item.shaderVariantId, item.materialId, item.meshId, 10.0f);
 			items.push_back(item);
 		}
 		std::sort(items.begin(), items.end());
@@ -365,7 +362,8 @@ TEST_SUITE("SceneRendererCore")
 		for (int frame = 0; frame < 10; ++frame)
 		{
 			float dist = (frame % 2 == 0) ? 24.5f : 25.5f;
-			auto res = SceneRenderer::evaluateLodWithHysteresis(kLodCount, dist, 0, activeLod, kHysteresisRatio, kCrossFadeWidth);
+			auto res = SceneRenderer::evaluateLodWithHysteresis(kLodCount, dist, 0, activeLod, kHysteresisRatio,
+				kCrossFadeWidth);
 			CHECK(res.activeLodIndex == 0);
 			activeLod = res.activeLodIndex;
 		}

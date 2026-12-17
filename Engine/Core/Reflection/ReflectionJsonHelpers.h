@@ -12,7 +12,7 @@ namespace Core::ReflectionJson
 {
 	inline void SerializeVec3(nlohmann::ordered_json& j, const std::string& key, const Vector3& v)
 	{
-		j[key] = { v.x, v.y, v.z };
+		j[key] = {v.x, v.y, v.z};
 	}
 
 	inline void DeserializeVec3(const nlohmann::ordered_json& j, const std::string& key, Vector3& v)
@@ -25,7 +25,7 @@ namespace Core::ReflectionJson
 
 	inline void SerializeColor(nlohmann::ordered_json& j, const std::string& key, const Color& c)
 	{
-		j[key] = { c.R(), c.G(), c.B(), c.A() };
+		j[key] = {c.R(), c.G(), c.B(), c.A()};
 	}
 
 	inline void DeserializeColor(const nlohmann::ordered_json& j, const std::string& key, Color& c)
@@ -38,7 +38,7 @@ namespace Core::ReflectionJson
 
 	inline void SerializeVec2(nlohmann::ordered_json& j, const std::string& key, const Vector2& v)
 	{
-		j[key] = { v.x, v.y };
+		j[key] = {v.x, v.y};
 	}
 
 	inline void DeserializeVec2(const nlohmann::ordered_json& j, const std::string& key, Vector2& v)

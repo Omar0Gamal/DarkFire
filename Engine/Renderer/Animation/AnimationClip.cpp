@@ -30,14 +30,14 @@ namespace Core::Renderer
 		weights.w /= sum;
 	}
 
-	void skinVertexCPU(const SkinnedVertexCPU& inVert, std::span<const Matrix4x4> palette,
-		Vector3& outPos, Vector3& outNormal, Vector3& outTangent) noexcept
+	void skinVertexCPU(const SkinnedVertexCPU& inVert, std::span<const Matrix4x4> palette, Vector3& outPos,
+		Vector3& outNormal, Vector3& outTangent) noexcept
 	{
 		outPos = Vector3::Zero;
 		outNormal = Vector3::Zero;
 		outTangent = Vector3::Zero;
 
-		const float weights[4] = { inVert.weights.x, inVert.weights.y, inVert.weights.z, inVert.weights.w };
+		const float weights[4] = {inVert.weights.x, inVert.weights.y, inVert.weights.z, inVert.weights.w};
 
 		for (int i = 0; i < 4; ++i)
 		{
@@ -90,22 +90,23 @@ namespace Core::Renderer
 
 	void AnimationClip::addPositionKey(int32_t boneIndex, float time, const Vector3& pos)
 	{
-		getOrCreateTrack(boneIndex).positions.push_back({ time, pos });
+		getOrCreateTrack(boneIndex).positions.push_back({time, pos});
 	}
 
 	void AnimationClip::addRotationKey(int32_t boneIndex, float time, const Quaternion& rot)
 	{
-		getOrCreateTrack(boneIndex).rotations.push_back({ time, rot });
+		getOrCreateTrack(boneIndex).rotations.push_back({time, rot});
 	}
 
 	void AnimationClip::addScaleKey(int32_t boneIndex, float time, const Vector3& scale)
 	{
-		getOrCreateTrack(boneIndex).scales.push_back({ time, scale });
+		getOrCreateTrack(boneIndex).scales.push_back({time, scale});
 	}
 
-	void AnimationClip::addEvent(float normalizedTime, std::string_view name, std::function<void(const std::string&)> callback)
+	void AnimationClip::addEvent(float normalizedTime, std::string_view name,
+		std::function<void(const std::string&)> callback)
 	{
-		m_events.push_back({ std::clamp(normalizedTime, 0.0f, 1.0f), std::string(name), std::move(callback) });
+		m_events.push_back({std::clamp(normalizedTime, 0.0f, 1.0f), std::string(name), std::move(callback)});
 	}
 
 	void AnimationClip::fireEvents(float prevNormalizedTime, float currentNormalizedTime) const
@@ -131,7 +132,8 @@ namespace Core::Renderer
 	}
 
 	template<typename KeyType, typename ValueType, typename Interpolator>
-	static ValueType sampleKeyTrack(const std::vector<KeyType>& keys, float time, const ValueType& defaultValue, Interpolator&& interp) noexcept
+	static ValueType sampleKeyTrack(const std::vector<KeyType>& keys, float time, const ValueType& defaultValue,
+		Interpolator&& interp) noexcept
 	{
 		if (keys.empty())
 		{
@@ -159,7 +161,8 @@ namespace Core::Renderer
 		return keys.back().value;
 	}
 
-	bool AnimationClip::sampleBoneTransform(int32_t boneIndex, float time, Vector3& outPos, Quaternion& outRot, Vector3& outScale) const noexcept
+	bool AnimationClip::sampleBoneTransform(int32_t boneIndex, float time, Vector3& outPos, Quaternion& outRot,
+		Vector3& outScale) const noexcept
 	{
 		const BoneTrack* foundTrack = nullptr;
 		for (const auto& track : m_tracks)

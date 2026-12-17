@@ -49,8 +49,8 @@ namespace Editor
 	struct MaterialPreviewState
 	{
 		PreviewGeometryType geometry = PreviewGeometryType::Sphere;
-		Core::Vector3 lightDirection{ -0.577f, -0.577f, -0.577f };
-		Core::Color lightColor{ 1.0f, 1.0f, 1.0f, 1.0f };
+		Core::Vector3 lightDirection{-0.577f, -0.577f, -0.577f};
+		Core::Color lightColor{1.0f, 1.0f, 1.0f, 1.0f};
 		float lightIntensity = 2.5f;
 		float cameraDistance = 2.5f;
 		float cameraYaw = 45.0f;
@@ -61,11 +61,11 @@ namespace Editor
 
 	struct MaterialPropertySnapshot
 	{
-		Core::Vector4 baseColor{ 1.0f, 1.0f, 1.0f, 1.0f };
+		Core::Vector4 baseColor{1.0f, 1.0f, 1.0f, 1.0f};
 		float roughness = 0.5f;
 		float metallic = 0.0f;
 		float normalStrength = 1.0f;
-		Core::Vector3 emissiveColor{ 0.0f, 0.0f, 0.0f };
+		Core::Vector3 emissiveColor{0.0f, 0.0f, 0.0f};
 		float emissiveIntensity = 1.0f;
 		float alphaCutoff = 0.5f;
 		float aoMultiplier = 1.0f;
@@ -75,13 +75,9 @@ namespace Editor
 	class ModifyMaterialPropertyCommand : public ICommand
 	{
 	public:
-		ModifyMaterialPropertyCommand(
-			MaterialEditorController* controller,
-			MaterialPropertyId propertyId,
-			const MaterialPropertySnapshot& oldState,
-			const MaterialPropertySnapshot& newState,
-			std::string name = "Modify Material Property"
-		);
+		ModifyMaterialPropertyCommand(MaterialEditorController* controller, MaterialPropertyId propertyId,
+			const MaterialPropertySnapshot& oldState, const MaterialPropertySnapshot& newState,
+			std::string name = "Modify Material Property");
 
 		void execute() override;
 		void undo() override;
@@ -99,11 +95,8 @@ namespace Editor
 	class MaterialEditorController
 	{
 	public:
-		MaterialEditorController(
-			Core::RHI::IRHIDevice* device = nullptr,
-			Core::Renderer::ShaderLibrary* shaderLib = nullptr,
-			CommandHistory* history = nullptr
-		);
+		MaterialEditorController(Core::RHI::IRHIDevice* device = nullptr,
+			Core::Renderer::ShaderLibrary* shaderLib = nullptr, CommandHistory* history = nullptr);
 		MaterialEditorController(Core::RHI::IRHIDevice& device, Core::Renderer::ShaderLibrary& shaderLib);
 		~MaterialEditorController();
 
@@ -142,7 +135,10 @@ namespace Editor
 		[[nodiscard]] float getEmissiveIntensity() const noexcept;
 		[[nodiscard]] float getAlphaCutoff() const noexcept;
 		[[nodiscard]] float getAoMultiplier() const noexcept;
-		[[nodiscard]] Core::Renderer::ShaderPermutationFlags getPermutationFlags() const noexcept { return m_permutationFlags; }
+		[[nodiscard]] Core::Renderer::ShaderPermutationFlags getPermutationFlags() const noexcept
+		{
+			return m_permutationFlags;
+		}
 
 		// Snapshot application for CommandHistory
 		MaterialPropertySnapshot getSnapshot() const;
@@ -153,7 +149,8 @@ namespace Editor
 
 	private:
 		void initPreviewResources();
-		void pushPropertyCommand(MaterialPropertyId propertyId, const MaterialPropertySnapshot& oldSnapshot, const MaterialPropertySnapshot& newSnapshot);
+		void pushPropertyCommand(MaterialPropertyId propertyId, const MaterialPropertySnapshot& oldSnapshot,
+			const MaterialPropertySnapshot& newSnapshot);
 
 		Core::RHI::IRHIDevice* m_device = nullptr;
 		Core::Renderer::ShaderLibrary* m_shaderLib = nullptr;

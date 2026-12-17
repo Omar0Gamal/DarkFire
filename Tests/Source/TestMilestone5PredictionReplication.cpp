@@ -43,7 +43,7 @@ TEST_CASE("Milestone 5.3: 4-Timestamp Clock Sync & Client Prediction Rollback Un
 		CHECK(sync.getEstimatedRTT() == doctest::Approx(trueRTT).epsilon(0.12f));
 
 		// Verify pacing scale stays clamped to [0.98, 1.02]
-		float dilationSpeedUp = sync.getTimeDilationScale(20.0, 45.0); // client lagging -> speed up
+		float dilationSpeedUp = sync.getTimeDilationScale(20.0, 45.0);  // client lagging -> speed up
 		float dilationSlowDown = sync.getTimeDilationScale(80.0, 45.0); // client leading -> slow down
 		CHECK(dilationSpeedUp >= 0.98f);
 		CHECK(dilationSpeedUp <= 1.02f);
@@ -130,18 +130,14 @@ TEST_CASE("Milestone 5.3: 4-Timestamp Clock Sync & Client Prediction Rollback Un
 			double currentTimeMs = static_cast<double>(tick) * (1000.0 / 60.0);
 
 			// 1. Client predicts movement (+X axis input)
-			PlayerInputFrame input{ tick, Vector3(0.5f, 0.0f, 0.0f), 0 };
+			PlayerInputFrame input{tick, Vector3(0.5f, 0.0f, 0.0f), 0};
 			applyInput(clientScene, input);
 			clientPhysics.step(clientScene, 1.0f / 60.0f);
 			clientScene.updateTransforms();
 			Core::EngineContext::Get().frameArena.reset();
 
-			clientEngine.recordPredictedTick(
-				tick,
-				input,
-				clientPhysics.captureState(clientScene),
-				clientPhysics.computeStateHash(clientScene)
-			);
+			clientEngine.recordPredictedTick(tick, input, clientPhysics.captureState(clientScene),
+				clientPhysics.computeStateHash(clientScene));
 
 			// 2. Server processes input
 			applyInput(serverScene, input);
@@ -203,14 +199,8 @@ TEST_CASE("Milestone 5.3: 4-Timestamp Clock Sync & Client Prediction Rollback Un
 					recSnap.bodies.push_back(b);
 				}
 
-				auto recon = clientEngine.reconcileWithAuthoritativeSnapshot(
-					clientScene,
-					clientPhysics,
-					recSnap,
-					applyInput,
-					1.0f / 60.0f,
-					0.01f
-				);
+				auto recon = clientEngine.reconcileWithAuthoritativeSnapshot(clientScene, clientPhysics, recSnap,
+					applyInput, 1.0f / 60.0f, 0.01f);
 
 				if (recon.mispredictionDetected)
 				{
@@ -276,7 +266,8 @@ TEST_CASE("Milestone 5.4: Snapshot Quantization, Delta Compression, Interest Man
 		size_t deltaCompressedSize = deltaWriter.getByteSize();
 
 		// Verify > 60% bandwidth reduction
-		float savingsPercent = (1.0f - static_cast<float>(deltaCompressedSize) / static_cast<float>(uncompressedSize)) * 100.0f;
+		float savingsPercent =
+			(1.0f - static_cast<float>(deltaCompressedSize) / static_cast<float>(uncompressedSize)) * 100.0f;
 		CHECK(savingsPercent > 60.0f);
 
 		// Decompress delta snapshot and verify full fidelity
@@ -304,10 +295,10 @@ TEST_CASE("Milestone 5.4: Snapshot Quantization, Delta Compression, Interest Man
 		clientCtx.maxBytesPerSnapshot = 48; // Budget fits exactly 2 entities (24 bytes each)
 
 		std::vector<InterestManager::EntityInterestData> entities = {
-			{ 101, Vector3(5.0f, 0.0f, 0.0f), 1.0f },   // Distance 5m (closest)
-			{ 102, Vector3(20.0f, 0.0f, 0.0f), 1.0f },  // Distance 20m
-			{ 103, Vector3(60.0f, 0.0f, 0.0f), 1.0f },  // Distance 60m
-			{ 104, Vector3(150.0f, 0.0f, 0.0f), 1.0f }  // Distance 150m (outside maxRadius 100m!)
+			{101, Vector3(5.0f, 0.0f, 0.0f), 1.0f},  // Distance 5m (closest)
+			{102, Vector3(20.0f, 0.0f, 0.0f), 1.0f}, // Distance 20m
+			{103, Vector3(60.0f, 0.0f, 0.0f), 1.0f}, // Distance 60m
+			{104, Vector3(150.0f, 0.0f, 0.0f), 1.0f} // Distance 150m (outside maxRadius 100m!)
 		};
 
 		// First frame: should select entity 101 and 102 (closest within budget)
@@ -343,9 +334,11 @@ TEST_CASE("Milestone 5.4: Snapshot Quantization, Delta Compression, Interest Man
 		interpolator.setTeleportSnapThreshold(5.0f);
 
 		// Add 3 samples: Entity moving along X at 10 m/s
-		interpolator.addSample({ 0.0,   Vector3(0.0f, 0.0f, 0.0f), Vector3(10.0f, 0.0f, 0.0f), Quaternion(0,0,0,1), 0 });
-		interpolator.addSample({ 50.0,  Vector3(0.5f, 0.0f, 0.0f), Vector3(10.0f, 0.0f, 0.0f), Quaternion(0,0,0,1), 0 });
-		interpolator.addSample({ 100.0, Vector3(1.0f, 0.0f, 0.0f), Vector3(10.0f, 0.0f, 0.0f), Quaternion(0,0,0,1), 0 });
+		interpolator.addSample({0.0, Vector3(0.0f, 0.0f, 0.0f), Vector3(10.0f, 0.0f, 0.0f), Quaternion(0, 0, 0, 1), 0});
+		interpolator.addSample(
+			{50.0, Vector3(0.5f, 0.0f, 0.0f), Vector3(10.0f, 0.0f, 0.0f), Quaternion(0, 0, 0, 1), 0});
+		interpolator.addSample(
+			{100.0, Vector3(1.0f, 0.0f, 0.0f), Vector3(10.0f, 0.0f, 0.0f), Quaternion(0, 0, 0, 1), 0});
 
 		// Sample at serverTime = 175.0 ms -> renderTime = 75.0 ms (Hermite midpoint between 50 and 100)
 		Vector3 pMid = interpolator.getInterpolatedPosition(175.0, 0.016f);
@@ -362,7 +355,8 @@ TEST_CASE("Milestone 5.4: Snapshot Quantization, Delta Compression, Interest Man
 
 		// Teleport: Teleport generation increments -> instant snap without visual smear
 		interpolator.setVisualErrorOffset(Vector3(15.0f, 0.0f, 0.0f));
-		interpolator.addSample({ 200.0, Vector3(100.0f, 0.0f, 0.0f), Vector3(0.0f, 0.0f, 0.0f), Quaternion(0,0,0,1), 1 });
+		interpolator.addSample(
+			{200.0, Vector3(100.0f, 0.0f, 0.0f), Vector3(0.0f, 0.0f, 0.0f), Quaternion(0, 0, 0, 1), 1});
 
 		Vector3 pTele = interpolator.getInterpolatedPosition(300.0, 0.016f);
 		CHECK(pTele.x == doctest::Approx(100.0f));

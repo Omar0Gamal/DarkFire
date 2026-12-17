@@ -23,10 +23,10 @@ namespace dfcook
 #pragma pack(push, 1)
 	struct PakHeader
 	{
-		char magic[4];          // "DFPK"
-		uint32_t version;       // 1
-		uint32_t entryCount;    // Number of entries
-		uint64_t tableOffset;   // Offset to entry table
+		char magic[4];        // "DFPK"
+		uint32_t version;     // 1
+		uint32_t entryCount;  // Number of entries
+		uint64_t tableOffset; // Offset to entry table
 	};
 
 	struct PakDiskEntry
@@ -66,7 +66,7 @@ namespace dfcook
 
 	inline uint64_t CombineHashes(uint64_t a, uint64_t b) noexcept
 	{
-		const uint64_t buf[2] = { a, b };
+		const uint64_t buf[2] = {a, b};
 		return MixBytes64(FNV1A_OFFSET, buf, sizeof(buf));
 	}
 

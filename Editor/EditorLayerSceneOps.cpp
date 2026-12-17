@@ -108,11 +108,13 @@ namespace Editor
 		}
 		if (!std::filesystem::exists(modPath) || std::filesystem::is_directory(modPath))
 		{
-			modPath = "bin/" + configName + "-windows-x86_64/Templates/" + m_projectConfig.name + "/" + m_projectConfig.name + ".dll";
+			modPath = "bin/" + configName + "-windows-x86_64/Templates/" + m_projectConfig.name + "/" +
+					  m_projectConfig.name + ".dll";
 		}
 		if (!std::filesystem::exists(modPath) || std::filesystem::is_directory(modPath))
 		{
-			modPath = "bin/" + configName + "-windows-x86_64/" + m_projectConfig.name + "/" + m_projectConfig.name + ".dll";
+			modPath =
+				"bin/" + configName + "-windows-x86_64/" + m_projectConfig.name + "/" + m_projectConfig.name + ".dll";
 		}
 
 		if (std::filesystem::exists(modPath) && !std::filesystem::is_directory(modPath))
@@ -317,19 +319,19 @@ namespace Editor
 
 	void EditorLayer::onPlay()
 	{
-		m_playSession.onPlay(m_activeScene, [this]() {
-			m_hierarchyPanel.setContext(m_activeScene, &m_selectionContext, &m_commandHistory);
-			m_inspectorPanel.setContext(m_activeScene);
-			m_worldSettingsPanel.setScene(m_activeScene);
-			updateWindowTitle();
-		});
+		m_playSession.onPlay(m_activeScene,
+			[this]()
+			{
+				m_hierarchyPanel.setContext(m_activeScene, &m_selectionContext, &m_commandHistory);
+				m_inspectorPanel.setContext(m_activeScene);
+				m_worldSettingsPanel.setScene(m_activeScene);
+				updateWindowTitle();
+			});
 	}
 
 	void EditorLayer::onPause()
 	{
-		m_playSession.onPause([this]() {
-			updateWindowTitle();
-		});
+		m_playSession.onPause([this]() { updateWindowTitle(); });
 	}
 
 	void EditorLayer::onStep()
@@ -339,22 +341,26 @@ namespace Editor
 
 	void EditorLayer::onSimulate()
 	{
-		m_playSession.onSimulate(m_activeScene, [this]() {
-			m_hierarchyPanel.setContext(m_activeScene, &m_selectionContext, &m_commandHistory);
-			m_inspectorPanel.setContext(m_activeScene);
-			m_worldSettingsPanel.setScene(m_activeScene);
-			updateWindowTitle();
-		});
+		m_playSession.onSimulate(m_activeScene,
+			[this]()
+			{
+				m_hierarchyPanel.setContext(m_activeScene, &m_selectionContext, &m_commandHistory);
+				m_inspectorPanel.setContext(m_activeScene);
+				m_worldSettingsPanel.setScene(m_activeScene);
+				updateWindowTitle();
+			});
 	}
 
 	void EditorLayer::onStop()
 	{
-		m_playSession.onStop(m_activeScene, [this]() {
-			m_hierarchyPanel.setContext(m_activeScene, &m_selectionContext, &m_commandHistory);
-			m_inspectorPanel.setContext(m_activeScene);
-			m_worldSettingsPanel.setScene(m_activeScene);
-			updateWindowTitle();
-		});
+		m_playSession.onStop(m_activeScene,
+			[this]()
+			{
+				m_hierarchyPanel.setContext(m_activeScene, &m_selectionContext, &m_commandHistory);
+				m_inspectorPanel.setContext(m_activeScene);
+				m_worldSettingsPanel.setScene(m_activeScene);
+				updateWindowTitle();
+			});
 	}
 
 	void EditorLayer::onPlayStandalone()

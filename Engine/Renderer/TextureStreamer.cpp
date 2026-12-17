@@ -16,7 +16,8 @@ namespace Core::Renderer
 		cancelPendingRequests();
 	}
 
-	uint32_t TextureStreamer::calculateDesiredMipLevel(float distance, float thresholdDistance, uint32_t maxMipLevels) noexcept
+	uint32_t TextureStreamer::calculateDesiredMipLevel(float distance, float thresholdDistance,
+		uint32_t maxMipLevels) noexcept
 	{
 		const float safeThreshold = (thresholdDistance > 1e-4f) ? thresholdDistance : 1.0f;
 		const float safeDistance = (distance >= 0.0f) ? distance : 0.0f;
@@ -101,9 +102,8 @@ namespace Core::Renderer
 		}
 
 		// Sort in-place by priority descending
-		std::sort(m_requestQueue.begin(), m_requestQueue.end(), [](const MipStreamRequest& a, const MipStreamRequest& b) noexcept {
-			return a.priority > b.priority;
-		});
+		std::sort(m_requestQueue.begin(), m_requestQueue.end(),
+			[](const MipStreamRequest& a, const MipStreamRequest& b) noexcept { return a.priority > b.priority; });
 
 		size_t budgetRemaining = m_maxUploadBytesPerFrame;
 
@@ -130,9 +130,8 @@ namespace Core::Renderer
 		}
 
 		// Remove completed and cancelled requests in-place (no heap allocations)
-		const auto it = std::remove_if(m_requestQueue.begin(), m_requestQueue.end(), [](const MipStreamRequest& req) noexcept {
-			return req.isCompleted || req.isCancelled;
-		});
+		const auto it = std::remove_if(m_requestQueue.begin(), m_requestQueue.end(),
+			[](const MipStreamRequest& req) noexcept { return req.isCompleted || req.isCancelled; });
 		m_requestQueue.erase(it, m_requestQueue.end());
 	}
 
@@ -142,7 +141,8 @@ namespace Core::Renderer
 		m_activeTransferBytes = 0;
 	}
 
-	void TextureStreamer::cancelOutOfViewRequests(const Vector3& cameraPos, const Vector3& cameraForward, float maxDistance) noexcept
+	void TextureStreamer::cancelOutOfViewRequests(const Vector3& cameraPos, const Vector3& cameraForward,
+		float maxDistance) noexcept
 	{
 		for (auto& req : m_requestQueue)
 		{

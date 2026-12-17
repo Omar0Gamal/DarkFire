@@ -59,7 +59,8 @@ namespace Core
 				// View Matrix is inverse of camera world transform
 				outRenderScene.camera.viewMatrix = Math::affineInverse(camWorld);
 				outRenderScene.camera.projMatrix = cam.getProjection(outRenderScene.camera.aspect);
-				outRenderScene.camera.viewProjMatrix = outRenderScene.camera.viewMatrix * outRenderScene.camera.projMatrix;
+				outRenderScene.camera.viewProjMatrix =
+					outRenderScene.camera.viewMatrix * outRenderScene.camera.projMatrix;
 				outRenderScene.camera.invViewMatrix = outRenderScene.camera.viewMatrix.Invert();
 				outRenderScene.camera.invProjMatrix = outRenderScene.camera.projMatrix.Invert();
 				outRenderScene.camera.invViewProjMatrix = outRenderScene.camera.viewProjMatrix.Invert();
@@ -205,15 +206,20 @@ namespace Core
 		{
 			const auto& env = envView.get<EnvironmentComponent>(*it);
 			outRenderScene.environment.skyType = static_cast<Renderer::SkyType>(env.skyType);
-			outRenderScene.environment.skyColor = Math::Vector4(env.skyColor.R(), env.skyColor.G(), env.skyColor.B(), env.skyColor.A());
-			outRenderScene.environment.horizonColor = Math::Vector4(env.horizonColor.R(), env.horizonColor.G(), env.horizonColor.B(), env.horizonColor.A());
-			outRenderScene.environment.groundColor = Math::Vector4(env.groundColor.R(), env.groundColor.G(), env.groundColor.B(), env.groundColor.A());
-			outRenderScene.environment.ambientColor = Math::Vector4(env.ambientColor.R(), env.ambientColor.G(), env.ambientColor.B(), env.ambientColor.A());
+			outRenderScene.environment.skyColor =
+				Math::Vector4(env.skyColor.R(), env.skyColor.G(), env.skyColor.B(), env.skyColor.A());
+			outRenderScene.environment.horizonColor =
+				Math::Vector4(env.horizonColor.R(), env.horizonColor.G(), env.horizonColor.B(), env.horizonColor.A());
+			outRenderScene.environment.groundColor =
+				Math::Vector4(env.groundColor.R(), env.groundColor.G(), env.groundColor.B(), env.groundColor.A());
+			outRenderScene.environment.ambientColor =
+				Math::Vector4(env.ambientColor.R(), env.ambientColor.G(), env.ambientColor.B(), env.ambientColor.A());
 			outRenderScene.environment.skyIntensity = env.skyIntensity;
 			outRenderScene.environment.skyLightingScale = env.skyLightingScale;
 			outRenderScene.environment.skyboxTexturePath = env.skyboxTexturePath;
 			outRenderScene.environment.enableFog = env.enableFog;
-			outRenderScene.environment.fogColor = Math::Vector4(env.fogColor.R(), env.fogColor.G(), env.fogColor.B(), env.fogColor.A());
+			outRenderScene.environment.fogColor =
+				Math::Vector4(env.fogColor.R(), env.fogColor.G(), env.fogColor.B(), env.fogColor.A());
 			outRenderScene.environment.fogDensity = env.fogDensity;
 			outRenderScene.environment.fogHeightFalloff = env.fogHeightFalloff;
 			outRenderScene.environment.fogSunScattering = env.fogSunScattering;
@@ -359,7 +365,8 @@ namespace Core
 				pi.color = Math::Vector4(p.color.R(), p.color.G(), p.color.B(), p.color.A());
 				pi.distanceToCamera = Vector3::Distance(p.position, outRenderScene.camera.position);
 				pi.texturePath = emitter.texturePath;
-				pi.blendMode = (emitter.blendMode == ParticleBlendMode::Additive) ? Renderer::BlendMode::Additive : Renderer::BlendMode::Translucent;
+				pi.blendMode = (emitter.blendMode == ParticleBlendMode::Additive) ? Renderer::BlendMode::Additive
+																				  : Renderer::BlendMode::Translucent;
 				outRenderScene.particles.push_back(pi);
 			}
 		}

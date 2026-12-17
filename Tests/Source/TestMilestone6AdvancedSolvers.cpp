@@ -36,8 +36,8 @@ TEST_CASE("Milestone 6.1: Nonlinear Spring-Damper & Anti-Roll Coupling")
 	CHECK(fNonlinear > fLinear);
 
 	// 2. Verify bump and rebound damping asymmetry
-	float currentLengthMid = 0.40f; // compression x = 0.10m
-	float fBump = ComputeSpringDamperForce(paramsLinear, currentLengthMid, 1.0f); // compressing at 1 m/s
+	float currentLengthMid = 0.40f;                                                   // compression x = 0.10m
+	float fBump = ComputeSpringDamperForce(paramsLinear, currentLengthMid, 1.0f);     // compressing at 1 m/s
 	float fRebound = ComputeSpringDamperForce(paramsLinear, currentLengthMid, -0.5f); // extending at -0.5 m/s
 
 	float fStatic = ComputeSpringDamperForce(paramsLinear, currentLengthMid, 0.0f);
@@ -115,12 +115,11 @@ TEST_CASE("Milestone 6.2: Semi-Empirical Tire Slip & Friction-Ellipse Combined G
 	float combNormalLoad = 5000.0f;
 	float surfaceFriction = 1.0f;
 
-	TireForceResult resCombined = ComputeCombinedTireForces(params, combNormalLoad, combSlipRatio, combSlipAngle, surfaceFriction);
+	TireForceResult resCombined =
+		ComputeCombinedTireForces(params, combNormalLoad, combSlipRatio, combSlipAngle, surfaceFriction);
 
-	float totalCombinedForce = std::sqrt(
-		resCombined.longitudinalForce * resCombined.longitudinalForce +
-		resCombined.lateralForce * resCombined.lateralForce
-	);
+	float totalCombinedForce = std::sqrt(resCombined.longitudinalForce * resCombined.longitudinalForce +
+										 resCombined.lateralForce * resCombined.lateralForce);
 
 	float muEff = surfaceFriction * (1.0f - params.loadSensitivity * combNormalLoad);
 	float maxCircleForce = muEff * combNormalLoad;
@@ -200,13 +199,13 @@ TEST_CASE("Milestone 6.4: Multi-Point Ground-Contact & Surface-Alignment Rig")
 	float halfTrack = 0.8f;
 	float halfWheelbase = 1.3f;
 
-	mounts[0].localMountPoint = Vector3(halfTrack, -0.2f, halfWheelbase);   // FL
+	mounts[0].localMountPoint = Vector3(halfTrack, -0.2f, halfWheelbase); // FL
 	mounts[0].pairedAntiRollMountIndex = 1;
 
-	mounts[1].localMountPoint = Vector3(-halfTrack, -0.2f, halfWheelbase);  // FR
+	mounts[1].localMountPoint = Vector3(-halfTrack, -0.2f, halfWheelbase); // FR
 	mounts[1].pairedAntiRollMountIndex = 0;
 
-	mounts[2].localMountPoint = Vector3(halfTrack, -0.2f, -halfWheelbase);  // RL
+	mounts[2].localMountPoint = Vector3(halfTrack, -0.2f, -halfWheelbase); // RL
 	mounts[2].pairedAntiRollMountIndex = 3;
 
 	mounts[3].localMountPoint = Vector3(-halfTrack, -0.2f, -halfWheelbase); // RR

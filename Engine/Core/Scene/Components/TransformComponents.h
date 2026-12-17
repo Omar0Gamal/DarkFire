@@ -23,7 +23,12 @@ namespace Core
 
 		IdentityComponent() = default;
 		explicit IdentityComponent(UUID uuid, std::string n = "Entity", std::string t = "Default", bool active = true)
-			: id(uuid), name(std::move(n)), tag(std::move(t)), isActive(active) {}
+			: id(uuid)
+			, name(std::move(n))
+			, tag(std::move(t))
+			, isActive(active)
+		{
+		}
 	};
 
 	struct DF_API HierarchyComponent
@@ -49,7 +54,11 @@ namespace Core
 
 		TransformComponent() = default;
 		TransformComponent(const Vector3& pos, const Quaternion& rot, const Vector3& scl)
-			: position(pos), rotation(rot), scale(scl), prevPosition(pos), prevRotation(rot)
+			: position(pos)
+			, rotation(rot)
+			, scale(scl)
+			, prevPosition(pos)
+			, prevRotation(rot)
 		{
 			Vector3 rads = rot.ToEuler();
 			eulerDegrees = Vector3(Math::toDegrees(rads.x), Math::toDegrees(rads.y), Math::toDegrees(rads.z));
@@ -86,31 +95,20 @@ namespace Core
 			return Math::createTransformTRS(p, q, scale);
 		}
 
-		Matrix getLocalMatrix() const noexcept
-		{
-			return Math::createTransformTRS(position, rotation, scale);
-		}
+		Matrix getLocalMatrix() const noexcept { return Math::createTransformTRS(position, rotation, scale); }
 
 		void setEulerDegrees(const Vector3& degs) noexcept
 		{
 			eulerDegrees = degs;
-			rotation = Math::eulerToQuaternion(Math::toRadians(degs.x), Math::toRadians(degs.y), Math::toRadians(degs.z));
+			rotation =
+				Math::eulerToQuaternion(Math::toRadians(degs.x), Math::toRadians(degs.y), Math::toRadians(degs.z));
 		}
 
-		Vector3 getForward() const noexcept
-		{
-			return Vector3::Transform(Vector3(0.0f, 0.0f, 1.0f), rotation);
-		}
+		Vector3 getForward() const noexcept { return Vector3::Transform(Vector3(0.0f, 0.0f, 1.0f), rotation); }
 
-		Vector3 getUp() const noexcept
-		{
-			return Vector3::Transform(Vector3(0.0f, 1.0f, 0.0f), rotation);
-		}
+		Vector3 getUp() const noexcept { return Vector3::Transform(Vector3(0.0f, 1.0f, 0.0f), rotation); }
 
-		Vector3 getRight() const noexcept
-		{
-			return Vector3::Transform(Vector3(1.0f, 0.0f, 0.0f), rotation);
-		}
+		Vector3 getRight() const noexcept { return Vector3::Transform(Vector3(1.0f, 0.0f, 0.0f), rotation); }
 	};
 
 	// ==========================================

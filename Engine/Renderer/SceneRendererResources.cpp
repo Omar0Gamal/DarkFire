@@ -70,11 +70,10 @@ namespace Core::Renderer
 	void SceneRenderer::buildGpuMeshDDGIBVH(const MeshData& meshData, GpuMesh& gpu)
 	{
 		const std::vector<Submesh>& srcSubmeshes =
-			!meshData.submeshes.empty()
-			? meshData.submeshes
-			: ((!gpu.lodLevels.empty() && !gpu.lodLevels.front().submeshes.empty())
-				? gpu.lodLevels.front().submeshes
-				: gpu.submeshes);
+			!meshData.submeshes.empty() ? meshData.submeshes
+										: ((!gpu.lodLevels.empty() && !gpu.lodLevels.front().submeshes.empty())
+												  ? gpu.lodLevels.front().submeshes
+												  : gpu.submeshes);
 
 		std::vector<Detail::DDGISubmeshMaterial> subMats;
 		subMats.reserve(std::max<size_t>(srcSubmeshes.size(), 1u));
@@ -100,7 +99,8 @@ namespace Core::Renderer
 					sm.albedo = Math::Vector3(base.x * avgTex.x, base.y * avgTex.y, base.z * avgTex.z);
 					sm.emissive = mat->getEmissiveColor() * mat->getEmissiveIntensity();
 					sm.metallic = mat->getMetallic();
-					sm.twoSided = sub.isTwoSided || sub.isAlphaCutout || mat->isTwoSided() || mat->isCloth() || mat->isTransmission();
+					sm.twoSided = sub.isTwoSided || sub.isAlphaCutout || mat->isTwoSided() || mat->isCloth() ||
+								  mat->isTransmission();
 					sm.isCloth = sub.isCloth || mat->isCloth();
 				}
 				else
@@ -176,7 +176,8 @@ namespace Core::Renderer
 				while (start < params.length())
 				{
 					size_t nextPipe = params.find('|', start);
-					std::string token = (nextPipe == std::string::npos) ? params.substr(start) : params.substr(start, nextPipe - start);
+					std::string token =
+						(nextPipe == std::string::npos) ? params.substr(start) : params.substr(start, nextPipe - start);
 					size_t eq = token.find('=');
 					if (eq != std::string::npos)
 					{
@@ -218,7 +219,8 @@ namespace Core::Renderer
 				mat->setMetallicRoughnessTexture(ormTex);
 				mat->setORMPacked(true);
 				mat->setRoughness(1.0f);
-				mat->setMetallic((!metallicPath.empty() && metallicPath.find("Dielectric") == std::string::npos) ? 1.0f : 0.0f);
+				mat->setMetallic(
+					(!metallicPath.empty() && metallicPath.find("Dielectric") == std::string::npos) ? 1.0f : 0.0f);
 			}
 
 			if (!metalRoughPath.empty())
@@ -269,11 +271,13 @@ namespace Core::Renderer
 			else
 			{
 				std::string lowerMat = matName;
-				std::transform(lowerMat.begin(), lowerMat.end(), lowerMat.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+				std::transform(lowerMat.begin(), lowerMat.end(), lowerMat.begin(),
+					[](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 
 				// Match Unity Classic Sponza authored normal scales:
 				// Floor: 0.5, Ceiling: 0.5, Flagpoles: 0.5, Details: 0.75, Vase Octagonal: 0.5
-				// Soften brick / column relief from harsh 1.0 to 0.80 so walls don't look overly rough or catch blinding light
+				// Soften brick / column relief from harsh 1.0 to 0.80 so walls don't look overly rough or catch
+				// blinding light
 				if (lowerMat.find("floor") != std::string::npos)
 				{
 					mat->setNormalScale(0.5f);
@@ -291,7 +295,8 @@ namespace Core::Renderer
 				{
 					mat->setNormalScale(0.5f);
 				}
-				else if (lowerMat.find("brick") != std::string::npos || lowerMat.find("arch") != std::string::npos || lowerMat.find("column") != std::string::npos)
+				else if (lowerMat.find("brick") != std::string::npos || lowerMat.find("arch") != std::string::npos ||
+						 lowerMat.find("column") != std::string::npos)
 				{
 					mat->setNormalScale(0.80f);
 				}
@@ -311,8 +316,10 @@ namespace Core::Renderer
 			if (clothStr != "1")
 			{
 				std::string lowerMat = matName;
-				std::transform(lowerMat.begin(), lowerMat.end(), lowerMat.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-				if (lowerMat.find("vase_hanging") != std::string::npos || lowerMat.find("vasehanging") != std::string::npos || lowerMat.find("chain") != std::string::npos)
+				std::transform(lowerMat.begin(), lowerMat.end(), lowerMat.begin(),
+					[](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+				if (lowerMat.find("vase_hanging") != std::string::npos ||
+					lowerMat.find("vasehanging") != std::string::npos || lowerMat.find("chain") != std::string::npos)
 				{
 					// Dark wrought-iron / blackened bronze look for hanging braziers and chains
 					mat->setBaseColor(Math::Vector4(0.16f, 0.15f, 0.14f, 1.0f));
@@ -374,13 +381,16 @@ namespace Core::Renderer
 		std::vector<std::string> materialPaths;
 		std::vector<std::pair<std::string, bool>> texturePaths;
 
-		auto addMesh = [&](const std::string& p) {
+		auto addMesh = [&](const std::string& p)
+		{
 			if (!p.empty() && seenMeshes.insert(p).second) meshPaths.push_back(p);
 		};
-		auto addMat = [&](const std::string& p) {
+		auto addMat = [&](const std::string& p)
+		{
 			if (!p.empty() && seenMaterials.insert(p).second) materialPaths.push_back(p);
 		};
-		auto addTex = [&](const std::string& p, bool srgb) {
+		auto addTex = [&](const std::string& p, bool srgb)
+		{
 			if (!p.empty() && seenTextures.insert(p).second) texturePaths.emplace_back(p, srgb);
 		};
 
@@ -399,18 +409,23 @@ namespace Core::Renderer
 			addTex(part.texturePath, true);
 		}
 
-		const bool hasSky = (scene.environment.skyType == SkyType::SkyboxTexture && !scene.environment.skyboxTexturePath.empty());
-		const size_t totalWork = std::max<size_t>(1, meshPaths.size() * 3 + materialPaths.size() + texturePaths.size() + (hasSky ? 2 : 1));
+		const bool hasSky =
+			(scene.environment.skyType == SkyType::SkyboxTexture && !scene.environment.skyboxTexturePath.empty());
+		const size_t totalWork =
+			std::max<size_t>(1, meshPaths.size() * 3 + materialPaths.size() + texturePaths.size() + (hasSky ? 2 : 1));
 		size_t completed = 0;
 
-		auto report = [&](const char* stage, const std::string& pathStr) {
+		auto report = [&](const char* stage, const std::string& pathStr)
+		{
 			if (!progressCb) return;
 			const float frac = static_cast<float>(completed) / static_cast<float>(totalWork);
 			std::string fname = std::filesystem::path(pathStr).filename().string();
 			progressCb(frac, stage, fname.empty() ? pathStr.c_str() : fname.c_str());
 		};
 
-		report("Environment & IBL", scene.environment.bakedProbeCubemapPath.empty() ? "Procedural IBL" : scene.environment.bakedProbeCubemapPath);
+		report("Environment & IBL", scene.environment.bakedProbeCubemapPath.empty()
+										? "Procedural IBL"
+										: scene.environment.bakedProbeCubemapPath);
 		updateProceduralEnvIBL(scene);
 		++completed;
 

@@ -22,14 +22,14 @@ namespace Editor
 		auto envView = m_scene->view<Core::EnvironmentComponent>();
 		if (auto it = envView.begin(); it != envView.end())
 		{
-			envEntity = Core::Entity{ *it, m_scene.get() };
+			envEntity = Core::Entity{*it, m_scene.get()};
 		}
 
 		Core::Entity ppEntity{};
 		auto ppView = m_scene->view<Core::PostProcessingComponent>();
 		if (auto it = ppView.begin(); it != ppView.end())
 		{
-			ppEntity = Core::Entity{ *it, m_scene.get() };
+			ppEntity = Core::Entity{*it, m_scene.get()};
 		}
 
 		if (!envEntity.isValid() && !ppEntity.isValid())
@@ -51,21 +51,27 @@ namespace Editor
 			auto& env = envEntity.getComponent<Core::EnvironmentComponent>();
 			if (ImGui::CollapsingHeader("Sky & Atmosphere", ImGuiTreeNodeFlags_DefaultOpen))
 			{
-				const char* skyTypes[] = { "Procedural Gradient", "Skybox Texture", "Custom Color" };
+				const char* skyTypes[] = {"Procedural Gradient", "Skybox Texture", "Custom Color"};
 				int curSky = static_cast<int>(env.skyType);
 				if (ImGui::Combo("Sky Mode", &curSky, skyTypes, 3)) env.skyType = static_cast<Core::SkyType>(curSky);
 
-				float skyCol[4] = { env.skyColor.R(), env.skyColor.G(), env.skyColor.B(), env.skyColor.A() };
-				if (ImGui::ColorEdit3("Sky Zenith Color", skyCol)) env.skyColor = Core::Color(skyCol[0], skyCol[1], skyCol[2], skyCol[3]);
+				float skyCol[4] = {env.skyColor.R(), env.skyColor.G(), env.skyColor.B(), env.skyColor.A()};
+				if (ImGui::ColorEdit3("Sky Zenith Color", skyCol))
+					env.skyColor = Core::Color(skyCol[0], skyCol[1], skyCol[2], skyCol[3]);
 
-				float horCol[4] = { env.horizonColor.R(), env.horizonColor.G(), env.horizonColor.B(), env.horizonColor.A() };
-				if (ImGui::ColorEdit3("Horizon Color", horCol)) env.horizonColor = Core::Color(horCol[0], horCol[1], horCol[2], horCol[3]);
+				float horCol[4] = {env.horizonColor.R(), env.horizonColor.G(), env.horizonColor.B(),
+					env.horizonColor.A()};
+				if (ImGui::ColorEdit3("Horizon Color", horCol))
+					env.horizonColor = Core::Color(horCol[0], horCol[1], horCol[2], horCol[3]);
 
-				float gndCol[4] = { env.groundColor.R(), env.groundColor.G(), env.groundColor.B(), env.groundColor.A() };
-				if (ImGui::ColorEdit3("Ground / Nadir Color", gndCol)) env.groundColor = Core::Color(gndCol[0], gndCol[1], gndCol[2], gndCol[3]);
+				float gndCol[4] = {env.groundColor.R(), env.groundColor.G(), env.groundColor.B(), env.groundColor.A()};
+				if (ImGui::ColorEdit3("Ground / Nadir Color", gndCol))
+					env.groundColor = Core::Color(gndCol[0], gndCol[1], gndCol[2], gndCol[3]);
 
-				float ambCol[4] = { env.ambientColor.R(), env.ambientColor.G(), env.ambientColor.B(), env.ambientColor.A() };
-				if (ImGui::ColorEdit3("Ambient Color", ambCol)) env.ambientColor = Core::Color(ambCol[0], ambCol[1], ambCol[2], ambCol[3]);
+				float ambCol[4] = {env.ambientColor.R(), env.ambientColor.G(), env.ambientColor.B(),
+					env.ambientColor.A()};
+				if (ImGui::ColorEdit3("Ambient Color", ambCol))
+					env.ambientColor = Core::Color(ambCol[0], ambCol[1], ambCol[2], ambCol[3]);
 
 				ImGui::SliderFloat("Sky Intensity", &env.skyIntensity, 0.0f, 100.0f, "%.2f");
 				ImGui::SliderFloat("Sky Lighting Scale", &env.skyLightingScale, 0.0f, 2.0f, "%.2f");
@@ -79,8 +85,9 @@ namespace Editor
 				ImGui::Checkbox("Enable Atmospheric Fog", &env.enableFog);
 				if (env.enableFog)
 				{
-					float fogCol[4] = { env.fogColor.R(), env.fogColor.G(), env.fogColor.B(), env.fogColor.A() };
-					if (ImGui::ColorEdit3("Fog Color", fogCol)) env.fogColor = Core::Color(fogCol[0], fogCol[1], fogCol[2], fogCol[3]);
+					float fogCol[4] = {env.fogColor.R(), env.fogColor.G(), env.fogColor.B(), env.fogColor.A()};
+					if (ImGui::ColorEdit3("Fog Color", fogCol))
+						env.fogColor = Core::Color(fogCol[0], fogCol[1], fogCol[2], fogCol[3]);
 					ImGui::SliderFloat("Fog Density", &env.fogDensity, 0.0f, 0.1f, "%.4f");
 					ImGui::SliderFloat("Fog Height Falloff", &env.fogHeightFalloff, 0.001f, 1.0f, "%.3f");
 					ImGui::SliderFloat("Fog Sun Scattering", &env.fogSunScattering, 0.0f, 2.0f, "%.2f");
@@ -95,13 +102,16 @@ namespace Editor
 			if (ImGui::CollapsingHeader("Render Pipeline & Geometry", ImGuiTreeNodeFlags_DefaultOpen))
 			{
 				int curPipeline = static_cast<int>(pp.renderPipeline);
-				if (ImGui::Combo("Render Pipeline", &curPipeline, "Forward+ (2-MRT Optimized)\0Deferred PBR (G-Buffer)\0\0"))
+				if (ImGui::Combo("Render Pipeline", &curPipeline,
+						"Forward+ (2-MRT Optimized)\0Deferred PBR (G-Buffer)\0\0"))
 				{
 					pp.renderPipeline = static_cast<uint8_t>(curPipeline);
 				}
 
 				int curLod = pp.meshLodBias;
-				if (ImGui::Combo("Mesh LOD Mode", &curLod, "Auto (Distance LOD0-LOD2)\0Force LOD0 (Full Detail)\0Force LOD1 (Medium ~50%)\0Force LOD2 (Coarse ~25%)\0\0"))
+				if (ImGui::Combo("Mesh LOD Mode", &curLod,
+						"Auto (Distance LOD0-LOD2)\0Force LOD0 (Full Detail)\0Force LOD1 (Medium ~50%)\0Force LOD2 "
+						"(Coarse ~25%)\0\0"))
 				{
 					pp.meshLodBias = curLod;
 				}
@@ -126,7 +136,8 @@ namespace Editor
 						auto& tc = lightView.get<Core::TransformComponent>(le);
 						Core::Vector3 degs = tc.eulerDegrees;
 						bool changed = false;
-						if (ImGui::SliderFloat("Sun Elevation (Pitch)", &degs.x, 5.0f, 89.0f, "%.1f deg")) changed = true;
+						if (ImGui::SliderFloat("Sun Elevation (Pitch)", &degs.x, 5.0f, 89.0f, "%.1f deg"))
+							changed = true;
 						if (ImGui::SliderFloat("Sun Azimuth (Yaw)", &degs.y, 0.0f, 360.0f, "%.1f deg")) changed = true;
 						if (changed) tc.setEulerDegrees(degs);
 						ImGui::SliderFloat("Sun Intensity", &lc.intensity, 0.0f, 12.0f, "%.2f");
@@ -143,15 +154,8 @@ namespace Editor
 					ImGui::Unindent();
 				}
 				ImGui::SliderFloat("SSAO Direct Light Influence", &pp.ssaoDirectLightInfluence, 0.0f, 1.0f, "%.2f");
-				const char* debugViews[] = {
-					"Lit",
-					"SSAO",
-					"Bloom",
-					"Shadow Map",
-					"World Normals",
-					"Albedo",
-					"Metallic / Roughness"
-				};
+				const char* debugViews[] = {"Lit", "SSAO", "Bloom", "Shadow Map", "World Normals", "Albedo",
+					"Metallic / Roughness"};
 				int curDbg = static_cast<int>(pp.debugView);
 				if (curDbg < 0 || curDbg > 6) curDbg = 0;
 				if (ImGui::Combo("Debug View", &curDbg, debugViews, 7))
@@ -173,7 +177,7 @@ namespace Editor
 
 				ImGui::Spacing();
 				static int s_bakeQualityIdx = 0;
-				const char* qualityNames[] = { "Fast Preview (~150ms)", "Balanced (~1.2s)", "Production Release (~8s)" };
+				const char* qualityNames[] = {"Fast Preview (~150ms)", "Balanced (~1.2s)", "Production Release (~8s)"};
 				ImGui::Combo("Bake Quality", &s_bakeQualityIdx, qualityNames, 3);
 
 				if (ImGui::Button("Bake Reflection & Irradiance Probe", ImVec2(-1, 26.0f)))
@@ -191,9 +195,11 @@ namespace Editor
 			if (ImGui::CollapsingHeader("Tonemapping & Color (SDR)", ImGuiTreeNodeFlags_DefaultOpen))
 			{
 				ImGui::Checkbox("Enable Tonemapping", &pp.enableTonemapping);
-				const char* tonemappers[] = { "ACES Filmic (Unreal / Godot 4)", "Reinhard", "Linear", "AgX", "Khronos Neutral", "Reinhard-Jodie" };
+				const char* tonemappers[] = {"ACES Filmic (Unreal / Godot 4)", "Reinhard", "Linear", "AgX",
+					"Khronos Neutral", "Reinhard-Jodie"};
 				int curTonemap = static_cast<int>(pp.tonemapper);
-				if (ImGui::Combo("Tonemapper", &curTonemap, tonemappers, 6)) pp.tonemapper = static_cast<Core::TonemapperType>(curTonemap);
+				if (ImGui::Combo("Tonemapper", &curTonemap, tonemappers, 6))
+					pp.tonemapper = static_cast<Core::TonemapperType>(curTonemap);
 				ImGui::Checkbox("Tile-Max Velocity Motion Blur", &pp.enableMotionBlur);
 				if (pp.enableMotionBlur)
 				{

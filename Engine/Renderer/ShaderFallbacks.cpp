@@ -18,11 +18,8 @@ namespace Core::Renderer
 		bool findShaderSourceRoot(const std::string& shaderDir, std::filesystem::path& outRoot)
 		{
 			std::error_code ec;
-			const std::filesystem::path candidates[] = {
-				std::filesystem::path(shaderDir),
-				std::filesystem::path("Engine/Shaders"),
-				std::filesystem::path("../../../Engine/Shaders")
-			};
+			const std::filesystem::path candidates[] = {std::filesystem::path(shaderDir),
+				std::filesystem::path("Engine/Shaders"), std::filesystem::path("../../../Engine/Shaders")};
 			for (const auto& cand : candidates)
 			{
 				if (std::filesystem::exists(cand / "Common.hlsli", ec))
@@ -36,9 +33,7 @@ namespace Core::Renderer
 
 		// Check shared shader headers (.hlsli/.h) plus this specific shader source so editing
 		// one unrelated .hlsl file does not force all cached .cso shaders to recompile.
-		bool getLatestShaderDepTimestamp(
-			const std::string& shaderDir,
-			const std::string& shaderName,
+		bool getLatestShaderDepTimestamp(const std::string& shaderDir, const std::string& shaderName,
 			std::filesystem::file_time_type& outLatest)
 		{
 			std::filesystem::path root;
@@ -49,7 +44,8 @@ namespace Core::Renderer
 
 			std::error_code ec;
 			bool anyFound = false;
-			auto recordTime = [&](const std::filesystem::path& p) {
+			auto recordTime = [&](const std::filesystem::path& p)
+			{
 				auto t = std::filesystem::last_write_time(p, ec);
 				if (!ec && (!anyFound || t > outLatest))
 				{
@@ -109,16 +105,12 @@ namespace Core::Renderer
 		}
 
 		// Expands #includes and defines so the cache key changes whenever any included file changes.
-		bool preprocessShader(
-			const std::string& source,
-			const std::string& sourceName,
-			const D3D_SHADER_MACRO* defines,
+		bool preprocessShader(const std::string& source, const std::string& sourceName, const D3D_SHADER_MACRO* defines,
 			std::string& outPreprocessed)
 		{
 			ID3DBlob* codeBlob = nullptr;
 			ID3DBlob* errorBlob = nullptr;
-			const HRESULT hr = D3DPreprocess(
-				source.data(), source.size(), sourceName.c_str(), defines,
+			const HRESULT hr = D3DPreprocess(source.data(), source.size(), sourceName.c_str(), defines,
 				D3D_COMPILE_STANDARD_FILE_INCLUDE, &codeBlob, &errorBlob);
 			if (errorBlob)
 			{
@@ -164,15 +156,15 @@ namespace Core::Renderer
 				return;
 			}
 			// Write to a unique temp file, then rename, so concurrent processes never read a partial file.
-			const std::filesystem::path tempPath =
-				path.string() + "." + std::to_string(_getpid()) + ".tmp";
+			const std::filesystem::path tempPath = path.string() + "." + std::to_string(_getpid()) + ".tmp";
 			{
 				std::ofstream file(tempPath, std::ios::binary | std::ios::trunc);
 				if (!file.is_open())
 				{
 					return;
 				}
-				file.write(reinterpret_cast<const char*>(bytecode.data()), static_cast<std::streamsize>(bytecode.size()));
+				file.write(reinterpret_cast<const char*>(bytecode.data()),
+					static_cast<std::streamsize>(bytecode.size()));
 				if (!file.good())
 				{
 					file.close();
@@ -194,7 +186,8 @@ namespace Core::Renderer
 		if (!std::filesystem::exists(filePath))
 		{
 			if (std::filesystem::exists("Engine/Shaders/" + shaderName)) filePath = "Engine/Shaders/" + shaderName;
-			else if (std::filesystem::exists("../../../Engine/Shaders/" + shaderName)) filePath = "../../../Engine/Shaders/" + shaderName;
+			else if (std::filesystem::exists("../../../Engine/Shaders/" + shaderName))
+				filePath = "../../../Engine/Shaders/" + shaderName;
 		}
 		return filePath;
 	}
@@ -224,13 +217,12 @@ namespace Core::Renderer
 		const bool hasSourceTree = getLatestShaderDepTimestamp(shaderDir, shaderName, latestDepTime);
 
 		std::error_code ec;
-		const std::filesystem::path csoCandidates[] = {
-			std::filesystem::path("Build/Engine/Cooked/Shaders") / (baseStem + ".cso"),
+		const std::filesystem::path csoCandidates[] = {std::filesystem::path("Build/Engine/Cooked/Shaders") /
+														   (baseStem + ".cso"),
 			std::filesystem::path("Build/Cooked/Shaders") / (baseStem + ".cso"),
 			std::filesystem::path("Cooked/Shaders") / (baseStem + ".cso"),
 			std::filesystem::path(shaderDir) / (baseStem + ".cso"),
-			std::filesystem::path("../../../Build/Engine/Cooked/Shaders") / (baseStem + ".cso")
-		};
+			std::filesystem::path("../../../Build/Engine/Cooked/Shaders") / (baseStem + ".cso")};
 
 		std::filesystem::path csoPath;
 		for (const auto& cand : csoCandidates)
@@ -279,11 +271,7 @@ namespace Core::Renderer
 
 	void ShaderLibrary::initializeFallbackShaders()
 	{
-		auto compileRes = compileSource(
-			g_FallbackMagentaShaderHLSL,
-			"EmbeddedFallbackMagenta.hlsl",
-			"main",
-			"ps_5_0");
+		auto compileRes = compileSource(g_FallbackMagentaShaderHLSL, "EmbeddedFallbackMagenta.hlsl", "main", "ps_5_0");
 
 		if (compileRes)
 		{
@@ -295,7 +283,7 @@ namespace Core::Renderer
 		}
 		else
 		{
-			const uint8_t dummyBytecode[] = { 0xDE, 0xAD, 0xBE, 0xEF };
+			const uint8_t dummyBytecode[] = {0xDE, 0xAD, 0xBE, 0xEF};
 			auto psRes = m_device.createPixelShader(dummyBytecode);
 			if (psRes)
 			{
@@ -304,9 +292,7 @@ namespace Core::Renderer
 		}
 	}
 
-	std::string ShaderLibrary::buildKey(
-		const std::string& name,
-		const std::string& entry,
+	std::string ShaderLibrary::buildKey(const std::string& name, const std::string& entry,
 		const std::vector<std::string>& keywords)
 	{
 		std::string key = name + "@" + entry;
@@ -317,19 +303,16 @@ namespace Core::Renderer
 		return key;
 	}
 
-	Result<std::vector<uint8_t>, std::string> ShaderLibrary::compileSource(
-		const std::string& source,
-		const std::string& sourceName,
-		const std::string& entryPoint,
-		const std::string& profile,
+	Result<std::vector<uint8_t>, std::string> ShaderLibrary::compileSource(const std::string& source,
+		const std::string& sourceName, const std::string& entryPoint, const std::string& profile,
 		const std::vector<std::string>& keywords)
 	{
 		std::vector<D3D_SHADER_MACRO> defines;
 		for (const auto& kw : keywords)
 		{
-			defines.push_back({ kw.c_str(), "1" });
+			defines.push_back({kw.c_str(), "1"});
 		}
-		defines.push_back({ nullptr, nullptr });
+		defines.push_back({nullptr, nullptr});
 
 		UINT flags = D3DCOMPILE_ENABLE_STRICTNESS | D3DCOMPILE_PACK_MATRIX_ROW_MAJOR;
 #if defined(DF_DEBUG)
@@ -365,18 +348,8 @@ namespace Core::Renderer
 		ID3DBlob* codeBlob = nullptr;
 		ID3DBlob* errorBlob = nullptr;
 
-		const HRESULT hr = D3DCompile(
-			source.data(),
-			source.size(),
-			sourceName.c_str(),
-			defines.data(),
-			D3D_COMPILE_STANDARD_FILE_INCLUDE,
-			entryPoint.c_str(),
-			profile.c_str(),
-			flags,
-			0,
-			&codeBlob,
-			&errorBlob);
+		const HRESULT hr = D3DCompile(source.data(), source.size(), sourceName.c_str(), defines.data(),
+			D3D_COMPILE_STANDARD_FILE_INCLUDE, entryPoint.c_str(), profile.c_str(), flags, 0, &codeBlob, &errorBlob);
 
 		if (FAILED(hr))
 		{
@@ -402,8 +375,7 @@ namespace Core::Renderer
 			errorBlob->Release();
 		}
 
-		std::vector<uint8_t> bytecode(
-			static_cast<const uint8_t*>(codeBlob->GetBufferPointer()),
+		std::vector<uint8_t> bytecode(static_cast<const uint8_t*>(codeBlob->GetBufferPointer()),
 			static_cast<const uint8_t*>(codeBlob->GetBufferPointer()) + codeBlob->GetBufferSize());
 		codeBlob->Release();
 

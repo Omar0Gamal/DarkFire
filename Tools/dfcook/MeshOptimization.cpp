@@ -16,23 +16,37 @@ namespace dfcook
 	struct SymMatrix4
 	{
 		double m[10]{}; // Symmetric 4x4 matrix stored as 10 doubles:
-		                // 00, 01, 02, 03, 11, 12, 13, 22, 23, 33
+						// 00, 01, 02, 03, 11, 12, 13, 22, 23, 33
 
 		SymMatrix4() = default;
-		SymMatrix4(double a, double b, double c, double d) {
-			m[0] = a * a; m[1] = a * b; m[2] = a * c; m[3] = a * d;
-			m[4] = b * b; m[5] = b * c; m[6] = b * d;
-			m[7] = c * c; m[8] = c * d; m[9] = d * d;
+		SymMatrix4(double a, double b, double c, double d)
+		{
+			m[0] = a * a;
+			m[1] = a * b;
+			m[2] = a * c;
+			m[3] = a * d;
+			m[4] = b * b;
+			m[5] = b * c;
+			m[6] = b * d;
+			m[7] = c * c;
+			m[8] = c * d;
+			m[9] = d * d;
 		}
-		SymMatrix4& operator+=(const SymMatrix4& o) { for (int i = 0; i < 10; ++i) m[i] += o.m[i]; return *this; }
-		SymMatrix4& operator*=(double s) { for (int i = 0; i < 10; ++i) m[i] *= s; return *this; }
+		SymMatrix4& operator+=(const SymMatrix4& o)
+		{
+			for (int i = 0; i < 10; ++i) m[i] += o.m[i];
+			return *this;
+		}
+		SymMatrix4& operator*=(double s)
+		{
+			for (int i = 0; i < 10; ++i) m[i] *= s;
+			return *this;
+		}
 
 		double evaluate(double x, double y, double z) const
 		{
-			return m[0] * x * x + 2.0 * m[1] * x * y + 2.0 * m[2] * x * z + 2.0 * m[3] * x
-			     + m[4] * y * y + 2.0 * m[5] * y * z + 2.0 * m[6] * y
-			     + m[7] * z * z + 2.0 * m[8] * z
-			     + m[9];
+			return m[0] * x * x + 2.0 * m[1] * x * y + 2.0 * m[2] * x * z + 2.0 * m[3] * x + m[4] * y * y +
+				   2.0 * m[5] * y * z + 2.0 * m[6] * y + m[7] * z * z + 2.0 * m[8] * z + m[9];
 		}
 	};
 
@@ -152,12 +166,8 @@ namespace dfcook
 		indices = std::move(optimizedIndices);
 	}
 
-	bool SimplifyMeshQEM(
-		const std::vector<float>& positions,
-		const std::vector<uint32_t>& inputIndices,
-		float targetRatio,
-		std::vector<uint32_t>& outputIndices
-	)
+	bool SimplifyMeshQEM(const std::vector<float>& positions, const std::vector<uint32_t>& inputIndices,
+		float targetRatio, std::vector<uint32_t>& outputIndices)
 	{
 		size_t vertexCount = positions.size() / 3;
 		size_t triCount = inputIndices.size() / 3;
@@ -184,12 +194,16 @@ namespace dfcook
 		};
 
 		std::vector<Vertex> vertices(vertexCount);
-		for (size_t i = 0; i < vertexCount; ++i) {
-			vertices[i].p[0] = positions[i * 3 + 0]; vertices[i].p[1] = positions[i * 3 + 1]; vertices[i].p[2] = positions[i * 3 + 2];
+		for (size_t i = 0; i < vertexCount; ++i)
+		{
+			vertices[i].p[0] = positions[i * 3 + 0];
+			vertices[i].p[1] = positions[i * 3 + 1];
+			vertices[i].p[2] = positions[i * 3 + 2];
 			vertices[i].parent = static_cast<int>(i);
 		}
 
-		auto findRoot = [&](auto& self, int i) -> int {
+		auto findRoot = [&](auto& self, int i) -> int
+		{
 			if (vertices[i].parent == i) return i;
 			return vertices[i].parent = self(self, vertices[i].parent);
 		};
@@ -216,20 +230,26 @@ namespace dfcook
 			int v0 = static_cast<int>(inputIndices[i * 3 + 0]);
 			int v1 = static_cast<int>(inputIndices[i * 3 + 1]);
 			int v2 = static_cast<int>(inputIndices[i * 3 + 2]);
-			triangles[i].v[0] = v0; triangles[i].v[1] = v1; triangles[i].v[2] = v2;
-			triangles[i].n[0] = 0; triangles[i].n[1] = 0; triangles[i].n[2] = 0;
+			triangles[i].v[0] = v0;
+			triangles[i].v[1] = v1;
+			triangles[i].v[2] = v2;
+			triangles[i].n[0] = 0;
+			triangles[i].n[1] = 0;
+			triangles[i].n[2] = 0;
 
-			double p0[3] = { vertices[v0].p[0], vertices[v0].p[1], vertices[v0].p[2] };
-			double p1[3] = { vertices[v1].p[0], vertices[v1].p[1], vertices[v1].p[2] };
-			double p2[3] = { vertices[v2].p[0], vertices[v2].p[1], vertices[v2].p[2] };
-			double e1[3] = { p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2] };
-			double e2[3] = { p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2] };
-			double n[3] = { e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0] };
+			double p0[3] = {vertices[v0].p[0], vertices[v0].p[1], vertices[v0].p[2]};
+			double p1[3] = {vertices[v1].p[0], vertices[v1].p[1], vertices[v1].p[2]};
+			double p2[3] = {vertices[v2].p[0], vertices[v2].p[1], vertices[v2].p[2]};
+			double e1[3] = {p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]};
+			double e2[3] = {p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]};
+			double n[3] = {e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]};
 
 			double len = std::sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
 			if (len > 1e-12)
 			{
-				n[0] /= len; n[1] /= len; n[2] /= len;
+				n[0] /= len;
+				n[1] /= len;
+				n[2] /= len;
 				triangles[i].n[0] = n[0];
 				triangles[i].n[1] = n[1];
 				triangles[i].n[2] = n[2];
@@ -247,7 +267,7 @@ namespace dfcook
 				int ev = triangles[i].v[(j + 1) % 3];
 				int k0 = std::min(eu, ev);
 				int k1 = std::max(eu, ev);
-				edgeTriMap[{ k0, k1 }].push_back({ static_cast<int>(i), eu, ev });
+				edgeTriMap[{k0, k1}].push_back({static_cast<int>(i), eu, ev});
 			}
 		}
 
@@ -260,19 +280,24 @@ namespace dfcook
 				int v = ref.v;
 				const auto& tri = triangles[ref.triIdx];
 
-				double p0[3] = { vertices[u].p[0], vertices[u].p[1], vertices[u].p[2] };
-				double p1[3] = { vertices[v].p[0], vertices[v].p[1], vertices[v].p[2] };
+				double p0[3] = {vertices[u].p[0], vertices[u].p[1], vertices[u].p[2]};
+				double p1[3] = {vertices[v].p[0], vertices[v].p[1], vertices[v].p[2]};
 
-				double eDir[3] = { p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2] };
+				double eDir[3] = {p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]};
 				double elen = std::sqrt(eDir[0] * eDir[0] + eDir[1] * eDir[1] + eDir[2] * eDir[2]);
 				if (elen > 1e-12)
 				{
-					eDir[0] /= elen; eDir[1] /= elen; eDir[2] /= elen;
-					double bNorm[3] = { tri.n[1] * eDir[2] - tri.n[2] * eDir[1], tri.n[2] * eDir[0] - tri.n[0] * eDir[2], tri.n[0] * eDir[1] - tri.n[1] * eDir[0] };
+					eDir[0] /= elen;
+					eDir[1] /= elen;
+					eDir[2] /= elen;
+					double bNorm[3] = {tri.n[1] * eDir[2] - tri.n[2] * eDir[1], tri.n[2] * eDir[0] - tri.n[0] * eDir[2],
+						tri.n[0] * eDir[1] - tri.n[1] * eDir[0]};
 					double bLen = std::sqrt(bNorm[0] * bNorm[0] + bNorm[1] * bNorm[1] + bNorm[2] * bNorm[2]);
 					if (bLen > 1e-12)
 					{
-						bNorm[0] /= bLen; bNorm[1] /= bLen; bNorm[2] /= bLen;
+						bNorm[0] /= bLen;
+						bNorm[1] /= bLen;
+						bNorm[2] /= bLen;
 						double bd = -(bNorm[0] * p0[0] + bNorm[1] * p0[1] + bNorm[2] * p0[2]);
 						SymMatrix4 bQuadric(bNorm[0], bNorm[1], bNorm[2], bd);
 						bQuadric *= 1000.0;
@@ -295,7 +320,8 @@ namespace dfcook
 
 		std::priority_queue<Edge, std::vector<Edge>, std::greater<Edge>> edgeQueue;
 
-		auto calculateEdgeCost = [&](int u, int v) -> Edge {
+		auto calculateEdgeCost = [&](int u, int v) -> Edge
+		{
 			SymMatrix4 q = vertices[u].q;
 			q += vertices[v].q;
 
@@ -317,7 +343,7 @@ namespace dfcook
 				int u = tri.v[j];
 				int v = tri.v[(j + 1) % 3];
 				if (u > v) std::swap(u, v);
-				if (seenEdges.insert({ u, v }).second)
+				if (seenEdges.insert({u, v}).second)
 				{
 					edgeQueue.push(calculateEdgeCost(u, v));
 				}

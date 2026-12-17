@@ -86,12 +86,8 @@ namespace Core::Network
 	// -------------------------------------------------------------------------
 	// PacketFragmenter
 	// -------------------------------------------------------------------------
-	std::vector<std::vector<uint8_t>> PacketFragmenter::fragmentPayload(
-		uint16_t fragmentId,
-		const uint8_t* payload,
-		size_t payloadSize,
-		size_t maxPacketSize
-	)
+	std::vector<std::vector<uint8_t>> PacketFragmenter::fragmentPayload(uint16_t fragmentId, const uint8_t* payload,
+		size_t payloadSize, size_t maxPacketSize)
 	{
 		std::vector<std::vector<uint8_t>> fragments;
 		if (!payload || payloadSize == 0)
@@ -139,29 +135,25 @@ namespace Core::Network
 	}
 
 	Core::Result<std::optional<std::vector<uint8_t>>, std::string> PacketFragmenter::reassembleFragment(
-		uint64_t clientId,
-		uint16_t fragmentId,
-		uint8_t fragmentIndex,
-		uint8_t fragmentCount,
-		uint16_t totalPayloadSize,
-		const uint8_t* fragmentData,
-		size_t fragmentSize,
-		double currentTimeSec
-	)
+		uint64_t clientId, uint16_t fragmentId, uint8_t fragmentIndex, uint8_t fragmentCount, uint16_t totalPayloadSize,
+		const uint8_t* fragmentData, size_t fragmentSize, double currentTimeSec)
 	{
 		if (fragmentCount == 0 || fragmentCount > kMaxFragmentsPerPacket || fragmentIndex >= fragmentCount)
 		{
-			return Core::Result<std::optional<std::vector<uint8_t>>, std::string>::Err("Invalid fragment index or count");
+			return Core::Result<std::optional<std::vector<uint8_t>>, std::string>::Err(
+				"Invalid fragment index or count");
 		}
 
 		if (totalPayloadSize == 0 || totalPayloadSize > kMaxReassembledSize)
 		{
-			return Core::Result<std::optional<std::vector<uint8_t>>, std::string>::Err("Total payload size exceeds bounds");
+			return Core::Result<std::optional<std::vector<uint8_t>>, std::string>::Err(
+				"Total payload size exceeds bounds");
 		}
 
 		if (fragmentSize > totalPayloadSize)
 		{
-			return Core::Result<std::optional<std::vector<uint8_t>>, std::string>::Err("Fragment size exceeds total payload size");
+			return Core::Result<std::optional<std::vector<uint8_t>>, std::string>::Err(
+				"Fragment size exceeds total payload size");
 		}
 
 		PendingAssembly* assembly = nullptr;
@@ -179,7 +171,8 @@ namespace Core::Network
 			size_t clientPending = getPendingAssemblyCount(clientId);
 			if (clientPending >= kMaxPendingAssemblies)
 			{
-				return Core::Result<std::optional<std::vector<uint8_t>>, std::string>::Err("Client assembly quota exceeded");
+				return Core::Result<std::optional<std::vector<uint8_t>>, std::string>::Err(
+					"Client assembly quota exceeded");
 			}
 
 			PendingAssembly newAss;
@@ -197,7 +190,8 @@ namespace Core::Network
 
 		if (assembly->totalPayloadSize != totalPayloadSize || assembly->fragmentCount != fragmentCount)
 		{
-			return Core::Result<std::optional<std::vector<uint8_t>>, std::string>::Err("Fragment assembly parameter mismatch");
+			return Core::Result<std::optional<std::vector<uint8_t>>, std::string>::Err(
+				"Fragment assembly parameter mismatch");
 		}
 
 		if (!assembly->fragments[fragmentIndex].received)
@@ -221,7 +215,8 @@ namespace Core::Network
 			if (reassembled.size() != assembly->totalPayloadSize)
 			{
 				resetClient(clientId);
-				return Core::Result<std::optional<std::vector<uint8_t>>, std::string>::Err("Reassembled payload size mismatch");
+				return Core::Result<std::optional<std::vector<uint8_t>>, std::string>::Err(
+					"Reassembled payload size mismatch");
 			}
 
 			for (auto it = m_pendingAssemblies.begin(); it != m_pendingAssemblies.end(); ++it)

@@ -16,7 +16,7 @@
 #include <DirectXPackedVector.h>
 
 #ifdef _MSC_VER
-#pragma warning(disable: 5285)
+#pragma warning(disable : 5285)
 #endif
 #include "doctest/doctest.h"
 
@@ -73,7 +73,8 @@ TEST_SUITE("Phase 3 & Phase 4: G-Buffer, Deferred PBR, Environment IBL, Forward+
 		// 3. Render a scene to generate and verify Pre-Convolved Environment IBL Texture
 		RenderScene scene;
 		scene.camera.position = Math::Vector3(0.0f, 2.0f, -5.0f);
-		scene.camera.viewMatrix = Math::lookAtLH(scene.camera.position, Math::Vector3(0.0f, 0.0f, 0.0f), Math::Vector3(0.0f, 1.0f, 0.0f));
+		scene.camera.viewMatrix =
+			Math::lookAtLH(scene.camera.position, Math::Vector3(0.0f, 0.0f, 0.0f), Math::Vector3(0.0f, 1.0f, 0.0f));
 		scene.camera.projMatrix = Math::perspectiveFovLH_ReversedZ(Math::toRadians(60.0f), 16.0f / 9.0f, 0.1f, 100.0f);
 		scene.camera.viewProjMatrix = scene.camera.viewMatrix * scene.camera.projMatrix;
 
@@ -152,7 +153,8 @@ TEST_SUITE("Phase 3 & Phase 4: G-Buffer, Deferred PBR, Environment IBL, Forward+
 
 		RenderScene scene;
 		scene.camera.position = Math::Vector3(0.0f, 2.0f, -5.0f);
-		scene.camera.viewMatrix = Math::lookAtLH(scene.camera.position, Math::Vector3(0.0f, 0.0f, 0.0f), Math::Vector3(0.0f, 1.0f, 0.0f));
+		scene.camera.viewMatrix =
+			Math::lookAtLH(scene.camera.position, Math::Vector3(0.0f, 0.0f, 0.0f), Math::Vector3(0.0f, 1.0f, 0.0f));
 		scene.camera.projMatrix = Math::perspectiveFovLH_ReversedZ(Math::toRadians(60.0f), 16.0f / 9.0f, 0.1f, 100.0f);
 		scene.camera.viewProjMatrix = scene.camera.viewMatrix * scene.camera.projMatrix;
 
@@ -249,7 +251,7 @@ TEST_SUITE("Phase 3 & Phase 4: G-Buffer, Deferred PBR, Environment IBL, Forward+
 	{
 		NullRHIDevice device;
 
-		const uint8_t dummyBytecode[] = { 0x01, 0x02, 0x03, 0x04 };
+		const uint8_t dummyBytecode[] = {0x01, 0x02, 0x03, 0x04};
 		auto hsRes = device.createHullShader(dummyBytecode);
 		REQUIRE(hsRes.isOk());
 		CHECK(*hsRes != nullptr);
@@ -266,7 +268,8 @@ TEST_SUITE("Phase 3 & Phase 4: G-Buffer, Deferred PBR, Environment IBL, Forward+
 
 		RenderScene scene;
 		scene.camera.position = Math::Vector3(0.0f, 0.0f, -5.0f);
-		scene.camera.viewMatrix = Math::lookAtLH(scene.camera.position, Math::Vector3(0.0f, 0.0f, 0.0f), Math::Vector3(0.0f, 1.0f, 0.0f));
+		scene.camera.viewMatrix =
+			Math::lookAtLH(scene.camera.position, Math::Vector3(0.0f, 0.0f, 0.0f), Math::Vector3(0.0f, 1.0f, 0.0f));
 		scene.camera.projMatrix = Math::perspectiveFovLH_ReversedZ(Math::toRadians(60.0f), 16.0f / 9.0f, 0.1f, 100.0f);
 		scene.camera.viewProjMatrix = scene.camera.viewMatrix * scene.camera.projMatrix;
 
@@ -350,7 +353,8 @@ TEST_SUITE("Phase 3 & Phase 4: G-Buffer, Deferred PBR, Environment IBL, Forward+
 		CHECK(renderScene.environment.fogDensity == doctest::Approx(0.02f));
 		CHECK(renderScene.environment.fogHeightFalloff == doctest::Approx(0.12f));
 		CHECK(renderScene.environment.fogSunScattering == doctest::Approx(0.6f));
-		CHECK(static_cast<uint32_t>(renderScene.environment.skyType) == static_cast<uint32_t>(Core::Renderer::SkyType::SkyboxTexture));
+		CHECK(static_cast<uint32_t>(renderScene.environment.skyType) ==
+			  static_cast<uint32_t>(Core::Renderer::SkyType::SkyboxTexture));
 		CHECK(renderScene.environment.skyboxTexturePath == "Assets/Skyboxes/DefaultSky.hdr");
 
 		CHECK(renderScene.environment.renderPipeline == 1);
@@ -362,7 +366,8 @@ TEST_SUITE("Phase 3 & Phase 4: G-Buffer, Deferred PBR, Environment IBL, Forward+
 		CHECK(renderScene.environment.meshLodBias == 1);
 		CHECK(renderScene.environment.casSharpening == doctest::Approx(0.45f));
 		CHECK(renderScene.environment.enableTonemapping == true);
-		CHECK(static_cast<uint32_t>(renderScene.environment.tonemapper) == static_cast<uint32_t>(Core::Renderer::TonemapperType::ACES));
+		CHECK(static_cast<uint32_t>(renderScene.environment.tonemapper) ==
+			  static_cast<uint32_t>(Core::Renderer::TonemapperType::ACES));
 		CHECK(renderScene.environment.exposure == doctest::Approx(1.1f));
 		CHECK(renderScene.environment.gamma == doctest::Approx(2.2f));
 		CHECK(renderScene.environment.enableFXAA == true);

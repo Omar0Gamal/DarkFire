@@ -35,15 +35,8 @@ namespace Editor
 		{
 			if (m_showSceneViewport)
 			{
-				m_sceneViewportPanel.onImGuiRender(
-					m_activeScene,
-					m_viewportTexture,
-					m_gameViewportTexture,
-					m_editorCamera,
-					m_selectionContext,
-					m_commandHistory,
-					&m_showSceneViewport
-				);
+				m_sceneViewportPanel.onImGuiRender(m_activeScene, m_viewportTexture, m_gameViewportTexture,
+					m_editorCamera, m_selectionContext, m_commandHistory, &m_showSceneViewport);
 			}
 			if (m_showGameViewport)
 			{
@@ -67,15 +60,8 @@ namespace Editor
 			if (m_showGameViewport) m_gameViewportPanel.onImGuiRender(m_gameViewportTexture, &m_showGameViewport);
 			if (m_showSceneViewport)
 			{
-				m_sceneViewportPanel.onImGuiRender(
-					m_activeScene,
-					m_viewportTexture,
-					m_gameViewportTexture,
-					m_editorCamera,
-					m_selectionContext,
-					m_commandHistory,
-					&m_showSceneViewport
-				);
+				m_sceneViewportPanel.onImGuiRender(m_activeScene, m_viewportTexture, m_gameViewportTexture,
+					m_editorCamera, m_selectionContext, m_commandHistory, &m_showSceneViewport);
 			}
 			if (m_showHierarchy) m_hierarchyPanel.onImGuiRender(&m_showHierarchy);
 			if (m_showInspector) m_inspectorPanel.onImGuiRender(m_selectionContext.getPrimary(), &m_showInspector);
@@ -107,7 +93,8 @@ namespace Editor
 
 		UI::DockLayout::Get().endHost();
 
-		std::filesystem::path projectDir = m_currentProjectPath.empty() ? std::filesystem::current_path() : m_currentProjectPath.parent_path();
+		std::filesystem::path projectDir =
+			m_currentProjectPath.empty() ? std::filesystem::current_path() : m_currentProjectPath.parent_path();
 		m_scriptWizardModal.onImGuiRender(projectDir);
 		m_projectSettingsPanel.draw();
 		m_packagingModal.draw();
@@ -117,7 +104,7 @@ namespace Editor
 	{
 		const float topBarHeight = 36.0f;
 		if (ImGui::BeginViewportSideBar("##TopHeaderBar", ImGui::GetMainViewport(), ImGuiDir_Up, topBarHeight,
-			ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_MenuBar))
+				ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_MenuBar))
 		{
 			if (ImGui::BeginMenuBar())
 			{
@@ -143,7 +130,8 @@ namespace Editor
 					ImGui::Separator();
 					if (ImGui::MenuItem("Duplicate", "Ctrl+D", false, m_selectionContext.hasSelection()))
 					{
-						auto dup = Clipboard::Duplicate(m_selectionContext.getEntities(), m_activeScene.get(), m_commandHistory);
+						auto dup = Clipboard::Duplicate(m_selectionContext.getEntities(), m_activeScene.get(),
+							m_commandHistory);
 						if (!dup.empty())
 						{
 							m_selectionContext.clear();
@@ -196,7 +184,10 @@ namespace Editor
 					{
 						buildAndReloadGameModule();
 					}
-					if (ImGui::MenuItem("Project Settings...")) { m_projectSettingsPanel.open(m_currentProjectPath); }
+					if (ImGui::MenuItem("Project Settings..."))
+					{
+						m_projectSettingsPanel.open(m_currentProjectPath);
+					}
 					if (false)
 					{
 					}
@@ -213,7 +204,8 @@ namespace Editor
 				ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(2, 0));
 				ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.12f, 0.14f, 0.17f, 0.6f));
 
-				auto drawWorkspaceButton = [this](const char* label, Workspace ws) {
+				auto drawWorkspaceButton = [this](const char* label, Workspace ws)
+				{
 					bool active = (m_activeWorkspace == ws);
 					if (active)
 					{
@@ -315,7 +307,7 @@ namespace Editor
 	{
 		const float bottomBarHeight = 26.0f;
 		if (ImGui::BeginViewportSideBar("##BottomStatusBar", ImGui::GetMainViewport(), ImGuiDir_Down, bottomBarHeight,
-			ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_MenuBar))
+				ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_MenuBar))
 		{
 			if (ImGui::BeginMenuBar())
 			{
@@ -342,7 +334,8 @@ namespace Editor
 				}
 
 				ImGui::SameLine();
-				ImGui::TextDisabled("| Project: %s", m_projectConfig.name.empty() ? "None" : m_projectConfig.name.c_str());
+				ImGui::TextDisabled("| Project: %s",
+					m_projectConfig.name.empty() ? "None" : m_projectConfig.name.c_str());
 
 				ImGui::SameLine();
 				ImGui::TextDisabled("| Scene: %s%s",

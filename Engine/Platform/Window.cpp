@@ -55,7 +55,7 @@ namespace Platform
 			style &= ~(WS_THICKFRAME | WS_MAXIMIZEBOX);
 		}
 
-		RECT wr{ 0, 0, static_cast<LONG>(m_width), static_cast<LONG>(m_height) };
+		RECT wr{0, 0, static_cast<LONG>(m_width), static_cast<LONG>(m_height)};
 		AdjustWindowRect(&wr, style, FALSE);
 
 		int winX = CW_USEDEFAULT;
@@ -64,7 +64,8 @@ namespace Platform
 		int winH = wr.bottom - wr.top;
 		const int screenW = GetSystemMetrics(SM_CXSCREEN);
 		const int screenH = GetSystemMetrics(SM_CYSCREEN);
-		if (desc.fullscreen || (screenH > 0 && winH > screenH) || (screenW > 0 && static_cast<int>(m_width) >= screenW && static_cast<int>(m_height) >= screenH))
+		if (desc.fullscreen || (screenH > 0 && winH > screenH) ||
+			(screenW > 0 && static_cast<int>(m_width) >= screenW && static_cast<int>(m_height) >= screenH))
 		{
 			style = WS_POPUP;
 			winX = 0;
@@ -75,19 +76,8 @@ namespace Platform
 
 		std::wstring wideTitle = Utf8ToWide(desc.title);
 
-		m_hwnd = CreateWindowExW(
-			0,
-			className,
-			wideTitle.c_str(),
-			style,
-			winX, winY,
-			winW,
-			winH,
-			nullptr,
-			nullptr,
-			m_hinstance,
-			this
-		);
+		m_hwnd = CreateWindowExW(0, className, wideTitle.c_str(), style, winX, winY, winW, winH, nullptr, nullptr,
+			m_hinstance, this);
 
 		if (!m_hwnd)
 		{
@@ -106,7 +96,8 @@ namespace Platform
 		m_isFocused = true;
 		Input::init();
 
-		Core::Log::Get().info("Platform", "Window '{}' created ({}, {}) [DPI scale: {:.2f}]", desc.title, m_width, m_height, m_dpiScale);
+		Core::Log::Get().info("Platform", "Window '{}' created ({}, {}) [DPI scale: {:.2f}]", desc.title, m_width,
+			m_height, m_dpiScale);
 		return true;
 	}
 
@@ -169,98 +160,96 @@ namespace Platform
 
 		switch (msg)
 		{
-		case WM_DPICHANGED:
-		{
-			m_dpiScale = static_cast<float>(LOWORD(wParam)) / 96.0f;
-			auto* prcNewWindow = reinterpret_cast<RECT*>(lParam);
-			SetWindowPos(hwnd, nullptr,
-				prcNewWindow->left, prcNewWindow->top,
-				prcNewWindow->right - prcNewWindow->left,
-				prcNewWindow->bottom - prcNewWindow->top,
-				SWP_NOZORDER | SWP_NOACTIVATE);
-			return 0;
-		}
-		case WM_CLOSE:
-		{
-			m_shouldClose = true;
-			if (m_closeCallback)
+			case WM_DPICHANGED:
 			{
-				m_closeCallback();
+				m_dpiScale = static_cast<float>(LOWORD(wParam)) / 96.0f;
+				auto* prcNewWindow = reinterpret_cast<RECT*>(lParam);
+				SetWindowPos(hwnd, nullptr, prcNewWindow->left, prcNewWindow->top,
+					prcNewWindow->right - prcNewWindow->left, prcNewWindow->bottom - prcNewWindow->top,
+					SWP_NOZORDER | SWP_NOACTIVATE);
+				return 0;
 			}
-			return 0;
-		}
-		case WM_SIZE:
-		{
-			if (wParam == SIZE_MINIMIZED)
+			case WM_CLOSE:
 			{
-				m_isMinimized = true;
-			}
-			else
-			{
-				m_isMinimized = false;
-				m_width = LOWORD(lParam);
-				m_height = HIWORD(lParam);
-				if (m_resizeCallback && m_width > 0 && m_height > 0)
+				m_shouldClose = true;
+				if (m_closeCallback)
 				{
-					m_resizeCallback(m_width, m_height);
+					m_closeCallback();
 				}
+				return 0;
 			}
-			return 0;
-		}
-		case WM_SETFOCUS:
-			m_isFocused = true;
-			return 0;
-		case WM_KILLFOCUS:
-			m_isFocused = false;
-			return 0;
-		case WM_KEYDOWN:
-		case WM_SYSKEYDOWN:
-		{
-			auto key = static_cast<KeyCode>(wParam);
-			Input::onKeyDown(key);
-			return 0;
-		}
-		case WM_KEYUP:
-		case WM_SYSKEYUP:
-		{
-			auto key = static_cast<KeyCode>(wParam);
-			Input::onKeyUp(key);
-			return 0;
-		}
-		case WM_LBUTTONDOWN:
-			Input::onMouseButtonDown(MouseCode::Left);
-			return 0;
-		case WM_LBUTTONUP:
-			Input::onMouseButtonUp(MouseCode::Left);
-			return 0;
-		case WM_RBUTTONDOWN:
-			Input::onMouseButtonDown(MouseCode::Right);
-			return 0;
-		case WM_RBUTTONUP:
-			Input::onMouseButtonUp(MouseCode::Right);
-			return 0;
-		case WM_MBUTTONDOWN:
-			Input::onMouseButtonDown(MouseCode::Middle);
-			return 0;
-		case WM_MBUTTONUP:
-			Input::onMouseButtonUp(MouseCode::Middle);
-			return 0;
-		case WM_MOUSEMOVE:
-		{
-			int32_t x = static_cast<short>(LOWORD(lParam));
-			int32_t y = static_cast<short>(HIWORD(lParam));
-			Input::onMouseMove(static_cast<float>(x), static_cast<float>(y));
-			return 0;
-		}
-		case WM_MOUSEWHEEL:
-		{
-			float delta = static_cast<float>(GET_WHEEL_DELTA_WPARAM(wParam)) / static_cast<float>(WHEEL_DELTA);
-			Input::onMouseScroll(delta);
-			return 0;
-		}
-		case WM_DESTROY:
-			PostQuitMessage(0);
-			return 0;
+			case WM_SIZE:
+			{
+				if (wParam == SIZE_MINIMIZED)
+				{
+					m_isMinimized = true;
+				}
+				else
+				{
+					m_isMinimized = false;
+					m_width = LOWORD(lParam);
+					m_height = HIWORD(lParam);
+					if (m_resizeCallback && m_width > 0 && m_height > 0)
+					{
+						m_resizeCallback(m_width, m_height);
+					}
+				}
+				return 0;
+			}
+			case WM_SETFOCUS:
+				m_isFocused = true;
+				return 0;
+			case WM_KILLFOCUS:
+				m_isFocused = false;
+				return 0;
+			case WM_KEYDOWN:
+			case WM_SYSKEYDOWN:
+			{
+				auto key = static_cast<KeyCode>(wParam);
+				Input::onKeyDown(key);
+				return 0;
+			}
+			case WM_KEYUP:
+			case WM_SYSKEYUP:
+			{
+				auto key = static_cast<KeyCode>(wParam);
+				Input::onKeyUp(key);
+				return 0;
+			}
+			case WM_LBUTTONDOWN:
+				Input::onMouseButtonDown(MouseCode::Left);
+				return 0;
+			case WM_LBUTTONUP:
+				Input::onMouseButtonUp(MouseCode::Left);
+				return 0;
+			case WM_RBUTTONDOWN:
+				Input::onMouseButtonDown(MouseCode::Right);
+				return 0;
+			case WM_RBUTTONUP:
+				Input::onMouseButtonUp(MouseCode::Right);
+				return 0;
+			case WM_MBUTTONDOWN:
+				Input::onMouseButtonDown(MouseCode::Middle);
+				return 0;
+			case WM_MBUTTONUP:
+				Input::onMouseButtonUp(MouseCode::Middle);
+				return 0;
+			case WM_MOUSEMOVE:
+			{
+				int32_t x = static_cast<short>(LOWORD(lParam));
+				int32_t y = static_cast<short>(HIWORD(lParam));
+				Input::onMouseMove(static_cast<float>(x), static_cast<float>(y));
+				return 0;
+			}
+			case WM_MOUSEWHEEL:
+			{
+				float delta = static_cast<float>(GET_WHEEL_DELTA_WPARAM(wParam)) / static_cast<float>(WHEEL_DELTA);
+				Input::onMouseScroll(delta);
+				return 0;
+			}
+			case WM_DESTROY:
+				PostQuitMessage(0);
+				return 0;
 		}
 
 		return DefWindowProcW(hwnd, msg, wParam, lParam);

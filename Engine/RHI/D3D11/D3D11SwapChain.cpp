@@ -4,7 +4,8 @@
 
 namespace Core::RHI
 {
-	D3D11SwapChain::D3D11SwapChain(ComPtr<IDXGISwapChain1> swapChain, std::shared_ptr<D3D11Texture> backBuffer, HWND hwnd, bool allowTearing, HANDLE waitableObject)
+	D3D11SwapChain::D3D11SwapChain(ComPtr<IDXGISwapChain1> swapChain, std::shared_ptr<D3D11Texture> backBuffer,
+		HWND hwnd, bool allowTearing, HANDLE waitableObject)
 		: m_swapChain(std::move(swapChain))
 		, m_backBuffer(std::move(backBuffer))
 		, m_hwnd(hwnd)
@@ -57,7 +58,8 @@ namespace Core::RHI
 		const HRESULT rtvHr = device->CreateRenderTargetView(backBufferTex.Get(), nullptr, rtv.GetAddressOf());
 		if (FAILED(rtvHr))
 		{
-			DF_LOG_ERROR("RHI", "D3D11SwapChain::createRenderTarget: CreateRenderTargetView failed with HRESULT 0x{:08X}", rtvHr);
+			DF_LOG_ERROR("RHI",
+				"D3D11SwapChain::createRenderTarget: CreateRenderTargetView failed with HRESULT 0x{:08X}", rtvHr);
 			return;
 		}
 
@@ -91,7 +93,8 @@ namespace Core::RHI
 			else if (hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET)
 			{
 				m_deviceRemoved = true;
-				DF_LOG_ERROR("RHI", "D3D11SwapChain::present: Device removed or reset! HRESULT 0x{:08X}", static_cast<uint32_t>(hr));
+				DF_LOG_ERROR("RHI", "D3D11SwapChain::present: Device removed or reset! HRESULT 0x{:08X}",
+					static_cast<uint32_t>(hr));
 			}
 		}
 	}

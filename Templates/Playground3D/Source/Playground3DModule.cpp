@@ -8,8 +8,8 @@
 
 namespace Playground
 {
-	using Core::Vector3;
 	using Core::Vector2;
+	using Core::Vector3;
 
 	class PlayerController : public Core::ScriptableEntity
 	{
@@ -22,7 +22,8 @@ namespace Playground
 
 		void onStart() override
 		{
-			Core::Log::Get().info("Playground3D", "PlayerController script started on entity: '{}'", getEntity().getName());
+			Core::Log::Get().info("Playground3D", "PlayerController script started on entity: '{}'",
+				getEntity().getName());
 		}
 
 		void onUpdate(float deltaTime) override
@@ -58,15 +59,9 @@ namespace Playground
 	class Rotator : public Core::ScriptableEntity
 	{
 	public:
-		void onCreate() override
-		{
-			exposeFloat("Rotation Speed", m_rotationSpeed, -360.0f, 360.0f, 1.0f);
-		}
+		void onCreate() override { exposeFloat("Rotation Speed", m_rotationSpeed, -360.0f, 360.0f, 1.0f); }
 
-		void onUpdate(float deltaTime) override
-		{
-			rotateY(m_rotationSpeed * deltaTime);
-		}
+		void onUpdate(float deltaTime) override { rotateY(m_rotationSpeed * deltaTime); }
 
 	private:
 		float m_rotationSpeed = 60.0f; // degrees/sec
@@ -123,10 +118,7 @@ namespace Playground
 	class Bouncer : public Core::ScriptableEntity
 	{
 	public:
-		void onCreate() override
-		{
-			exposeFloat("Bounce Multiplier", m_bounceMultiplier, 0.1f, 5.0f, 0.05f);
-		}
+		void onCreate() override { exposeFloat("Bounce Multiplier", m_bounceMultiplier, 0.1f, 5.0f, 0.05f); }
 
 		void onCollisionEnter(Core::Entity other) override
 		{
@@ -143,11 +135,7 @@ extern "C"
 {
 	DF_MODULE_API Core::ModuleInfo DF_GetModuleInfo()
 	{
-		return Core::ModuleInfo{
-			"Playground3D",
-			"1.0.0",
-			Core::DARKFIRE_API_VERSION
-		};
+		return Core::ModuleInfo{"Playground3D", "1.0.0", Core::DARKFIRE_API_VERSION};
 	}
 
 	DF_MODULE_API void DF_RegisterTypes(Core::EngineContext& ctx)

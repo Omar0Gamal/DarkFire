@@ -249,12 +249,12 @@ namespace Platform
 
 	void Input::bindAction(const std::string& actionName, KeyCode key, GamepadButton gamepadBtn)
 	{
-		s_state.actionBindings[actionName].push_back(ActionBinding{ key, gamepadBtn });
+		s_state.actionBindings[actionName].push_back(ActionBinding{key, gamepadBtn});
 	}
 
 	void Input::bindAxis(const std::string& axisName, KeyCode positiveKey, KeyCode negativeKey, GamepadAxis gamepadAxis)
 	{
-		s_state.axisBindings[axisName].push_back(AxisBinding{ positiveKey, negativeKey, gamepadAxis });
+		s_state.axisBindings[axisName].push_back(AxisBinding{positiveKey, negativeKey, gamepadAxis});
 	}
 
 	bool Input::isActionPressed(const std::string& actionName, uint32_t playerIndex) noexcept
@@ -289,7 +289,8 @@ namespace Platform
 			{
 				return true;
 			}
-			if (binding.gamepadBtn != GamepadButton::Count && isGamepadButtonJustPressed(binding.gamepadBtn, playerIndex))
+			if (binding.gamepadBtn != GamepadButton::Count &&
+				isGamepadButtonJustPressed(binding.gamepadBtn, playerIndex))
 			{
 				return true;
 			}

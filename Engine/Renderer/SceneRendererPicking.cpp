@@ -64,12 +64,8 @@ namespace Core::Renderer
 		return id;
 	}
 
-	Math::Ray SceneRenderer::unprojectRayReversedZ(
-		float screenX,
-		float screenY,
-		float viewportWidth,
-		float viewportHeight,
-		const Math::Matrix& invViewProj) noexcept
+	Math::Ray SceneRenderer::unprojectRayReversedZ(float screenX, float screenY, float viewportWidth,
+		float viewportHeight, const Math::Matrix& invViewProj) noexcept
 	{
 		// Reversed-Z NDC: Near plane is at Z = 1.0f, Far plane is at Z = 0.0f
 		const float ndcX = (2.0f * screenX) / viewportWidth - 1.0f;

@@ -48,7 +48,8 @@ namespace Core::Renderer
 				write(sub.indexCount);
 				write(sub.baseVertexLocation);
 				write(sub.localBounds);
-				uint8_t cutout = static_cast<uint8_t>((sub.isAlphaCutout ? 1u : 0u) | (sub.isTwoSided ? 2u : 0u) | (sub.isCloth ? 4u : 0u));
+				uint8_t cutout = static_cast<uint8_t>(
+					(sub.isAlphaCutout ? 1u : 0u) | (sub.isTwoSided ? 2u : 0u) | (sub.isCloth ? 4u : 0u));
 				write(cutout);
 				writeString(sub.name);
 				writeString(sub.defaultMaterialPath);
@@ -61,10 +62,7 @@ namespace Core::Renderer
 			size_t size = 0;
 			size_t offset = 0;
 
-			[[nodiscard]] bool hasRemaining(size_t bytes) const noexcept
-			{
-				return offset + bytes <= size;
-			}
+			[[nodiscard]] bool hasRemaining(size_t bytes) const noexcept { return offset + bytes <= size; }
 
 			template<typename T>
 			bool read(T& val)
@@ -113,7 +111,9 @@ namespace Core::Renderer
 				if (!read(sub.localBounds)) return false;
 				uint8_t cutout = 0;
 				if (!read(cutout)) return false;
-				sub.isAlphaCutout = (cutout & 1u) != 0u; sub.isTwoSided = (cutout & 2u) != 0u; sub.isCloth = (cutout & 4u) != 0u;
+				sub.isAlphaCutout = (cutout & 1u) != 0u;
+				sub.isTwoSided = (cutout & 2u) != 0u;
+				sub.isCloth = (cutout & 4u) != 0u;
 				if (!readString(sub.name)) return false;
 				if (!readString(sub.defaultMaterialPath)) return false;
 				return true;
@@ -193,7 +193,7 @@ namespace Core::Renderer
 			return false;
 		}
 
-		BufferReader reader{ data, size, 0 };
+		BufferReader reader{data, size, 0};
 
 		uint32_t magic = 0;
 		uint32_t version = 0;

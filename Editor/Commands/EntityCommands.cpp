@@ -101,13 +101,9 @@ namespace Editor
 	// -------------------------------------------------------------
 	// ModifyTransformCommand
 	// -------------------------------------------------------------
-	ModifyTransformCommand::ModifyTransformCommand(
-		Core::Scene* scene,
-		Core::UUID uuid,
-		const Core::TransformComponent& oldTransform,
-		const Core::TransformComponent& newTransform,
-		bool isContinuousDrag
-	)
+	ModifyTransformCommand::ModifyTransformCommand(Core::Scene* scene, Core::UUID uuid,
+		const Core::TransformComponent& oldTransform, const Core::TransformComponent& newTransform,
+		bool isContinuousDrag)
 		: m_scene(scene)
 		, m_uuid(uuid)
 		, m_oldTransform(oldTransform)
@@ -165,12 +161,8 @@ namespace Editor
 	// -------------------------------------------------------------
 	// ReparentCommand
 	// -------------------------------------------------------------
-	ReparentCommand::ReparentCommand(
-		Core::Scene* scene,
-		Core::UUID entityUuid,
-		Core::UUID oldParentUuid,
-		Core::UUID newParentUuid
-	)
+	ReparentCommand::ReparentCommand(Core::Scene* scene, Core::UUID entityUuid, Core::UUID oldParentUuid,
+		Core::UUID newParentUuid)
 		: m_scene(scene)
 		, m_entityUuid(entityUuid)
 		, m_oldParentUuid(oldParentUuid)
@@ -190,9 +182,11 @@ namespace Editor
 					{
 						Core::Matrix parentWorldInv = newParent.getWorldMatrix().Invert();
 						Core::Matrix newLocal = worldMat * parentWorldInv;
-						Core::Math::decomposeTRS(newLocal, m_newTransform.position, m_newTransform.rotation, m_newTransform.scale);
+						Core::Math::decomposeTRS(newLocal, m_newTransform.position, m_newTransform.rotation,
+							m_newTransform.scale);
 						Core::Vector3 rads = m_newTransform.rotation.ToEuler();
-						m_newTransform.eulerDegrees = Core::Vector3(Core::Math::toDegrees(rads.x), Core::Math::toDegrees(rads.y), Core::Math::toDegrees(rads.z));
+						m_newTransform.eulerDegrees = Core::Vector3(Core::Math::toDegrees(rads.x),
+							Core::Math::toDegrees(rads.y), Core::Math::toDegrees(rads.z));
 					}
 					else
 					{
@@ -201,9 +195,11 @@ namespace Editor
 				}
 				else
 				{
-					Core::Math::decomposeTRS(worldMat, m_newTransform.position, m_newTransform.rotation, m_newTransform.scale);
+					Core::Math::decomposeTRS(worldMat, m_newTransform.position, m_newTransform.rotation,
+						m_newTransform.scale);
 					Core::Vector3 rads = m_newTransform.rotation.ToEuler();
-					m_newTransform.eulerDegrees = Core::Vector3(Core::Math::toDegrees(rads.x), Core::Math::toDegrees(rads.y), Core::Math::toDegrees(rads.z));
+					m_newTransform.eulerDegrees = Core::Vector3(Core::Math::toDegrees(rads.x),
+						Core::Math::toDegrees(rads.y), Core::Math::toDegrees(rads.z));
 				}
 			}
 		}
@@ -215,7 +211,8 @@ namespace Editor
 		Core::Entity entity = m_scene->findEntityByUUID(m_entityUuid);
 		if (!entity.isValid()) return;
 
-		Core::Entity newParent = (m_newParentUuid.value() != 0) ? m_scene->findEntityByUUID(m_newParentUuid) : Core::Entity{};
+		Core::Entity newParent =
+			(m_newParentUuid.value() != 0) ? m_scene->findEntityByUUID(m_newParentUuid) : Core::Entity{};
 		entity.setParent(newParent, false);
 		entity.getTransform() = m_newTransform;
 		m_scene->updateTransforms();
@@ -227,7 +224,8 @@ namespace Editor
 		Core::Entity entity = m_scene->findEntityByUUID(m_entityUuid);
 		if (!entity.isValid()) return;
 
-		Core::Entity oldParent = (m_oldParentUuid.value() != 0) ? m_scene->findEntityByUUID(m_oldParentUuid) : Core::Entity{};
+		Core::Entity oldParent =
+			(m_oldParentUuid.value() != 0) ? m_scene->findEntityByUUID(m_oldParentUuid) : Core::Entity{};
 		entity.setParent(oldParent, false);
 		entity.getTransform() = m_oldTransform;
 		m_scene->updateTransforms();
@@ -292,9 +290,7 @@ namespace Editor
 	// -------------------------------------------------------------
 	// GroupEntitiesCommand
 	// -------------------------------------------------------------
-	GroupEntitiesCommand::GroupEntitiesCommand(
-		Core::Scene* scene,
-		const std::vector<Core::Entity>& entitiesToGroup,
+	GroupEntitiesCommand::GroupEntitiesCommand(Core::Scene* scene, const std::vector<Core::Entity>& entitiesToGroup,
 		std::string groupName)
 		: m_scene(scene)
 		, m_entities(entitiesToGroup)
@@ -362,10 +358,8 @@ namespace Editor
 
 	size_t GroupEntitiesCommand::getMemorySize() const
 	{
-		return sizeof(*this) +
-			m_entities.capacity() * sizeof(Core::Entity) +
-			m_previousParents.capacity() * sizeof(Core::Entity) +
-			m_previousTransforms.capacity() * sizeof(Core::TransformComponent) +
-			m_groupName.capacity();
+		return sizeof(*this) + m_entities.capacity() * sizeof(Core::Entity) +
+			   m_previousParents.capacity() * sizeof(Core::Entity) +
+			   m_previousTransforms.capacity() * sizeof(Core::TransformComponent) + m_groupName.capacity();
 	}
 }

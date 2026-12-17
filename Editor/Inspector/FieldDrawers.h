@@ -10,16 +10,8 @@
 namespace Editor
 {
 	// Renders standard labeled 3-axis vector control with colored X/Y/Z buttons and reset
-	bool DrawVec3Control(
-		const char* label,
-		Core::Vector3& values,
-		float resetValue = 0.0f,
-		float columnWidth = 100.0f,
-		bool* outActivated = nullptr,
-		bool* outDeactivated = nullptr,
-		bool isScale = false,
-		bool uniformScale = false
-	);
+	bool DrawVec3Control(const char* label, Core::Vector3& values, float resetValue = 0.0f, float columnWidth = 100.0f,
+		bool* outActivated = nullptr, bool* outDeactivated = nullptr, bool isScale = false, bool uniformScale = false);
 
 	// Generic reflection-driven property drawer for a single field
 	bool DrawField(const Core::FieldDesc& field, void* componentData);

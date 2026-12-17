@@ -3,7 +3,7 @@
 #include "Engine/Core/VFS/AssetPathResolver.h"
 
 #pragma warning(push)
-#pragma warning(disable: 4702 4267 4244 4189)
+#pragma warning(disable : 4702 4267 4244 4189)
 #define TINYOBJLOADER_IMPLEMENTATION
 #include <tiny_obj_loader.h>
 #pragma warning(pop)
@@ -86,7 +86,7 @@ namespace Core::Renderer
 		{
 			for (const auto& index : shape.mesh.indices)
 			{
-				IndexKey key{ index.vertex_index, index.normal_index, index.texcoord_index };
+				IndexKey key{index.vertex_index, index.normal_index, index.texcoord_index};
 				auto it = uniqueVertices.find(key);
 				if (it != uniqueVertices.end())
 				{
@@ -98,18 +98,14 @@ namespace Core::Renderer
 
 					if (index.vertex_index >= 0)
 					{
-						v.position = Math::Vector3(
-							attrib.vertices[3 * index.vertex_index + 0],
-							attrib.vertices[3 * index.vertex_index + 1],
-							attrib.vertices[3 * index.vertex_index + 2]);
+						v.position = Math::Vector3(attrib.vertices[3 * index.vertex_index + 0],
+							attrib.vertices[3 * index.vertex_index + 1], attrib.vertices[3 * index.vertex_index + 2]);
 					}
 
 					if (index.normal_index >= 0 && hasNormalsInFile)
 					{
-						v.normal = Math::Vector3(
-							attrib.normals[3 * index.normal_index + 0],
-							attrib.normals[3 * index.normal_index + 1],
-							attrib.normals[3 * index.normal_index + 2]);
+						v.normal = Math::Vector3(attrib.normals[3 * index.normal_index + 0],
+							attrib.normals[3 * index.normal_index + 1], attrib.normals[3 * index.normal_index + 2]);
 					}
 					else
 					{
@@ -118,8 +114,7 @@ namespace Core::Renderer
 
 					if (index.texcoord_index >= 0 && !attrib.texcoords.empty())
 					{
-						v.texcoord = Math::Vector2(
-							attrib.texcoords[2 * index.texcoord_index + 0],
+						v.texcoord = Math::Vector2(attrib.texcoords[2 * index.texcoord_index + 0],
 							1.0f - attrib.texcoords[2 * index.texcoord_index + 1]);
 					}
 					else
@@ -226,7 +221,8 @@ namespace Core::Renderer
 			if (t.LengthSquared() < 1e-6f)
 			{
 				// Degenerate UVs: fallback to arbitrary orthonormal basis
-				Math::Vector3 arbT = (std::abs(n.y) < 0.99f) ? n.Cross(Math::Vector3(0.0f, 1.0f, 0.0f)) : n.Cross(Math::Vector3(1.0f, 0.0f, 0.0f));
+				Math::Vector3 arbT = (std::abs(n.y) < 0.99f) ? n.Cross(Math::Vector3(0.0f, 1.0f, 0.0f))
+															 : n.Cross(Math::Vector3(1.0f, 0.0f, 0.0f));
 				arbT.Normalize();
 				vert.tangent = Math::Vector4(arbT.x, arbT.y, arbT.z, 1.0f);
 			}
@@ -240,7 +236,8 @@ namespace Core::Renderer
 				}
 				else
 				{
-					orthoT = (std::abs(n.y) < 0.99f) ? n.Cross(Math::Vector3(0.0f, 1.0f, 0.0f)) : n.Cross(Math::Vector3(1.0f, 0.0f, 0.0f));
+					orthoT = (std::abs(n.y) < 0.99f) ? n.Cross(Math::Vector3(0.0f, 1.0f, 0.0f))
+													 : n.Cross(Math::Vector3(1.0f, 0.0f, 0.0f));
 					orthoT.Normalize();
 				}
 

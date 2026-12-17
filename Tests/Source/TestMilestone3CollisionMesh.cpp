@@ -16,22 +16,16 @@ TEST_CASE("Milestone 3.2: Arbitrary TriangleMesh Collider & BVH Tree Constructio
 	// Create a pyramid/ramp mesh: 4 vertices, 4 triangles
 	std::vector<Vector3> vertices = {
 		Vector3(-2.0f, 0.0f, -2.0f), // 0
-		Vector3( 2.0f, 0.0f, -2.0f), // 1
-		Vector3( 2.0f, 0.0f,  2.0f), // 2
-		Vector3(-2.0f, 0.0f,  2.0f), // 3
-		Vector3( 0.0f, 3.0f,  0.0f)  // 4 Apex
+		Vector3(2.0f, 0.0f, -2.0f),  // 1
+		Vector3(2.0f, 0.0f, 2.0f),   // 2
+		Vector3(-2.0f, 0.0f, 2.0f),  // 3
+		Vector3(0.0f, 3.0f, 0.0f)    // 4 Apex
 	};
 
-	std::vector<uint32_t> indices = {
-		// Base (2 triangles)
-		0, 2, 1,
-		0, 3, 2,
+	std::vector<uint32_t> indices = {// Base (2 triangles)
+		0, 2, 1, 0, 3, 2,
 		// Sides (4 triangles)
-		0, 1, 4,
-		1, 2, 4,
-		2, 3, 4,
-		3, 0, 4
-	};
+		0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4};
 
 	BVH bvh;
 	bvh.build(vertices, indices);
@@ -87,7 +81,8 @@ TEST_CASE("Milestone 3.3: Directional Sweep Queries (sphereCast and boxCast)")
 	// Swept sphere radius = 0.5, origin = (0, 0, 0), target sphere at (10, 0, 0) radius 1.0
 	// Expected hit at distance = 10.0 - 1.0 - 0.5 = 8.5
 	SweepHit hitSph;
-	bool hasHitSph = physics.sphereCast(scene, Vector3(0.0f, 0.0f, 0.0f), 0.5f, Vector3(1.0f, 0.0f, 0.0f), 20.0f, hitSph);
+	bool hasHitSph =
+		physics.sphereCast(scene, Vector3(0.0f, 0.0f, 0.0f), 0.5f, Vector3(1.0f, 0.0f, 0.0f), 20.0f, hitSph);
 	CHECK(hasHitSph == true);
 	CHECK(hitSph.distance == doctest::Approx(8.5f));
 	CHECK(hitSph.normal.x == doctest::Approx(-1.0f));
@@ -96,7 +91,8 @@ TEST_CASE("Milestone 3.3: Directional Sweep Queries (sphereCast and boxCast)")
 	// Swept sphere radius = 0.5, origin = (0, 0, 0), box at z = 10.0 with size 2 (extents 1.0)
 	// Box front face is at z = 9.0. Swept sphere hits around z = 8.5
 	SweepHit hitBox;
-	bool hasHitBox = physics.sphereCast(scene, Vector3(0.0f, 0.0f, 0.0f), 0.5f, Vector3(0.0f, 0.0f, 1.0f), 20.0f, hitBox);
+	bool hasHitBox =
+		physics.sphereCast(scene, Vector3(0.0f, 0.0f, 0.0f), 0.5f, Vector3(0.0f, 0.0f, 1.0f), 20.0f, hitBox);
 	CHECK(hasHitBox == true);
 	CHECK(hitBox.distance > 8.0f);
 	CHECK(hitBox.distance < 9.0f);
@@ -104,15 +100,8 @@ TEST_CASE("Milestone 3.3: Directional Sweep Queries (sphereCast and boxCast)")
 
 	// Test boxCast against box obstacle
 	SweepHit hitBoxCast;
-	bool hasHitBoxCast = physics.boxCast(
-		scene,
-		Vector3(0.0f, 0.0f, 0.0f),
-		Vector3(0.5f, 0.5f, 0.5f),
-		Quaternion(0.0f, 0.0f, 0.0f, 1.0f),
-		Vector3(0.0f, 0.0f, 1.0f),
-		20.0f,
-		hitBoxCast
-	);
+	bool hasHitBoxCast = physics.boxCast(scene, Vector3(0.0f, 0.0f, 0.0f), Vector3(0.5f, 0.5f, 0.5f),
+		Quaternion(0.0f, 0.0f, 0.0f, 1.0f), Vector3(0.0f, 0.0f, 1.0f), 20.0f, hitBoxCast);
 	CHECK(hasHitBoxCast == true);
 	CHECK(hitBoxCast.distance > 8.0f);
 	CHECK(hitBoxCast.distance < 9.0f);
@@ -120,7 +109,8 @@ TEST_CASE("Milestone 3.3: Directional Sweep Queries (sphereCast and boxCast)")
 
 	// Test sweep in empty direction
 	SweepHit hitMiss;
-	bool hasHitMiss = physics.sphereCast(scene, Vector3(0.0f, 0.0f, 0.0f), 0.5f, Vector3(0.0f, 1.0f, 0.0f), 20.0f, hitMiss);
+	bool hasHitMiss =
+		physics.sphereCast(scene, Vector3(0.0f, 0.0f, 0.0f), 0.5f, Vector3(0.0f, 1.0f, 0.0f), 20.0f, hitMiss);
 	CHECK(hasHitMiss == false);
 }
 
@@ -150,13 +140,7 @@ TEST_CASE("Milestone 3.2: Deterministic Multi-Hit Queries, UUID Tie-Breaking & T
 
 	// Raycast deterministically selects the entity with the smaller UUID (Core::UUID(100))
 	RaycastHit hitOrderA;
-	bool hasHitOrderA = physics.raycast(
-		scene,
-		Vector3(0.0f, 0.0f, 0.0f),
-		Vector3(0.0f, 0.0f, 1.0f),
-		50.0f,
-		hitOrderA
-	);
+	bool hasHitOrderA = physics.raycast(scene, Vector3(0.0f, 0.0f, 0.0f), Vector3(0.0f, 0.0f, 1.0f), 50.0f, hitOrderA);
 	CHECK(hasHitOrderA == true);
 	CHECK(hitOrderA.entity.getUUID().value() == 100ULL);
 
@@ -179,13 +163,8 @@ TEST_CASE("Milestone 3.2: Deterministic Multi-Hit Queries, UUID Tie-Breaking & T
 	sceneReverse.updateTransforms();
 
 	RaycastHit hitOrderB;
-	bool hasHitOrderB = physics.raycast(
-		sceneReverse,
-		Vector3(0.0f, 0.0f, 0.0f),
-		Vector3(0.0f, 0.0f, 1.0f),
-		50.0f,
-		hitOrderB
-	);
+	bool hasHitOrderB =
+		physics.raycast(sceneReverse, Vector3(0.0f, 0.0f, 0.0f), Vector3(0.0f, 0.0f, 1.0f), 50.0f, hitOrderB);
 	CHECK(hasHitOrderB == true);
 	CHECK(hitOrderB.entity.getUUID().value() == 100ULL);
 
@@ -201,45 +180,24 @@ TEST_CASE("Milestone 3.2: Deterministic Multi-Hit Queries, UUID Tie-Breaking & T
 
 	// Raycast with QueryTriggerInteraction::Collide hits the trigger
 	RaycastHit hitTrigger;
-	bool hitTriggerResult = physics.raycast(
-		scene,
-		Vector3(0.0f, 0.0f, 0.0f),
-		Vector3(0.0f, 0.0f, 1.0f),
-		50.0f,
-		hitTrigger,
-		0xFFFF,
-		QueryTriggerInteraction::Collide
-	);
+	bool hitTriggerResult = physics.raycast(scene, Vector3(0.0f, 0.0f, 0.0f), Vector3(0.0f, 0.0f, 1.0f), 50.0f,
+		hitTrigger, 0xFFFF, QueryTriggerInteraction::Collide);
 	CHECK(hitTriggerResult == true);
 	CHECK(hitTrigger.entity.getUUID().value() == 300ULL);
 	CHECK(hitTrigger.distance == doctest::Approx(4.0f));
 
 	// Raycast with QueryTriggerInteraction::Ignore skips the trigger and hits the solid sphere
 	RaycastHit hitIgnore;
-	bool hitIgnoreResult = physics.raycast(
-		scene,
-		Vector3(0.0f, 0.0f, 0.0f),
-		Vector3(0.0f, 0.0f, 1.0f),
-		50.0f,
-		hitIgnore,
-		0xFFFF,
-		QueryTriggerInteraction::Ignore
-	);
+	bool hitIgnoreResult = physics.raycast(scene, Vector3(0.0f, 0.0f, 0.0f), Vector3(0.0f, 0.0f, 1.0f), 50.0f,
+		hitIgnore, 0xFFFF, QueryTriggerInteraction::Ignore);
 	CHECK(hitIgnoreResult == true);
 	CHECK(hitIgnore.entity.getUUID().value() == 100ULL);
 	CHECK(hitIgnore.distance == doctest::Approx(9.0f));
 
 	// Verify raycastAll returns hits sorted deterministically by (distance, UUID)
 	std::vector<RaycastHit> allHits;
-	physics.raycastAll(
-		scene,
-		Vector3(0.0f, 0.0f, 0.0f),
-		Vector3(0.0f, 0.0f, 1.0f),
-		50.0f,
-		allHits,
-		0xFFFF,
-		QueryTriggerInteraction::Collide
-	);
+	physics.raycastAll(scene, Vector3(0.0f, 0.0f, 0.0f), Vector3(0.0f, 0.0f, 1.0f), 50.0f, allHits, 0xFFFF,
+		QueryTriggerInteraction::Collide);
 	REQUIRE(allHits.size() == 3);
 	CHECK(allHits[0].entity.getUUID().value() == 300ULL);
 	CHECK(allHits[0].distance == doctest::Approx(4.0f));
@@ -250,14 +208,8 @@ TEST_CASE("Milestone 3.2: Deterministic Multi-Hit Queries, UUID Tie-Breaking & T
 
 	// Verify overlapSphere returns hits sorted deterministically by (distance, UUID)
 	std::vector<Entity> overlapEntities;
-	physics.overlapSphere(
-		scene,
-		Vector3(0.0f, 0.0f, 10.0f),
-		2.0f,
-		overlapEntities,
-		0xFFFF,
-		QueryTriggerInteraction::Collide
-	);
+	physics.overlapSphere(scene, Vector3(0.0f, 0.0f, 10.0f), 2.0f, overlapEntities, 0xFFFF,
+		QueryTriggerInteraction::Collide);
 	REQUIRE(overlapEntities.size() == 2);
 	CHECK(overlapEntities[0].getUUID().value() == 100ULL);
 	CHECK(overlapEntities[1].getUUID().value() == 200ULL);
@@ -305,7 +257,8 @@ TEST_CASE("Milestone 3.3: BVH vs Brute-Force Differential Raycasts, Binary Seria
 	bvh.build(vertices, indices);
 	REQUIRE(bvh.getTriangles().size() == 128);
 
-	// Shoot 50 rays at varied angles: verify bvh.raycast and bvh.raycastBruteForce agree on hit/miss and outT within 1e-4f
+	// Shoot 50 rays at varied angles: verify bvh.raycast and bvh.raycastBruteForce agree on hit/miss and outT within
+	// 1e-4f
 	uint32_t hitCount = 0;
 	for (int i = 0; i < 50; ++i)
 	{
@@ -386,11 +339,8 @@ TEST_CASE("Milestone 3.3: BVH vs Brute-Force Differential Raycasts, Binary Seria
 	meshCol.shape = ColliderShape::TriangleMesh;
 	meshCol.collisionMesh = colMesh;
 
-	TransformComponent meshTrans(
-		Vector3(10.0f, 20.0f, 30.0f),
-		Quaternion(0.0f, 0.0f, 0.0f, 1.0f),
-		Vector3(2.0f, 2.0f, 2.0f)
-	);
+	TransformComponent meshTrans(Vector3(10.0f, 20.0f, 30.0f), Quaternion(0.0f, 0.0f, 0.0f, 1.0f),
+		Vector3(2.0f, 2.0f, 2.0f));
 
 	Vector3 worldMin;
 	Vector3 worldMax;
@@ -406,16 +356,10 @@ TEST_CASE("Milestone 3.3: BVH vs Brute-Force Differential Raycasts, Binary Seria
 	capCol.shape = ColliderShape::Capsule;
 	capCol.radius = 0.5f;
 	capCol.height = 2.0f;
-	TransformComponent capTrans(
-		Vector3(0.0f, 0.2f, 0.0f),
-		Quaternion(0.0f, 0.0f, 0.0f, 1.0f),
-		Vector3(1.0f, 1.0f, 1.0f)
-	);
-	TransformComponent meshTransIdentity(
-		Vector3(0.0f, 0.0f, 0.0f),
-		Quaternion(0.0f, 0.0f, 0.0f, 1.0f),
-		Vector3(1.0f, 1.0f, 1.0f)
-	);
+	TransformComponent capTrans(Vector3(0.0f, 0.2f, 0.0f), Quaternion(0.0f, 0.0f, 0.0f, 1.0f),
+		Vector3(1.0f, 1.0f, 1.0f));
+	TransformComponent meshTransIdentity(Vector3(0.0f, 0.0f, 0.0f), Quaternion(0.0f, 0.0f, 0.0f, 1.0f),
+		Vector3(1.0f, 1.0f, 1.0f));
 
 	Vector3 capNormal;
 	float capPen = 0.0f;
@@ -424,33 +368,22 @@ TEST_CASE("Milestone 3.3: BVH vs Brute-Force Differential Raycasts, Binary Seria
 	CHECK(capPen > 0.0f);
 
 	// TestColliderPair: ConvexMesh vs ConvexMesh
-	std::vector<Vector3> convexVerts = {
-		Vector3(-1.0f, -1.0f, -1.0f),
-		Vector3( 1.0f, -1.0f, -1.0f),
-		Vector3( 1.0f,  1.0f, -1.0f),
-		Vector3(-1.0f,  1.0f, -1.0f),
-		Vector3( 0.0f,  0.0f,  1.0f)
-	};
+	std::vector<Vector3> convexVerts = {Vector3(-1.0f, -1.0f, -1.0f), Vector3(1.0f, -1.0f, -1.0f),
+		Vector3(1.0f, 1.0f, -1.0f), Vector3(-1.0f, 1.0f, -1.0f), Vector3(0.0f, 0.0f, 1.0f)};
 	auto convexMesh = std::make_shared<CollisionMesh>();
 	convexMesh->vertices = convexVerts;
 
 	ColliderComponent convA;
 	convA.shape = ColliderShape::ConvexMesh;
 	convA.collisionMesh = convexMesh;
-	TransformComponent transConvA(
-		Vector3(0.0f, 0.0f, 0.0f),
-		Quaternion(0.0f, 0.0f, 0.0f, 1.0f),
-		Vector3(1.0f, 1.0f, 1.0f)
-	);
+	TransformComponent transConvA(Vector3(0.0f, 0.0f, 0.0f), Quaternion(0.0f, 0.0f, 0.0f, 1.0f),
+		Vector3(1.0f, 1.0f, 1.0f));
 
 	ColliderComponent convB;
 	convB.shape = ColliderShape::ConvexMesh;
 	convB.collisionMesh = convexMesh;
-	TransformComponent transConvB(
-		Vector3(0.5f, 0.0f, 0.0f),
-		Quaternion(0.0f, 0.0f, 0.0f, 1.0f),
-		Vector3(1.0f, 1.0f, 1.0f)
-	);
+	TransformComponent transConvB(Vector3(0.5f, 0.0f, 0.0f), Quaternion(0.0f, 0.0f, 0.0f, 1.0f),
+		Vector3(1.0f, 1.0f, 1.0f));
 
 	Vector3 convNormal;
 	float convPen = 0.0f;
@@ -460,11 +393,8 @@ TEST_CASE("Milestone 3.3: BVH vs Brute-Force Differential Raycasts, Binary Seria
 
 	// TestColliderPair: Concave TriangleMesh vs TriangleMesh returns false
 	ColliderComponent meshCol2 = meshCol;
-	TransformComponent transMesh2(
-		Vector3(0.0f, 0.0f, 0.0f),
-		Quaternion(0.0f, 0.0f, 0.0f, 1.0f),
-		Vector3(1.0f, 1.0f, 1.0f)
-	);
+	TransformComponent transMesh2(Vector3(0.0f, 0.0f, 0.0f), Quaternion(0.0f, 0.0f, 0.0f, 1.0f),
+		Vector3(1.0f, 1.0f, 1.0f));
 	Vector3 triTriNormal;
 	float triTriPen = 0.0f;
 	bool triTriCollided = TestColliderPair(meshCol, meshTransIdentity, meshCol2, transMesh2, triTriNormal, triTriPen);

@@ -46,7 +46,7 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
 | 1 | Safety net: baselines, `Gate.bat`, `image_diff.py`, `audit_metrics.py`, this file | done | see log |
 | 2 | Fast test loop: on-disk cache for runtime-compiled shaders | done | test run without cooked shaders: 15 min → 61 s cold, 9 s warm |
 | 3 | Formatting: fix `.clang-format`, format once, enforce in CI | done | 0 files need formatting; CI checks it |
-| 4 | Naming: `.clang-tidy` identifier naming, camelCase functions | | |
+| 4 | Naming: `.clang-tidy` identifier naming, camelCase functions | done | 0 naming violations (clang-tidy); CI checks changed files |
 | 5 | Namespaces: everything under `df::` | | |
 | 6 | Errors: no `catch(...)` / `throw` in first-party code | | |
 | 7 | Layering: `Engine/Core` depends on nothing above it | | |
@@ -106,3 +106,18 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
 - CI installs clang-format 21.1.8 from PyPI and runs `Scripts/check_format.py`; CI no longer triggers on the deleted
   `v2-engine` branch.
 - Gate: 177/177 tests, 15/15 images exact.
+
+### Step 4: naming
+- `.clang-tidy` encodes the conventions (types PascalCase, functions/methods camelCase, private/protected members
+  `m_`). Before: 420 declarations violated them (282 functions, 153 methods, 11 type aliases, 1 struct, counted
+  across all TUs). After: **0** (`python Scripts/check_naming.py`, all 244 sources).
+- Renames keep acronyms (`computeDDGIBVHSceneHash`, `aabbOverlap`) instead of clang-tidy's own fix
+  (`computeDdgibvhSceneHash`), using the reference locations clang-tidy exports. Macro bodies and code in inactive
+  `#if` branches were fixed from build errors in all four configurations (Debug, Release, Debug-ASan, Dist).
+- The memory/profiler/benchmark classes and `Result` had PascalCase aliases next to camelCase functions; the aliases
+  are gone (`Result::Ok/Err` → `ok/error`).
+- Kept by design (documented in `conventions.md`): exported `DF_*` entry points and `PFN_DF_*` typedefs, ImGui backend
+  functions, HLSL mirror types in `Bindings.h`.
+- `Scripts/gen_compile_commands.py` builds `compile_commands.json` from the generated `.vcxproj` files (also gives
+  clangd working include paths).
+- Gate: 177/177 tests, 15/15 images exact; Debug-ASan tests 177/177.

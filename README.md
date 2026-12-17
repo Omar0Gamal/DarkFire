@@ -75,7 +75,7 @@ Latest run (2026-12-17, Release, NVIDIA GeForce RTX 3050 Ti Laptop GPU, 1280×72
 - PBR: Cook-Torrance GGX / Smith with multi-scatter energy compensation, Charlie sheen for cloth: [`Engine/Shaders/BRDF.hlsli`](Engine/Shaders/BRDF.hlsli), [`Engine/Shaders/Lighting.hlsli`](Engine/Shaders/Lighting.hlsli)
 - Image-based lighting with prefiltered environment maps and a split-sum BRDF LUT: [`Engine/Renderer/Passes/IBLProbePass.cpp`](Engine/Renderer/Passes/IBLProbePass.cpp)
 - Cascaded directional shadow maps and a spot-light shadow atlas: [`Engine/Renderer/Passes/ShadowPass.cpp`](Engine/Renderer/Passes/ShadowPass.cpp), [`Engine/Renderer/ShadowAtlasAllocator.cpp`](Engine/Renderer/ShadowAtlasAllocator.cpp)
-- DDGI (dynamic diffuse GI with probe relocation): [`Engine/Renderer/Passes/DDGIPass.cpp`](Engine/Renderer/Passes/DDGIPass.cpp). Validated on the Cornell-box and leak tests; complex scenes currently trace against box proxies, with triangle-BVH tracing next.
+- DDGI (dynamic diffuse GI) with probe relocation, tracing rays against a triangle BVH built from the scene meshes: [`Engine/Renderer/Passes/DDGIPass.cpp`](Engine/Renderer/Passes/DDGIPass.cpp), [`Engine/Renderer/Passes/DDGIBVHBuilder.cpp`](Engine/Renderer/Passes/DDGIBVHBuilder.cpp). Validated on the Cornell-box and leak tests.
 - GTAO ambient occlusion with a depth-aware blur: [`Engine/Shaders/SSAOPS.hlsl`](Engine/Shaders/SSAOPS.hlsl)
 - TAA with history clamping and motion rejection: [`Engine/Shaders/TAAPS.hlsl`](Engine/Shaders/TAAPS.hlsl)
 - Post: bloom, screen-space reflections, local exposure, ACES and AgX tonemapping: [`Engine/Renderer/Passes/PostProcessPass.cpp`](Engine/Renderer/Passes/PostProcessPass.cpp), [`Engine/Shaders/TonemapPS.hlsl`](Engine/Shaders/TonemapPS.hlsl)
@@ -103,7 +103,6 @@ The earlier version of the engine on [`archive/v1`](../../tree/archive/v1) has t
 
 ## Roadmap
 
-- **DDGI against the triangle BVH**, so complex scenes like Sponza get correct probe visibility instead of box proxies.
 - **Render-pass and `SceneRenderer` refactor** into smaller, independently testable passes.
 - **Per-pass tests** that extend the validation suite to individual passes.
 - **Measured performance numbers** (GPU timings per pass on reference scenes) in this README.

@@ -26,7 +26,7 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
 | Functions > 60 lines (heuristic) | 218 | 251 (line wrapping in step 3) |
 | `SceneRenderer` `m_` fields | 226 | 228 |
 | Header function names PascalCase / camelCase (heuristic, includes constructors) | 535 / 2061 | 546 / 2085 |
-| Top-level namespaces | Core, Editor, Physics, Runtime, Platform, dfcook, Audio | same |
+| Top-level namespaces | Core, Editor, Physics, Runtime, Platform, dfcook, Audio | `df` (+ game templates) |
 | `try` / `throw` / `catch(...)` | 28 / 5 / 22 | 28 / 5 / 22 |
 | Upward includes from `Engine/Core` | 9 in 7 files | 9 in 7 files |
 | `Engine/Runtime` files including ImGui | 4 | 4 |
@@ -47,7 +47,7 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
 | 2 | Fast test loop: on-disk cache for runtime-compiled shaders | done | test run without cooked shaders: 15 min → 61 s cold, 9 s warm |
 | 3 | Formatting: fix `.clang-format`, format once, enforce in CI | done | 0 files need formatting; CI checks it |
 | 4 | Naming: `.clang-tidy` identifier naming, camelCase functions | done | 0 naming violations (clang-tidy); CI checks changed files |
-| 5 | Namespaces: everything under `df::` | | |
+| 5 | Namespaces: everything under `df::` | done | one root, `df` |
 | 6 | Errors: no `catch(...)` / `throw` in first-party code | | |
 | 7 | Layering: `Engine/Core` depends on nothing above it | | |
 | 8 | `SceneRenderer` passes moved onto `RenderGraph` | | |
@@ -121,3 +121,14 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
 - `Scripts/gen_compile_commands.py` builds `compile_commands.json` from the generated `.vcxproj` files (also gives
   clangd working include paths).
 - Gate: 177/177 tests, 15/15 images exact; Debug-ASan tests 177/177.
+
+### Step 5: namespaces
+- Mapping: `Core` → `df`; `Core::Renderer/RHI/Network/UI/Math` → `df::renderer/rhi/net/ui/math`; top-level
+  `Physics/Runtime/Platform/Audio/Editor` → `df::physics/runtime/platform/audio/editor`; `dfcook` → `df::cook`.
+- Deviation from the plan text (`df::core`): core types sit directly in `df` (`df::Scene`, `df::Result`). With
+  `df::core` as a sibling of `df::renderer`, every unqualified core name used inside the modules would have stopped
+  resolving; directly in `df` they resolve exactly as they did inside `Core`.
+- Done by a one-off transform over namespace declarations and qualified-name chains (stopping at the first segment
+  that is not a namespace, so `MemoryTag::Renderer` and `ImGui::` are untouched). All four configurations built with
+  no fixes needed.
+- Gate: 177/177 tests, 15/15 images exact; Debug-ASan 177/177; cook + headless smoke test pass.

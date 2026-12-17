@@ -44,7 +44,7 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
 | :-: | :--- | :--- | :--- |
 | 0 | Housekeeping: reset dirty submodules, delete stale local branches, move private notes out of the repo | done | (no commit) |
 | 1 | Safety net: baselines, `Gate.bat`, `image_diff.py`, `audit_metrics.py`, this file | done | see log |
-| 2 | Fast test loop: on-disk cache for runtime-compiled shaders | | |
+| 2 | Fast test loop: on-disk cache for runtime-compiled shaders | done | test run without cooked shaders: 15 min → 61 s cold, 9 s warm |
 | 3 | Formatting: fix `.clang-format`, format once, enforce in CI | | |
 | 4 | Naming: `.clang-tidy` identifier naming, camelCase functions | | |
 | 5 | Namespaces: everything under `df::` | | |
@@ -79,3 +79,17 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
   Local Debug-ASan run: 177/177 pass, no ASan reports.
 - Noted for step 9/10: `Editor/PlaySession.cpp`, `Editor/Panels/PackagingModal.cpp` and `Tools/dfcook/dfcookMain.cpp`
   also hard-code `bin/Debug-…`/`bin/Release-…` paths.
+
+### Step 2: shader bytecode cache
+- `ShaderLibrary::compileSource` now caches bytecode in `%TEMP%\DarkFire\ShaderCache\<hash>.dxbc`. The key is an
+  FNV-1a hash of the fully preprocessed source (so any included file counts), entry point, profile, compile flags,
+  `D3D_COMPILER_VERSION` and a cache version string. Files are written to a temp name and renamed, so concurrent
+  processes never read a partial file. Any cache failure falls back to a normal compile.
+- `Tests.exe` (Release) with `Build/Engine/Cooked/Shaders` hidden, i.e. a fresh clone: **15 min 3 s before**,
+  **61 s** with an empty cache, **9 s** with a warm cache. 51 entries, 1.2 MB.
+- Gate: Debug + Release build, 177/177 tests, 15/15 images exact.
+- **Open item (renderer bug, pre-existing):** the first validation run after the gate's earlier work differed in
+  tests 1–3 (white furnace, PBR matrix, Macbeth; up to 248 levels) and failed test 3. Three later runs with an empty
+  shader cache and one with a warm cache were all bit-exact, and nothing else is cached on disk. Likely cause: those
+  tests read a GPU resource that is never cleared, so they see whatever the previous process left in VRAM.
+  To investigate in step 8 (each pass will own and clear its targets). If the gate fails only in tests 1–3, re-run it.

@@ -4,9 +4,12 @@
 #include "Engine/Runtime/EngineContext.h"
 
 #include <chrono>
+#include <cstdio>
 #include <d3dcompiler.h>
 #include <fstream>
 #include <filesystem>
+#include <process.h>
+#include <string_view>
 
 namespace Core::Renderer
 {
@@ -74,6 +77,114 @@ namespace Core::Renderer
 				}
 			}
 			return anyFound;
+		}
+
+		// On-disk cache for runtime-compiled bytecode. Without it, every ShaderLibrary instance (each test, each
+		// process launch) recompiles every shader that has no fresh cooked .cso, which made a fresh clone's test
+		// run take ~30 minutes instead of under one.
+		constexpr uint64_t kFnvOffset = 14695981039346656037ULL;
+		constexpr uint64_t kFnvPrime = 1099511628211ULL;
+		constexpr std::string_view kShaderCacheVersion = "df-shader-cache-v1";
+
+		void hashBytes(uint64_t& hash, std::string_view bytes)
+		{
+			for (const char c : bytes)
+			{
+				hash ^= static_cast<uint8_t>(c);
+				hash *= kFnvPrime;
+			}
+			hash ^= 0xFFu; // field separator so ("ab","c") and ("a","bc") differ
+			hash *= kFnvPrime;
+		}
+
+		std::filesystem::path shaderCacheDirectory()
+		{
+			std::error_code ec;
+			const std::filesystem::path tempDir = std::filesystem::temp_directory_path(ec);
+			if (ec)
+			{
+				return {};
+			}
+			return tempDir / "DarkFire" / "ShaderCache";
+		}
+
+		// Expands #includes and defines so the cache key changes whenever any included file changes.
+		bool preprocessShader(
+			const std::string& source,
+			const std::string& sourceName,
+			const D3D_SHADER_MACRO* defines,
+			std::string& outPreprocessed)
+		{
+			ID3DBlob* codeBlob = nullptr;
+			ID3DBlob* errorBlob = nullptr;
+			const HRESULT hr = D3DPreprocess(
+				source.data(), source.size(), sourceName.c_str(), defines,
+				D3D_COMPILE_STANDARD_FILE_INCLUDE, &codeBlob, &errorBlob);
+			if (errorBlob)
+			{
+				errorBlob->Release();
+			}
+			if (FAILED(hr) || !codeBlob)
+			{
+				if (codeBlob)
+				{
+					codeBlob->Release();
+				}
+				return false;
+			}
+			outPreprocessed.assign(static_cast<const char*>(codeBlob->GetBufferPointer()), codeBlob->GetBufferSize());
+			codeBlob->Release();
+			return true;
+		}
+
+		bool readCachedBytecode(const std::filesystem::path& path, std::vector<uint8_t>& outBytecode)
+		{
+			std::ifstream file(path, std::ios::binary | std::ios::ate);
+			if (!file.is_open())
+			{
+				return false;
+			}
+			const std::streamoff size = file.tellg();
+			if (size <= 0)
+			{
+				return false;
+			}
+			outBytecode.resize(static_cast<size_t>(size));
+			file.seekg(0, std::ios::beg);
+			file.read(reinterpret_cast<char*>(outBytecode.data()), size);
+			return file.good();
+		}
+
+		void writeCachedBytecode(const std::filesystem::path& path, const std::vector<uint8_t>& bytecode)
+		{
+			std::error_code ec;
+			std::filesystem::create_directories(path.parent_path(), ec);
+			if (ec)
+			{
+				return;
+			}
+			// Write to a unique temp file, then rename, so concurrent processes never read a partial file.
+			const std::filesystem::path tempPath =
+				path.string() + "." + std::to_string(_getpid()) + ".tmp";
+			{
+				std::ofstream file(tempPath, std::ios::binary | std::ios::trunc);
+				if (!file.is_open())
+				{
+					return;
+				}
+				file.write(reinterpret_cast<const char*>(bytecode.data()), static_cast<std::streamsize>(bytecode.size()));
+				if (!file.good())
+				{
+					file.close();
+					std::filesystem::remove(tempPath, ec);
+					return;
+				}
+			}
+			std::filesystem::rename(tempPath, path, ec);
+			if (ec)
+			{
+				std::filesystem::remove(tempPath, ec);
+			}
 		}
 	}
 
@@ -227,6 +338,30 @@ namespace Core::Renderer
 		flags |= D3DCOMPILE_OPTIMIZATION_LEVEL3;
 #endif
 
+		std::filesystem::path cachePath;
+		const std::filesystem::path cacheDir = shaderCacheDirectory();
+		std::string preprocessed;
+		if (!cacheDir.empty() && preprocessShader(source, sourceName, defines.data(), preprocessed))
+		{
+			uint64_t hash = kFnvOffset;
+			hashBytes(hash, kShaderCacheVersion);
+			hashBytes(hash, std::to_string(D3D_COMPILER_VERSION));
+			hashBytes(hash, profile);
+			hashBytes(hash, entryPoint);
+			hashBytes(hash, std::to_string(flags));
+			hashBytes(hash, preprocessed);
+
+			char hashText[17] = {};
+			std::snprintf(hashText, sizeof(hashText), "%016llx", static_cast<unsigned long long>(hash));
+			cachePath = cacheDir / (std::string(hashText) + ".dxbc");
+
+			std::vector<uint8_t> cached;
+			if (readCachedBytecode(cachePath, cached))
+			{
+				return Result<std::vector<uint8_t>, std::string>::ok(std::move(cached));
+			}
+		}
+
 		ID3DBlob* codeBlob = nullptr;
 		ID3DBlob* errorBlob = nullptr;
 
@@ -272,6 +407,10 @@ namespace Core::Renderer
 			static_cast<const uint8_t*>(codeBlob->GetBufferPointer()) + codeBlob->GetBufferSize());
 		codeBlob->Release();
 
+		if (!cachePath.empty())
+		{
+			writeCachedBytecode(cachePath, bytecode);
+		}
 		return Result<std::vector<uint8_t>, std::string>::ok(std::move(bytecode));
 	}
 }

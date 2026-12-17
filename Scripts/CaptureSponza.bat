@@ -1,5 +1,6 @@
 @echo off
-rem Captures Sponza at the reference camera and measures it against the Unity reference.
+rem Captures Sponza at the reference camera. If a local reference image exists at
+rem artifacts\reference\sponza_reference.png (not in the repo), it is compared against it.
 rem Usage: Scripts\CaptureSponza.bat [Release|Debug] [--gate]
 rem Output: artifacts\sponza\ (lit + debug views 1/2/3/9, sponza_lit.metrics.json)
 setlocal enabledelayedexpansion
@@ -14,7 +15,7 @@ if /I "%~2"=="--gate" set GATE=--gate
 set PLAYER=bin\%CONFIG%-windows-x86_64\Player\Player.exe
 set PROJECT=Templates\GraphicsTest3D\Project.dfproj
 set SCENE=Scenes/SponzaAtrium.scene
-set REF=Docs\images\sponza_unity_match.png
+set REF=artifacts\reference\sponza_reference.png
 set OUT=artifacts\sponza
 set FRAMES=240
 
@@ -24,8 +25,11 @@ if not exist "%PLAYER%" (
 )
 if not exist "%OUT%" mkdir "%OUT%"
 
-echo [Sponza] Lit capture + reference comparison...
-"%PLAYER%" --project %PROJECT% --scene %SCENE% --frames %FRAMES% --screenshot %OUT%\sponza_lit.png --compare-ref %REF% --metrics-out %OUT%\sponza_lit.metrics.json %GATE% > %OUT%\log_lit.txt 2>&1
+set COMPARE=
+if exist "%REF%" set COMPARE=--compare-ref %REF% --metrics-out %OUT%\sponza_lit.metrics.json %GATE%
+
+echo [Sponza] Lit capture...
+"%PLAYER%" --project %PROJECT% --scene %SCENE% --frames %FRAMES% --screenshot %OUT%\sponza_lit.png %COMPARE% > %OUT%\log_lit.txt 2>&1
 set RESULT=%ERRORLEVEL%
 
 rem 1 = clay, 2 = SSAO, 3 = DDGI irradiance, 9 = albedo

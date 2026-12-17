@@ -50,3 +50,10 @@ artifacts/
 
 # Amazon Lumberyard Bistro (CC-BY 4.0, ~1.7 GB) - local junction to an external download, see Docs
 /Templates/GraphicsTest3D/Assets/Models/Bistro
+
+# Serena MCP local state
+.serena/
+
+# Graphics validation suite also writes these to the working directory
+/validation_report.md
+/validation_pbr_matrix.png

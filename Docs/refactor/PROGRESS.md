@@ -54,7 +54,7 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
 | 9 | Long functions: none over 120 lines | partly | 12 longest split; 100 → 91 over 120 lines (clang-tidy); CI ratchet blocks new ones |
 | 10 | `EngineContext` and singletons | partly | `EditorContext` typed; singleton policy written down; no injection rewrite |
 | 11 | Ownership (`shared_ptr<Scene>`) and `const_cast` audit | done | audited; 1 `const_cast` removed, the rest are API boundaries; `shared_ptr<Scene>` kept (shared editor ownership) |
-| 12 | Tests organised by module | | |
+| 12 | Tests organised by module | done | 43 files moved into 12 module folders; same 180 cases |
 | 13 | Test gaps: VFS, ThreadPool, dfcook, Audio, RenderGraph | | |
 | 14 | Feature: work-stealing ThreadPool | | |
 | 15 | Feature: zstd-compressed PAKs (`DFPK` v2) | | |
@@ -238,3 +238,11 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
     which is not marked `const` but does not modify the matrix.
   - Kept, noted: `Scene::findEntityByUUID` / `findEntityByName` are `const` but return a mutable `Entity`. Fixing that
     needs a read-only entity handle type; left for later.
+
+### Step 12: tests by module
+- `Tests/Source/` now has one folder per module (Core, Repository, RHI, Renderer, Physics, Audio, Network, UI,
+  Runtime, Tools, Editor, Templates); files are named after what they test (`TestMilestone3PhysicsCore.cpp` became
+  `Physics/PhysicsCoreTests.cpp`). Only `Main.cpp` stays at the top.
+- Moves only: no test case, suite name or assertion changed (two header comments name the moved sibling file).
+  The premake glob `Tests/Source/**.cpp` was already recursive, so `premake5.lua` needed no change.
+- Gate: PASS, 180/180, 15/15 images.

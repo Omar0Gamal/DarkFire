@@ -1,4 +1,4 @@
-// Live D3D11 graphics validation tests (same suite as TestGbufferAndGI.cpp); skipped by default.
+// Live D3D11 graphics validation tests (same suite as Renderer/GBufferAndGITests.cpp); skipped by default.
 #include "Engine/Core/Log/Log.h"
 #include "Engine/Core/Scene/Scene.h"
 #include "Engine/Core/Scene/Entity.h"

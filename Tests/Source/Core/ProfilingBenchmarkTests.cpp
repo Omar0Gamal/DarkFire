@@ -97,6 +97,133 @@ static void printBenchmarkReport(const std::vector<BenchmarkResults>& reports)
 			  << std::endl;
 }
 
+namespace
+{
+	// Gameplay-side systems ticked alongside each benchmark frame so the profile shows a realistic CPU load.
+	struct BenchSubsystems
+	{
+		df::platform::InputActionMap inputMap;
+		df::renderer::TextureStreamer textureStreamer;
+		df::renderer::Skeleton skeleton;
+		df::renderer::AnimationStateMachine asmController;
+		std::vector<Matrix4x4> bonePalette;
+		df::physics::PhysicsWorld physics;
+		df::physics::KinematicCharacterController kcc;
+		df::Entity charEnt;
+		ShaderLibrary shaderLib;
+		GpuParticleSimulator gpuParticles;
+		GpuParticleParams particleParams{};
+		std::vector<Vector3> trailPts = {Vector3(0.0f, 0.0f, 0.0f), Vector3(0.0f, 1.0f, 1.0f)};
+		std::vector<RibbonVertex> ribbonVerts;
+		std::vector<uint32_t> ribbonIdx;
+		df::ui::UICanvas uiCanvas;
+		df::ui::RectTransform uiRect{};
+		df::ui::ComputedRect parentRect;
+		df::ui::UIBatcher uiBatcher;
+		df::ui::UIFocusNavigator uiNavigator;
+		df::ui::NineSliceBorder uiBorder{8.0f, 8.0f, 8.0f, 8.0f};
+		uint32_t m_width;
+		uint32_t m_height;
+
+		BenchSubsystems(IRHIDevice& device, Scene& scene, uint32_t width, uint32_t height)
+			: textureStreamer(device, 1024 * 1024)
+			, shaderLib(device)
+			, gpuParticles(device, shaderLib, 1024)
+			, parentRect{0.0f, 0.0f, static_cast<float>(width), static_cast<float>(height)}
+			, uiBatcher(device, shaderLib)
+			, m_width(width)
+			, m_height(height)
+		{
+			df::platform::ActionBindingDesc jumpDesc{};
+			jumpDesc.key = df::platform::KeyCode::Space;
+			inputMap.addAction("Jump", jumpDesc);
+			df::platform::AxisBindingDesc fwdDesc{};
+			fwdDesc.positiveKey = df::platform::KeyCode::W;
+			fwdDesc.negativeKey = df::platform::KeyCode::S;
+			inputMap.addAxis("MoveForward", fwdDesc);
+
+			textureStreamer.requestMipResidency("Assets/Models/Sponza/Lion_Albedo.dds", 0, 10.0f,
+				Vector3(0.0f, 0.0f, 0.0f), 256 * 1024);
+
+			uint32_t rBone = skeleton.addBone("Root", -1, Matrix4x4::CreateTranslation(0.0f, 0.0f, 0.0f));
+			(void)skeleton.addBone("Spine", static_cast<int32_t>(rBone),
+				Matrix4x4::CreateTranslation(0.0f, 1.0f, 0.0f));
+			auto idleClip = std::make_shared<df::renderer::AnimationClip>("Idle", 2.0f);
+			idleClip->addPositionKey(0, 0.0f, Vector3(0.0f, 0.0f, 0.0f));
+			idleClip->addPositionKey(0, 2.0f, Vector3(0.0f, 0.0f, 0.0f));
+			asmController.addState({"Idle", idleClip, true, 1.0f});
+			asmController.setState("Idle", 0.0f);
+			bonePalette.assign(skeleton.getBoneCount(), Matrix4x4());
+
+			physics.init(Vector3(0.0f, -9.81f, 0.0f), 1.0f / 60.0f);
+			charEnt = scene.createEntity("BenchChar");
+			charEnt.getTransform().position = Vector3(0.0f, 1.0f, 0.0f);
+
+			particleParams.maxParticles = 1024;
+			particleParams.emissionRate = 200.0f;
+
+			uiCanvas.setReferenceResolution(width, height);
+			uiRect.sizeDelta = Vector2(300.0f, 100.0f);
+			uiNavigator.registerWidget(df::ui::FocusWidget{1, df::ui::ComputedRect{10.0f, 10.0f, 100.0f, 50.0f}, true});
+		}
+
+		void tick(Scene& scene, const std::shared_ptr<IDeviceContext>& ctx, const std::shared_ptr<IGpuTexture>& target)
+		{
+			(void)inputMap.isActionPressed("Jump");
+			(void)inputMap.getAxis("MoveForward");
+			textureStreamer.update(Vector3(0.0f, 1.0f, 0.0f), 0.016f);
+			asmController.update(0.016f, bonePalette, skeleton);
+			kcc.move(scene, physics, charEnt, Vector3(0.0f, -0.05f, 0.0f), 0.016f);
+			gpuParticles.simulateStepCPU(0.016f, particleParams);
+			GpuParticleSimulator::generateRibbonStrip(trailPts, Vector3(0.0f, 1.0f, 0.0f), 0.2f, ribbonVerts,
+				ribbonIdx);
+			(void)uiCanvas.solveRect(uiRect, parentRect);
+			(void)uiNavigator.navigate(df::ui::NavDirection::Down);
+			uiBatcher.begin(m_width, m_height);
+			uiBatcher.drawNineSlice(df::ui::ComputedRect{10.0f, 10.0f, 200.0f, 60.0f}, target, uiBorder,
+				Color(1, 1, 1, 1), 64, 64);
+			uiBatcher.drawSprite(df::ui::ComputedRect{20.0f, 20.0f, 40.0f, 40.0f}, target, Color(1, 1, 1, 1));
+			if (ctx) uiBatcher.end(*ctx);
+		}
+	};
+
+	// Average, min, max and 1%-low frame times plus renderer and context counters for one scene/pipeline run.
+	BenchmarkResults summarizeRun(const std::vector<double>& frameTimesMs, const std::string& sceneLabel,
+		uint8_t pipelineMode, IRHIDevice& device, SceneRenderer& renderer, const std::shared_ptr<IDeviceContext>& ctx,
+		double extTimeMs)
+	{
+		std::vector<double> sorted = frameTimesMs;
+		std::sort(sorted.begin(), sorted.end());
+
+		double sum = std::accumulate(sorted.begin(), sorted.end(), 0.0);
+		double avg = sum / static_cast<double>(sorted.size());
+		size_t p99Idx = static_cast<size_t>(static_cast<double>(sorted.size()) * 0.99);
+		if (p99Idx >= sorted.size()) p99Idx = sorted.size() - 1;
+
+		auto ctxStats = ctx ? ctx->getStats() : ContextStats{};
+
+		BenchmarkResults res{};
+		res.sceneName = sceneLabel;
+		res.pipelineName = (pipelineMode == 1) ? "Deferred PBR" : "Forward+";
+		res.deviceBackend = device.getBackendName();
+		res.drawCalls = renderer.getDrawCallCount();
+		res.batchCount = renderer.getBatchCount();
+		res.instanceCount = renderer.getInstanceCount();
+		res.stateChanges = ctxStats.stateChanges;
+		res.redundantBindsSkipped = ctxStats.redundantBindsSkipped;
+		res.uploadRingBytes = renderer.getUploadRing().getAllocatedBytes();
+		res.avgFrameTimeMs = avg;
+		res.minFrameTimeMs = sorted.front();
+		res.maxFrameTimeMs = sorted.back();
+		res.p99FrameTimeMs = sorted[p99Idx];
+		res.avgFps = (avg > 0.0) ? (1000.0 / avg) : 0.0;
+		res.low1Fps = (res.p99FrameTimeMs > 0.0) ? (1000.0 / res.p99FrameTimeMs) : 0.0;
+		res.extractionTimeMs = extTimeMs;
+		return res;
+	}
+
+}
+
 TEST_SUITE("Full Engine Profiling & Bottleneck Analysis" * doctest::skip())
 {
 	TEST_CASE("Profile: Playground3D and GraphicsTest3D Sponza Atrium under Real Workloads")
@@ -163,56 +290,7 @@ TEST_SUITE("Full Engine Profiling & Bottleneck Analysis" * doctest::skip())
 
 			auto ctx = device->getImmediate();
 
-			// Phase E benchmark subsystem setup
-			df::platform::InputActionMap inputMap;
-			df::platform::ActionBindingDesc jumpDesc{};
-			jumpDesc.key = df::platform::KeyCode::Space;
-			inputMap.addAction("Jump", jumpDesc);
-			df::platform::AxisBindingDesc fwdDesc{};
-			fwdDesc.positiveKey = df::platform::KeyCode::W;
-			fwdDesc.negativeKey = df::platform::KeyCode::S;
-			inputMap.addAxis("MoveForward", fwdDesc);
-
-			df::renderer::TextureStreamer textureStreamer(*device, 1024 * 1024);
-			textureStreamer.requestMipResidency("Assets/Models/Sponza/Lion_Albedo.dds", 0, 10.0f,
-				Vector3(0.0f, 0.0f, 0.0f), 256 * 1024);
-
-			df::renderer::Skeleton skeleton;
-			uint32_t rBone = skeleton.addBone("Root", -1, Matrix4x4::CreateTranslation(0.0f, 0.0f, 0.0f));
-			(void)skeleton.addBone("Spine", static_cast<int32_t>(rBone),
-				Matrix4x4::CreateTranslation(0.0f, 1.0f, 0.0f));
-			auto idleClip = std::make_shared<df::renderer::AnimationClip>("Idle", 2.0f);
-			idleClip->addPositionKey(0, 0.0f, Vector3(0.0f, 0.0f, 0.0f));
-			idleClip->addPositionKey(0, 2.0f, Vector3(0.0f, 0.0f, 0.0f));
-			df::renderer::AnimationStateMachine asmController;
-			asmController.addState({"Idle", idleClip, true, 1.0f});
-			asmController.setState("Idle", 0.0f);
-			std::vector<Matrix4x4> bonePalette(skeleton.getBoneCount(), Matrix4x4());
-
-			df::physics::PhysicsWorld physics;
-			physics.init(Vector3(0.0f, -9.81f, 0.0f), 1.0f / 60.0f);
-			df::physics::KinematicCharacterController kcc;
-			auto charEnt = scene.createEntity("BenchChar");
-			charEnt.getTransform().position = Vector3(0.0f, 1.0f, 0.0f);
-
-			ShaderLibrary shaderLib(*device);
-			GpuParticleSimulator gpuParticles(*device, shaderLib, 1024);
-			GpuParticleParams particleParams{};
-			particleParams.maxParticles = 1024;
-			particleParams.emissionRate = 200.0f;
-			std::vector<Vector3> trailPts = {Vector3(0.0f, 0.0f, 0.0f), Vector3(0.0f, 1.0f, 1.0f)};
-			std::vector<RibbonVertex> ribbonVerts;
-			std::vector<uint32_t> ribbonIdx;
-
-			df::ui::UICanvas uiCanvas;
-			uiCanvas.setReferenceResolution(kWidth, kHeight);
-			df::ui::RectTransform uiRect{};
-			uiRect.sizeDelta = Vector2(300.0f, 100.0f);
-			const df::ui::ComputedRect parentRect{0.0f, 0.0f, static_cast<float>(kWidth), static_cast<float>(kHeight)};
-			df::ui::UIBatcher uiBatcher(*device, shaderLib);
-			df::ui::UIFocusNavigator uiNavigator;
-			uiNavigator.registerWidget(df::ui::FocusWidget{1, df::ui::ComputedRect{10.0f, 10.0f, 100.0f, 50.0f}, true});
-			df::ui::NineSliceBorder uiBorder{8.0f, 8.0f, 8.0f, 8.0f};
+			BenchSubsystems subsystems(*device, scene, kWidth, kHeight);
 
 			// Warmup (5 frames + GPU flush so initial asset uploads don't stall timed frames)
 			for (int w = 0; w < 5; ++w)
@@ -236,21 +314,7 @@ TEST_SUITE("Full Engine Profiling & Bottleneck Analysis" * doctest::skip())
 				DF_PROFILE_SCOPE_COLOR((sceneLabel + (pipelineMode == 1 ? " [Deferred]" : " [Forward+]")).c_str(),
 					0x44FF88);
 
-				(void)inputMap.isActionPressed("Jump");
-				(void)inputMap.getAxis("MoveForward");
-				textureStreamer.update(Vector3(0.0f, 1.0f, 0.0f), 0.016f);
-				asmController.update(0.016f, bonePalette, skeleton);
-				kcc.move(scene, physics, charEnt, Vector3(0.0f, -0.05f, 0.0f), 0.016f);
-				gpuParticles.simulateStepCPU(0.016f, particleParams);
-				GpuParticleSimulator::generateRibbonStrip(trailPts, Vector3(0.0f, 1.0f, 0.0f), 0.2f, ribbonVerts,
-					ribbonIdx);
-				(void)uiCanvas.solveRect(uiRect, parentRect);
-				(void)uiNavigator.navigate(df::ui::NavDirection::Down);
-				uiBatcher.begin(kWidth, kHeight);
-				uiBatcher.drawNineSlice(df::ui::ComputedRect{10.0f, 10.0f, 200.0f, 60.0f}, *targetRes, uiBorder,
-					Color(1, 1, 1, 1), 64, 64);
-				uiBatcher.drawSprite(df::ui::ComputedRect{20.0f, 20.0f, 40.0f, 40.0f}, *targetRes, Color(1, 1, 1, 1));
-				if (ctx) uiBatcher.end(*ctx);
+				subsystems.tick(scene, ctx, *targetRes);
 
 				auto tStart = std::chrono::high_resolution_clock::now();
 				renderer.render(renderScene, view);
@@ -260,35 +324,8 @@ TEST_SUITE("Full Engine Profiling & Bottleneck Analysis" * doctest::skip())
 				DF_PROFILE_PLOT_FLOAT("FrameTimeMs", frameTimesMs[f]);
 			}
 
-			std::vector<double> sorted = frameTimesMs;
-			std::sort(sorted.begin(), sorted.end());
-
-			double sum = std::accumulate(sorted.begin(), sorted.end(), 0.0);
-			double avg = sum / static_cast<double>(sorted.size());
-			size_t p99Idx = static_cast<size_t>(static_cast<double>(sorted.size()) * 0.99);
-			if (p99Idx >= sorted.size()) p99Idx = sorted.size() - 1;
-
-			auto ctxStats = ctx ? ctx->getStats() : ContextStats{};
-
-			BenchmarkResults res{};
-			res.sceneName = sceneLabel;
-			res.pipelineName = (pipelineMode == 1) ? "Deferred PBR" : "Forward+";
-			res.deviceBackend = device->getBackendName();
-			res.drawCalls = renderer.getDrawCallCount();
-			res.batchCount = renderer.getBatchCount();
-			res.instanceCount = renderer.getInstanceCount();
-			res.stateChanges = ctxStats.stateChanges;
-			res.redundantBindsSkipped = ctxStats.redundantBindsSkipped;
-			res.uploadRingBytes = renderer.getUploadRing().getAllocatedBytes();
-			res.avgFrameTimeMs = avg;
-			res.minFrameTimeMs = sorted.front();
-			res.maxFrameTimeMs = sorted.back();
-			res.p99FrameTimeMs = sorted[p99Idx];
-			res.avgFps = (avg > 0.0) ? (1000.0 / avg) : 0.0;
-			res.low1Fps = (res.p99FrameTimeMs > 0.0) ? (1000.0 / res.p99FrameTimeMs) : 0.0;
-			res.extractionTimeMs = extTimeMs;
-
-			allReports.push_back(res);
+			allReports.push_back(
+				summarizeRun(frameTimesMs, sceneLabel, pipelineMode, *device, renderer, ctx, extTimeMs));
 		};
 
 		// 1. Benchmark Playground3D (Forward+ and Deferred)

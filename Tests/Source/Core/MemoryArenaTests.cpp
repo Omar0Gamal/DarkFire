@@ -250,10 +250,10 @@ TEST_SUITE("Memory Subsystem & Profiling Architecture")
 		}
 	}
 
-	TEST_CASE("PoolAllocator - O(1) Intrusive Free-List, Block Reuse, Dynamic Growth, create/destroy, Poisoning, and "
-			  "PMR Adapter")
+	namespace
 	{
-		SUBCASE("O(1) Intrusive Free-List Allocation and Block Reuse Without Fragmentation")
+		// O(1) Intrusive Free-List Allocation and Block Reuse Without Fragmentation
+		void checkOIntrusiveFreeListAllocationBlock()
 		{
 			df::PoolAllocator pool(64, 4, 16);
 			CHECK(pool.getUsedBlocks() == 0);
@@ -279,7 +279,8 @@ TEST_SUITE("Memory Subsystem & Profiling Architecture")
 			CHECK(pool.getUsedBlocks() == 0);
 		}
 
-		SUBCASE("Dynamic Slab Growth")
+		// Dynamic Slab Growth
+		void checkDynamicSlabGrowth()
 		{
 			df::PoolAllocator pool(64, 4, 16);
 			size_t blocksPerPg = pool.getBlocksPerPage();
@@ -305,7 +306,8 @@ TEST_SUITE("Memory Subsystem & Profiling Architecture")
 			CHECK(pool.getUsedBlocks() == 0);
 		}
 
-		SUBCASE("create<T> and destroy<T> Non-Trivial Object Lifecycle")
+		// create<T> and destroy<T> Non-Trivial Object Lifecycle
+		void checkCreateTDestroyTNonTrivial()
 		{
 			struct TestObject
 			{
@@ -339,7 +341,8 @@ TEST_SUITE("Memory Subsystem & Profiling Architecture")
 			CHECK(pool.getUsedBlocks() == 0);
 		}
 
-		SUBCASE("Debug Poisoning Pattern (0xDD)")
+		// Debug Poisoning Pattern (0xDD)
+		void checkDebugPoisoningPatternXDD()
 		{
 			df::PoolAllocator pool(128, 4, 16);
 			void* p = pool.allocate();
@@ -363,7 +366,8 @@ TEST_SUITE("Memory Subsystem & Profiling Architecture")
 #endif
 		}
 
-		SUBCASE("std::pmr Container with PoolAllocator Resource")
+		// std::pmr Container with PoolAllocator Resource
+		void checkStdPmrContainerPoolAllocatorResource()
 		{
 			struct Item
 			{
@@ -379,6 +383,35 @@ TEST_SUITE("Memory Subsystem & Profiling Architecture")
 			}
 			CHECK(items.size() == 10);
 			CHECK(items[5].b == 10);
+		}
+	}
+
+	TEST_CASE("PoolAllocator - O(1) Intrusive Free-List, Block Reuse, Dynamic Growth, create/destroy, Poisoning, and "
+			  "PMR Adapter")
+	{
+		SUBCASE("O(1) Intrusive Free-List Allocation and Block Reuse Without Fragmentation")
+		{
+			checkOIntrusiveFreeListAllocationBlock();
+		}
+
+		SUBCASE("Dynamic Slab Growth")
+		{
+			checkDynamicSlabGrowth();
+		}
+
+		SUBCASE("create<T> and destroy<T> Non-Trivial Object Lifecycle")
+		{
+			checkCreateTDestroyTNonTrivial();
+		}
+
+		SUBCASE("Debug Poisoning Pattern (0xDD)")
+		{
+			checkDebugPoisoningPatternXDD();
+		}
+
+		SUBCASE("std::pmr Container with PoolAllocator Resource")
+		{
+			checkStdPmrContainerPoolAllocatorResource();
 		}
 	}
 }

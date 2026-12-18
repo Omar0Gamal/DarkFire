@@ -1,8 +1,6 @@
 # Oversized functions per file, from Scripts/check_function_size.py --write-baseline.
 # Only ever lower these counts.
 1 Tests/Source/Editor/CommandHistoryTests.cpp
-1 Tests/Source/Core/MathDifferentialTests.cpp
-1 Tests/Source/Core/MemoryArenaTests.cpp
 2 Tests/Source/Repository/RepositoryAuditTests.cpp
 1 Tests/Source/Physics/CollisionMeshTests.cpp
 1 Tests/Source/Physics/PhysicsCoreTests.cpp
@@ -10,5 +8,3 @@
 2 Tests/Source/Network/TransportTests.cpp
 1 Tests/Source/Physics/AdvancedSolverTests.cpp
 1 Tests/Source/Renderer/RenderArchitectureTests.cpp
-1 Tests/Source/Core/ProfilingBenchmarkTests.cpp
-1 Tests/Source/Core/ProfilerAndZeroAllocationTests.cpp

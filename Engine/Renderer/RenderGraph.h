@@ -169,6 +169,9 @@ namespace df::renderer
 		uint32_t m_transientTextureCount = 0;
 		uint32_t m_resolvedHazardCount = 0;
 
-		std::unordered_map<const rhi::IGpuTexture*, RGResourceAccess> m_resourceStates;
+		// Last access per physical texture during execute(). A vector keeps its capacity across frames, so steady-state
+		// execution does not allocate; graphs hold a few dozen textures, so a linear search is fine.
+		std::vector<std::pair<const rhi::IGpuTexture*, RGResourceAccess>> m_resourceStates;
+		RGResourceAccess* findResourceState(const rhi::IGpuTexture* texture) noexcept;
 	};
 }

@@ -121,6 +121,7 @@ namespace df::renderer
 		const GpuMesh& getOrCreateTerrainMesh(const df::TerrainComponent& tc);
 		const GpuMesh& getOrCreateWaterMesh(const df::WaterComponent& wc);
 		std::shared_ptr<Material> getOrCreateMaterial(const std::string& materialPath);
+		std::shared_ptr<Material> createFbxMaterial(const std::string& encodedKey);
 		TexturePtr getOrCreateTexture(const std::string& texturePath, bool sRGB = false);
 		TexturePtr getOrCreateORMTexture(const std::string& roughnessPath, const std::string& metallicPath);
 		void preloadSceneAssets(const RenderScene& scene, const InitProgressCallback& progressCb = {});
@@ -296,6 +297,12 @@ namespace df::renderer
 
 	public:
 		static float halton(uint32_t index, uint32_t base);
+		void bindFrameSamplers();
+		void updateFrameConstants();
+		math::Matrix updateViewConstants(const RenderScene& scene, const RenderView& view);
+		uint32_t updatePassConstants(const RenderScene& scene);
+		void updateLightsBuffer(const RenderScene& scene, uint32_t lightCount);
+		void recordFrameStats();
 		void setTAAEnabled(bool enabled) noexcept { m_temporal.enableTAA = enabled; }
 		[[nodiscard]] bool isTAAEnabled() const noexcept { return m_temporal.enableTAA; }
 		[[nodiscard]] TexturePtr getVelocityTexture() const noexcept { return m_targets.velocityTexture; }

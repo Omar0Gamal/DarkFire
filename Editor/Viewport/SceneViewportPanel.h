@@ -89,6 +89,10 @@ namespace df::editor
 		void setOnSceneModified(std::function<void()> cb) { m_onSceneModified = std::move(cb); }
 
 	private:
+		void drawToolbarOverlay();
+		void handleViewportKeys(EditorCamera& camera, SelectionContext& selectionContext);
+		void handleAssetDrop(std::shared_ptr<df::Scene>& activeScene, SelectionContext& selectionContext,
+			CommandHistory& commandHistory);
 		void drawGizmo(std::shared_ptr<df::Scene>& activeScene, EditorCamera& camera,
 			SelectionContext& selectionContext, CommandHistory& commandHistory);
 

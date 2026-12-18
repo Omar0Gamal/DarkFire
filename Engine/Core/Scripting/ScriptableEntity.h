@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 #include <memory>
+#include "Engine/Core/Log/Log.h"
 
 namespace df
 {
@@ -263,8 +264,9 @@ namespace df
 					}
 				}
 			}
-			catch (...)
+			catch (const nlohmann::json::exception& e)
 			{
+				DF_LOG_WARN("Scripting", "Ignoring invalid script property value: {}", e.what());
 			}
 		}
 

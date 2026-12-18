@@ -107,8 +107,9 @@ namespace df
 
 			return outGuid.isValid();
 		}
-		catch (...)
+		catch (const nlohmann::json::exception& e)
 		{
+			DF_LOG_WARN("Assets", "Could not read asset metadata {}: {}", metaPath.string(), e.what());
 			return false;
 		}
 	}
@@ -128,8 +129,9 @@ namespace df
 			file << j.dump(4);
 			return true;
 		}
-		catch (...)
+		catch (const nlohmann::json::exception& e)
 		{
+			DF_LOG_WARN("Assets", "Could not write asset metadata {}: {}", metaPath.string(), e.what());
 			return false;
 		}
 	}
@@ -343,20 +345,15 @@ namespace df
 		std::filesystem::path metaPath = path;
 		metaPath += ".meta";
 
-		try
+		std::error_code ec;
+		for (const auto& file : {path, metaPath})
 		{
-			if (std::filesystem::exists(path))
+			if (std::filesystem::exists(file, ec)) std::filesystem::remove(file, ec);
+			if (ec)
 			{
-				std::filesystem::remove(path);
+				DF_LOG_WARN("Assets", "Could not delete {}: {}", file.string(), ec.message());
+				return false;
 			}
-			if (std::filesystem::exists(metaPath))
-			{
-				std::filesystem::remove(metaPath);
-			}
-		}
-		catch (...)
-		{
-			return false;
 		}
 
 		m_pathToGuid.erase(normPath);

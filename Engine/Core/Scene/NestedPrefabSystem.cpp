@@ -6,6 +6,7 @@
 #include <fstream>
 #include <sstream>
 #include <vector>
+#include "Engine/Core/Log/Log.h"
 
 namespace df
 {
@@ -224,8 +225,9 @@ namespace df
 						t.scale = Vector3(j[0].get<float>(), j[1].get<float>(), j[2].get<float>());
 					}
 				}
-				catch (...)
+				catch (const nlohmann::json::exception& e)
 				{
+					DF_LOG_WARN("Prefab", "Ignoring invalid transform override '{}': {}", key.propertyName, e.what());
 				}
 			}
 			else
@@ -246,8 +248,10 @@ namespace df
 							}
 						}
 					}
-					catch (...)
+					catch (const nlohmann::json::exception& e)
 					{
+						DF_LOG_WARN("Prefab", "Ignoring invalid property override '{}': {}", key.propertyName,
+							e.what());
 					}
 				}
 			}

@@ -2,6 +2,7 @@
 #include <nlohmann/json.hpp>
 #include <fstream>
 #include <algorithm>
+#include "Engine/Core/Log/Log.h"
 
 namespace df::renderer
 {
@@ -182,8 +183,9 @@ namespace df::renderer
 			m_isDirty = false;
 			return true;
 		}
-		catch (...)
+		catch (const nlohmann::json::exception& e)
 		{
+			DF_LOG_WARN("Material", "Invalid material JSON: {}", e.what());
 			return false;
 		}
 	}

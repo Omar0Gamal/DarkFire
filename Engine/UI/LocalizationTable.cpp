@@ -2,6 +2,7 @@
 #include <fstream>
 #include <sstream>
 #include <nlohmann/json.hpp>
+#include "Engine/Core/Log/Log.h"
 
 namespace df::ui
 {
@@ -39,8 +40,9 @@ namespace df::ui
 					return true;
 				}
 			}
-			catch (...)
+			catch (const nlohmann::json::exception& e)
 			{
+				DF_LOG_WARN("UI", "Invalid localization table: {}", e.what());
 				return false;
 			}
 		}

@@ -3,6 +3,7 @@
 #include <fstream>
 #include <algorithm>
 #include <vector>
+#include "Engine/Core/Log/Log.h"
 
 namespace df::audio
 {
@@ -322,7 +323,13 @@ namespace df::audio
 
 			if (path.has_parent_path())
 			{
-				std::filesystem::create_directories(path.parent_path());
+				std::error_code ec;
+				std::filesystem::create_directories(path.parent_path(), ec);
+				if (ec)
+				{
+					DF_LOG_WARN("Audio", "Could not create {}: {}", path.parent_path().string(), ec.message());
+					return false;
+				}
 			}
 
 			std::ofstream outFile(path);
@@ -333,8 +340,9 @@ namespace df::audio
 			outFile << j.dump(4);
 			return true;
 		}
-		catch (...)
+		catch (const nlohmann::json::exception& e)
 		{
+			DF_LOG_WARN("Audio", "Could not save audio buses to {}: {}", path.string(), e.what());
 			return false;
 		}
 	}
@@ -343,7 +351,8 @@ namespace df::audio
 	{
 		try
 		{
-			if (!std::filesystem::exists(path))
+			std::error_code ec;
+			if (!std::filesystem::exists(path, ec))
 			{
 				return false;
 			}
@@ -438,8 +447,9 @@ namespace df::audio
 			updateEffectiveBusGains();
 			return true;
 		}
-		catch (...)
+		catch (const nlohmann::json::exception& e)
 		{
+			DF_LOG_WARN("Audio", "Could not load audio buses from {}: {}", path.string(), e.what());
 			return false;
 		}
 	}

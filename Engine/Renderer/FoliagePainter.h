@@ -2,6 +2,7 @@
 
 #include "Engine/Core/Defines.h"
 #include "Engine/Core/Math/Math.h"
+#include "Engine/Core/Scene/Components/WorldAuthoringComponents.h"
 #include <vector>
 #include <functional>
 #include <span>
@@ -21,12 +22,7 @@ namespace df::renderer
 		uint32_t seed = 42;
 	};
 
-	struct DF_API FoliageInstance
-	{
-		Vector3 position = Vector3::Zero;
-		Quaternion rotation = Quaternion::Identity;
-		Vector3 scale{1.0f, 1.0f, 1.0f};
-	};
+	using df::FoliageInstance;
 
 	class DF_API FoliagePainter
 	{

@@ -2,12 +2,13 @@
 #include "Engine/Core/Scene/Scene.h"
 #include "Engine/Core/Scene/Entity.h"
 #include "Engine/Core/Scene/Components.h"
-#include "Engine/Core/Scene/SceneRendererBridge.h"
+#include "Engine/Renderer/SceneExtraction.h"
 #include "Engine/Core/Serialization/SceneSerializer.h"
 #include "Engine/RHI/Null/NullRHI.h"
 #include "Engine/Renderer/RenderScene.h"
 #include "Engine/Renderer/SceneRenderer.h"
 #include "Engine/Renderer/TerrainGenerator.h"
+#include "Engine/Core/Scene/TerrainHeightfield.h"
 #include "Engine/Renderer/MeshPrimitives.h"
 #include "Engine/Physics/PhysicsWorld.h"
 #include "Engine/Shaders/Shared/Bindings.h"
@@ -37,18 +38,18 @@ TEST_SUITE("Phase 5, Phase 6 & Phase 7: Nature & Water System")
 		tc.seaFloorDepth = -10.0f;
 
 		// 1. Center of island (0, 0) must be elevated well above sea level (0.0)
-		float centerHeight = TerrainGenerator::sampleHeight(tc, 0.0f, 0.0f);
+		float centerHeight = TerrainHeightfield::sampleHeight(tc, 0.0f, 0.0f);
 		CHECK(centerHeight > 5.0f);
 
 		// 2. Far perimeter beyond islandRadius (e.g. at radius 95.0f) must slope below 0 to seaFloorDepth (-10.0f)
-		float perimeterHeight = TerrainGenerator::sampleHeight(tc, 95.0f, 0.0f);
+		float perimeterHeight = TerrainHeightfield::sampleHeight(tc, 95.0f, 0.0f);
 		CHECK(perimeterHeight == doctest::Approx(-10.0f));
 
-		float cornerHeight = TerrainGenerator::sampleHeight(tc, 85.0f, 85.0f);
+		float cornerHeight = TerrainHeightfield::sampleHeight(tc, 85.0f, 85.0f);
 		CHECK(cornerHeight == doctest::Approx(-10.0f));
 
 		// 3. Normal at center should be primarily pointing Up (+Y)
-		Vector3 centerNorm = TerrainGenerator::sampleNormal(tc, 0.0f, 0.0f);
+		Vector3 centerNorm = TerrainHeightfield::sampleNormal(tc, 0.0f, 0.0f);
 		CHECK(centerNorm.y > 0.5f);
 		CHECK(std::abs(centerNorm.Length() - 1.0f) < 0.01f);
 
@@ -77,7 +78,7 @@ TEST_SUITE("Phase 5, Phase 6 & Phase 7: Nature & Water System")
 		tc.seaFloorDepth = -10.0f;
 		terrainEntity.getComponent<TransformComponent>().position = Vector3(0.0f, 0.0f, 0.0f);
 
-		float groundY = TerrainGenerator::sampleHeight(tc, 0.0f, 0.0f);
+		float groundY = TerrainHeightfield::sampleHeight(tc, 0.0f, 0.0f);
 
 		// 2. Create Dynamic Dropped Ball
 		auto sphereEntity = scene.createEntity("DroppedBall");
@@ -113,7 +114,7 @@ TEST_SUITE("Phase 5, Phase 6 & Phase 7: Nature & Water System")
 		CHECK(std::abs(state.linearVelocity.y) < 0.2f);
 
 		// 3. Test Raycast against terrain (offset from dropped ball)
-		float targetY = TerrainGenerator::sampleHeight(tc, 10.0f, 10.0f);
+		float targetY = TerrainHeightfield::sampleHeight(tc, 10.0f, 10.0f);
 		RaycastHit hit{};
 		Vector3 rayOrigin(10.0f, targetY + 20.0f, 10.0f);
 		Vector3 rayDir(0.0f, -1.0f, 0.0f);

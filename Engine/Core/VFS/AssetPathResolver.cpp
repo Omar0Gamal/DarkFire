@@ -1,5 +1,5 @@
 #include "Engine/Core/VFS/AssetPathResolver.h"
-#include "Engine/Runtime/EngineContext.h"
+#include "Engine/Core/EngineContext.h"
 #include "Engine/Core/Log/Log.h"
 #include <fstream>
 #include <algorithm>

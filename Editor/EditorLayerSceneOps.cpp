@@ -1,7 +1,7 @@
 #include "Editor/EditorLayer.h"
 #include "Editor/FileDialogs.h"
 #include "Engine/Runtime/Application.h"
-#include "Engine/Runtime/EngineContext.h"
+#include "Engine/Core/EngineContext.h"
 #include "Engine/Core/Serialization/SceneSerializer.h"
 #include "Engine/Core/Assets/AssetManager.h"
 #include "Engine/Core/Scripting/ScriptRegistry.h"

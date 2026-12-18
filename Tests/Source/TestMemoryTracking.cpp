@@ -9,7 +9,7 @@
 #include "Engine/Core/Profiling/MemoryBenchmark.h"
 #include "Engine/Core/Profiling/Profiler.h"
 #include "Engine/Core/Console/CVar.h"
-#include "Engine/Runtime/EngineContext.h"
+#include "Engine/Core/EngineContext.h"
 
 #include <cstddef>
 #include <cstdint>

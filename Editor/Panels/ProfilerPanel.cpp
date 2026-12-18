@@ -1,7 +1,7 @@
 #include "Editor/Panels/ProfilerPanel.h"
 #include "Editor/UI/DockLayout.h"
 #include "Engine/Runtime/Application.h"
-#include "Engine/Runtime/EngineContext.h"
+#include "Engine/Core/EngineContext.h"
 #include "Engine/Core/Memory/MemorySystem.h"
 #include "Engine/Core/Log/Log.h"
 #include <imgui.h>

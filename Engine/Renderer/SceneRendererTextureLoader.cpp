@@ -1,6 +1,6 @@
 #include "SceneRenderer.h"
 #include "Engine/Core/Log/Log.h"
-#include "Engine/Runtime/EngineContext.h"
+#include "Engine/Core/EngineContext.h"
 #include "Engine/Core/VFS/AssetPathResolver.h"
 #include <DirectXTex.h>
 #include <algorithm>

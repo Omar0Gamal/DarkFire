@@ -2,7 +2,7 @@
 #include "Engine/Core/Scene/Scene.h"
 #include "Engine/Core/Scene/Entity.h"
 #include "Engine/Core/Scene/Components.h"
-#include "Engine/Core/Scene/SceneRendererBridge.h"
+#include "Engine/Renderer/SceneExtraction.h"
 #include "Engine/RHI/Null/NullRHI.h"
 #include "Engine/Renderer/RenderScene.h"
 #include "Engine/Renderer/SceneRenderer.h"

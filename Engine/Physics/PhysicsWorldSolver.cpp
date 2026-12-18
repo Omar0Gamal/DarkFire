@@ -1,5 +1,5 @@
 #include "Engine/Physics/PhysicsWorldInternal.h"
-#include "Engine/Renderer/TerrainGenerator.h"
+#include "Engine/Core/Scene/TerrainHeightfield.h"
 #include <algorithm>
 #include <cmath>
 #include <vector>
@@ -292,8 +292,8 @@ namespace df::physics
 				float localZ = trans.position.z - terrainTrans.position.z;
 
 				float terrainHeight =
-					df::renderer::TerrainGenerator::sampleHeight(terrainComp, localX, localZ) + terrainTrans.position.y;
-				Vector3 terrainNormal = df::renderer::TerrainGenerator::sampleNormal(terrainComp, localX, localZ);
+					df::TerrainHeightfield::sampleHeight(terrainComp, localX, localZ) + terrainTrans.position.y;
+				Vector3 terrainNormal = df::TerrainHeightfield::sampleNormal(terrainComp, localX, localZ);
 
 				if (bottomY < terrainHeight)
 				{

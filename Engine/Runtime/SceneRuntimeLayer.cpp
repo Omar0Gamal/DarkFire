@@ -1,7 +1,7 @@
 #include "Engine/Runtime/SceneRuntimeLayer.h"
 #include "Engine/Runtime/Application.h"
 #include "Engine/Renderer/Validation/GraphicsValidationSuite.h"
-#include "Engine/Core/Scene/SceneRendererBridge.h"
+#include "Engine/Renderer/SceneExtraction.h"
 #include "Engine/Core/Serialization/SceneSerializer.h"
 #include "Engine/Core/Scripting/ScriptableEntity.h"
 #include "Engine/Core/Log/Log.h"
@@ -107,7 +107,7 @@ namespace df::runtime
 			app.updateLoadingProgress(std::max(baseProg, 0.68f), "Scene & Scripts", "Scripts initialized");
 			m_scene->updateTransforms();
 			const float aspect = app.getWindow().getAspectRatio();
-			df::extractRenderScene(*m_scene, m_renderScene, aspect, 1.0f);
+			df::renderer::extractRenderScene(*m_scene, m_renderScene, aspect, 1.0f);
 			const float assetStart = (baseProg > 0.0f) ? 0.70f : 0.10f;
 			const float assetSpan = 0.99f - assetStart;
 			app.getRenderer().preloadSceneAssets(m_renderScene, [&](float frac, const char* stage, const char* detail)
@@ -308,7 +308,7 @@ namespace df::runtime
 		}
 		else
 		{
-			df::extractRenderScene(*m_scene, m_renderScene, aspect, alpha);
+			df::renderer::extractRenderScene(*m_scene, m_renderScene, aspect, alpha);
 			m_renderScene.camera.aspect = aspect;
 			m_renderScene.camera.projMatrix = (m_renderScene.camera.isOrthographic)
 												  ? df::math::orthographicLHReversedZ(10.0f, 10.0f / aspect,

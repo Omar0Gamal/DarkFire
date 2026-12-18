@@ -4,7 +4,7 @@
 #include "Engine/Core/Math/Math.h"
 #include "Engine/Core/Scene/Scene.h"
 #include "Engine/Core/Scene/Entity.h"
-#include "Engine/Core/Profiling/FramePacingTelemetry.h"
+#include "Engine/Runtime/FramePacingTelemetry.h"
 #include "Engine/Platform/InputActionMap.h"
 #include "Engine/Physics/PhysicsWorld.h"
 #include "Engine/Physics/CharacterController.h"

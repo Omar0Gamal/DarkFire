@@ -3,7 +3,7 @@
 #include "Engine/Core/Scene/Scene.h"
 #include "Engine/Core/Scene/Components.h"
 #include "Engine/Core/Serialization/SceneSerializer.h"
-#include "Engine/Core/Scene/SceneRendererBridge.h"
+#include "Engine/Renderer/SceneExtraction.h"
 #include "Engine/RHI/Null/NullRHI.h"
 #include "Engine/Renderer/Material.h"
 #include "Engine/Renderer/Passes/DDGIBVHBuilder.h"

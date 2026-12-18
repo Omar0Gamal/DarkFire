@@ -1,7 +1,8 @@
 #include "Engine/Renderer/SceneRenderer.h"
 #include "Engine/Renderer/TerrainGenerator.h"
+#include "Engine/Core/Scene/TerrainHeightfield.h"
 #include "Engine/Core/Log/Log.h"
-#include "Engine/Runtime/EngineContext.h"
+#include "Engine/Core/EngineContext.h"
 #include <algorithm>
 #include <bit>
 #include <cmath>
@@ -246,10 +247,10 @@ namespace df::renderer
 									float localTerrainX = worldPos.x - terrainCenter.x;
 									float localTerrainZ = worldPos.z - terrainCenter.z;
 
-									float h = TerrainGenerator::sampleHeight(terrain->component, localTerrainX,
+									float h = TerrainHeightfield::sampleHeight(terrain->component, localTerrainX,
 												  localTerrainZ) +
 											  terrainCenter.y;
-									math::Vector3 normal = TerrainGenerator::sampleNormal(terrain->component,
+									math::Vector3 normal = TerrainHeightfield::sampleNormal(terrain->component,
 										localTerrainX, localTerrainZ);
 									float slope = 1.0f - normal.y;
 
@@ -309,10 +310,11 @@ namespace df::renderer
 							float localTerrainX = worldPos.x - terrainCenter.x;
 							float localTerrainZ = worldPos.z - terrainCenter.z;
 
-							float h = TerrainGenerator::sampleHeight(terrain->component, localTerrainX, localTerrainZ) +
-									  terrainCenter.y;
+							float h =
+								TerrainHeightfield::sampleHeight(terrain->component, localTerrainX, localTerrainZ) +
+								terrainCenter.y;
 							math::Vector3 normal =
-								TerrainGenerator::sampleNormal(terrain->component, localTerrainX, localTerrainZ);
+								TerrainHeightfield::sampleNormal(terrain->component, localTerrainX, localTerrainZ);
 							float slope = 1.0f - normal.y;
 
 							if (h < fi.component.minAltitude || h > fi.component.maxAltitude ||

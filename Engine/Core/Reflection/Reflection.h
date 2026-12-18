@@ -83,6 +83,7 @@ namespace df
 		void registerComponent(ComponentDesc desc);
 		const std::vector<ComponentDesc>& getAll() const { return m_components; }
 		const ComponentDesc* findByName(std::string_view name) const;
+		ComponentDesc* findByName(std::string_view name);
 		const ComponentDesc* findByTypeId(uint64_t typeId) const;
 
 		// Register built-in engine components

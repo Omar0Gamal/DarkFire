@@ -93,3 +93,19 @@ Debug views now render without the projection jitter (the lit view still uses it
 The lit view's remaining flicker sits on geometric edges, the gold emblems and foliage (TAA residue on fine
 detail), not in DDGI. DDGIPass is still above the 2.5 ms target: about 1.1 ms of it is the shadow ray traced
 for every probe ray hit.
+
+## Phase 3: temporally accumulated SSAO
+
+The GTAO noise was fixed per pixel, so the 5×5 blur left diagonal banding. The noise now advances every frame
+and `SSAOTemporalPS` blends it into a reprojected history (rejected on a >2% view-depth mismatch or off
+screen; new pixels average 1/(n+1) until the steady blend of 0.05). The blur runs on the accumulated AO.
+
+| Measure | Before | After |
+|:--|--:|--:|
+| Raw SSAO view flicker | 0.0001 (frozen, banded noise) | 0.086 (Gate limit 0.09) |
+| Lit view flicker | 0.162 | 0.161 |
+| SSAOPass GPU time | 2.09 ms | 2.15 ms |
+| Lit image mean luma | 53.85 | 53.81 |
+
+Validation test 6 (SSAO crevice, halo and grazing angle) still passes: grazing 0.996, crease 0.337, halo border
+1.000.

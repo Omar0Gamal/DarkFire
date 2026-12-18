@@ -7,6 +7,113 @@
 
 namespace df::editor
 {
+	namespace
+	{
+		void colorEdit3(const char* label, df::Color& color)
+		{
+			float rgba[4] = {color.R(), color.G(), color.B(), color.A()};
+			if (ImGui::ColorEdit3(label, rgba))
+			{
+				color = df::Color(rgba[0], rgba[1], rgba[2], rgba[3]);
+			}
+		}
+
+		void drawSkySettings(df::EnvironmentComponent& env)
+		{
+			if (!ImGui::CollapsingHeader("Sky & Atmosphere", ImGuiTreeNodeFlags_DefaultOpen)) return;
+			const char* skyTypes[] = {"Procedural Gradient", "Skybox Texture", "Custom Color"};
+			int curSky = static_cast<int>(env.skyType);
+			if (ImGui::Combo("Sky Mode", &curSky, skyTypes, 3))
+			{
+				env.skyType = static_cast<df::SkyType>(curSky);
+			}
+
+			colorEdit3("Sky Zenith Color", env.skyColor);
+			colorEdit3("Horizon Color", env.horizonColor);
+			colorEdit3("Ground / Nadir Color", env.groundColor);
+			colorEdit3("Ambient Color", env.ambientColor);
+
+			ImGui::SliderFloat("Sky Intensity", &env.skyIntensity, 0.0f, 100.0f, "%.2f");
+			ImGui::SliderFloat("Sky Lighting Scale", &env.skyLightingScale, 0.0f, 2.0f, "%.2f");
+
+			char texBuf[260]{};
+			strncpy_s(texBuf, env.skyboxTexturePath.c_str(), sizeof(texBuf) - 1);
+			if (ImGui::InputText("Skybox Texture", texBuf, sizeof(texBuf)))
+			{
+				env.skyboxTexturePath = texBuf;
+			}
+
+			// Asset Drag & Drop target for Skybox Texture
+			df::AssetGuid dropGuid;
+			std::string dropPath;
+			if (AssetDragDropValidator::acceptDrop(df::AssetType::Texture, dropGuid, dropPath))
+			{
+				env.skyboxTexturePath = dropPath;
+			}
+		}
+
+		void drawPostProcessSettings(df::PostProcessingComponent& pp)
+		{
+			if (ImGui::CollapsingHeader("Tonemapping & Color (SDR)", ImGuiTreeNodeFlags_DefaultOpen))
+			{
+				ImGui::Checkbox("Enable Tonemapping", &pp.enableTonemapping);
+				const char* tonemappers[] = {"ACES Filmic (Unreal / Godot 4)", "Reinhard", "Linear"};
+				int curTm = static_cast<int>(pp.tonemapper);
+				if (ImGui::Combo("Tonemapper", &curTm, tonemappers, 3))
+				{
+					pp.tonemapper = static_cast<df::TonemapperType>(curTm);
+				}
+
+				ImGui::SliderFloat("Exposure", &pp.exposure, 0.1f, 5.0f, "%.2f");
+				ImGui::SliderFloat("Gamma (sRGB)", &pp.gamma, 1.0f, 3.0f, "%.2f");
+			}
+
+			if (ImGui::CollapsingHeader("Anti-Aliasing (FXAA 3.11)", ImGuiTreeNodeFlags_DefaultOpen))
+			{
+				ImGui::Checkbox("Enable FXAA", &pp.enableFXAA);
+				ImGui::SliderFloat("Subpixel Quality", &pp.fxaaSubpix, 0.0f, 1.0f, "%.2f");
+				ImGui::SliderFloat("Edge Threshold", &pp.fxaaEdgeThreshold, 0.063f, 0.333f, "%.3f");
+				ImGui::SliderFloat("Edge Threshold Min", &pp.fxaaEdgeThresholdMin, 0.0312f, 0.0833f, "%.4f");
+			}
+
+			if (ImGui::CollapsingHeader("Ambient Occlusion (SSAO)", ImGuiTreeNodeFlags_DefaultOpen))
+			{
+				ImGui::Checkbox("Enable SSAO", &pp.enableSSAO);
+				ImGui::SliderFloat("Radius", &pp.ssaoRadius, 0.1f, 2.0f, "%.2f");
+				ImGui::SliderFloat("Bias", &pp.ssaoBias, 0.001f, 0.1f, "%.3f");
+				ImGui::SliderFloat("Intensity", &pp.ssaoIntensity, 0.0f, 4.0f, "%.2f");
+			}
+
+			if (ImGui::CollapsingHeader("Bloom (Physically-based)", ImGuiTreeNodeFlags_DefaultOpen))
+			{
+				ImGui::Checkbox("Enable Bloom", &pp.enableBloom);
+				ImGui::SliderFloat("Threshold", &pp.bloomThreshold, 0.1f, 5.0f, "%.2f");
+				ImGui::SliderFloat("Intensity (UE subtle)", &pp.bloomIntensity, 0.0f, 0.5f, "%.3f");
+			}
+		}
+
+		// Color, intensity and shadows of the first directional light.
+		void drawSunOverview(df::Scene& scene)
+		{
+			// Sun / Directional Light quick overview
+			auto lightView = scene.view<df::LightComponent, df::TransformComponent>();
+			for (auto handle : lightView)
+			{
+				auto& light = lightView.get<df::LightComponent>(handle);
+				if (light.type == df::LightType::Directional)
+				{
+					if (ImGui::CollapsingHeader("Directional Sunlight Overview", ImGuiTreeNodeFlags_DefaultOpen))
+					{
+						colorEdit3("Sunlight Color", light.color);
+						ImGui::SliderFloat("Sunlight Intensity", &light.intensity, 0.0f, 10.0f, "%.2f");
+						ImGui::Checkbox("Cast Sunlight Shadows", &light.castShadows);
+					}
+					break;
+				}
+			}
+		}
+	}
+
 	void InspectorPanel::drawEnvironmentTab()
 	{
 		ImGui::TextColored(ImVec4{0.35f, 0.7f, 1.0f, 1.0f}, "World Environment & Post-Processing");
@@ -49,123 +156,15 @@ namespace df::editor
 
 		if (envEntity.isValid())
 		{
-			auto& env = envEntity.getComponent<df::EnvironmentComponent>();
-			if (ImGui::CollapsingHeader("Sky & Atmosphere", ImGuiTreeNodeFlags_DefaultOpen))
-			{
-				const char* skyTypes[] = {"Procedural Gradient", "Skybox Texture", "Custom Color"};
-				int curSky = static_cast<int>(env.skyType);
-				if (ImGui::Combo("Sky Mode", &curSky, skyTypes, 3))
-				{
-					env.skyType = static_cast<df::SkyType>(curSky);
-				}
-
-				float skyCol[4] = {env.skyColor.R(), env.skyColor.G(), env.skyColor.B(), env.skyColor.A()};
-				if (ImGui::ColorEdit3("Sky Zenith Color", skyCol))
-				{
-					env.skyColor = df::Color(skyCol[0], skyCol[1], skyCol[2], skyCol[3]);
-				}
-
-				float horCol[4] = {env.horizonColor.R(), env.horizonColor.G(), env.horizonColor.B(),
-					env.horizonColor.A()};
-				if (ImGui::ColorEdit3("Horizon Color", horCol))
-				{
-					env.horizonColor = df::Color(horCol[0], horCol[1], horCol[2], horCol[3]);
-				}
-
-				float gndCol[4] = {env.groundColor.R(), env.groundColor.G(), env.groundColor.B(), env.groundColor.A()};
-				if (ImGui::ColorEdit3("Ground / Nadir Color", gndCol))
-				{
-					env.groundColor = df::Color(gndCol[0], gndCol[1], gndCol[2], gndCol[3]);
-				}
-
-				float ambCol[4] = {env.ambientColor.R(), env.ambientColor.G(), env.ambientColor.B(),
-					env.ambientColor.A()};
-				if (ImGui::ColorEdit3("Ambient Color", ambCol))
-				{
-					env.ambientColor = df::Color(ambCol[0], ambCol[1], ambCol[2], ambCol[3]);
-				}
-
-				ImGui::SliderFloat("Sky Intensity", &env.skyIntensity, 0.0f, 100.0f, "%.2f");
-				ImGui::SliderFloat("Sky Lighting Scale", &env.skyLightingScale, 0.0f, 2.0f, "%.2f");
-
-				char texBuf[260]{};
-				strncpy_s(texBuf, env.skyboxTexturePath.c_str(), sizeof(texBuf) - 1);
-				if (ImGui::InputText("Skybox Texture", texBuf, sizeof(texBuf)))
-				{
-					env.skyboxTexturePath = texBuf;
-				}
-
-				// Asset Drag & Drop target for Skybox Texture
-				df::AssetGuid dropGuid;
-				std::string dropPath;
-				if (AssetDragDropValidator::acceptDrop(df::AssetType::Texture, dropGuid, dropPath))
-				{
-					env.skyboxTexturePath = dropPath;
-				}
-			}
+			drawSkySettings(envEntity.getComponent<df::EnvironmentComponent>());
 		}
 
 		if (ppEntity.isValid())
 		{
-			auto& pp = ppEntity.getComponent<df::PostProcessingComponent>();
-			if (ImGui::CollapsingHeader("Tonemapping & Color (SDR)", ImGuiTreeNodeFlags_DefaultOpen))
-			{
-				ImGui::Checkbox("Enable Tonemapping", &pp.enableTonemapping);
-				const char* tonemappers[] = {"ACES Filmic (Unreal / Godot 4)", "Reinhard", "Linear"};
-				int curTm = static_cast<int>(pp.tonemapper);
-				if (ImGui::Combo("Tonemapper", &curTm, tonemappers, 3))
-				{
-					pp.tonemapper = static_cast<df::TonemapperType>(curTm);
-				}
-
-				ImGui::SliderFloat("Exposure", &pp.exposure, 0.1f, 5.0f, "%.2f");
-				ImGui::SliderFloat("Gamma (sRGB)", &pp.gamma, 1.0f, 3.0f, "%.2f");
-			}
-
-			if (ImGui::CollapsingHeader("Anti-Aliasing (FXAA 3.11)", ImGuiTreeNodeFlags_DefaultOpen))
-			{
-				ImGui::Checkbox("Enable FXAA", &pp.enableFXAA);
-				ImGui::SliderFloat("Subpixel Quality", &pp.fxaaSubpix, 0.0f, 1.0f, "%.2f");
-				ImGui::SliderFloat("Edge Threshold", &pp.fxaaEdgeThreshold, 0.063f, 0.333f, "%.3f");
-				ImGui::SliderFloat("Edge Threshold Min", &pp.fxaaEdgeThresholdMin, 0.0312f, 0.0833f, "%.4f");
-			}
-
-			if (ImGui::CollapsingHeader("Ambient Occlusion (SSAO)", ImGuiTreeNodeFlags_DefaultOpen))
-			{
-				ImGui::Checkbox("Enable SSAO", &pp.enableSSAO);
-				ImGui::SliderFloat("Radius", &pp.ssaoRadius, 0.1f, 2.0f, "%.2f");
-				ImGui::SliderFloat("Bias", &pp.ssaoBias, 0.001f, 0.1f, "%.3f");
-				ImGui::SliderFloat("Intensity", &pp.ssaoIntensity, 0.0f, 4.0f, "%.2f");
-			}
-
-			if (ImGui::CollapsingHeader("Bloom (Physically-based)", ImGuiTreeNodeFlags_DefaultOpen))
-			{
-				ImGui::Checkbox("Enable Bloom", &pp.enableBloom);
-				ImGui::SliderFloat("Threshold", &pp.bloomThreshold, 0.1f, 5.0f, "%.2f");
-				ImGui::SliderFloat("Intensity (UE subtle)", &pp.bloomIntensity, 0.0f, 0.5f, "%.3f");
-			}
+			drawPostProcessSettings(ppEntity.getComponent<df::PostProcessingComponent>());
 		}
 
-		// Sun / Directional Light quick overview
-		auto lightView = m_scene->view<df::LightComponent, df::TransformComponent>();
-		for (auto handle : lightView)
-		{
-			auto& light = lightView.get<df::LightComponent>(handle);
-			if (light.type == df::LightType::Directional)
-			{
-				if (ImGui::CollapsingHeader("Directional Sunlight Overview", ImGuiTreeNodeFlags_DefaultOpen))
-				{
-					float sunCol[4] = {light.color.R(), light.color.G(), light.color.B(), light.color.A()};
-					if (ImGui::ColorEdit3("Sunlight Color", sunCol))
-					{
-						light.color = df::Color(sunCol[0], sunCol[1], sunCol[2], sunCol[3]);
-					}
-					ImGui::SliderFloat("Sunlight Intensity", &light.intensity, 0.0f, 10.0f, "%.2f");
-					ImGui::Checkbox("Cast Sunlight Shadows", &light.castShadows);
-				}
-				break;
-			}
-		}
+		drawSunOverview(*m_scene);
 	}
 
 	void InspectorPanel::drawHistoryTab()

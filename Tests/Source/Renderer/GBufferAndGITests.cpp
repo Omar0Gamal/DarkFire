@@ -146,6 +146,59 @@ TEST_SUITE("Phase 3 & Phase 4: G-Buffer, Deferred PBR, Environment IBL, Forward+
 		CHECK(hasDeferredLighting);
 	}
 
+	TEST_CASE("RenderPipeline: passes run through a RenderGraph in list order, rebuilt when the list changes")
+	{
+		NullRHIDevice device;
+		SceneRenderer renderer(device);
+
+		GpuTextureDesc targetDesc{};
+		targetDesc.width = 320;
+		targetDesc.height = 180;
+		targetDesc.format = PixelFormat::R8G8B8A8_UNORM;
+		targetDesc.bindFlags = BufferBindFlags::RenderTarget | BufferBindFlags::ShaderResource;
+		auto targetRes = device.createTexture(targetDesc);
+		REQUIRE(targetRes.isOk());
+
+		RenderScene scene;
+		RenderView view{};
+		view.width = 320;
+		view.height = 180;
+		view.targetTexture = *targetRes;
+
+		for (RenderPipelineType type : {RenderPipelineType::ForwardPlus, RenderPipelineType::Deferred})
+		{
+			CAPTURE(static_cast<int>(type));
+			scene.environment.renderPipeline = static_cast<decltype(scene.environment.renderPipeline)>(type);
+			renderer.render(scene, view);
+
+			const RenderPipeline& pipeline = renderer.getPipeline(type);
+			const RenderGraph* graph = pipeline.getFrameGraph();
+			REQUIRE(graph != nullptr);
+			const auto& order = graph->getCompiledPassOrder();
+			REQUIRE(order.size() == pipeline.getPasses().size());
+			for (size_t i = 0; i < order.size(); ++i)
+			{
+				CHECK(order[i] == pipeline.getPasses()[i]->getName());
+			}
+			CHECK(graph->getCulledPassCount() == 0);
+		}
+
+		scene.environment.renderPipeline =
+			static_cast<decltype(scene.environment.renderPipeline)>(RenderPipelineType::ForwardPlus);
+		RenderPipeline& forward = renderer.getPipeline(RenderPipelineType::ForwardPlus);
+		int extraRuns = 0;
+		forward.addLambdaPass("ExtraPass",
+			[&extraRuns](SceneRenderer&, const RenderScene&, const RenderView&) { ++extraRuns; });
+		renderer.render(scene, view);
+		CHECK(extraRuns == 1);
+		REQUIRE(forward.getFrameGraph() != nullptr);
+		CHECK(forward.getFrameGraph()->getCompiledPassOrder().back() == "ExtraPass");
+
+		forward.getPasses().back()->setEnabled(false);
+		renderer.render(scene, view);
+		CHECK(extraRuns == 1);
+	}
+
 	TEST_CASE("Phase 3 & 4: Frame Rendering in ForwardPlus and Deferred Modes with PCSS, Contact Shadows and Fog")
 	{
 		NullRHIDevice device;

@@ -89,6 +89,75 @@ namespace df::cook
 		}
 	}
 
+	namespace
+	{
+		// GGX-prefiltered procedural sky, 6 mips (roughness 0..1), sized and sampled by bake quality.
+		bool bakeDefaultEnvIbl(const std::filesystem::path& envPath, BakeQuality quality)
+		{
+			uint32_t envWidth = 256;
+			uint32_t envHeight = 128;
+			uint32_t mipCount = 6;
+			uint32_t ggxSamples = 64;
+
+			if (quality == BakeQuality::Balanced)
+			{
+				envWidth = 512;
+				envHeight = 256;
+				ggxSamples = 128;
+			}
+			else if (quality == BakeQuality::Production)
+			{
+				envWidth = 512;
+				envHeight = 256;
+				ggxSamples = 256;
+			}
+
+			DirectX::ScratchImage envScratch;
+			HRESULT hr = envScratch.Initialize2D(DXGI_FORMAT_R16G16B16A16_FLOAT, envWidth, envHeight, 1, mipCount);
+			if (FAILED(hr))
+			{
+				std::cerr << "[dfcook] Failed to allocate ScratchImage for Environment IBL." << std::endl;
+				return false;
+			}
+
+			for (uint32_t mip = 0; mip < mipCount; ++mip)
+			{
+				const DirectX::Image* img = envScratch.GetImage(mip, 0, 0);
+				if (!img) continue;
+
+				uint32_t w = static_cast<uint32_t>(img->width);
+				uint32_t h = static_cast<uint32_t>(img->height);
+				float roughness = static_cast<float>(mip) / static_cast<float>(mipCount - 1);
+
+				forEachRowParallel(h,
+					[&](uint32_t y)
+					{
+						float v = (static_cast<float>(y) + 0.5f) / static_cast<float>(h);
+						float theta = (0.5f - v) * PI;
+						float sinTheta = std::sin(theta);
+						float cosTheta = std::cos(theta);
+						uint16_t* row = reinterpret_cast<uint16_t*>(img->pixels + y * img->rowPitch);
+						for (uint32_t x = 0; x < w; ++x)
+						{
+							const Vec3 N = equirectDirection(x, w, sinTheta, cosTheta);
+							writeHalf4(row, x, prefilterEnvMapGGX(N, roughness, ggxSamples));
+						}
+					});
+			}
+
+			hr = DirectX::SaveToDDSFile(envScratch.GetImages(), envScratch.GetImageCount(), envScratch.GetMetadata(),
+				DirectX::DDS_FLAGS_NONE, envPath.c_str());
+			if (FAILED(hr))
+			{
+				std::cerr << "[dfcook] Failed to save Environment IBL DDS: " << envPath.string() << std::endl;
+				return false;
+			}
+			std::cout << "[dfcook] Baked " << mipCount << "-Mip Environment IBL (" << envWidth << "x" << envHeight
+					  << ") -> DefaultEnvIBL.dds" << std::endl;
+			return true;
+		}
+	}
+
 	bool cookLightingIBL(const std::filesystem::path& outBakedDir, BakeQuality quality, CookCache* cache)
 	{
 		std::filesystem::create_directories(outBakedDir);
@@ -139,91 +208,7 @@ namespace df::cook
 
 		if (!envCached)
 		{
-			uint32_t envWidth = 256;
-			uint32_t envHeight = 128;
-			uint32_t mipCount = 6;
-			uint32_t ggxSamples = 64;
-
-			if (quality == BakeQuality::Balanced)
-			{
-				envWidth = 512;
-				envHeight = 256;
-				ggxSamples = 128;
-			}
-			else if (quality == BakeQuality::Production)
-			{
-				envWidth = 512;
-				envHeight = 256;
-				ggxSamples = 256;
-			}
-
-			DirectX::ScratchImage envScratch;
-			HRESULT hr = envScratch.Initialize2D(DXGI_FORMAT_R16G16B16A16_FLOAT, envWidth, envHeight, 1, mipCount);
-			if (FAILED(hr))
-			{
-				std::cerr << "[dfcook] Failed to allocate ScratchImage for Environment IBL." << std::endl;
-				return false;
-			}
-
-			std::vector<std::thread> workers;
-			for (uint32_t mip = 0; mip < mipCount; ++mip)
-			{
-				const DirectX::Image* img = envScratch.GetImage(mip, 0, 0);
-				if (!img) continue;
-
-				uint32_t w = static_cast<uint32_t>(img->width);
-				uint32_t h = static_cast<uint32_t>(img->height);
-				float roughness = static_cast<float>(mip) / static_cast<float>(mipCount - 1);
-
-				uint32_t mipThreads = std::min(h, std::max(1u, std::thread::hardware_concurrency()));
-				uint32_t mipRowsPerThread = (h + mipThreads - 1) / mipThreads;
-
-				for (uint32_t t = 0; t < mipThreads; ++t)
-				{
-					uint32_t startY = t * mipRowsPerThread;
-					uint32_t endY = std::min(h, startY + mipRowsPerThread);
-					if (startY >= h) break;
-
-					workers.emplace_back(
-						[img, startY, endY, w, h, roughness, ggxSamples]()
-						{
-							for (uint32_t y = startY; y < endY; ++y)
-							{
-								float v = (static_cast<float>(y) + 0.5f) / static_cast<float>(h);
-								float theta = (0.5f - v) * PI;
-								float sinTheta = std::sin(theta);
-								float cosTheta = std::cos(theta);
-								uint16_t* row = reinterpret_cast<uint16_t*>(img->pixels + y * img->rowPitch);
-
-								for (uint32_t x = 0; x < w; ++x)
-								{
-									float u = (static_cast<float>(x) + 0.5f) / static_cast<float>(w);
-									float phi = (u - 0.5f) * 2.0f * PI;
-									Vec3 N(cosTheta * std::cos(phi), sinTheta, cosTheta * std::sin(phi));
-									N.normalize();
-									Vec3 col = prefilterEnvMapGGX(N, roughness, ggxSamples);
-									row[x * 4 + 0] = floatToHalf(col.x);
-									row[x * 4 + 1] = floatToHalf(col.y);
-									row[x * 4 + 2] = floatToHalf(col.z);
-									row[x * 4 + 3] = floatToHalf(1.0f);
-								}
-							}
-						});
-				}
-				for (auto& worker : workers)
-					if (worker.joinable()) worker.join();
-				workers.clear();
-			}
-
-			hr = DirectX::SaveToDDSFile(envScratch.GetImages(), envScratch.GetImageCount(), envScratch.GetMetadata(),
-				DirectX::DDS_FLAGS_NONE, envPath.c_str());
-			if (FAILED(hr))
-			{
-				std::cerr << "[dfcook] Failed to save Environment IBL DDS: " << envPath.string() << std::endl;
-				return false;
-			}
-			std::cout << "[dfcook] Baked " << mipCount << "-Mip Environment IBL (" << envWidth << "x" << envHeight
-					  << ") -> DefaultEnvIBL.dds" << std::endl;
+			if (!bakeDefaultEnvIbl(envPath, quality)) return false;
 			if (cache)
 			{
 				cache->invalidatePathMemo(envPath);

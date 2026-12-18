@@ -148,3 +148,12 @@ needs 3888 probes, past the 2048-probe limit; the extra probes were silently ina
 warning when a volume exceeds the limit.
 
 So Sponza's dark look is not a GI error: indirect light is right for the light that enters the scene.
+
+### Light levels and exposure
+
+- The sky HDRI does not double-count the sun: its sun is clipped to a soft glow (peak 8.5 over 0.03 sr; the
+  real sun subtends 0.00007 sr) that supplies 11% of the sky's horizontal irradiance.
+- Sun : sky horizontal irradiance is 9 × sin 63° ≈ 8.0 : 0.40 × 4 = 1.6, about 5 : 1, as on a clear day
+  (~100 klx sun, 15–25 klx sky).
+- Exposure stays at 14: the brightest 0.1% of pixels already reach 219/255 on the sunlit walls, so a brighter
+  median would wash them out. Sponza lit view: median luma 44, 3.4% near-black (16.5% in December), 0% clipped.

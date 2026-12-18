@@ -29,10 +29,7 @@
 1 Engine/Renderer/Passes/DDGIProbeRelocation.cpp
 1 Engine/Renderer/Passes/IBLProbePass.cpp
 1 Engine/Renderer/RenderGraph.cpp
-1 Engine/Renderer/SceneRendererInit.cpp
-1 Engine/Renderer/SceneRendererTargets.cpp
 1 Engine/Renderer/SplineMeshExtruder.cpp
-1 Engine/Renderer/TextureMips.cpp
 4 Engine/Renderer/Validation/GraphicsValidationSuite.cpp
 1 Engine/Runtime/Application.cpp
 1 Engine/Runtime/LoadingScreen.cpp

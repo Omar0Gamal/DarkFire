@@ -95,7 +95,7 @@ def main() -> int:
     print(f"functions > 120 lines       {sum(1 for f in funcs if f[0] > 120)}")
     print(f"functions > 60 lines        {sum(1 for f in funcs if f[0] > 60)}")
     print(f"longest functions           " + "; ".join(f"{n} {name}" for n, _, name in funcs[:5]))
-    print(f"SceneRenderer m_ fields     {len(re.findall(r'^\s+[\w:<>,\s\*&\[\]]+\s+m_\w+', renderer_h, re.M))}")
+    print(f"SceneRenderer m_ fields     {sum(1 for m in re.findall(r'^\s+[\w:<>,\s\*&\[\]]+\s+m_\w+', renderer_h, re.M) if not m.split()[0] == 'return')}")
     print(f"header function names       {dict(naming)}")
     print(f"top-level namespaces        {dict(namespaces.most_common())}")
     print(f"try / throw / catch(...)    {count(r'\btry\s*\{')} / {count(r'\bthrow\b[^;]*;')} / {count(r'catch\s*\(\s*\.\.\.\s*\)')}")

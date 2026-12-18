@@ -31,6 +31,15 @@ namespace df::runtime
 	{
 		if (!m_scene || !ImGui::GetCurrentContext()) return;
 
+		handleDebugHotkeys();
+		drawHudTelemetry();
+		drawGraphicsOptionsWindow();
+		drawValidationOverlay();
+		drawScreenshotToast();
+	}
+
+	void SceneRuntimeLayer::handleDebugHotkeys()
+	{
 		// [F12] Take Screenshot
 		if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F12))
 		{
@@ -88,7 +97,10 @@ namespace df::runtime
 				}
 			}
 		}
+	}
 
+	void SceneRuntimeLayer::drawHudTelemetry()
+	{
 		auto view = m_scene->view<df::HUDTelemetryComponent>();
 		for (auto entity : view)
 		{
@@ -149,7 +161,10 @@ namespace df::runtime
 			ImGui::End();
 			break;
 		}
+	}
 
+	void SceneRuntimeLayer::drawGraphicsOptionsWindow()
+	{
 		if (m_showEffectsMenu)
 		{
 			df::PostProcessingComponent* pp = nullptr;
@@ -189,190 +204,9 @@ namespace df::runtime
 						// =========================================================================
 						if (ImGui::BeginTabItem("Game Settings"))
 						{
-							ImGui::Spacing();
-							ImGui::TextColored(ImVec4(0.4f, 0.9f, 1.0f, 1.0f), "Quality Presets:");
-							if (ImGui::Button("Low", ImVec2(90.0f, 26.0f)))
-							{
-								if (pp)
-								{
-									pp->enableShadows = true;
-									pp->enablePCSS = false;
-									pp->enableContactShadows = false;
-									pp->enableSSAO = false;
-									pp->enableSSR = false;
-									pp->enableBloom = false;
-									pp->enableMotionBlur = false;
-									pp->enableFXAA = true;
-									pp->enableTAA = false;
-									pp->enableTessellation = false;
-								}
-								if (env) env->enableFog = false;
-								auto ddgiView = m_scene->view<df::DDGIProbeVolumeComponent>();
-								for (auto de : ddgiView) ddgiView.get<df::DDGIProbeVolumeComponent>(de).enabled = false;
-							}
-							ImGui::SameLine();
-							if (ImGui::Button("Medium", ImVec2(90.0f, 26.0f)))
-							{
-								if (pp)
-								{
-									pp->enableShadows = true;
-									pp->enablePCSS = false;
-									pp->enableContactShadows = false;
-									pp->enableSSAO = true;
-									pp->ssaoIntensity = 0.5f;
-									pp->enableSSR = false;
-									pp->enableBloom = true;
-									pp->enableMotionBlur = true;
-									pp->enableFXAA = false;
-									pp->enableTAA = true;
-									pp->enableTessellation = false;
-								}
-								if (env) env->enableFog = false;
-								auto ddgiView = m_scene->view<df::DDGIProbeVolumeComponent>();
-								for (auto de : ddgiView) ddgiView.get<df::DDGIProbeVolumeComponent>(de).enabled = false;
-							}
-							ImGui::SameLine();
-							if (ImGui::Button("High", ImVec2(90.0f, 26.0f)))
-							{
-								if (pp)
-								{
-									pp->enableShadows = true;
-									pp->enablePCSS = true;
-									pp->enableContactShadows = false;
-									pp->enableSSAO = true;
-									pp->ssaoIntensity = 0.65f;
-									pp->enableSSR = true;
-									pp->enableBloom = true;
-									pp->enableMotionBlur = true;
-									pp->enableFXAA = false;
-									pp->enableTAA = true;
-									pp->enableTessellation = false;
-								}
-								if (env)
-								{
-									env->enableFog = true;
-									env->fogDensity = 0.0015f;
-								}
-								auto ddgiView = m_scene->view<df::DDGIProbeVolumeComponent>();
-								for (auto de : ddgiView)
-								{
-									auto& d = ddgiView.get<df::DDGIProbeVolumeComponent>(de);
-									d.enabled = true;
-									d.intensity = 1.0f;
-								}
-							}
-							ImGui::SameLine();
-							if (ImGui::Button("Ultra", ImVec2(90.0f, 26.0f)))
-							{
-								if (pp)
-								{
-									pp->enableShadows = true;
-									pp->enablePCSS = true;
-									pp->enableContactShadows = true;
-									pp->enableSSAO = true;
-									pp->ssaoIntensity = 0.85f;
-									pp->enableSSR = true;
-									pp->enableBloom = true;
-									pp->enableMotionBlur = true;
-									pp->enableFXAA = false;
-									pp->enableTAA = true;
-									pp->enableTessellation = false;
-								}
-								if (env)
-								{
-									env->enableFog = true;
-									env->fogDensity = 0.0020f;
-								}
-								auto ddgiView = m_scene->view<df::DDGIProbeVolumeComponent>();
-								for (auto de : ddgiView)
-								{
-									auto& d = ddgiView.get<df::DDGIProbeVolumeComponent>(de);
-									d.enabled = true;
-									d.intensity = 1.25f;
-								}
-							}
-
+							drawQualityPresetButtons(pp, env);
 							ImGui::Separator();
-							if (pp)
-							{
-								ImGui::TextColored(ImVec4(0.4f, 0.9f, 1.0f, 1.0f), "Display & Pipeline:");
-								int curPipeline = static_cast<int>(pp->renderPipeline);
-								if (ImGui::Combo("Render Pipeline", &curPipeline,
-										"Forward+ (High Framerate)\0Deferred PBR (G-Buffer Fidelity)\0\0"))
-								{
-									pp->renderPipeline = static_cast<uint8_t>(curPipeline);
-								}
-								bool vsync = Application::get().isVSync();
-								if (ImGui::Checkbox("VSync (Vertical Sync)", &vsync))
-								{
-									Application::get().setVSync(vsync);
-								}
-
-								ImGui::Separator();
-								ImGui::TextColored(ImVec4(0.4f, 0.9f, 1.0f, 1.0f), "Anti-Aliasing:");
-								const char* aaModes[] = {"Disabled", "FXAA (Fast)", "TAA (Filmic Temporal)"};
-								int curAA = pp->enableTAA ? 2 : (pp->enableFXAA ? 1 : 0);
-								if (ImGui::Combo("Anti-Aliasing Mode", &curAA, aaModes, 3))
-								{
-									pp->enableFXAA = (curAA == 1);
-									pp->enableTAA = (curAA == 2);
-								}
-								if (pp->enableTAA || pp->enableFXAA)
-								{
-									ImGui::SliderFloat("Texture Sharpness (CAS)", &pp->casSharpening, 0.0f, 1.0f,
-										"%.2f");
-									ImGui::SliderFloat("Local Exposure", &pp->localExposure, 0.0f, 1.0f, "%.2f");
-								}
-
-								ImGui::Separator();
-								ImGui::TextColored(ImVec4(0.4f, 0.9f, 1.0f, 1.0f), "Lighting & Visuals:");
-								const char* shadowModes[] = {"Disabled", "Standard (4-CSM)", "PCSS Soft Shadows",
-									"Ultra (PCSS + Contact)"};
-								int curShadow =
-									!pp->enableShadows ? 0 : (pp->enableContactShadows ? 3 : (pp->enablePCSS ? 2 : 1));
-								if (ImGui::Combo("Shadow Quality", &curShadow, shadowModes, 4))
-								{
-									pp->enableShadows = (curShadow > 0);
-									pp->enablePCSS = (curShadow >= 2);
-									pp->enableContactShadows = (curShadow == 3);
-								}
-
-								ImGui::Checkbox("Ambient Occlusion (SSAO)", &pp->enableSSAO);
-								ImGui::Checkbox("Screen-Space Reflections (SSR)", &pp->enableSSR);
-
-								renderProbeLiveEditingControls(m_scene, pp, m_showDDGIProbesGizmo,
-									m_showReflectionProbeGizmo, true);
-
-								if (env)
-								{
-									ImGui::Checkbox("Volumetric Atmospheric Fog", &env->enableFog);
-									if (env->enableFog)
-									{
-										ImGui::Indent();
-										ImGui::SliderFloat("Fog Density", &env->fogDensity, 0.0f, 0.01f, "%.4f");
-										ImGui::Unindent();
-									}
-								}
-
-								ImGui::Checkbox("Motion Blur", &pp->enableMotionBlur);
-								ImGui::Checkbox("HDR Bloom", &pp->enableBloom);
-
-								ImGui::Separator();
-								ImGui::TextColored(ImVec4(0.4f, 0.9f, 1.0f, 1.0f), "Camera Exposure & Tonemapping:");
-								ImGui::Checkbox("Auto-Exposure (Eye Adaptation)", &pp->enableAutoExposure);
-								if (!pp->enableAutoExposure)
-								{
-									ImGui::SliderFloat("Manual Exposure", &pp->exposure, 0.1f, 3.0f, "%.2f");
-								}
-								const char* tonemappers[] = {"ACES Filmic (Vibrant)", "Reinhard", "Linear", "AgX",
-									"Khronos Neutral", "Reinhard-Jodie"};
-								int curTm = static_cast<int>(pp->tonemapper);
-								if (ImGui::Combo("Tonemapper Mode", &curTm, tonemappers, 6))
-								{
-									pp->tonemapper = static_cast<df::TonemapperType>(curTm);
-								}
-							}
-
+							drawGameSettingsControls(pp, env);
 							ImGui::EndTabItem();
 						}
 
@@ -401,7 +235,10 @@ namespace df::runtime
 				m_validationDebugView = activePP.debugView;
 			}
 		}
+	}
 
+	void SceneRuntimeLayer::drawValidationOverlay()
+	{
 		if (m_activeValidationTestId >= 1 && m_activeValidationTestId <= 6)
 		{
 			ImGui::SetNextWindowPos(ImVec2(16.0f, 320.0f), ImGuiCond_FirstUseEver);
@@ -436,7 +273,10 @@ namespace df::runtime
 			}
 			ImGui::End();
 		}
+	}
 
+	void SceneRuntimeLayer::drawScreenshotToast()
+	{
 		if (s_screenshotToastTimer > 0.0f)
 		{
 			s_screenshotToastTimer -= ImGui::GetIO().DeltaTime;
@@ -451,6 +291,191 @@ namespace df::runtime
 				ImGui::TextColored(ImVec4(0.3f, 1.0f, 0.5f, 1.0f), " %s ", s_screenshotToastText.c_str());
 			}
 			ImGui::End();
+		}
+	}
+
+	void SceneRuntimeLayer::drawQualityPresetButtons(df::PostProcessingComponent* pp, df::EnvironmentComponent* env)
+	{
+		ImGui::Spacing();
+		ImGui::TextColored(ImVec4(0.4f, 0.9f, 1.0f, 1.0f), "Quality Presets:");
+		if (ImGui::Button("Low", ImVec2(90.0f, 26.0f)))
+		{
+			if (pp)
+			{
+				pp->enableShadows = true;
+				pp->enablePCSS = false;
+				pp->enableContactShadows = false;
+				pp->enableSSAO = false;
+				pp->enableSSR = false;
+				pp->enableBloom = false;
+				pp->enableMotionBlur = false;
+				pp->enableFXAA = true;
+				pp->enableTAA = false;
+				pp->enableTessellation = false;
+			}
+			if (env) env->enableFog = false;
+			auto ddgiView = m_scene->view<df::DDGIProbeVolumeComponent>();
+			for (auto de : ddgiView) ddgiView.get<df::DDGIProbeVolumeComponent>(de).enabled = false;
+		}
+		ImGui::SameLine();
+		if (ImGui::Button("Medium", ImVec2(90.0f, 26.0f)))
+		{
+			if (pp)
+			{
+				pp->enableShadows = true;
+				pp->enablePCSS = false;
+				pp->enableContactShadows = false;
+				pp->enableSSAO = true;
+				pp->ssaoIntensity = 0.5f;
+				pp->enableSSR = false;
+				pp->enableBloom = true;
+				pp->enableMotionBlur = true;
+				pp->enableFXAA = false;
+				pp->enableTAA = true;
+				pp->enableTessellation = false;
+			}
+			if (env) env->enableFog = false;
+			auto ddgiView = m_scene->view<df::DDGIProbeVolumeComponent>();
+			for (auto de : ddgiView) ddgiView.get<df::DDGIProbeVolumeComponent>(de).enabled = false;
+		}
+		ImGui::SameLine();
+		if (ImGui::Button("High", ImVec2(90.0f, 26.0f)))
+		{
+			if (pp)
+			{
+				pp->enableShadows = true;
+				pp->enablePCSS = true;
+				pp->enableContactShadows = false;
+				pp->enableSSAO = true;
+				pp->ssaoIntensity = 0.65f;
+				pp->enableSSR = true;
+				pp->enableBloom = true;
+				pp->enableMotionBlur = true;
+				pp->enableFXAA = false;
+				pp->enableTAA = true;
+				pp->enableTessellation = false;
+			}
+			if (env)
+			{
+				env->enableFog = true;
+				env->fogDensity = 0.0015f;
+			}
+			auto ddgiView = m_scene->view<df::DDGIProbeVolumeComponent>();
+			for (auto de : ddgiView)
+			{
+				auto& d = ddgiView.get<df::DDGIProbeVolumeComponent>(de);
+				d.enabled = true;
+				d.intensity = 1.0f;
+			}
+		}
+		ImGui::SameLine();
+		if (ImGui::Button("Ultra", ImVec2(90.0f, 26.0f)))
+		{
+			if (pp)
+			{
+				pp->enableShadows = true;
+				pp->enablePCSS = true;
+				pp->enableContactShadows = true;
+				pp->enableSSAO = true;
+				pp->ssaoIntensity = 0.85f;
+				pp->enableSSR = true;
+				pp->enableBloom = true;
+				pp->enableMotionBlur = true;
+				pp->enableFXAA = false;
+				pp->enableTAA = true;
+				pp->enableTessellation = false;
+			}
+			if (env)
+			{
+				env->enableFog = true;
+				env->fogDensity = 0.0020f;
+			}
+			auto ddgiView = m_scene->view<df::DDGIProbeVolumeComponent>();
+			for (auto de : ddgiView)
+			{
+				auto& d = ddgiView.get<df::DDGIProbeVolumeComponent>(de);
+				d.enabled = true;
+				d.intensity = 1.25f;
+			}
+		}
+	}
+
+	void SceneRuntimeLayer::drawGameSettingsControls(df::PostProcessingComponent* pp, df::EnvironmentComponent* env)
+	{
+		if (pp)
+		{
+			ImGui::TextColored(ImVec4(0.4f, 0.9f, 1.0f, 1.0f), "Display & Pipeline:");
+			int curPipeline = static_cast<int>(pp->renderPipeline);
+			if (ImGui::Combo("Render Pipeline", &curPipeline,
+					"Forward+ (High Framerate)\0Deferred PBR (G-Buffer Fidelity)\0\0"))
+			{
+				pp->renderPipeline = static_cast<uint8_t>(curPipeline);
+			}
+			bool vsync = Application::get().isVSync();
+			if (ImGui::Checkbox("VSync (Vertical Sync)", &vsync))
+			{
+				Application::get().setVSync(vsync);
+			}
+
+			ImGui::Separator();
+			ImGui::TextColored(ImVec4(0.4f, 0.9f, 1.0f, 1.0f), "Anti-Aliasing:");
+			const char* aaModes[] = {"Disabled", "FXAA (Fast)", "TAA (Filmic Temporal)"};
+			int curAA = pp->enableTAA ? 2 : (pp->enableFXAA ? 1 : 0);
+			if (ImGui::Combo("Anti-Aliasing Mode", &curAA, aaModes, 3))
+			{
+				pp->enableFXAA = (curAA == 1);
+				pp->enableTAA = (curAA == 2);
+			}
+			if (pp->enableTAA || pp->enableFXAA)
+			{
+				ImGui::SliderFloat("Texture Sharpness (CAS)", &pp->casSharpening, 0.0f, 1.0f, "%.2f");
+				ImGui::SliderFloat("Local Exposure", &pp->localExposure, 0.0f, 1.0f, "%.2f");
+			}
+
+			ImGui::Separator();
+			ImGui::TextColored(ImVec4(0.4f, 0.9f, 1.0f, 1.0f), "Lighting & Visuals:");
+			const char* shadowModes[] = {"Disabled", "Standard (4-CSM)", "PCSS Soft Shadows", "Ultra (PCSS + Contact)"};
+			int curShadow = !pp->enableShadows ? 0 : (pp->enableContactShadows ? 3 : (pp->enablePCSS ? 2 : 1));
+			if (ImGui::Combo("Shadow Quality", &curShadow, shadowModes, 4))
+			{
+				pp->enableShadows = (curShadow > 0);
+				pp->enablePCSS = (curShadow >= 2);
+				pp->enableContactShadows = (curShadow == 3);
+			}
+
+			ImGui::Checkbox("Ambient Occlusion (SSAO)", &pp->enableSSAO);
+			ImGui::Checkbox("Screen-Space Reflections (SSR)", &pp->enableSSR);
+
+			renderProbeLiveEditingControls(m_scene, pp, m_showDDGIProbesGizmo, m_showReflectionProbeGizmo, true);
+
+			if (env)
+			{
+				ImGui::Checkbox("Volumetric Atmospheric Fog", &env->enableFog);
+				if (env->enableFog)
+				{
+					ImGui::Indent();
+					ImGui::SliderFloat("Fog Density", &env->fogDensity, 0.0f, 0.01f, "%.4f");
+					ImGui::Unindent();
+				}
+			}
+
+			ImGui::Checkbox("Motion Blur", &pp->enableMotionBlur);
+			ImGui::Checkbox("HDR Bloom", &pp->enableBloom);
+
+			ImGui::Separator();
+			ImGui::TextColored(ImVec4(0.4f, 0.9f, 1.0f, 1.0f), "Camera Exposure & Tonemapping:");
+			ImGui::Checkbox("Auto-Exposure (Eye Adaptation)", &pp->enableAutoExposure);
+			if (!pp->enableAutoExposure)
+			{
+				ImGui::SliderFloat("Manual Exposure", &pp->exposure, 0.1f, 3.0f, "%.2f");
+			}
+			const char* tonemappers[] = {"ACES Filmic (Vibrant)", "Reinhard", "Linear", "AgX", "Khronos Neutral",
+				"Reinhard-Jodie"};
+			int curTm = static_cast<int>(pp->tonemapper);
+			if (ImGui::Combo("Tonemapper Mode", &curTm, tonemappers, 6))
+			{
+				pp->tonemapper = static_cast<df::TonemapperType>(curTm);
+			}
 		}
 	}
 }

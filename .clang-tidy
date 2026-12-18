@@ -1,6 +1,7 @@
-# Naming rules from Docs/conventions.md, checked by Scripts/check_naming.py (CI).
+# Rules from Docs/conventions.md: naming (Scripts/check_naming.py) and function size
+# (Scripts/check_function_size.py), both run in CI.
 # Needs compile_commands.json: python Scripts/gen_compile_commands.py
-Checks: '-*,readability-identifier-naming'
+Checks: '-*,readability-identifier-naming,readability-function-size'
 HeaderFilterRegex: '.*[/\\](Engine|Editor|Player|Tests|Tools|Templates)[/\\].*'
 CheckOptions:
   readability-identifier-naming.ClassCase: CamelCase
@@ -19,3 +20,5 @@ CheckOptions:
   # Win32-style function-pointer typedefs for those exports; HLSL mirror types in Shaders/Shared/Bindings.h.
   readability-identifier-naming.TypeAliasIgnoredRegexp: '^(PFN_DF_[A-Za-z]+|float[234]|float4x4|uint)$'
   readability-identifier-naming.StructIgnoredRegexp: '^uint4$'
+  # Functions longer than this are flagged (Scripts/function_size_baseline.txt lists the ones that predate it).
+  readability-function-size.LineThreshold: 120

@@ -21,6 +21,11 @@
 #include <vector>
 #include <functional>
 
+namespace df::renderer::detail
+{
+	struct DDGIBVHSourceMesh;
+}
+
 namespace df::renderer
 {
 	struct DF_API SceneRendererConfig
@@ -185,6 +190,7 @@ namespace df::renderer
 		void reportInitProgress(float fraction, const char* stage, const char* detail);
 		void initializeResources();
 		void initializeConstantBuffersAndStates();
+		void initializeComputeKernels();
 		void buildDefaultPipelines();
 		void generateBRDFLUT();
 		void generateColorLUT();
@@ -193,10 +199,23 @@ namespace df::renderer
 			uint32_t& outTotalIndexCount) const;
 		void executePasses(const RenderScene& scene, const RenderView& view);
 		void passShadows(const RenderScene& scene, const RenderView& view);
+		void renderShadowAtlas(const RenderScene& scene, const CBShadow& cbShadow, bool isMultiCascade);
+		bool renderSpotLightShadow(const RenderScene& scene, const RenderLight& l, uint32_t i, const CBShadow& cbShadow,
+			LightData& ld);
+		bool renderPointLightShadow(const RenderScene& scene, const RenderLight& l, uint32_t i, LightData& ld);
 		void renderShadowCasters(const RenderScene& scene, const math::Matrix& vp, uint32_t cascadeIdx);
 		void passDepthPrepass(const RenderScene& scene);
 		void passSSAO(const RenderScene& scene, const RenderView& view);
 		void passOpaque(const RenderScene& scene);
+		void beginOpaqueTargets(const RenderScene& scene);
+		void collectOpaqueDrawItems(const RenderScene& scene);
+		bool bindOpaquePipeline(const RenderScene& scene);
+		void bindOpaqueLightingResources(const RenderScene& scene);
+		void bindOpaqueEnvironmentResources(const RenderScene& scene);
+		void prepareOpaqueBatches();
+		void drawOpaqueBatches(bool useTessellation);
+		void bindOpaqueBatchMaterial(Material* mat, bool useTessellation);
+		void unbindOpaqueResources();
 		void passGBuffer(const RenderScene& scene);
 		void passDecals(const RenderScene& scene, bool isDeferred);
 		void passDeferredLighting(const RenderScene& scene);
@@ -209,6 +228,17 @@ namespace df::renderer
 		void passHiZBuild();
 		void passSSR(const RenderScene& scene, const RenderView& view);
 		void passDDGI(const RenderScene& scene);
+		uint32_t packDDGIPrimitives(const RenderScene& scene, std::vector<detail::DDGIBVHSourceMesh>& bvhSources);
+		void packDDGIMeshPrimitives(const RenderMeshInstance& mesh, float sceneAabbVolume, uint32_t& gpuPrimCount,
+			std::vector<detail::DDGIBVHSourceMesh>& bvhSources);
+		void emitDDGIPrimitive(const DDGIScenePrimitive& prim, bool hasBVH, uint32_t& gpuPrimCount);
+		void uploadDDGIBVH(const std::vector<detail::DDGIBVHSourceMesh>& bvhSources);
+		CBDDGI buildDDGIConstants(const RenderScene& scene, uint32_t gpuPrimCount);
+		void relocateDDGIProbes(uint32_t gpuPrimCount, uint32_t countX, uint32_t countY, uint32_t countZ,
+			uint32_t totalProbes, CBDDGI& cbDDGI);
+		void preserveDDGIHistory();
+		void bindDDGIInputs(const RenderScene& scene);
+		void dispatchDDGIGather(uint32_t totalProbes);
 		void passSubsurface(const RenderScene& scene);
 		void passVolumetricFog(const RenderScene& scene, const RenderView& view);
 		void passMotionBlur(const RenderScene& scene, const RenderView& view);

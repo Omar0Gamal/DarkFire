@@ -24,7 +24,7 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
 | :--- | ---: | ---: |
 | Functions > 120 lines (heuristic) | 78 | 97 (line wrapping in step 3) |
 | Functions > 60 lines (heuristic) | 218 | 251 (line wrapping in step 3) |
-| `SceneRenderer` `m_` fields | 226 | 228 |
+| `SceneRenderer` `m_` fields | 226 | 29 (shared state grouped into 15 structs) |
 | Header function names PascalCase / camelCase (heuristic, includes constructors) | 535 / 2061 | 546 / 2085 |
 | Top-level namespaces | Core, Editor, Physics, Runtime, Platform, dfcook, Audio | `df` (+ game templates) |
 | `try` / `throw` / `catch(...)` | 28 / 5 / 22 | 17 / 2 / 0 (the 2 throws are `std::bad_alloc` in the global `operator new`) |
@@ -50,8 +50,8 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
 | 5 | Namespaces: everything under `df::` | done | one root, `df` |
 | 6 | Errors: no `catch(...)` / `throw` in first-party code | done | 0 `catch (...)`, enforced in CI |
 | 7 | Layering: `Engine/Core` depends on nothing above it | done | `check_layers.py` in CI |
-| 8 | `SceneRenderer` passes moved onto `RenderGraph` | | |
-| 9 | Long functions: none over 120 lines | | |
+| 8 | `SceneRenderer` passes moved onto `RenderGraph` | partly | state grouped (29 fields); graph routing not done |
+| 9 | Long functions: none over 120 lines | partly | 12 longest split; 100 → 91 over 120 lines (clang-tidy); CI ratchet blocks new ones |
 | 10 | `EngineContext` and singletons | | |
 | 11 | Ownership (`shared_ptr<Scene>`) and `const_cast` audit | | |
 | 12 | Tests organised by module | | |
@@ -189,3 +189,22 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
   Suggested approach when picked up: record actual binds per pass for one frame of each validation scene, generate
   the declarations from that, then review them.
 - Gate: first run passed (180/180 tests, 15/15 images exact); Debug-ASan 180/180; Dist builds.
+
+### Step 9: long functions (partly done)
+- Measured with clang-tidy `readability-function-size` (120-line threshold) instead of the heuristic: 100 functions
+  over 120 lines at the start of the step (15 of them doctest cases), 91 after.
+- Split (longest first, statements moved unchanged): `extractRenderScene` (457 lines, now one helper per component
+  group, world objects in `SceneExtractionWorld.cpp`), `initializeConstantBuffersAndStates` (437, now two buffer
+  tables plus state helpers), `passOpaque` (434), `SceneRuntimeLayer::onImGuiRender` (425, one function per panel),
+  `loadFbxMesh` (415), Player `main` (405, project loading in `PlayerProject.cpp`), `solveJointConstraints` (387, per-joint
+  solvers in `PhysicsJointSolvers.cpp`), `passShadows` (378), `InspectorPanel::drawComponents` (377, scripts UI in
+  `InspectorScripts.cpp`), `passDDGI` (358, primitive packing in `DDGIPrimitivePacking.cpp`).
+- New files were needed because the repository audit test caps source files at 500 lines.
+- Ratchet: `Scripts/check_function_size.py` runs clang-tidy on the sources a change touches (CI step "Check Naming
+  and Function Size"). `Scripts/function_size_baseline.txt` lists the remaining offenders per file; a file may not
+  gain one, and its count must be lowered when one is split, so the list only shrinks.
+- Not done: the other 76 non-test functions over 120 lines (physics solver and step, G-buffer and foliage passes,
+  reflection registration, texture loaders, editor panels, dfcook). They are listed in the baseline.
+- Finding: `sponza/lit` differs from its baseline by at most 2 levels in about 0.03% of pixels on every run, at the
+  step-8 merge commit as well, and two runs of the same build differ by at most 1. Step 8's exact match was luck; the
+  gate's thresholds already allow it.

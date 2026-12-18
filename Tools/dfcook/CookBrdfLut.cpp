@@ -163,6 +163,165 @@ namespace df::cook
 		return true;
 	}
 
+	namespace
+	{
+		// Nearest-texel lookup into an RGBA32F equirectangular image.
+		struct EquirectSampler
+		{
+			const DirectX::Image* srcImg;
+			float srcW, srcH;
+			uint32_t maxSrcX, maxSrcY;
+
+			explicit EquirectSampler(const DirectX::Image* img)
+				: srcImg(img)
+				, srcW(static_cast<float>(img->width))
+				, srcH(static_cast<float>(img->height))
+				, maxSrcX(static_cast<uint32_t>(img->width - 1))
+				, maxSrcY(static_cast<uint32_t>(img->height - 1))
+			{
+			}
+
+			Vec3 operator()(const Vec3& dir) const
+			{
+				float phi = std::atan2(dir.z, dir.x);
+				float theta = std::asin(std::clamp(dir.y, -1.0f, 1.0f));
+				float u = phi * (0.5f / PI) + 0.5f;
+				float v = 0.5f - theta * (1.0f / PI);
+				uint32_t px = std::clamp(static_cast<uint32_t>(u * srcW), 0u, maxSrcX);
+				uint32_t py = std::clamp(static_cast<uint32_t>(v * srcH), 0u, maxSrcY);
+				const float* pix =
+					reinterpret_cast<const float*>(srcImg->pixels + py * srcImg->rowPitch + px * sizeof(float) * 4);
+				return Vec3(pix[0], pix[1], pix[2]);
+			}
+		};
+
+		// GGX-prefiltered radiance around N (V = N), weighted by N.L; roughness 0 is a plain lookup.
+		Vec3 prefilterTexel(const EquirectSampler& sample, const Vec3& N, float roughness, uint32_t ggxSamples)
+		{
+			if (roughness <= 0.001f) return sample(N);
+
+			Vec3 prefilteredColor(0.0f, 0.0f, 0.0f);
+			float totalWeight = 0.0f;
+			Vec3 V = N;
+			for (uint32_t i = 0; i < ggxSamples; ++i)
+			{
+				Vec2 Xi = hammersley(i, ggxSamples);
+				Vec3 H = importanceSampleGGX(Xi, N, roughness);
+				Vec3 L = H * (2.0f * V.dot(H)) - V;
+				float NoL = std::max(N.dot(L), 0.0f);
+				if (NoL > 0.0f)
+				{
+					prefilteredColor += sample(L) * NoL;
+					totalWeight += NoL;
+				}
+			}
+			if (totalWeight > 0.0f) prefilteredColor *= (1.0f / totalWeight);
+			return prefilteredColor;
+		}
+
+		// Mip m holds roughness m / (mipCount - 1).
+		void prefilterSpecularMips(DirectX::ScratchImage& specScratch, uint32_t mipCount, const EquirectSampler& sample,
+			uint32_t ggxSamples)
+		{
+			for (uint32_t mip = 0; mip < mipCount; ++mip)
+			{
+				const DirectX::Image* img = specScratch.GetImage(mip, 0, 0);
+				if (!img) continue;
+
+				uint32_t w = static_cast<uint32_t>(img->width);
+				uint32_t h = static_cast<uint32_t>(img->height);
+				float roughness = static_cast<float>(mip) / static_cast<float>(mipCount - 1);
+
+				forEachRowParallel(h,
+					[&](uint32_t y)
+					{
+						float v = (static_cast<float>(y) + 0.5f) / static_cast<float>(h);
+						float theta = (0.5f - v) * PI;
+						float sinTheta = std::sin(theta);
+						float cosTheta = std::cos(theta);
+						uint16_t* row = reinterpret_cast<uint16_t*>(img->pixels + y * img->rowPitch);
+						for (uint32_t x = 0; x < w; ++x)
+						{
+							const Vec3 N = equirectDirection(x, w, sinTheta, cosTheta);
+							writeHalf4(row, x, prefilterTexel(sample, N, roughness, ggxSamples));
+						}
+					});
+			}
+		}
+
+		// Cosine-weighted hemisphere directions in tangent space (y up), shared by every texel.
+		std::vector<Vec3> cosineHemisphereRays(uint32_t count)
+		{
+			std::vector<Vec3> localRays(count);
+			for (uint32_t s = 0; s < count; ++s)
+			{
+				const Vec2 xi = hammersley(s, count);
+				const float cosT = std::sqrt(std::max(0.0f, 1.0f - xi.x));
+				const float sinT = std::sqrt(std::max(0.0f, xi.x));
+				const float rPhi = 2.0f * PI * xi.y;
+				localRays[s] = Vec3(sinT * std::cos(rPhi), cosT, sinT * std::sin(rPhi));
+			}
+			return localRays;
+		}
+
+		Vec3 irradianceTexel(const EquirectSampler& sample, const Vec3& N, const std::vector<Vec3>& localRays)
+		{
+			Vec3 irradiance(0.0f, 0.0f, 0.0f);
+			Vec3 up = std::abs(N.z) < 0.999f ? Vec3(0.0f, 0.0f, 1.0f) : Vec3(1.0f, 0.0f, 0.0f);
+			Vec3 right = up.cross(N);
+			right.normalize();
+			Vec3 forward = N.cross(right);
+
+			for (const Vec3& lr : localRays)
+			{
+				Vec3 sampleRay = right * lr.x + N * lr.y + forward * lr.z;
+				irradiance += sample(sampleRay);
+			}
+			irradiance *= (1.0f / static_cast<float>(localRays.size()));
+			return irradiance;
+		}
+
+		// 128x64 diffuse irradiance map written next to the specular probe as <name>_Irradiance.dds.
+		void bakeIrradianceMap(const EquirectSampler& sample, BakeQuality quality,
+			const std::filesystem::path& outDdsPath)
+		{
+			std::string irradStr = outDdsPath.string();
+			size_t dotPos = irradStr.rfind('.');
+			irradStr = (dotPos != std::string::npos) ? (irradStr.substr(0, dotPos) + "_Irradiance.dds")
+													 : (irradStr + "_Irradiance.dds");
+
+			DirectX::ScratchImage irradScratch;
+			HRESULT hr = irradScratch.Initialize2D(DXGI_FORMAT_R16G16B16A16_FLOAT, 128, 64, 1, 1);
+			if (FAILED(hr)) return;
+
+			const DirectX::Image* irradImg = irradScratch.GetImage(0, 0, 0);
+			const std::vector<Vec3> localRays =
+				cosineHemisphereRays((quality == BakeQuality::Production) ? 512u : 128u);
+
+			forEachRowParallel(64u,
+				[&](uint32_t y)
+				{
+					float v = (static_cast<float>(y) + 0.5f) / 64.0f;
+					float theta = (0.5f - v) * PI;
+					float sinTheta = std::sin(theta);
+					float cosTheta = std::cos(theta);
+					uint16_t* row = reinterpret_cast<uint16_t*>(irradImg->pixels + y * irradImg->rowPitch);
+					for (uint32_t x = 0; x < 128; ++x)
+					{
+						const Vec3 N = equirectDirection(x, 128, sinTheta, cosTheta);
+						writeHalf4(row, x, irradianceTexel(sample, N, localRays));
+					}
+				});
+
+			std::filesystem::path irradPath(irradStr);
+			hr = DirectX::SaveToDDSFile(irradScratch.GetImages(), irradScratch.GetImageCount(),
+				irradScratch.GetMetadata(), DirectX::DDS_FLAGS_NONE, irradPath.c_str());
+			if (SUCCEEDED(hr))
+				std::cout << "[dfcook] Convolved Diffuse Irradiance -> " << irradPath.filename().string() << std::endl;
+			else std::cerr << "[dfcook] Failed to save Diffuse Irradiance DDS: " << irradPath.string() << std::endl;
+		}
+	}
+
 	bool convolveProbeHDR(const std::filesystem::path& inHdrPath, const std::filesystem::path& outDdsPath,
 		BakeQuality quality)
 	{
@@ -186,99 +345,8 @@ namespace df::cook
 		hr = specScratch.Initialize2D(DXGI_FORMAT_R16G16B16A16_FLOAT, outWidth, outHeight, 1, mipCount);
 		if (FAILED(hr)) return false;
 
-		const DirectX::Image* srcImg = hdrScratch.GetImage(0, 0, 0);
-		const float srcW = static_cast<float>(srcImg->width);
-		const float srcH = static_cast<float>(srcImg->height);
-		const uint32_t maxSrcX = static_cast<uint32_t>(srcImg->width - 1);
-		const uint32_t maxSrcY = static_cast<uint32_t>(srcImg->height - 1);
-
-		auto sampleSrcHDR = [srcImg, srcW, srcH, maxSrcX, maxSrcY](const Vec3& dir) -> Vec3
-		{
-			float phi = std::atan2(dir.z, dir.x);
-			float theta = std::asin(std::clamp(dir.y, -1.0f, 1.0f));
-			float u = phi * (0.5f / PI) + 0.5f;
-			float v = 0.5f - theta * (1.0f / PI);
-			uint32_t px = std::clamp(static_cast<uint32_t>(u * srcW), 0u, maxSrcX);
-			uint32_t py = std::clamp(static_cast<uint32_t>(v * srcH), 0u, maxSrcY);
-			const float* pix =
-				reinterpret_cast<const float*>(srcImg->pixels + py * srcImg->rowPitch + px * sizeof(float) * 4);
-			return Vec3(pix[0], pix[1], pix[2]);
-		};
-
-		std::vector<std::thread> workers;
-		for (uint32_t mip = 0; mip < mipCount; ++mip)
-		{
-			const DirectX::Image* img = specScratch.GetImage(mip, 0, 0);
-			if (!img) continue;
-
-			uint32_t w = static_cast<uint32_t>(img->width);
-			uint32_t h = static_cast<uint32_t>(img->height);
-			float roughness = static_cast<float>(mip) / static_cast<float>(mipCount - 1);
-
-			uint32_t mipThreads = std::min(h, std::max(1u, std::thread::hardware_concurrency()));
-			uint32_t mipRows = (h + mipThreads - 1) / mipThreads;
-
-			for (uint32_t t = 0; t < mipThreads; ++t)
-			{
-				uint32_t startY = t * mipRows;
-				uint32_t endY = std::min(h, startY + mipRows);
-				if (startY >= h) break;
-
-				workers.emplace_back(
-					[img, startY, endY, w, h, roughness, ggxSamples, &sampleSrcHDR]()
-					{
-						for (uint32_t y = startY; y < endY; ++y)
-						{
-							float v = (static_cast<float>(y) + 0.5f) / static_cast<float>(h);
-							float theta = (0.5f - v) * PI;
-							float sinTheta = std::sin(theta);
-							float cosTheta = std::cos(theta);
-							uint16_t* row = reinterpret_cast<uint16_t*>(img->pixels + y * img->rowPitch);
-
-							for (uint32_t x = 0; x < w; ++x)
-							{
-								float u = (static_cast<float>(x) + 0.5f) / static_cast<float>(w);
-								float phi = (u - 0.5f) * 2.0f * PI;
-								Vec3 N(cosTheta * std::cos(phi), sinTheta, cosTheta * std::sin(phi));
-								N.normalize();
-
-								Vec3 prefilteredColor(0.0f, 0.0f, 0.0f);
-								if (roughness <= 0.001f)
-								{
-									prefilteredColor = sampleSrcHDR(N);
-								}
-								else
-								{
-									float totalWeight = 0.0f;
-									Vec3 V = N;
-									for (uint32_t i = 0; i < ggxSamples; ++i)
-									{
-										Vec2 Xi = hammersley(i, ggxSamples);
-										Vec3 H = importanceSampleGGX(Xi, N, roughness);
-										Vec3 L = H * (2.0f * V.dot(H)) - V;
-										float NoL = std::max(N.dot(L), 0.0f);
-										if (NoL > 0.0f)
-										{
-											prefilteredColor += sampleSrcHDR(L) * NoL;
-											totalWeight += NoL;
-										}
-									}
-									if (totalWeight > 0.0f) prefilteredColor *= (1.0f / totalWeight);
-								}
-
-								row[x * 4 + 0] = floatToHalf(prefilteredColor.x);
-								row[x * 4 + 1] = floatToHalf(prefilteredColor.y);
-								row[x * 4 + 2] = floatToHalf(prefilteredColor.z);
-								row[x * 4 + 3] = floatToHalf(1.0f);
-							}
-						}
-					});
-			}
-
-			for (auto& worker : workers)
-				if (worker.joinable()) worker.join();
-			workers.clear();
-		}
+		const EquirectSampler sample(hdrScratch.GetImage(0, 0, 0));
+		prefilterSpecularMips(specScratch, mipCount, sample, ggxSamples);
 
 		if (outDdsPath.has_parent_path())
 		{
@@ -290,87 +358,7 @@ namespace df::cook
 		if (SUCCEEDED(hr))
 			std::cout << "[dfcook] Convolved HDR probe -> " << outDdsPath.filename().string() << std::endl;
 
-		std::string irradStr = outDdsPath.string();
-		size_t dotPos = irradStr.rfind('.');
-		irradStr = (dotPos != std::string::npos) ? (irradStr.substr(0, dotPos) + "_Irradiance.dds")
-												 : (irradStr + "_Irradiance.dds");
-
-		DirectX::ScratchImage irradScratch;
-		hr = irradScratch.Initialize2D(DXGI_FORMAT_R16G16B16A16_FLOAT, 128, 64, 1, 1);
-		if (SUCCEEDED(hr))
-		{
-			const DirectX::Image* irradImg = irradScratch.GetImage(0, 0, 0);
-			const uint32_t diffSamples = (quality == BakeQuality::Production) ? 512 : 128;
-			std::vector<Vec3> localRays(diffSamples);
-			for (uint32_t s = 0; s < diffSamples; ++s)
-			{
-				const Vec2 xi = hammersley(s, diffSamples);
-				const float cosT = std::sqrt(std::max(0.0f, 1.0f - xi.x));
-				const float sinT = std::sqrt(std::max(0.0f, xi.x));
-				const float rPhi = 2.0f * PI * xi.y;
-				localRays[s] = Vec3(sinT * std::cos(rPhi), cosT, sinT * std::sin(rPhi));
-			}
-
-			const uint32_t diffThreads = std::min(64u, std::max(1u, std::thread::hardware_concurrency()));
-			const uint32_t rowsPerDiffThread = (64u + diffThreads - 1u) / diffThreads;
-			std::vector<std::thread> diffWorkers;
-			for (uint32_t t = 0; t < diffThreads; ++t)
-			{
-				const uint32_t startY = t * rowsPerDiffThread;
-				const uint32_t endY = std::min(64u, startY + rowsPerDiffThread);
-				if (startY >= 64u) break;
-
-				diffWorkers.emplace_back(
-					[irradImg, startY, endY, diffSamples, &localRays, &sampleSrcHDR]()
-					{
-						for (uint32_t y = startY; y < endY; ++y)
-						{
-							float v = (static_cast<float>(y) + 0.5f) / 64.0f;
-							float theta = (0.5f - v) * PI;
-							float sinTheta = std::sin(theta);
-							float cosTheta = std::cos(theta);
-							uint16_t* row = reinterpret_cast<uint16_t*>(irradImg->pixels + y * irradImg->rowPitch);
-
-							for (uint32_t x = 0; x < 128; ++x)
-							{
-								float u = (static_cast<float>(x) + 0.5f) / 128.0f;
-								float phi = (u - 0.5f) * 2.0f * PI;
-								Vec3 N(cosTheta * std::cos(phi), sinTheta, cosTheta * std::sin(phi));
-								N.normalize();
-
-								Vec3 irradiance(0.0f, 0.0f, 0.0f);
-								Vec3 up = std::abs(N.z) < 0.999f ? Vec3(0.0f, 0.0f, 1.0f) : Vec3(1.0f, 0.0f, 0.0f);
-								Vec3 right = up.cross(N);
-								right.normalize();
-								Vec3 forward = N.cross(right);
-
-								for (uint32_t s = 0; s < diffSamples; ++s)
-								{
-									const Vec3& lr = localRays[s];
-									Vec3 sampleRay = right * lr.x + N * lr.y + forward * lr.z;
-									irradiance += sampleSrcHDR(sampleRay);
-								}
-								irradiance *= (1.0f / static_cast<float>(diffSamples));
-
-								row[x * 4 + 0] = floatToHalf(irradiance.x);
-								row[x * 4 + 1] = floatToHalf(irradiance.y);
-								row[x * 4 + 2] = floatToHalf(irradiance.z);
-								row[x * 4 + 3] = floatToHalf(1.0f);
-							}
-						}
-					});
-			}
-			for (auto& w : diffWorkers)
-				if (w.joinable()) w.join();
-
-			std::filesystem::path irradPath(irradStr);
-			hr = DirectX::SaveToDDSFile(irradScratch.GetImages(), irradScratch.GetImageCount(),
-				irradScratch.GetMetadata(), DirectX::DDS_FLAGS_NONE, irradPath.c_str());
-			if (SUCCEEDED(hr))
-				std::cout << "[dfcook] Convolved Diffuse Irradiance -> " << irradPath.filename().string() << std::endl;
-			else std::cerr << "[dfcook] Failed to save Diffuse Irradiance DDS: " << irradPath.string() << std::endl;
-		}
-
+		bakeIrradianceMap(sample, quality, outDdsPath);
 		return true;
 	}
 }

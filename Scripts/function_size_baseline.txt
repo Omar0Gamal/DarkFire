@@ -14,6 +14,5 @@
 1 Tests/Source/Renderer/RenderArchitectureTests.cpp
 1 Tests/Source/Core/ProfilingBenchmarkTests.cpp
 1 Tests/Source/Core/ProfilerAndZeroAllocationTests.cpp
-1 Tools/dfcook/CookTextures.cpp
 1 Tools/dfcook/MeshOptimization.cpp
 1 Tools/dfcook/dfcookMain.cpp

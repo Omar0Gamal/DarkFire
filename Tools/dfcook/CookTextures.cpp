@@ -268,6 +268,142 @@ namespace df::cook
 		}
 	}
 
+	namespace
+	{
+		struct TexJob
+		{
+			bool isOrm = false;
+			std::filesystem::path inPath;
+			std::filesystem::path relPath;
+			std::filesystem::path outDdsPath;
+			std::filesystem::path metallicPath;
+			std::filesystem::path aoPath;
+			std::string vkey;
+			uint64_t expectedHash = 0;
+			bool ok = false;
+		};
+
+		struct TexturePlan
+		{
+			std::vector<TexJob> jobs;
+			size_t skippedTex = 0;
+			size_t skippedOrm = 0;
+		};
+
+		// Adds an ORM bake job for a *_roughness image (metallic and AO found next to it) unless the cached output
+		// is current.
+		void planOrmJob(const std::filesystem::path& imgPath, const std::filesystem::path& relPath,
+			const std::filesystem::path& inDir, const std::filesystem::path& outDir, const std::string& vkey,
+			uint64_t srcHash, DirFileMap& siblings, CookCache* cache, TexturePlan& plan)
+		{
+			std::error_code ec;
+			const std::string stem = imgPath.stem().string();
+			const std::string prefix = stem.substr(0, stem.size() - 10);
+			const auto relParent = std::filesystem::relative(imgPath.parent_path(), inDir, ec);
+			const auto outOrmPath = outDir / relParent / (prefix + "_orm.dds");
+			const std::string vkeyOrm = vkey + "#orm";
+
+			std::filesystem::path metallicPath;
+			std::filesystem::path aoPath;
+			resolveOrmInputs(imgPath, siblings, metallicPath, aoPath);
+
+			uint64_t ormHash = combineHashes(static_cast<uint64_t>(kCookerVersion) ^ 0x4F524D31ULL, srcHash);
+			if (!metallicPath.empty())
+				ormHash = combineHashes(ormHash, CookCache::computeRawFileHash(metallicPath, cache));
+			if (!aoPath.empty()) ormHash = combineHashes(ormHash, CookCache::computeRawFileHash(aoPath, cache));
+
+			if (cache && std::filesystem::exists(outOrmPath, ec) && ormHash != 0 &&
+				cache->isKeyUpToDate(vkeyOrm, ormHash))
+			{
+				++plan.skippedOrm;
+			}
+			else
+			{
+				plan.jobs.push_back({true, imgPath, relPath, outOrmPath, metallicPath, aoPath, vkeyOrm, ormHash});
+			}
+		}
+
+		// One job per image whose cached .dds is stale, plus an ORM job for each roughness map.
+		TexturePlan planTextureJobs(const std::vector<std::filesystem::path>& rawImages,
+			std::unordered_map<std::string, DirFileMap>& dirLookup, const std::filesystem::path& inDir,
+			const std::filesystem::path& outDir, CookCache* cache)
+		{
+			TexturePlan plan;
+			std::error_code ec;
+			for (const auto& imgPath : rawImages)
+			{
+				const auto relPath = std::filesystem::relative(imgPath, inDir, ec);
+				auto outDdsPath = outDir / relPath;
+				outDdsPath.replace_extension(".dds");
+				const std::string vkey = relPath.generic_string();
+				const uint64_t srcHash = cache ? CookCache::computeRawFileHash(imgPath, cache) : 0ULL;
+
+				if (cache && std::filesystem::exists(outDdsPath, ec) && srcHash != 0 &&
+					cache->isKeyUpToDate(vkey, srcHash))
+				{
+					++plan.skippedTex;
+				}
+				else
+				{
+					plan.jobs.push_back({false, imgPath, relPath, outDdsPath, {}, {}, vkey, srcHash});
+				}
+
+				if (toLowerStr(imgPath.stem().string()).ends_with("_roughness"))
+				{
+					planOrmJob(imgPath, relPath, inDir, outDir, vkey, srcHash,
+						dirLookup[imgPath.parent_path().generic_string()], cache, plan);
+				}
+			}
+			return plan;
+		}
+
+		// Cooks the jobs on a worker pool (each thread initialises COM for WIC); messages are printed as jobs finish.
+		void runTextureJobs(std::vector<TexJob>& jobs)
+		{
+			const size_t numWorkers = std::min<size_t>(jobs.size(), std::max(1u, std::thread::hardware_concurrency()));
+			std::atomic<size_t> nextIdx{0};
+			std::mutex ioMutex;
+			std::vector<std::thread> workers;
+			workers.reserve(numWorkers);
+
+			for (size_t t = 0; t < numWorkers; ++t)
+			{
+				workers.emplace_back(
+					[&]()
+					{
+						HRESULT hrCo = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+						for (;;)
+						{
+							const size_t idx = nextIdx.fetch_add(1, std::memory_order_relaxed);
+							if (idx >= jobs.size()) break;
+
+							TexJob& job = jobs[idx];
+							std::string logMsg;
+							if (job.isOrm)
+							{
+								job.ok =
+									processOrmBake(job.inPath, job.metallicPath, job.aoPath, job.outDdsPath, logMsg);
+							}
+							else
+							{
+								bool wasComp = false;
+								job.ok = processSingleTexture(job.inPath, job.relPath, job.outDdsPath, logMsg, wasComp);
+							}
+							if (!logMsg.empty())
+							{
+								std::lock_guard<std::mutex> lk(ioMutex);
+								if (job.ok) std::cout << logMsg << std::endl;
+								else std::cerr << logMsg << std::endl;
+							}
+						}
+						if (SUCCEEDED(hrCo)) CoUninitialize();
+					});
+			}
+			for (auto& w : workers)
+				if (w.joinable()) w.join();
+		}
+	}
+
 	bool cookTextures(const std::filesystem::path& inDir, const std::filesystem::path& outDir, CookCache* cache)
 	{
 		std::cout << "[dfcook] Checking textures in: " << inDir.string() << std::endl;
@@ -293,70 +429,10 @@ namespace df::cook
 		if (rawImages.empty()) return true;
 		prehashFilesParallel(filesToPrehash, cache);
 
-		struct TexJob
-		{
-			bool isOrm = false;
-			std::filesystem::path inPath;
-			std::filesystem::path relPath;
-			std::filesystem::path outDdsPath;
-			std::filesystem::path metallicPath;
-			std::filesystem::path aoPath;
-			std::string vkey;
-			uint64_t expectedHash = 0;
-			bool ok = false;
-		};
-
-		std::vector<TexJob> jobs;
-		size_t skippedTex = 0;
-		size_t skippedOrm = 0;
-		std::error_code ec;
-
-		for (const auto& imgPath : rawImages)
-		{
-			const auto relPath = std::filesystem::relative(imgPath, inDir, ec);
-			auto outDdsPath = outDir / relPath;
-			outDdsPath.replace_extension(".dds");
-			const std::string vkey = relPath.generic_string();
-			const uint64_t srcHash = cache ? CookCache::computeRawFileHash(imgPath, cache) : 0ULL;
-
-			if (cache && std::filesystem::exists(outDdsPath, ec) && srcHash != 0 && cache->isKeyUpToDate(vkey, srcHash))
-			{
-				++skippedTex;
-			}
-			else
-			{
-				jobs.push_back({false, imgPath, relPath, outDdsPath, {}, {}, vkey, srcHash});
-			}
-
-			const std::string stemLower = toLowerStr(imgPath.stem().string());
-			if (stemLower.ends_with("_roughness"))
-			{
-				const std::string stem = imgPath.stem().string();
-				const std::string prefix = stem.substr(0, stem.size() - 10);
-				const auto relParent = std::filesystem::relative(imgPath.parent_path(), inDir, ec);
-				const auto outOrmPath = outDir / relParent / (prefix + "_orm.dds");
-				const std::string vkeyOrm = vkey + "#orm";
-
-				std::filesystem::path metallicPath;
-				std::filesystem::path aoPath;
-				resolveOrmInputs(imgPath, dirLookup[imgPath.parent_path().generic_string()], metallicPath, aoPath);
-
-				uint64_t ormHash = combineHashes(static_cast<uint64_t>(kCookerVersion) ^ 0x4F524D31ULL, srcHash);
-				if (!metallicPath.empty())
-					ormHash = combineHashes(ormHash, CookCache::computeRawFileHash(metallicPath, cache));
-				if (!aoPath.empty()) ormHash = combineHashes(ormHash, CookCache::computeRawFileHash(aoPath, cache));
-
-				if (cache && std::filesystem::exists(outOrmPath, ec) && ormHash != 0 &&
-					cache->isKeyUpToDate(vkeyOrm, ormHash))
-				{
-					++skippedOrm;
-				}
-				else
-				{
-					jobs.push_back({true, imgPath, relPath, outOrmPath, metallicPath, aoPath, vkeyOrm, ormHash});
-				}
-			}
-		}
+		TexturePlan plan = planTextureJobs(rawImages, dirLookup, inDir, outDir, cache);
+		std::vector<TexJob>& jobs = plan.jobs;
+		const size_t skippedTex = plan.skippedTex;
+		const size_t skippedOrm = plan.skippedOrm;
 
 		if (jobs.empty())
 		{
@@ -365,46 +441,7 @@ namespace df::cook
 			return true;
 		}
 
-		const size_t numWorkers = std::min<size_t>(jobs.size(), std::max(1u, std::thread::hardware_concurrency()));
-		std::atomic<size_t> nextIdx{0};
-		std::mutex ioMutex;
-		std::vector<std::thread> workers;
-		workers.reserve(numWorkers);
-
-		for (size_t t = 0; t < numWorkers; ++t)
-		{
-			workers.emplace_back(
-				[&]()
-				{
-					HRESULT hrCo = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
-					for (;;)
-					{
-						const size_t idx = nextIdx.fetch_add(1, std::memory_order_relaxed);
-						if (idx >= jobs.size()) break;
-
-						TexJob& job = jobs[idx];
-						std::string logMsg;
-						if (job.isOrm)
-						{
-							job.ok = processOrmBake(job.inPath, job.metallicPath, job.aoPath, job.outDdsPath, logMsg);
-						}
-						else
-						{
-							bool wasComp = false;
-							job.ok = processSingleTexture(job.inPath, job.relPath, job.outDdsPath, logMsg, wasComp);
-						}
-						if (!logMsg.empty())
-						{
-							std::lock_guard<std::mutex> lk(ioMutex);
-							if (job.ok) std::cout << logMsg << std::endl;
-							else std::cerr << logMsg << std::endl;
-						}
-					}
-					if (SUCCEEDED(hrCo)) CoUninitialize();
-				});
-		}
-		for (auto& w : workers)
-			if (w.joinable()) w.join();
+		runTextureJobs(jobs);
 
 		size_t okTex = 0, okOrm = 0;
 		for (const auto& job : jobs)

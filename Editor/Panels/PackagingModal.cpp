@@ -32,8 +32,10 @@ namespace df::editor
 						m_projectName = j["Project"]["Name"].get<std::string>();
 					}
 				}
-				catch (...)
+				catch (const nlohmann::json::exception& e)
 				{
+					DF_LOG_WARN("Editor", "Could not read the project name from {}: {}", projectPath.string(),
+						e.what());
 				}
 			}
 		}
@@ -61,60 +63,16 @@ namespace df::editor
 		std::thread(
 			[this, stagingDir, configName]()
 			{
-				try
+				const auto result = cookAndStage(stagingDir, configName);
+				if (result)
 				{
-					std::error_code ec;
-					std::filesystem::create_directories(stagingDir, ec);
-
-					// Step 1: Run dfcook to cook incrementally, create .paks, and stage runtime files by hash
-					m_progress = 0.25f;
-					m_statusMessage = "Cooking assets, building PAK archives & staging...";
-
-					std::string dfcookPath = "bin/" + configName + "-windows-x86_64/Tools/dfcook/dfcook.exe";
-					if (!std::filesystem::exists(dfcookPath))
-					{
-						dfcookPath = "bin/Debug-windows-x86_64/Tools/dfcook/dfcook.exe";
-					}
-
-					if (!std::filesystem::exists(dfcookPath))
-					{
-						throw std::runtime_error("dfcook.exe not found. Please build Tools/dfcook first.");
-					}
-
-					std::string cmd = "\"" + dfcookPath + "\" --project \"" + m_projectPath.string() +
-									  "\" --output \"" + stagingDir.string() + "\" --all --stage " + configName;
-					cmd += m_useCookCache ? " --cache" : " --force";
-
-					STARTUPINFOA si{};
-					si.cb = sizeof(si);
-					si.dwFlags |= STARTF_USESHOWWINDOW;
-					si.wShowWindow = SW_HIDE;
-					PROCESS_INFORMATION pi{};
-
-					if (!CreateProcessA(nullptr, cmd.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr,
-							nullptr, &si, &pi))
-					{
-						throw std::runtime_error("Failed to launch dfcook.exe.");
-					}
-
-					WaitForSingleObject(pi.hProcess, INFINITE);
-					DWORD exitCode = 1;
-					GetExitCodeProcess(pi.hProcess, &exitCode);
-					CloseHandle(pi.hProcess);
-					CloseHandle(pi.hThread);
-
-					if (exitCode != 0)
-					{
-						throw std::runtime_error("dfcook failed with exit code " + std::to_string(exitCode));
-					}
-
 					m_progress = 1.0f;
 					m_statusMessage = "Packaging finished successfully!";
 					m_packagingSuccess = true;
 				}
-				catch (const std::exception& e)
+				else
 				{
-					m_statusMessage = std::string("Packaging error: ") + e.what();
+					m_statusMessage = "Packaging error: " + result.error();
 					m_packagingSuccess = false;
 				}
 
@@ -122,6 +80,55 @@ namespace df::editor
 				m_packagingFinished = true;
 			})
 			.detach();
+	}
+
+	Result<void, std::string> PackagingModal::cookAndStage(const std::filesystem::path& stagingDir,
+		const std::string& configName)
+	{
+		std::error_code ec;
+		std::filesystem::create_directories(stagingDir, ec);
+
+		// Run dfcook to cook incrementally, create .paks, and stage runtime files by hash
+		m_progress = 0.25f;
+		m_statusMessage = "Cooking assets, building PAK archives & staging...";
+
+		std::string dfcookPath = "bin/" + configName + "-windows-x86_64/Tools/dfcook/dfcook.exe";
+		if (!std::filesystem::exists(dfcookPath, ec))
+		{
+			dfcookPath = "bin/Debug-windows-x86_64/Tools/dfcook/dfcook.exe";
+		}
+
+		if (!std::filesystem::exists(dfcookPath, ec))
+		{
+			return Result<void, std::string>::error("dfcook.exe not found. Please build Tools/dfcook first.");
+		}
+
+		std::string cmd = "\"" + dfcookPath + "\" --project \"" + m_projectPath.string() + "\" --output \"" +
+						  stagingDir.string() + "\" --all --stage " + configName;
+		cmd += m_useCookCache ? " --cache" : " --force";
+
+		STARTUPINFOA si{};
+		si.cb = sizeof(si);
+		si.dwFlags |= STARTF_USESHOWWINDOW;
+		si.wShowWindow = SW_HIDE;
+		PROCESS_INFORMATION pi{};
+
+		if (!CreateProcessA(nullptr, cmd.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi))
+		{
+			return Result<void, std::string>::error("Failed to launch dfcook.exe.");
+		}
+
+		WaitForSingleObject(pi.hProcess, INFINITE);
+		DWORD exitCode = 1;
+		GetExitCodeProcess(pi.hProcess, &exitCode);
+		CloseHandle(pi.hProcess);
+		CloseHandle(pi.hThread);
+
+		if (exitCode != 0)
+		{
+			return Result<void, std::string>::error("dfcook failed with exit code " + std::to_string(exitCode));
+		}
+		return Result<void, std::string>::ok();
 	}
 
 	void PackagingModal::draw()

@@ -77,15 +77,8 @@ namespace df::editor
 			m_previewRT = res.value();
 		}
 
-		try
-		{
-			m_previewRenderer = std::make_unique<df::renderer::SceneRenderer>(*m_device);
-			m_previewRenderer->resize(512, 512);
-		}
-		catch (...)
-		{
-			m_previewRenderer.reset();
-		}
+		m_previewRenderer = std::make_unique<df::renderer::SceneRenderer>(*m_device);
+		m_previewRenderer->resize(512, 512);
 	}
 
 	void MaterialEditorController::setTargetMaterial(df::AssetGuid materialGuid)

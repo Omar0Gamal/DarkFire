@@ -27,7 +27,7 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
 | `SceneRenderer` `m_` fields | 226 | 228 |
 | Header function names PascalCase / camelCase (heuristic, includes constructors) | 535 / 2061 | 546 / 2085 |
 | Top-level namespaces | Core, Editor, Physics, Runtime, Platform, dfcook, Audio | `df` (+ game templates) |
-| `try` / `throw` / `catch(...)` | 28 / 5 / 22 | 28 / 5 / 22 |
+| `try` / `throw` / `catch(...)` | 28 / 5 / 22 | 13 / 2 / 0 (the 2 throws are `std::bad_alloc` in the global `operator new`) |
 | Upward includes from `Engine/Core` | 9 in 7 files | 9 in 7 files |
 | `Engine/Runtime` files including ImGui | 4 | 4 |
 | `EngineContext` users / `void*` in `EngineContext.h` | 29 / 6 | 29 / 6 |
@@ -48,7 +48,7 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
 | 3 | Formatting: fix `.clang-format`, format once, enforce in CI | done | 0 files need formatting; CI checks it |
 | 4 | Naming: `.clang-tidy` identifier naming, camelCase functions | done | 0 naming violations (clang-tidy); CI checks changed files |
 | 5 | Namespaces: everything under `df::` | done | one root, `df` |
-| 6 | Errors: no `catch(...)` / `throw` in first-party code | | |
+| 6 | Errors: no `catch(...)` / `throw` in first-party code | done | 0 `catch (...)`, enforced in CI |
 | 7 | Layering: `Engine/Core` depends on nothing above it | | |
 | 8 | `SceneRenderer` passes moved onto `RenderGraph` | | |
 | 9 | Long functions: none over 120 lines | | |
@@ -132,3 +132,16 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
   that is not a namespace, so `MemoryTag::Renderer` and `ImGui::` are untouched). All four configurations built with
   no fixes needed.
 - Gate: 177/177 tests, 15/15 images exact; Debug-ASan 177/177; cook + headless smoke test pass.
+
+### Step 6: errors
+- `std::stoi`/`std::stof` inside try blocks became `df::parseInt`/`df::parseFloat` (`Engine/Core/StringParse.h`),
+  which return `std::nullopt` exactly where the standard functions throw; a test checks this on 34 inputs.
+- Whole-document JSON parses use nlohmann's non-throwing `parse(..., nullptr, false)` + `is_discarded()` and log.
+- Field-level JSON access keeps a try block but catches only `nlohmann::json::exception`, and logs a warning naming
+  the file or property (previously silent). Filesystem calls in those blocks use `std::error_code` overloads.
+- `PackagingModal` threw to report cook failures; `cookAndStage()` now returns `df::Result<void, std::string>`.
+- Player's top-level `catch (...)` was removed, so a non-`std::exception` reaches the crash handler and writes a
+  minidump instead of being swallowed. The `std::exception` catch stays.
+- `Scripts/check_exceptions.py` runs in CI; the allow-list is `std::bad_alloc` in `GlobalNewDelete.cpp`.
+- Gate: first run failed only `test2_pbr_matrix` (max 121, 0.52% pixels), the known first-run flake in validation
+  scenes 1-3; the re-run passed with 179/179 tests and 15/15 images exact. Debug-ASan 179/179.

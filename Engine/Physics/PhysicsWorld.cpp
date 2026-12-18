@@ -78,50 +78,42 @@ namespace df::physics
 		return (m_collisionMatrix[layerA] & (1 << layerB)) != 0;
 	}
 
-	void PhysicsWorld::step(df::Scene& scene, float fixedTimeStep)
+	namespace
 	{
-		DF_PROFILE_SCOPE("PhysicsWorld::Step");
-		++m_tickIndex;
-
-		auto& reg = scene.getRegistry();
-
-		// Sync previous transforms for all explicitly interpolated entities
-		auto interpView = reg.view<df::TransformComponent>();
-		for (auto entity : interpView)
+		struct ColliderExtents
 		{
-			auto& tc = interpView.get<df::TransformComponent>(entity);
-			if (tc.interpolate)
+			float radius = 0.5f;    // centre to bottom, used for buoyancy
+			float minExtent = 0.5f; // smallest half extent, used to decide when CCD is needed
+		};
+
+		ColliderExtents colliderExtents(const df::ColliderComponent* col)
+		{
+			ColliderExtents e;
+			if (col)
 			{
-				tc.syncPreviousTransform();
+				if (col->shape == df::ColliderShape::Sphere)
+				{
+					e.radius = col->radius;
+					e.minExtent = col->radius;
+				}
+				else if (col->shape == df::ColliderShape::Box)
+				{
+					e.radius = col->size.y * 0.5f;
+					e.minExtent = 0.5f * std::min(col->size.x, std::min(col->size.y, col->size.z));
+				}
+				else if (col->shape == df::ColliderShape::Capsule)
+				{
+					e.radius = col->height * 0.5f;
+					e.minExtent = col->radius;
+				}
 			}
+			return e;
 		}
 
-		// 1. Integrate dynamic rigidbodies (sorted deterministically by canonical UUID)
-		std::pmr::vector<entt::entity> rbEntities(df::EngineContext::get().frameArena.resource());
-		auto rbView = reg.view<df::RigidbodyComponent, df::TransformComponent>();
-		for (auto entity : rbView)
+		// Puts slow bodies to sleep after kSleepTimeThreshold and wakes them when a force or torque is applied.
+		// Returns true when the body sleeps through this step.
+		bool updateSleepState(const df::RigidbodyComponent& rb, df::RigidbodyRuntimeState& state, float fixedTimeStep)
 		{
-			rbEntities.push_back(entity);
-		}
-		std::sort(rbEntities.begin(), rbEntities.end(), [&](entt::entity a, entt::entity b)
-			{ return getEntityCanonicalUUID(reg, a) < getEntityCanonicalUUID(reg, b); });
-
-		uint32_t activeBodiesCount = 0;
-
-		for (auto entity : rbEntities)
-		{
-			auto& rb = reg.get<df::RigidbodyComponent>(entity);
-			auto& transform = reg.get<df::TransformComponent>(entity);
-			auto& state = reg.get_or_emplace<df::RigidbodyRuntimeState>(entity);
-
-			transform.syncPreviousTransform();
-
-			if (rb.isKinematic)
-			{
-				continue;
-			}
-
-			// Sleeping check
 			if (rb.canSleep)
 			{
 				if (state.linearVelocity.LengthSquared() < kSleepLinearVelSq &&
@@ -152,51 +144,13 @@ namespace df::physics
 			{
 				state.wakeUp();
 			}
+			return state.isSleeping;
+		}
 
-			if (state.isSleeping)
-			{
-				continue;
-			}
-
-			++activeBodiesCount;
-
-			float invMass = (rb.mass > 0.0f) ? (1.0f / rb.mass) : 0.0f;
-
-			if (rb.useGravity)
-			{
-				state.linearVelocity += m_gravity * fixedTimeStep;
-			}
-
-			// Apply force accumulator
-			if (state.forceAccumulator.LengthSquared() > 1e-8f && invMass > 0.0f)
-			{
-				state.linearVelocity += (state.forceAccumulator * invMass) * fixedTimeStep;
-			}
-
-			// Collider dimensions
-			auto* col = reg.try_get<df::ColliderComponent>(entity);
-			float colliderRadius = 0.5f;
-			float minExtent = 0.5f;
-			if (col)
-			{
-				if (col->shape == df::ColliderShape::Sphere)
-				{
-					colliderRadius = col->radius;
-					minExtent = col->radius;
-				}
-				else if (col->shape == df::ColliderShape::Box)
-				{
-					colliderRadius = col->size.y * 0.5f;
-					minExtent = 0.5f * std::min(col->size.x, std::min(col->size.y, col->size.z));
-				}
-				else if (col->shape == df::ColliderShape::Capsule)
-				{
-					colliderRadius = col->height * 0.5f;
-					minExtent = col->radius;
-				}
-			}
-
-			// Water Archimedes Buoyancy & Fluid Drag
+		// Archimedes buoyancy and fluid drag from every water volume the body is in.
+		void applyWaterForces(entt::registry& reg, const df::TransformComponent& transform,
+			df::RigidbodyRuntimeState& state, float colliderRadius, float fixedTimeStep)
+		{
 			auto waterView = reg.view<df::WaterComponent>();
 			for (auto waterEntity : waterView)
 			{
@@ -212,6 +166,149 @@ namespace df::physics
 					state.linearVelocity *= std::max(0.0f, 1.0f - water.fluidDrag * submerged * fixedTimeStep);
 				}
 			}
+		}
+
+		void integrateRotation(const df::RigidbodyRuntimeState& state, df::TransformComponent& transform,
+			float fixedTimeStep)
+		{
+			if (state.angularVelocity.LengthSquared() > 1e-8f)
+			{
+				Quaternion omegaQ(state.angularVelocity.x, state.angularVelocity.y, state.angularVelocity.z, 0.0f);
+				Quaternion dq = omegaQ * transform.rotation;
+				transform.rotation.x += 0.5f * dq.x * fixedTimeStep;
+				transform.rotation.y += 0.5f * dq.y * fixedTimeStep;
+				transform.rotation.z += 0.5f * dq.z * fixedTimeStep;
+				transform.rotation.w += 0.5f * dq.w * fixedTimeStep;
+				transform.rotation.Normalize();
+			}
+		}
+
+		// Sweeps the collider along sweepDir against static and kinematic colliders, in steps refined by bisection.
+		// Shortens safeDist to the first hit and returns true with the hit normal facing against the sweep.
+		bool sweepForObstacle(entt::registry& reg, entt::entity entity, const df::ColliderComponent& col,
+			const df::TransformComponent& transform, const Vector3& sweepDir, float minExtent, float& safeDist,
+			Vector3& ccdNormal)
+		{
+			bool hitObstacle = false;
+			df::ColliderComponent sweepCol = col;
+			df::TransformComponent sweepTrans = transform;
+			float stepSize = std::max(0.02f, minExtent * 0.25f);
+
+			auto staticColView = reg.view<df::ColliderComponent, df::TransformComponent>();
+			for (auto obstacleEnt : staticColView)
+			{
+				if (obstacleEnt == entity) continue;
+				const auto& obstacleCol = staticColView.get<df::ColliderComponent>(obstacleEnt);
+				if (obstacleCol.isTrigger) continue;
+
+				auto* obstacleRb = reg.try_get<df::RigidbodyComponent>(obstacleEnt);
+				if (obstacleRb && !obstacleRb->isKinematic) continue;
+
+				const auto& obstacleTrans = staticColView.get<df::TransformComponent>(obstacleEnt);
+
+				float currentT = 0.0f;
+				while (currentT <= safeDist)
+				{
+					sweepTrans.position = transform.position + sweepDir * currentT;
+					Vector3 norm;
+					float pen = 0.0f;
+
+					if (testColliderPair(sweepCol, sweepTrans, obstacleCol, obstacleTrans, norm, pen))
+					{
+						float tLo = std::max(0.0f, currentT - stepSize);
+						float tHi = currentT;
+						for (int b = 0; b < 6; ++b)
+						{
+							float tMid = (tLo + tHi) * 0.5f;
+							sweepTrans.position = transform.position + sweepDir * tMid;
+							Vector3 midNorm;
+							float midPen = 0.0f;
+							if (testColliderPair(sweepCol, sweepTrans, obstacleCol, obstacleTrans, midNorm, midPen))
+							{
+								tHi = tMid;
+								norm = midNorm;
+							}
+							else
+							{
+								tLo = tMid;
+							}
+						}
+
+						if (tHi < safeDist)
+						{
+							safeDist = tHi;
+							hitObstacle = true;
+							if (norm.Dot(sweepDir) > 0.0f) norm = -norm;
+							ccdNormal = norm;
+						}
+						break;
+					}
+					currentT += stepSize;
+				}
+			}
+			return hitObstacle;
+		}
+
+		// Moves the body by its velocity, stopping short of the first obstacle when a sweep is needed (CCD on, or a
+		// step longer than the collider's smallest half extent).
+		void integratePosition(entt::registry& reg, entt::entity entity, const df::RigidbodyComponent& rb,
+			const df::ColliderComponent* col, df::TransformComponent& transform, df::RigidbodyRuntimeState& state,
+			float minExtent, float fixedTimeStep)
+		{
+			float speed = state.linearVelocity.Length();
+			float displacement = speed * fixedTimeStep;
+
+			if (displacement > 1e-6f && (rb.useCCD || displacement > minExtent) && col)
+			{
+				Vector3 sweepDir = state.linearVelocity / speed;
+				float safeDist = displacement;
+				Vector3 ccdNormal(0.0f, 1.0f, 0.0f);
+				if (sweepForObstacle(reg, entity, *col, transform, sweepDir, minExtent, safeDist, ccdNormal))
+				{
+					float advanceDist = std::max(0.0f, safeDist - 0.002f);
+					transform.position += sweepDir * advanceDist;
+
+					float normVel = state.linearVelocity.Dot(ccdNormal);
+					if (normVel < 0.0f)
+					{
+						state.linearVelocity -= ccdNormal * ((1.0f + rb.restitution) * normVel);
+					}
+					return;
+				}
+			}
+			transform.position += state.linearVelocity * fixedTimeStep;
+		}
+
+		// Integrates one rigidbody over the step. Returns true when it was simulated (not kinematic, not asleep).
+		bool integrateBody(entt::registry& reg, entt::entity entity, const Vector3& gravity, float fixedTimeStep)
+		{
+			auto& rb = reg.get<df::RigidbodyComponent>(entity);
+			auto& transform = reg.get<df::TransformComponent>(entity);
+			auto& state = reg.get_or_emplace<df::RigidbodyRuntimeState>(entity);
+
+			transform.syncPreviousTransform();
+
+			if (rb.isKinematic || updateSleepState(rb, state, fixedTimeStep))
+			{
+				return false;
+			}
+
+			float invMass = (rb.mass > 0.0f) ? (1.0f / rb.mass) : 0.0f;
+
+			if (rb.useGravity)
+			{
+				state.linearVelocity += gravity * fixedTimeStep;
+			}
+
+			// Apply force accumulator
+			if (state.forceAccumulator.LengthSquared() > 1e-8f && invMass > 0.0f)
+			{
+				state.linearVelocity += (state.forceAccumulator * invMass) * fixedTimeStep;
+			}
+
+			auto* col = reg.try_get<df::ColliderComponent>(entity);
+			const ColliderExtents extents = colliderExtents(col);
+			applyWaterForces(reg, transform, state, extents.radius, fixedTimeStep);
 
 			state.linearVelocity *= std::max(0.0f, 1.0f - rb.drag * fixedTimeStep);
 			state.angularVelocity *= std::max(0.0f, 1.0f - rb.angularDrag * fixedTimeStep);
@@ -224,107 +321,55 @@ namespace df::physics
 				state.angularVelocity += angularAcc * fixedTimeStep;
 			}
 
-			// Angular velocity integration
-			if (state.angularVelocity.LengthSquared() > 1e-8f)
+			integrateRotation(state, transform, fixedTimeStep);
+			integratePosition(reg, entity, rb, col, transform, state, extents.minExtent, fixedTimeStep);
+			return true;
+		}
+
+		template<typename Vec>
+		void sortUnique(Vec& v)
+		{
+			std::sort(v.begin(), v.end());
+			v.erase(std::unique(v.begin(), v.end()), v.end());
+		}
+	}
+
+	void PhysicsWorld::step(df::Scene& scene, float fixedTimeStep)
+	{
+		DF_PROFILE_SCOPE("PhysicsWorld::Step");
+		++m_tickIndex;
+
+		auto& reg = scene.getRegistry();
+
+		// Sync previous transforms for all explicitly interpolated entities
+		auto interpView = reg.view<df::TransformComponent>();
+		for (auto entity : interpView)
+		{
+			auto& tc = interpView.get<df::TransformComponent>(entity);
+			if (tc.interpolate)
 			{
-				Quaternion omegaQ(state.angularVelocity.x, state.angularVelocity.y, state.angularVelocity.z, 0.0f);
-				Quaternion dq = omegaQ * transform.rotation;
-				transform.rotation.x += 0.5f * dq.x * fixedTimeStep;
-				transform.rotation.y += 0.5f * dq.y * fixedTimeStep;
-				transform.rotation.z += 0.5f * dq.z * fixedTimeStep;
-				transform.rotation.w += 0.5f * dq.w * fixedTimeStep;
-				transform.rotation.Normalize();
-			}
-
-			// Linear integration with Continuous Collision Detection (CCD)
-			float speed = state.linearVelocity.Length();
-			float displacement = speed * fixedTimeStep;
-
-			bool ccdOccurred = false;
-			if (displacement > 1e-6f && (rb.useCCD || displacement > minExtent) && col)
-			{
-				Vector3 sweepDir = state.linearVelocity / speed;
-				float safeDist = displacement;
-				Vector3 ccdNormal(0.0f, 1.0f, 0.0f);
-				bool hitObstacle = false;
-
-				df::ColliderComponent sweepCol = *col;
-				df::TransformComponent sweepTrans = transform;
-				float stepSize = std::max(0.02f, minExtent * 0.25f);
-
-				auto staticColView = reg.view<df::ColliderComponent, df::TransformComponent>();
-				for (auto obstacleEnt : staticColView)
-				{
-					if (obstacleEnt == entity) continue;
-					const auto& obstacleCol = staticColView.get<df::ColliderComponent>(obstacleEnt);
-					if (obstacleCol.isTrigger) continue;
-
-					auto* obstacleRb = reg.try_get<df::RigidbodyComponent>(obstacleEnt);
-					if (obstacleRb && !obstacleRb->isKinematic) continue;
-
-					const auto& obstacleTrans = staticColView.get<df::TransformComponent>(obstacleEnt);
-
-					float currentT = 0.0f;
-					while (currentT <= safeDist)
-					{
-						sweepTrans.position = transform.position + sweepDir * currentT;
-						Vector3 norm;
-						float pen = 0.0f;
-
-						if (testColliderPair(sweepCol, sweepTrans, obstacleCol, obstacleTrans, norm, pen))
-						{
-							float tLo = std::max(0.0f, currentT - stepSize);
-							float tHi = currentT;
-							for (int b = 0; b < 6; ++b)
-							{
-								float tMid = (tLo + tHi) * 0.5f;
-								sweepTrans.position = transform.position + sweepDir * tMid;
-								Vector3 midNorm;
-								float midPen = 0.0f;
-								if (testColliderPair(sweepCol, sweepTrans, obstacleCol, obstacleTrans, midNorm, midPen))
-								{
-									tHi = tMid;
-									norm = midNorm;
-								}
-								else
-								{
-									tLo = tMid;
-								}
-							}
-
-							if (tHi < safeDist)
-							{
-								safeDist = tHi;
-								hitObstacle = true;
-								if (norm.Dot(sweepDir) > 0.0f) norm = -norm;
-								ccdNormal = norm;
-							}
-							break;
-						}
-						currentT += stepSize;
-					}
-				}
-
-				if (hitObstacle)
-				{
-					ccdOccurred = true;
-					float advanceDist = std::max(0.0f, safeDist - 0.002f);
-					transform.position += sweepDir * advanceDist;
-
-					float normVel = state.linearVelocity.Dot(ccdNormal);
-					if (normVel < 0.0f)
-					{
-						state.linearVelocity -= ccdNormal * ((1.0f + rb.restitution) * normVel);
-					}
-				}
-			}
-
-			if (!ccdOccurred)
-			{
-				transform.position += state.linearVelocity * fixedTimeStep;
+				tc.syncPreviousTransform();
 			}
 		}
 
+		// 1. Integrate dynamic rigidbodies (sorted deterministically by canonical UUID)
+		std::pmr::vector<entt::entity> rbEntities(df::EngineContext::get().frameArena.resource());
+		auto rbView = reg.view<df::RigidbodyComponent, df::TransformComponent>();
+		for (auto entity : rbView)
+		{
+			rbEntities.push_back(entity);
+		}
+		std::sort(rbEntities.begin(), rbEntities.end(), [&](entt::entity a, entt::entity b)
+			{ return getEntityCanonicalUUID(reg, a) < getEntityCanonicalUUID(reg, b); });
+
+		uint32_t activeBodiesCount = 0;
+		for (auto entity : rbEntities)
+		{
+			if (integrateBody(reg, entity, m_gravity, fixedTimeStep))
+			{
+				++activeBodiesCount;
+			}
+		}
 		m_lastStepActiveBodies = activeBodiesCount;
 
 		// 2. Collision detection & resolution (Multi-iteration constraint solver with 3D Spatial-Hash Grid Broadphase)
@@ -369,25 +414,12 @@ namespace df::physics
 			}
 		}
 
-		std::sort(currentCollisions.begin(), currentCollisions.end());
-		currentCollisions.erase(std::unique(currentCollisions.begin(), currentCollisions.end()),
-			currentCollisions.end());
-
-		std::sort(currentTriggers.begin(), currentTriggers.end());
-		currentTriggers.erase(std::unique(currentTriggers.begin(), currentTriggers.end()), currentTriggers.end());
+		sortUnique(currentCollisions);
+		sortUnique(currentTriggers);
 
 		// Prune obsolete contact manifolds
-		for (auto it = m_manifolds.begin(); it != m_manifolds.end();)
-		{
-			if (!std::binary_search(currentCollisions.begin(), currentCollisions.end(), it->first))
-			{
-				it = m_manifolds.erase(it);
-			}
-			else
-			{
-				++it;
-			}
-		}
+		std::erase_if(m_manifolds, [&currentCollisions](const auto& entry)
+			{ return !std::binary_search(currentCollisions.begin(), currentCollisions.end(), entry.first); });
 
 		// Clear forces and torques at end of step
 		for (auto entity : rbEntities)

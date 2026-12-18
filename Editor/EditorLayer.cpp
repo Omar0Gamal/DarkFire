@@ -144,44 +144,9 @@ namespace df::editor
 		// Script variable-rate updates
 		m_playSession.onUpdate(m_activeScene, deltaTime);
 
-		// Keyboard Shortcuts
-		bool ctrlHeld = df::platform::Input::isKeyPressed(df::platform::KeyCode::LeftControl) ||
-						df::platform::Input::isKeyPressed(df::platform::KeyCode::RightControl);
-		bool shiftHeld = df::platform::Input::isKeyPressed(df::platform::KeyCode::LeftShift) ||
-						 df::platform::Input::isKeyPressed(df::platform::KeyCode::RightShift);
-		bool textInputActive = ImGui::GetIO().WantTextInput;
-
-		if (!textInputActive)
+		if (!ImGui::GetIO().WantTextInput)
 		{
-			if (ctrlHeld && df::platform::Input::isKeyJustPressed(df::platform::KeyCode::S))
-			{
-				if (shiftHeld) saveSceneAs();
-				else saveScene();
-			}
-			if (ctrlHeld && df::platform::Input::isKeyJustPressed(df::platform::KeyCode::O)) openScene();
-			if (ctrlHeld && df::platform::Input::isKeyJustPressed(df::platform::KeyCode::N)) newScene();
-			if (ctrlHeld && df::platform::Input::isKeyJustPressed(df::platform::KeyCode::Z))
-			{
-				if (shiftHeld) m_commandHistory.redo();
-				else m_commandHistory.undo();
-			}
-
-			// Gizmo toggles: Q: None, W: Translate, E: Rotate, R: Scale
-			if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::Q)) m_sceneViewportPanel.setGizmoType(-1);
-			if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::W)) m_sceneViewportPanel.setGizmoType(0);
-			if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::E)) m_sceneViewportPanel.setGizmoType(1);
-			if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::R)) m_sceneViewportPanel.setGizmoType(2);
-
-			// Playtest F-keys
-			if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F5))
-			{
-				if (shiftHeld) onStop();
-				else onPlay();
-			}
-			if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F6)) onPause();
-			if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F7)) buildAndReloadGameModule();
-			if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F8)) onSimulate();
-			if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F10)) onStep();
+			handleShortcuts();
 		}
 
 		// Autosave
@@ -196,6 +161,56 @@ namespace df::editor
 		m_editorCamera.onUpdate(deltaTime, m_sceneViewportPanel.isHovered(), m_sceneViewportPanel.isFocused());
 
 		// Apply pending viewport resizes before rendering so textures are immediately rendered and never flicker
+		applyPendingViewportResizes();
+
+		if (m_activeScene && m_viewportTexture)
+		{
+			renderSceneViewport(deltaTime);
+		}
+		renderGameViewport();
+	}
+
+	// Ctrl+S/O/N/Z file and undo shortcuts, QWER gizmo modes and the F5-F10 playtest keys.
+	void EditorLayer::handleShortcuts()
+	{
+		bool ctrlHeld = df::platform::Input::isKeyPressed(df::platform::KeyCode::LeftControl) ||
+						df::platform::Input::isKeyPressed(df::platform::KeyCode::RightControl);
+		bool shiftHeld = df::platform::Input::isKeyPressed(df::platform::KeyCode::LeftShift) ||
+						 df::platform::Input::isKeyPressed(df::platform::KeyCode::RightShift);
+
+		if (ctrlHeld && df::platform::Input::isKeyJustPressed(df::platform::KeyCode::S))
+		{
+			if (shiftHeld) saveSceneAs();
+			else saveScene();
+		}
+		if (ctrlHeld && df::platform::Input::isKeyJustPressed(df::platform::KeyCode::O)) openScene();
+		if (ctrlHeld && df::platform::Input::isKeyJustPressed(df::platform::KeyCode::N)) newScene();
+		if (ctrlHeld && df::platform::Input::isKeyJustPressed(df::platform::KeyCode::Z))
+		{
+			if (shiftHeld) m_commandHistory.redo();
+			else m_commandHistory.undo();
+		}
+
+		// Gizmo toggles: Q: None, W: Translate, E: Rotate, R: Scale
+		if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::Q)) m_sceneViewportPanel.setGizmoType(-1);
+		if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::W)) m_sceneViewportPanel.setGizmoType(0);
+		if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::E)) m_sceneViewportPanel.setGizmoType(1);
+		if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::R)) m_sceneViewportPanel.setGizmoType(2);
+
+		// Playtest F-keys
+		if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F5))
+		{
+			if (shiftHeld) onStop();
+			else onPlay();
+		}
+		if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F6)) onPause();
+		if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F7)) buildAndReloadGameModule();
+		if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F8)) onSimulate();
+		if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F10)) onStep();
+	}
+
+	void EditorLayer::applyPendingViewportResizes()
+	{
 		if (m_sceneViewportPanel.getPendingWidth() > 0 && m_sceneViewportPanel.getPendingHeight() > 0)
 		{
 			resizeViewport(m_sceneViewportPanel.getPendingWidth(), m_sceneViewportPanel.getPendingHeight());
@@ -207,39 +222,42 @@ namespace df::editor
 			resizeGameViewport(m_gameViewportPanel.getPendingWidth(), m_gameViewportPanel.getPendingHeight());
 			m_gameViewportPanel.clearPendingResize();
 		}
+	}
 
-		// Render 3D Scene Viewport
-		if (m_activeScene && m_viewportTexture)
-		{
-			m_activeScene->updateTransforms();
-			df::systems::ParticleSystem::tick(*m_activeScene, deltaTime);
-			df::renderer::extractRenderScene(*m_activeScene, m_renderScene);
+	// Renders the scene viewport from the editor camera.
+	void EditorLayer::renderSceneViewport(float deltaTime)
+	{
+		m_activeScene->updateTransforms();
+		df::systems::ParticleSystem::tick(*m_activeScene, deltaTime);
+		df::renderer::extractRenderScene(*m_activeScene, m_renderScene);
 
-			// Override with Editor Camera
-			m_renderScene.camera.position = m_editorCamera.getPosition();
-			m_renderScene.camera.forward = m_editorCamera.getForward();
-			m_renderScene.camera.nearZ = m_editorCamera.getNearZ();
-			m_renderScene.camera.farZ = m_editorCamera.getFarZ();
-			m_renderScene.camera.fov = df::math::toRadians(m_editorCamera.getFov());
-			m_renderScene.camera.aspect = m_editorCamera.getAspectRatio();
-			m_renderScene.camera.viewMatrix = m_editorCamera.getViewMatrix();
-			m_renderScene.camera.projMatrix = m_editorCamera.getProjectionMatrix();
-			m_renderScene.camera.viewProjMatrix = m_editorCamera.getViewProjectionMatrix();
-			m_renderScene.camera.invViewMatrix = m_editorCamera.getViewMatrix().Invert();
-			m_renderScene.camera.invProjMatrix = m_editorCamera.getProjectionMatrix().Invert();
-			m_renderScene.camera.invViewProjMatrix = m_editorCamera.getInverseViewProjectionMatrix();
+		// Override with Editor Camera
+		m_renderScene.camera.position = m_editorCamera.getPosition();
+		m_renderScene.camera.forward = m_editorCamera.getForward();
+		m_renderScene.camera.nearZ = m_editorCamera.getNearZ();
+		m_renderScene.camera.farZ = m_editorCamera.getFarZ();
+		m_renderScene.camera.fov = df::math::toRadians(m_editorCamera.getFov());
+		m_renderScene.camera.aspect = m_editorCamera.getAspectRatio();
+		m_renderScene.camera.viewMatrix = m_editorCamera.getViewMatrix();
+		m_renderScene.camera.projMatrix = m_editorCamera.getProjectionMatrix();
+		m_renderScene.camera.viewProjMatrix = m_editorCamera.getViewProjectionMatrix();
+		m_renderScene.camera.invViewMatrix = m_editorCamera.getViewMatrix().Invert();
+		m_renderScene.camera.invProjMatrix = m_editorCamera.getProjectionMatrix().Invert();
+		m_renderScene.camera.invViewProjMatrix = m_editorCamera.getInverseViewProjectionMatrix();
 
-			df::renderer::RenderView view{};
-			view.width = m_sceneViewportPanel.getWidth();
-			view.height = m_sceneViewportPanel.getHeight();
-			view.targetTexture = m_viewportTexture;
-			view.isEditorView = true;
-			view.overrides.overrideFXAA = true;
-			view.overrides.enableFXAA = m_sceneViewportPanel.isFXAAEnabled();
+		df::renderer::RenderView view{};
+		view.width = m_sceneViewportPanel.getWidth();
+		view.height = m_sceneViewportPanel.getHeight();
+		view.targetTexture = m_viewportTexture;
+		view.isEditorView = true;
+		view.overrides.overrideFXAA = true;
+		view.overrides.enableFXAA = m_sceneViewportPanel.isFXAAEnabled();
 
-			df::runtime::Application::get().getRenderer().render(m_renderScene, view);
-		}
+		df::runtime::Application::get().getRenderer().render(m_renderScene, view);
+	}
 
+	void EditorLayer::renderGameViewport()
+	{
 		// Render Game Viewport / Camera View
 		// In Edit mode, optimize secondary viewport by reusing primary shadow maps and throttling to avoid halving
 		// framerate

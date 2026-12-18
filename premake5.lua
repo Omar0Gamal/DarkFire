@@ -81,13 +81,15 @@ workspace "DarkFire"
 				"%{wks.location}/ThirdParty/DirectXTK/Inc",
 				"%{wks.location}/ThirdParty/DirectXTex/DirectXTex",
 				"%{wks.location}/ThirdParty/ufbx",
-				"%{wks.location}/ThirdParty/miniaudio"
+				"%{wks.location}/ThirdParty/miniaudio",
+				"%{wks.location}/ThirdParty/zstd/lib"
 			}
 
 			links
 			{
 				"DirectXTK",
 				"DirectXTex",
+				"zstd",
 				"d3d11",
 				"dxgi",
 				"d3dcompiler",
@@ -325,14 +327,16 @@ workspace "DarkFire"
 				"%{wks.location}/ThirdParty/json/include",
 				"%{wks.location}/ThirdParty/imgui",
 				"%{wks.location}/ThirdParty/imgui/backends",
-				"%{wks.location}/ThirdParty/DirectXTex/DirectXTex"
+				"%{wks.location}/ThirdParty/DirectXTex/DirectXTex",
+				"%{wks.location}/ThirdParty/zstd/lib"
 			}
 
 			links
 			{
 				"DarkFire",
 				"DirectXTK",
-				"DirectXTex"
+				"DirectXTex",
+				"zstd"
 			}
 
 			warnings "Extra"
@@ -505,14 +509,16 @@ workspace "DarkFire"
 			includedirs
 			{
 				"%{wks.location}",
-				"%{wks.location}/ThirdParty/DirectXTex/DirectXTex"
+				"%{wks.location}/ThirdParty/DirectXTex/DirectXTex",
+				"%{wks.location}/ThirdParty/zstd/lib"
 			}
 
 			links
 			{
 				"d3dcompiler",
 				"dxguid",
-				"DirectXTex"
+				"DirectXTex",
+				"zstd"
 			}
 
 			warnings "Extra"

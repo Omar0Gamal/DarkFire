@@ -14,14 +14,6 @@ struct FullscreenVSOutput
 	float2 texcoord   : TEXCOORD0;
 };
 
-float GetLinearZ(float2 uv, float rawDepth)
-{
-	float2 ndc = uv * float2(2.0f, -2.0f) + float2(-1.0f, 1.0f);
-	float4 clip = float4(ndc, rawDepth, 1.0f);
-	float4 viewH = mul(clip, g_View.invProjMatrix);
-	return abs(viewH.z / max(abs(viewH.w), 0.0001f));
-}
-
 float4 main(FullscreenVSOutput input) : SV_Target
 {
 	float centerDepth = g_TextureDepth.SampleLevel(g_SamplerPointClamp, input.texcoord, 0).r;
@@ -30,7 +22,9 @@ float4 main(FullscreenVSOutput input) : SV_Target
 		return float4(1.0f, 1.0f, 1.0f, 1.0f);
 	}
 
-	float centerZ = GetLinearZ(input.texcoord, centerDepth);
+	// The input is SSAOTemporalPS's output: AO in .r and linear view depth in .g, so each tap needs one fetch for
+	// both (sky texels store depth 0, which the depth weight rejects).
+	float centerZ = g_TextureRawSSAO.SampleLevel(g_SamplerPointClamp, input.texcoord, 0).g;
 	float3 centerNRaw = g_TextureNormalRoughness.SampleLevel(g_SamplerPointClamp, input.texcoord, 0).xyz * 2.0f - 1.0f;
 	float centerNLen = length(centerNRaw);
 	float3 centerN = centerNLen > 0.1f ? (centerNRaw / centerNLen) : float3(0.0f, 0.0f, 1.0f);
@@ -50,9 +44,9 @@ float4 main(FullscreenVSOutput input) : SV_Target
 			float2 offset = float2((float)x, (float)y) * g_TexelSize;
 			float2 sampleUV = input.texcoord + offset;
 
-			float sampleDepth = g_TextureDepth.SampleLevel(g_SamplerPointClamp, sampleUV, 0).r;
-			float sampleZ = GetLinearZ(sampleUV, sampleDepth);
-			float sampleAO = g_TextureRawSSAO.SampleLevel(g_SamplerLinearClamp, sampleUV, 0).r;
+			float2 aoAndZ = g_TextureRawSSAO.SampleLevel(g_SamplerPointClamp, sampleUV, 0).rg;
+			float sampleAO = aoAndZ.x;
+			float sampleZ = aoAndZ.y;
 
 			float3 sampleNRaw = g_TextureNormalRoughness.SampleLevel(g_SamplerPointClamp, sampleUV, 0).xyz * 2.0f - 1.0f;
 			float sampleNLen = length(sampleNRaw);

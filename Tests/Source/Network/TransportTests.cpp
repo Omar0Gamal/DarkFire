@@ -10,9 +10,10 @@
 using namespace df;
 using namespace df::net;
 
-TEST_CASE("Milestone 5.1: Versioned BitStream Serialization, Sequence/Ack & MTU Fragmentation")
+namespace
 {
 	// 1. Primitive bitstream serialization round-trip
+	void checkPrimitiveBitstreamSerializationRoundTrip()
 	{
 		NetBitWriter writer(256);
 		writer.writeBool(true);
@@ -46,6 +47,7 @@ TEST_CASE("Milestone 5.1: Versioned BitStream Serialization, Sequence/Ack & MTU 
 	}
 
 	// 2. Quantized ranged float round-trip
+	void checkQuantizedRangedFloatRoundTrip()
 	{
 		NetBitWriter writer;
 		writer.writeQuantizedFloat(0.0f, -100.0f, 100.0f, 12);
@@ -68,6 +70,7 @@ TEST_CASE("Milestone 5.1: Versioned BitStream Serialization, Sequence/Ack & MTU 
 	}
 
 	// 3. Vector3 and Smallest-Three 48-bit Quaternion compression
+	void checkVector3SmallestThreeBitQuaternionCompression()
 	{
 		NetBitWriter writer;
 		Vector3 originalVec(12.5f, -99.25f, 1024.125f);
@@ -105,6 +108,7 @@ TEST_CASE("Milestone 5.1: Versioned BitStream Serialization, Sequence/Ack & MTU 
 	}
 
 	// 4. NetPacketHeader Sequence / Ack
+	void checkNetPacketHeaderSequenceAck()
 	{
 		NetPacketHeader header;
 		header.protocolMagic = 0xDF35;
@@ -140,6 +144,7 @@ TEST_CASE("Milestone 5.1: Versioned BitStream Serialization, Sequence/Ack & MTU 
 	}
 
 	// 5. MTU Fragmentation and Out-of-Order Reassembly
+	void checkMTUFragmentationOutOrderReassembly()
 	{
 		// 5,000-byte test payload
 		std::vector<uint8_t> largePayload(5000);
@@ -207,9 +212,28 @@ TEST_CASE("Milestone 5.1: Versioned BitStream Serialization, Sequence/Ack & MTU 
 	}
 }
 
-TEST_CASE("Milestone 5.2: 4-Way Handshake, ChaCha20-Poly1305 AEAD, Anti-Replay & 1000-Packet Malformed Fuzzing")
+TEST_CASE("Milestone 5.1: Versioned BitStream Serialization, Sequence/Ack & MTU Fragmentation")
+{
+	// 1. Primitive bitstream serialization round-trip
+	checkPrimitiveBitstreamSerializationRoundTrip();
+
+	// 2. Quantized ranged float round-trip
+	checkQuantizedRangedFloatRoundTrip();
+
+	// 3. Vector3 and Smallest-Three 48-bit Quaternion compression
+	checkVector3SmallestThreeBitQuaternionCompression();
+
+	// 4. NetPacketHeader Sequence / Ack
+	checkNetPacketHeaderSequenceAck();
+
+	// 5. MTU Fragmentation and Out-of-Order Reassembly
+	checkMTUFragmentationOutOrderReassembly();
+}
+
+namespace
 {
 	// 1. 4-Way Stateless Cookie Handshake
+	void checkWayStatelessCookieHandshake()
 	{
 		std::array<uint8_t, 32> serverSecret{};
 		for (size_t i = 0; i < 32; ++i) serverSecret[i] = static_cast<uint8_t>(i ^ 0xA5);
@@ -254,6 +278,7 @@ TEST_CASE("Milestone 5.2: 4-Way Handshake, ChaCha20-Poly1305 AEAD, Anti-Replay &
 	}
 
 	// 2. RFC 8439 ChaCha20 and Poly1305 Standard Test Vectors
+	void checkRFCChaCha20Poly1305StandardTestVectors()
 	{
 		// Poly1305 Test Vector (RFC 8439 Section 2.5.2)
 		uint8_t polyKey[32] = {0x85, 0xd6, 0xbe, 0x78, 0x57, 0x55, 0x6d, 0x33, 0x7f, 0x44, 0x52, 0xfe, 0x42, 0xd5, 0x06,
@@ -281,6 +306,7 @@ TEST_CASE("Milestone 5.2: 4-Way Handshake, ChaCha20-Poly1305 AEAD, Anti-Replay &
 	}
 
 	// 3. AEAD Packet Protection & 1-Bit Corruption Tamper Resistance
+	void checkAEADPacketProtectionBitCorruptionTamper()
 	{
 		SessionKey256 sessionKey;
 		for (size_t i = 0; i < 32; ++i) sessionKey.key[i] = static_cast<uint8_t>((i * 13 + 7) & 0xFF);
@@ -324,6 +350,7 @@ TEST_CASE("Milestone 5.2: 4-Way Handshake, ChaCha20-Poly1305 AEAD, Anti-Replay &
 	}
 
 	// 4. 64-Packet Sliding-Window Anti-Replay Filter
+	void checkPacketSlidingWindowAntiReplayFilter()
 	{
 		ReplayWindow window;
 
@@ -364,6 +391,7 @@ TEST_CASE("Milestone 5.2: 4-Way Handshake, ChaCha20-Poly1305 AEAD, Anti-Replay &
 	}
 
 	// 5. 1000-Packet Malformed Fuzzing (Zero Crashes & Overreads)
+	void checkPacketMalformedFuzzingZeroCrashesOverreads()
 	{
 		std::mt19937 rng(0x1337BEEF);
 		std::uniform_int_distribution<size_t> lenDist(0, 512);
@@ -441,4 +469,22 @@ TEST_CASE("Milestone 5.2: 4-Way Handshake, ChaCha20-Poly1305 AEAD, Anti-Replay &
 			}
 		}
 	}
+}
+
+TEST_CASE("Milestone 5.2: 4-Way Handshake, ChaCha20-Poly1305 AEAD, Anti-Replay & 1000-Packet Malformed Fuzzing")
+{
+	// 1. 4-Way Stateless Cookie Handshake
+	checkWayStatelessCookieHandshake();
+
+	// 2. RFC 8439 ChaCha20 and Poly1305 Standard Test Vectors
+	checkRFCChaCha20Poly1305StandardTestVectors();
+
+	// 3. AEAD Packet Protection & 1-Bit Corruption Tamper Resistance
+	checkAEADPacketProtectionBitCorruptionTamper();
+
+	// 4. 64-Packet Sliding-Window Anti-Replay Filter
+	checkPacketSlidingWindowAntiReplayFilter();
+
+	// 5. 1000-Packet Malformed Fuzzing (Zero Crashes & Overreads)
+	checkPacketMalformedFuzzingZeroCrashesOverreads();
 }

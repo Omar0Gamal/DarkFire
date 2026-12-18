@@ -4,7 +4,5 @@
 2 Tests/Source/Repository/RepositoryAuditTests.cpp
 1 Tests/Source/Physics/CollisionMeshTests.cpp
 1 Tests/Source/Physics/PhysicsCoreTests.cpp
-2 Tests/Source/Network/PredictionReplicationTests.cpp
-2 Tests/Source/Network/TransportTests.cpp
 1 Tests/Source/Physics/AdvancedSolverTests.cpp
 1 Tests/Source/Renderer/RenderArchitectureTests.cpp

@@ -49,7 +49,7 @@ namespace df::renderer
 		// makes a shadow change shape (pop) whenever its caster crosses an LOD distance or a cascade split.
 		(void)cascadeIdx;
 		const int32_t shadowLodBias = 1; // selectLodSubmeshes: bias 1 = LOD0
-		m_cachedDrawItems.clear();
+		m_drawCache.drawItems.clear();
 
 		for (const auto& mesh : scene.meshes)
 		{
@@ -148,7 +148,7 @@ namespace df::renderer
 					item.sortKey = DrawItem::makeSortKey(subLayer, item.shaderVariantId, item.materialId, item.meshId,
 						mesh.distanceToCamera);
 
-					m_cachedDrawItems.push_back(item);
+					m_drawCache.drawItems.push_back(item);
 				}
 			}
 			else
@@ -173,36 +173,36 @@ namespace df::renderer
 				item.sortKey = DrawItem::makeSortKey(mesh.layer, item.shaderVariantId, item.materialId, item.meshId,
 					mesh.distanceToCamera);
 
-				m_cachedDrawItems.push_back(item);
+				m_drawCache.drawItems.push_back(item);
 			}
 		}
 
-		if (!m_cachedDrawItems.empty())
+		if (!m_drawCache.drawItems.empty())
 		{
-			std::sort(m_cachedDrawItems.begin(), m_cachedDrawItems.end());
-			batchDrawItems(m_cachedDrawItems, m_cachedInstances, m_cachedBatches);
+			std::sort(m_drawCache.drawItems.begin(), m_drawCache.drawItems.end());
+			batchDrawItems(m_drawCache.drawItems, m_drawCache.instances, m_drawCache.batches);
 
-			if (!m_cachedInstances.empty() && m_gpuInstanceBuffer)
+			if (!m_drawCache.instances.empty() && m_drawCache.gpuInstanceBuffer)
 			{
-				if (m_cachedInstances.size() > m_gpuInstanceBufferCapacity)
+				if (m_drawCache.instances.size() > m_drawCache.gpuInstanceBufferCapacity)
 				{
-					m_gpuInstanceBufferCapacity = static_cast<uint32_t>(m_cachedInstances.size() * 2);
+					m_drawCache.gpuInstanceBufferCapacity = static_cast<uint32_t>(m_drawCache.instances.size() * 2);
 					rhi::GpuBufferDesc instBufDesc{};
-					instBufDesc.size = m_gpuInstanceBufferCapacity * sizeof(InstanceData);
+					instBufDesc.size = m_drawCache.gpuInstanceBufferCapacity * sizeof(InstanceData);
 					instBufDesc.usage = rhi::BufferUsage::Default;
 					instBufDesc.bindFlags = rhi::BufferBindFlags::ShaderResource;
 					instBufDesc.structureByteStride = sizeof(InstanceData);
 					auto instBufRes = m_device.createBuffer(instBufDesc);
-					if (instBufRes.isOk()) m_gpuInstanceBuffer = *instBufRes;
+					if (instBufRes.isOk()) m_drawCache.gpuInstanceBuffer = *instBufRes;
 				}
-				m_context->updateSubresource(m_gpuInstanceBuffer, m_cachedInstances.data(),
-					m_cachedInstances.size() * sizeof(InstanceData));
+				m_context->updateSubresource(m_drawCache.gpuInstanceBuffer, m_drawCache.instances.data(),
+					m_drawCache.instances.size() * sizeof(InstanceData));
 			}
 
 			const rhi::IGpuBuffer* lastVB = nullptr;
 			const rhi::IGpuBuffer* lastIB = nullptr;
 
-			for (const auto& batch : m_cachedBatches)
+			for (const auto& batch : m_drawCache.batches)
 			{
 				const GpuMesh* gpuMesh = batch.resolvedMesh;
 				if (!gpuMesh || !gpuMesh->vertexBuffer || !gpuMesh->indexBuffer || batch.indexCount == 0) continue;
@@ -219,22 +219,23 @@ namespace df::renderer
 				}
 
 				Material* mat = batch.resolvedMaterial;
-				bool isCutout = (batch.shaderVariantId == 1u) && m_psShadowCutout;
+				bool isCutout = (batch.shaderVariantId == 1u) && m_shaders.psShadowCutout;
 				if (isCutout)
 				{
 					if (mat)
 					{
-						if (m_cbMaterial)
+						if (m_cb.material)
 						{
 							CBPerMaterial matData = mat->getBufferData();
-							m_context->updateSubresource(m_cbMaterial, &matData, sizeof(matData));
-							m_context->setConstantBufferPS(DF_SLOT_CB_PER_MATERIAL, m_cbMaterial);
+							m_context->updateSubresource(m_cb.material, &matData, sizeof(matData));
+							m_context->setConstantBufferPS(DF_SLOT_CB_PER_MATERIAL, m_cb.material);
 						}
 						auto albedoTex = mat->getAlbedoTexture();
-						m_context->setShaderResourcePS(DF_SLOT_TEX_ALBEDO, albedoTex ? albedoTex : m_whiteTexture);
+						m_context->setShaderResourcePS(DF_SLOT_TEX_ALBEDO,
+							albedoTex ? albedoTex : m_defaults.whiteTexture);
 					}
-					m_context->setPixelShader(m_psShadowCutout);
-					m_context->setRasterizerState(m_rsCullNone);
+					m_context->setPixelShader(m_shaders.psShadowCutout);
+					m_context->setRasterizerState(m_states.rsCullNone);
 				}
 				else
 				{
@@ -245,15 +246,15 @@ namespace df::renderer
 					bool isTwoSided = mat ? (mat->isTwoSided() || mat->getCullMode() == rhi::CullMode::None ||
 												mat->isCloth() || mat->isTransmission())
 										  : false;
-					m_context->setRasterizerState(isTwoSided ? m_rsCullNone : m_rsSolid);
+					m_context->setRasterizerState(isTwoSided ? m_states.rsCullNone : m_states.rsSolid);
 				}
 
-				if (batch.instanceCount > 1 && m_gpuInstanceBuffer)
+				if (batch.instanceCount > 1 && m_drawCache.gpuInstanceBuffer)
 				{
-					m_context->setShaderResourceBufferVS(0, m_gpuInstanceBuffer);
+					m_context->setShaderResourceBufferVS(0, m_drawCache.gpuInstanceBuffer);
 
 					CBPerObject obj{};
-					const auto& firstInst = m_cachedInstances[batch.firstInstanceIndex];
+					const auto& firstInst = m_drawCache.instances[batch.firstInstanceIndex];
 					obj.worldMatrix = firstInst.world;
 					obj.invWorldMatrix = firstInst.invWorld;
 					obj.entityId = firstInst.entityId;
@@ -270,14 +271,14 @@ namespace df::renderer
 
 					m_context->drawIndexedInstanced(batch.indexCount, batch.instanceCount, batch.startIndexLocation,
 						batch.baseVertexLocation, 0);
-					m_drawCallCount++;
+					m_stats.drawCallCount++;
 				}
 				else
 				{
 					m_context->setShaderResourceBufferVS(0, nullptr);
 					for (uint32_t i = 0; i < batch.instanceCount; ++i)
 					{
-						const auto& inst = m_cachedInstances[batch.firstInstanceIndex + i];
+						const auto& inst = m_drawCache.instances[batch.firstInstanceIndex + i];
 						CBPerObject obj{};
 						obj.worldMatrix = inst.world;
 						obj.invWorldMatrix = inst.invWorld;
@@ -294,13 +295,13 @@ namespace df::renderer
 						}
 
 						m_context->drawIndexed(batch.indexCount, batch.startIndexLocation, batch.baseVertexLocation);
-						m_drawCallCount++;
+						m_stats.drawCallCount++;
 					}
 				}
 			}
 			m_context->setShaderResourceBufferVS(0, nullptr);
 			m_context->setPixelShader(nullptr);
-			m_context->setRasterizerState(m_rsSolid);
+			m_context->setRasterizerState(m_states.rsSolid);
 		}
 
 		// Terrain shadow casters
@@ -325,7 +326,7 @@ namespace df::renderer
 			}
 
 			m_context->drawIndexed(gpuMesh.indexCount, 0, 0);
-			m_drawCallCount++;
+			m_stats.drawCallCount++;
 		}
 	}
 }

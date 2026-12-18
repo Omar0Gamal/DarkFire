@@ -25,7 +25,9 @@ def all_sources():
     database = ROOT / "compile_commands.json"
     if not database.exists():
         sys.exit("[naming] compile_commands.json missing; run python Scripts/gen_compile_commands.py")
-    return sorted({entry["file"] for entry in json.loads(database.read_text(encoding="utf-8"))})
+    entries = json.loads(database.read_text(encoding="utf-8"))
+    # A stale database can name files deleted since it was generated; skip those.
+    return sorted({entry["file"] for entry in entries if Path(entry["file"]).exists()})
 
 
 def changed_sources(sources, base):

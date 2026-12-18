@@ -286,7 +286,10 @@ namespace df::renderer
 			}
 		}
 
-		std::queue<uint32_t> topoQueue;
+		// Lowest index first: every dependency edge points from an earlier pass to a later one, so this yields the
+		// declaration order. Passes also depend on each other through state the graph does not track (buffers,
+		// bound pipeline state), so independent passes must not be reordered.
+		std::priority_queue<uint32_t, std::vector<uint32_t>, std::greater<uint32_t>> topoQueue;
 		for (uint32_t i = 0; i < passCount; ++i)
 		{
 			if (isReachable[i] && inDegree[i] == 0)
@@ -297,7 +300,7 @@ namespace df::renderer
 
 		while (!topoQueue.empty())
 		{
-			const uint32_t u = topoQueue.front();
+			const uint32_t u = topoQueue.top();
 			topoQueue.pop();
 			m_compiledPassIndices.push_back(u);
 			m_compiledPassNames.push_back(m_passes[u].name);
@@ -386,10 +389,9 @@ namespace df::renderer
 				auto tex = getPhysicalTexture(writeHandle);
 				if (!tex) continue;
 				const auto* rawTex = tex.get();
-				auto it = m_resourceStates.find(rawTex);
-				if (it != m_resourceStates.end())
+				if (RGResourceAccess* state = findResourceState(rawTex))
 				{
-					const RGResourceAccess oldAccess = it->second;
+					const RGResourceAccess oldAccess = *state;
 					if (oldAccess == RGResourceAccess::SRV &&
 						(access == RGResourceAccess::RTV || access == RGResourceAccess::DSV ||
 							access == RGResourceAccess::UAV))
@@ -402,11 +404,11 @@ namespace df::renderer
 					{
 						m_resolvedHazardCount++;
 					}
-					it->second = access;
+					*state = access;
 				}
 				else
 				{
-					m_resourceStates[rawTex] = access;
+					m_resourceStates.emplace_back(rawTex, access);
 				}
 			}
 
@@ -416,21 +418,20 @@ namespace df::renderer
 				auto tex = getPhysicalTexture(readHandle);
 				if (!tex) continue;
 				const auto* rawTex = tex.get();
-				auto it = m_resourceStates.find(rawTex);
-				if (it != m_resourceStates.end())
+				if (RGResourceAccess* state = findResourceState(rawTex))
 				{
-					const RGResourceAccess oldAccess = it->second;
+					const RGResourceAccess oldAccess = *state;
 					if ((oldAccess == RGResourceAccess::RTV || oldAccess == RGResourceAccess::DSV ||
 							oldAccess == RGResourceAccess::UAV) &&
 						oldAccess != RGResourceAccess::SRV)
 					{
 						m_resolvedHazardCount++;
 					}
-					it->second = RGResourceAccess::SRV;
+					*state = RGResourceAccess::SRV;
 				}
 				else
 				{
-					m_resourceStates[rawTex] = RGResourceAccess::SRV;
+					m_resourceStates.emplace_back(rawTex, RGResourceAccess::SRV);
 				}
 			}
 
@@ -441,6 +442,15 @@ namespace df::renderer
 				pass.execute(passCtx);
 			}
 		}
+	}
+
+	RGResourceAccess* RenderGraph::findResourceState(const rhi::IGpuTexture* texture) noexcept
+	{
+		for (auto& [tracked, access] : m_resourceStates)
+		{
+			if (tracked == texture) return &access;
+		}
+		return nullptr;
 	}
 
 	void RenderGraph::reset()

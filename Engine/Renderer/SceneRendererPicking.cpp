@@ -7,7 +7,7 @@ namespace df::renderer
 {
 	uint32_t SceneRenderer::readEntityId(uint32_t x, uint32_t y) const
 	{
-		if (!m_entityIdTexture || x >= m_width || y >= m_height)
+		if (!m_targets.entityIdTexture || x >= m_width || y >= m_height)
 		{
 			return 0;
 		}
@@ -50,7 +50,7 @@ namespace df::renderer
 		srcBox.front = 0;
 		srcBox.back = 1;
 
-		auto* srcTex = static_cast<ID3D11Resource*>(m_entityIdTexture->getNativeHandle());
+		auto* srcTex = static_cast<ID3D11Resource*>(m_targets.entityIdTexture->getNativeHandle());
 		if (!srcTex) return 0;
 
 		nativeCtx->CopySubresourceRegion(staging, 0, 0, 0, 0, srcTex, 0, &srcBox);

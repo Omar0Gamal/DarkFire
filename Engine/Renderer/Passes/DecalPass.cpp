@@ -14,8 +14,8 @@ namespace df::renderer
 			return;
 		}
 
-		// Depth buffer check (m_depthSRV / m_depthTexture)
-		auto depthTex = m_depthTexture;
+		// Depth buffer check (m_depthSRV / m_targets.depthTexture)
+		auto depthTex = m_targets.depthTexture;
 		if (!depthTex)
 		{
 			return;
@@ -29,9 +29,9 @@ namespace df::renderer
 		}
 
 		// Select RTV for SV_Target0:
-		// Deferred: m_gbufferAlbedoRTV (m_albedoMetallicTexture)
-		// Forward+: m_hdrSceneRTV (m_hdrTexture)
-		auto targetRTV = isDeferred ? m_albedoMetallicTexture : m_hdrTexture;
+		// Deferred: m_gbufferAlbedoRTV (m_targets.albedoMetallicTexture)
+		// Forward+: m_hdrSceneRTV (m_targets.hdrTexture)
+		auto targetRTV = isDeferred ? m_targets.albedoMetallicTexture : m_targets.hdrTexture;
 		if (!targetRTV)
 		{
 			return;
@@ -44,20 +44,20 @@ namespace df::renderer
 		m_context->setViewport(vp);
 
 		m_context->setPrimitiveTopology(rhi::PrimitiveTopology::TriangleList);
-		if (m_inputLayout) m_context->setInputLayout(m_inputLayout);
-		if (m_vsDecal) m_context->setVertexShader(m_vsDecal);
-		else if (m_vsStandard) m_context->setVertexShader(m_vsStandard);
-		if (m_psDecal) m_context->setPixelShader(m_psDecal);
+		if (m_shaders.inputLayout) m_context->setInputLayout(m_shaders.inputLayout);
+		if (m_shaders.vsDecal) m_context->setVertexShader(m_shaders.vsDecal);
+		else if (m_shaders.vsStandard) m_context->setVertexShader(m_shaders.vsStandard);
+		if (m_shaders.psDecal) m_context->setPixelShader(m_shaders.psDecal);
 
 		// Rasterizer state: cull none allows decals to be projected from inside the box
-		if (m_rsCullNone) m_context->setRasterizerState(m_rsCullNone);
-		else if (m_rsSolid) m_context->setRasterizerState(m_rsSolid);
+		if (m_states.rsCullNone) m_context->setRasterizerState(m_states.rsCullNone);
+		else if (m_states.rsSolid) m_context->setRasterizerState(m_states.rsSolid);
 
 		m_context->setDepthStencilState(nullptr, 0); // No hardware depth test since DSV is nullptr
-		if (m_bsAlphaBlend) m_context->setBlendState(m_bsAlphaBlend);
+		if (m_states.bsAlphaBlend) m_context->setBlendState(m_states.bsAlphaBlend);
 
-		if (m_samplerLinearWrap) m_context->setSamplerPS(DF_SLOT_SMP_LINEAR_WRAP, m_samplerLinearWrap);
-		if (m_samplerPointClamp) m_context->setSamplerPS(DF_SLOT_SMP_POINT_CLAMP, m_samplerPointClamp);
+		if (m_states.samplerLinearWrap) m_context->setSamplerPS(DF_SLOT_SMP_LINEAR_WRAP, m_states.samplerLinearWrap);
+		if (m_states.samplerPointClamp) m_context->setSamplerPS(DF_SLOT_SMP_POINT_CLAMP, m_states.samplerPointClamp);
 
 		// Bind depth SRV at PS slot 8
 		m_context->setShaderResourcePS(DF_SLOT_TEX_DEPTH, depthTex);
@@ -90,23 +90,23 @@ namespace df::renderer
 			mat.normalScale = decal.normalStrength;
 			mat.tilingOffset = math::Vector4(1.0f, 1.0f, 0.0f, 0.0f);
 
-			if (m_cbMaterial)
+			if (m_cb.material)
 			{
-				m_context->updateSubresource(m_cbMaterial, &mat, sizeof(mat));
-				m_context->setConstantBufferPS(DF_SLOT_CB_PER_MATERIAL, m_cbMaterial);
+				m_context->updateSubresource(m_cb.material, &mat, sizeof(mat));
+				m_context->setConstantBufferPS(DF_SLOT_CB_PER_MATERIAL, m_cb.material);
 			}
 
 			// Bind decal albedo texture or white texture fallback
-			auto albedoTex =
-				decal.albedoTexturePath.empty() ? m_whiteTexture : getOrCreateTexture(decal.albedoTexturePath, true);
-			if (!albedoTex) albedoTex = m_whiteTexture;
+			auto albedoTex = decal.albedoTexturePath.empty() ? m_defaults.whiteTexture
+															 : getOrCreateTexture(decal.albedoTexturePath, true);
+			if (!albedoTex) albedoTex = m_defaults.whiteTexture;
 			if (albedoTex)
 			{
 				m_context->setShaderResourcePS(DF_SLOT_TEX_ALBEDO, albedoTex);
 			}
 
 			m_context->drawIndexed(cubeMesh.indexCount, 0, 0);
-			m_drawCallCount++;
+			m_stats.drawCallCount++;
 		}
 
 		// Unbind PS slot 8 when done

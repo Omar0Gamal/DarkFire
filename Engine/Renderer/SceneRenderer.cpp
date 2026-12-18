@@ -21,85 +21,86 @@ namespace df::renderer
 			resize(view.width, view.height);
 		}
 
-		m_drawCallCount = 0;
-		m_batchCount = 0;
-		m_instanceCount = 0;
+		m_stats.drawCallCount = 0;
+		m_stats.batchCount = 0;
+		m_stats.instanceCount = 0;
 		m_uploadRing.reset();
 
 		if (!m_context) return;
 
 		// Hoist global samplers to VS and PS slots once per frame
-		if (m_samplerLinearWrap)
+		if (m_states.samplerLinearWrap)
 		{
-			m_context->setSamplerVS(DF_SLOT_SMP_LINEAR_WRAP, m_samplerLinearWrap);
-			m_context->setSamplerPS(DF_SLOT_SMP_LINEAR_WRAP, m_samplerLinearWrap);
+			m_context->setSamplerVS(DF_SLOT_SMP_LINEAR_WRAP, m_states.samplerLinearWrap);
+			m_context->setSamplerPS(DF_SLOT_SMP_LINEAR_WRAP, m_states.samplerLinearWrap);
 		}
-		if (m_samplerAnisoWrap)
+		if (m_states.samplerAnisoWrap)
 		{
-			m_context->setSamplerVS(DF_SLOT_SMP_ANISO_WRAP, m_samplerAnisoWrap);
-			m_context->setSamplerPS(DF_SLOT_SMP_ANISO_WRAP, m_samplerAnisoWrap);
+			m_context->setSamplerVS(DF_SLOT_SMP_ANISO_WRAP, m_states.samplerAnisoWrap);
+			m_context->setSamplerPS(DF_SLOT_SMP_ANISO_WRAP, m_states.samplerAnisoWrap);
 		}
-		if (m_samplerLinearClamp)
+		if (m_states.samplerLinearClamp)
 		{
-			m_context->setSamplerVS(DF_SLOT_SMP_LINEAR_CLAMP, m_samplerLinearClamp);
-			m_context->setSamplerPS(DF_SLOT_SMP_LINEAR_CLAMP, m_samplerLinearClamp);
+			m_context->setSamplerVS(DF_SLOT_SMP_LINEAR_CLAMP, m_states.samplerLinearClamp);
+			m_context->setSamplerPS(DF_SLOT_SMP_LINEAR_CLAMP, m_states.samplerLinearClamp);
 		}
-		if (m_samplerPointClamp)
+		if (m_states.samplerPointClamp)
 		{
-			m_context->setSamplerVS(DF_SLOT_SMP_POINT_CLAMP, m_samplerPointClamp);
-			m_context->setSamplerPS(DF_SLOT_SMP_POINT_CLAMP, m_samplerPointClamp);
+			m_context->setSamplerVS(DF_SLOT_SMP_POINT_CLAMP, m_states.samplerPointClamp);
+			m_context->setSamplerPS(DF_SLOT_SMP_POINT_CLAMP, m_states.samplerPointClamp);
 		}
-		if (m_samplerShadow)
+		if (m_states.samplerShadow)
 		{
-			m_context->setSamplerVS(DF_SLOT_SMP_SHADOW, m_samplerShadow);
-			m_context->setSamplerPS(DF_SLOT_SMP_SHADOW, m_samplerShadow);
+			m_context->setSamplerVS(DF_SLOT_SMP_SHADOW, m_states.samplerShadow);
+			m_context->setSamplerPS(DF_SLOT_SMP_SHADOW, m_states.samplerShadow);
 		}
 
 		// 1. Update PerFrame Constant Buffer with real elapsed time and frame index
 		float dt = 0.016666f;
-		m_totalTime += dt;
-		m_frameIndex++;
+		m_temporal.totalTime += dt;
+		m_temporal.frameIndex++;
 
 		CBPerFrame frameData{};
-		frameData.time = m_totalTime;
+		frameData.time = m_temporal.totalTime;
 		frameData.deltaTime = dt;
-		frameData.frameIndex = m_frameIndex;
-		m_context->updateSubresource(m_cbFrame, &frameData, sizeof(frameData));
-		m_context->setConstantBufferVS(DF_SLOT_CB_PER_FRAME, m_cbFrame);
-		m_context->setConstantBufferPS(DF_SLOT_CB_PER_FRAME, m_cbFrame);
-		m_context->setConstantBufferHS(DF_SLOT_CB_PER_FRAME, m_cbFrame);
-		m_context->setConstantBufferDS(DF_SLOT_CB_PER_FRAME, m_cbFrame);
+		frameData.frameIndex = m_temporal.frameIndex;
+		m_context->updateSubresource(m_cb.frame, &frameData, sizeof(frameData));
+		m_context->setConstantBufferVS(DF_SLOT_CB_PER_FRAME, m_cb.frame);
+		m_context->setConstantBufferPS(DF_SLOT_CB_PER_FRAME, m_cb.frame);
+		m_context->setConstantBufferHS(DF_SLOT_CB_PER_FRAME, m_cb.frame);
+		m_context->setConstantBufferDS(DF_SLOT_CB_PER_FRAME, m_cb.frame);
 
 		// 2. Update PerView Constant Buffer with Halton(2, 3) 8-Phase Subpixel Jitter for TAA
-		m_enableTAA = scene.environment.enableTAA;
+		m_temporal.enableTAA = scene.environment.enableTAA;
 		math::Matrix proj = scene.camera.projMatrix;
 
-		if (m_prevCameraViewMatrix == math::Matrix::Identity)
+		if (m_temporal.prevCameraViewMatrix == math::Matrix::Identity)
 		{
-			m_isCameraMoving = false;
+			m_temporal.isCameraMoving = false;
 		}
 		else
 		{
 			float diff = 0.0f;
 			const float* m1 = reinterpret_cast<const float*>(&scene.camera.viewMatrix);
-			const float* m2 = reinterpret_cast<const float*>(&m_prevCameraViewMatrix);
+			const float* m2 = reinterpret_cast<const float*>(&m_temporal.prevCameraViewMatrix);
 			for (int i = 0; i < 16; ++i) diff += std::abs(m1[i] - m2[i]);
-			m_isCameraMoving = (diff > 1e-4f);
+			m_temporal.isCameraMoving = (diff > 1e-4f);
 		}
-		m_prevCameraViewMatrix = scene.camera.viewMatrix;
+		m_temporal.prevCameraViewMatrix = scene.camera.viewMatrix;
 
-		if (m_enableTAA && view.width > 0 && view.height > 0)
+		if (m_temporal.enableTAA && view.width > 0 && view.height > 0)
 		{
-			uint32_t jitterPhase = (m_frameIndex % 8) + 1;
+			uint32_t jitterPhase = (m_temporal.frameIndex % 8) + 1;
 			float jx = halton(jitterPhase, 2) - 0.5f;
 			float jy = halton(jitterPhase, 3) - 0.5f;
-			m_jitterOffset = math::Vector2(jx / static_cast<float>(view.width), jy / static_cast<float>(view.height));
-			proj._31 += 2.0f * m_jitterOffset.x;
-			proj._32 += -2.0f * m_jitterOffset.y;
+			m_temporal.jitterOffset =
+				math::Vector2(jx / static_cast<float>(view.width), jy / static_cast<float>(view.height));
+			proj._31 += 2.0f * m_temporal.jitterOffset.x;
+			proj._32 += -2.0f * m_temporal.jitterOffset.y;
 		}
 		else
 		{
-			m_jitterOffset = math::Vector2(0.0f, 0.0f);
+			m_temporal.jitterOffset = math::Vector2(0.0f, 0.0f);
 		}
 
 		math::Matrix viewProj = scene.camera.viewMatrix * proj;
@@ -118,17 +119,17 @@ namespace df::renderer
 		viewData.viewportSize = math::Vector2(static_cast<float>(view.width), static_cast<float>(view.height));
 		viewData.invViewportSize = math::Vector2(1.0f / view.width, 1.0f / view.height);
 		viewData.prevViewProjMatrix =
-			(m_prevViewProjMatrix == math::Matrix::Identity) ? viewProj : m_prevViewProjMatrix;
-		viewData.jitterOffset = m_jitterOffset;
-		viewData.prevJitterOffset = m_prevJitterOffset;
-		m_prevJitterOffset = m_jitterOffset;
+			(m_temporal.prevViewProjMatrix == math::Matrix::Identity) ? viewProj : m_temporal.prevViewProjMatrix;
+		viewData.jitterOffset = m_temporal.jitterOffset;
+		viewData.prevJitterOffset = m_temporal.prevJitterOffset;
+		m_temporal.prevJitterOffset = m_temporal.jitterOffset;
 
-		m_context->updateSubresource(m_cbView, &viewData, sizeof(viewData));
-		m_context->setConstantBufferVS(DF_SLOT_CB_PER_VIEW, m_cbView);
-		m_context->setConstantBufferPS(DF_SLOT_CB_PER_VIEW, m_cbView);
-		m_context->setConstantBufferHS(DF_SLOT_CB_PER_VIEW, m_cbView);
-		m_context->setConstantBufferDS(DF_SLOT_CB_PER_VIEW, m_cbView);
-		m_context->setConstantBufferCS(DF_SLOT_CB_PER_VIEW, m_cbView);
+		m_context->updateSubresource(m_cb.view, &viewData, sizeof(viewData));
+		m_context->setConstantBufferVS(DF_SLOT_CB_PER_VIEW, m_cb.view);
+		m_context->setConstantBufferPS(DF_SLOT_CB_PER_VIEW, m_cb.view);
+		m_context->setConstantBufferHS(DF_SLOT_CB_PER_VIEW, m_cb.view);
+		m_context->setConstantBufferDS(DF_SLOT_CB_PER_VIEW, m_cb.view);
+		m_context->setConstantBufferCS(DF_SLOT_CB_PER_VIEW, m_cb.view);
 
 		// 3. Update PerPass Constant Buffer
 		CBPerPass passData{};
@@ -161,13 +162,13 @@ namespace df::renderer
 
 		passData.lightCount = static_cast<uint32_t>(std::min<size_t>(scene.lights.size(), 64));
 		passData.pad2 = math::Vector3(static_cast<float>(scene.environment.debugView), 0.0f, 0.0f);
-		m_context->updateSubresource(m_cbPass, &passData, sizeof(passData));
-		m_context->setConstantBufferPS(DF_SLOT_CB_PER_PASS, m_cbPass);
-		m_context->setConstantBufferHS(DF_SLOT_CB_PER_PASS, m_cbPass);
-		m_context->setConstantBufferDS(DF_SLOT_CB_PER_PASS, m_cbPass);
+		m_context->updateSubresource(m_cb.pass, &passData, sizeof(passData));
+		m_context->setConstantBufferPS(DF_SLOT_CB_PER_PASS, m_cb.pass);
+		m_context->setConstantBufferHS(DF_SLOT_CB_PER_PASS, m_cb.pass);
+		m_context->setConstantBufferDS(DF_SLOT_CB_PER_PASS, m_cb.pass);
 
 		// 4. Update Lights Buffer (Primary shadow caster placed at index 0)
-		if (!scene.lights.empty() && m_bufLights)
+		if (!scene.lights.empty() && m_lighting.lights)
 		{
 			m_orderedLights.assign(scene.lights.begin(), scene.lights.end());
 			// Find primary shadow caster
@@ -207,7 +208,7 @@ namespace df::renderer
 				ld.spotAnglesPad = math::Vector4(std::cos(l.innerConeAngle), std::cos(l.outerConeAngle), 0.0f, 0.0f);
 				lightArray[i] = ld;
 			}
-			m_context->updateSubresource(m_bufLights, lightArray.data(), sizeof(LightData) * 64);
+			m_context->updateSubresource(m_lighting.lights, lightArray.data(), sizeof(LightData) * 64);
 		}
 
 		// 5. Update Pre-Convolved Environment IBL Texture
@@ -218,19 +219,19 @@ namespace df::renderer
 
 		// 7. Execute Active Render Pipeline
 		executePasses(scene, view);
-		m_prevViewProjMatrix = viewProj;
+		m_temporal.prevViewProjMatrix = viewProj;
 
 #if defined(TRACY_ENABLE)
-		if (m_tracyD3D11Ctx)
+		if (m_gpuZones.tracyContext)
 		{
-			auto* d3d11Ctx = static_cast<tracy::D3D11Ctx*>(m_tracyD3D11Ctx);
+			auto* d3d11Ctx = static_cast<tracy::D3D11Ctx*>(m_gpuZones.tracyContext);
 			TracyD3D11Collect(d3d11Ctx);
 		}
 #endif
 
-		DF_PROFILE_PLOT("Renderer.DrawCalls", static_cast<int64_t>(m_drawCallCount));
-		DF_PROFILE_PLOT("Renderer.Batches", static_cast<int64_t>(m_batchCount));
-		DF_PROFILE_PLOT("Renderer.Instances", static_cast<int64_t>(m_instanceCount));
+		DF_PROFILE_PLOT("Renderer.DrawCalls", static_cast<int64_t>(m_stats.drawCallCount));
+		DF_PROFILE_PLOT("Renderer.Batches", static_cast<int64_t>(m_stats.batchCount));
+		DF_PROFILE_PLOT("Renderer.Instances", static_cast<int64_t>(m_stats.instanceCount));
 		DF_PROFILE_PLOT("RHI.UploadRingKB", static_cast<int64_t>(m_uploadRing.getAllocatedBytes() / 1024));
 		DF_PROFILE_PLOT("Memory.ActiveHeapKB",
 			static_cast<int64_t>(df::MemorySystem::get().getTotalStats().activeBytes / 1024));
@@ -259,16 +260,17 @@ namespace df::renderer
 	{
 		DF_PROFILE_SCOPE("SceneRenderer::UpdateClusters");
 		if (!scene.environment.enableClusteredLighting) return;
-		if (!m_bufClusterAABBs || !m_bufClusterGrid || !m_bufClusterLightIndices || !m_csClusterBuild.isValid() ||
-			!m_csClusterAssign.isValid())
+		if (!m_lighting.clusterAABBs || !m_lighting.clusterGrid || !m_lighting.clusterLightIndices ||
+			!m_shaders.csClusterBuild.isValid() || !m_shaders.csClusterAssign.isValid())
 		{
 			return;
 		}
 
 		// 1. Rebuild Cluster AABBs if viewport dimensions or near/far planes changed
-		bool needBuild = !m_clustersBuilt || m_prevClusterWidth != view.width || m_prevClusterHeight != view.height ||
-						 std::abs(m_prevClusterNearZ - scene.camera.nearZ) > 0.001f ||
-						 std::abs(m_prevClusterFarZ - scene.camera.farZ) > 0.001f;
+		bool needBuild = !m_lighting.clustersBuilt || m_lighting.prevClusterWidth != view.width ||
+						 m_lighting.prevClusterHeight != view.height ||
+						 std::abs(m_lighting.prevClusterNearZ - scene.camera.nearZ) > 0.001f ||
+						 std::abs(m_lighting.prevClusterFarZ - scene.camera.farZ) > 0.001f;
 
 		if (needBuild)
 		{
@@ -280,22 +282,22 @@ namespace df::renderer
 			buildData.nearZ = scene.camera.nearZ;
 			buildData.farZ = scene.camera.farZ;
 
-			m_csClusterBuild.setConstants(*m_context, buildData);
-			m_csClusterBuild.setOutputBuffer(*m_context, 0, m_bufClusterAABBs);
-			m_csClusterBuild.dispatchThreads(*m_context, 16, 16, 24, 16, 16, 1);
+			m_shaders.csClusterBuild.setConstants(*m_context, buildData);
+			m_shaders.csClusterBuild.setOutputBuffer(*m_context, 0, m_lighting.clusterAABBs);
+			m_shaders.csClusterBuild.dispatchThreads(*m_context, 16, 16, 24, 16, 16, 1);
 
-			m_clustersBuilt = true;
-			m_prevClusterWidth = view.width;
-			m_prevClusterHeight = view.height;
-			m_prevClusterNearZ = scene.camera.nearZ;
-			m_prevClusterFarZ = scene.camera.farZ;
+			m_lighting.clustersBuilt = true;
+			m_lighting.prevClusterWidth = view.width;
+			m_lighting.prevClusterHeight = view.height;
+			m_lighting.prevClusterNearZ = scene.camera.nearZ;
+			m_lighting.prevClusterFarZ = scene.camera.farZ;
 		}
 
 		// 2. Assign dynamic lights to clusters
 		uint32_t zero = 0;
-		if (m_bufClusterCounter)
+		if (m_lighting.clusterCounter)
 		{
-			m_context->updateSubresource(m_bufClusterCounter, &zero, sizeof(zero));
+			m_context->updateSubresource(m_lighting.clusterCounter, &zero, sizeof(zero));
 		}
 
 		CBClusterAssign assignData{};
@@ -303,34 +305,34 @@ namespace df::renderer
 		assignData.lightCount = static_cast<uint32_t>(std::min<size_t>(scene.lights.size(), 64));
 		assignData.maxIndices = 6144 * 64;
 
-		m_csClusterAssign.setConstants(*m_context, assignData);
-		m_csClusterAssign.setInputBuffer(*m_context, 0, m_bufClusterAABBs);
-		m_csClusterAssign.setInputBuffer(*m_context, 1, m_bufLights);
-		m_csClusterAssign.setOutputBuffer(*m_context, 0, m_bufClusterGrid);
-		m_csClusterAssign.setOutputBuffer(*m_context, 1, m_bufClusterLightIndices);
-		m_csClusterAssign.setOutputBuffer(*m_context, 2, m_bufClusterCounter);
-		m_csClusterAssign.dispatchThreads(*m_context, 16, 16, 24, 8, 8, 4);
+		m_shaders.csClusterAssign.setConstants(*m_context, assignData);
+		m_shaders.csClusterAssign.setInputBuffer(*m_context, 0, m_lighting.clusterAABBs);
+		m_shaders.csClusterAssign.setInputBuffer(*m_context, 1, m_lighting.lights);
+		m_shaders.csClusterAssign.setOutputBuffer(*m_context, 0, m_lighting.clusterGrid);
+		m_shaders.csClusterAssign.setOutputBuffer(*m_context, 1, m_lighting.clusterLightIndices);
+		m_shaders.csClusterAssign.setOutputBuffer(*m_context, 2, m_lighting.clusterCounter);
+		m_shaders.csClusterAssign.dispatchThreads(*m_context, 16, 16, 24, 8, 8, 4);
 
 		// Unbind UAVs and bind cluster buffers to Pixel Shader slots
 		m_context->setUnorderedAccessBufferCS(0, nullptr);
 		m_context->setUnorderedAccessBufferCS(1, nullptr);
 		m_context->setUnorderedAccessBufferCS(2, nullptr);
 
-		m_context->setShaderResourceBufferPS(DF_SLOT_BUF_CLUSTER_GRID, m_bufClusterGrid);
-		m_context->setShaderResourceBufferPS(DF_SLOT_BUF_CLUSTER_INDICES, m_bufClusterLightIndices);
+		m_context->setShaderResourceBufferPS(DF_SLOT_BUF_CLUSTER_GRID, m_lighting.clusterGrid);
+		m_context->setShaderResourceBufferPS(DF_SLOT_BUF_CLUSTER_INDICES, m_lighting.clusterLightIndices);
 	}
 
 	void SceneRenderer::beginGpuPassZone(const char* passName)
 	{
 #if defined(TRACY_ENABLE)
-		if (m_tracyD3D11Ctx && passName && m_gpuZoneDepth < 16)
+		if (m_gpuZones.tracyContext && passName && m_gpuZones.depth < 16)
 		{
 			static_assert(sizeof(tracy::D3D11ZoneScope) <= 32, "tracy::D3D11ZoneScope exceeds slot size");
-			auto* ctx = static_cast<tracy::D3D11Ctx*>(m_tracyD3D11Ctx);
-			auto* scopeMem = reinterpret_cast<tracy::D3D11ZoneScope*>(&m_gpuZoneStorage[m_gpuZoneDepth * 4]);
+			auto* ctx = static_cast<tracy::D3D11Ctx*>(m_gpuZones.tracyContext);
+			auto* scopeMem = reinterpret_cast<tracy::D3D11ZoneScope*>(&m_gpuZones.storage[m_gpuZones.depth * 4]);
 			new (scopeMem) tracy::D3D11ZoneScope(ctx, 0, "SceneRenderer", 13, passName, std::strlen(passName), passName,
 				std::strlen(passName), true);
-			++m_gpuZoneDepth;
+			++m_gpuZones.depth;
 		}
 #else
 		(void)passName;
@@ -340,10 +342,10 @@ namespace df::renderer
 	void SceneRenderer::endGpuPassZone()
 	{
 #if defined(TRACY_ENABLE)
-		if (m_gpuZoneDepth > 0)
+		if (m_gpuZones.depth > 0)
 		{
-			--m_gpuZoneDepth;
-			auto* scopeMem = reinterpret_cast<tracy::D3D11ZoneScope*>(&m_gpuZoneStorage[m_gpuZoneDepth * 4]);
+			--m_gpuZones.depth;
+			auto* scopeMem = reinterpret_cast<tracy::D3D11ZoneScope*>(&m_gpuZones.storage[m_gpuZones.depth * 4]);
 			scopeMem->~D3D11ZoneScope();
 		}
 #endif

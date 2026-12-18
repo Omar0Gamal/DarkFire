@@ -21,8 +21,8 @@ namespace df::renderer
 		const std::string& metallicPath)
 	{
 		std::string cacheKey = "orm:" + roughnessPath + "|" + metallicPath;
-		auto it = m_textureCache.find(cacheKey);
-		if (it != m_textureCache.end())
+		auto it = m_resources.textures.find(cacheKey);
+		if (it != m_resources.textures.end())
 		{
 			return it->second;
 		}
@@ -74,7 +74,7 @@ namespace df::renderer
 				auto fastTex = getOrCreateTexture(foundOrmDdsPath, false);
 				if (fastTex)
 				{
-					m_textureCache[cacheKey] = fastTex;
+					m_resources.textures[cacheKey] = fastTex;
 					return fastTex;
 				}
 			}
@@ -310,7 +310,7 @@ namespace df::renderer
 		auto texRes = m_device.createTextureSubresources(texDesc, subresources);
 		if (texRes.isOk())
 		{
-			m_textureCache[cacheKey] = *texRes;
+			m_resources.textures[cacheKey] = *texRes;
 			DF_LOG_INFO("Renderer", "Generated ORM texture '{}' ({}x{}, {} mips)", cacheKey, texDesc.width,
 				texDesc.height, texDesc.mipLevels);
 			return *texRes;
@@ -407,9 +407,10 @@ namespace df::renderer
 
 	void SceneRenderer::cacheTextureAverageAlbedo(const std::string& texturePath, const void* scratchImage, bool sRGB)
 	{
-		if (sRGB && scratchImage && m_textureAverageColorCache.find(texturePath) == m_textureAverageColorCache.end())
+		if (sRGB && scratchImage &&
+			m_resources.textureAverageColors.find(texturePath) == m_resources.textureAverageColors.end())
 		{
-			m_textureAverageColorCache[texturePath] =
+			m_resources.textureAverageColors[texturePath] =
 				computeTextureAverageLinearAlbedo(*static_cast<const DirectX::ScratchImage*>(scratchImage), true);
 		}
 	}
@@ -420,7 +421,7 @@ namespace df::renderer
 		{
 			return math::Vector3(1.0f, 1.0f, 1.0f);
 		}
-		const auto it = m_textureAverageColorCache.find(texturePath);
-		return (it != m_textureAverageColorCache.end()) ? it->second : math::Vector3(1.0f, 1.0f, 1.0f);
+		const auto it = m_resources.textureAverageColors.find(texturePath);
+		return (it != m_resources.textureAverageColors.end()) ? it->second : math::Vector3(1.0f, 1.0f, 1.0f);
 	}
 }

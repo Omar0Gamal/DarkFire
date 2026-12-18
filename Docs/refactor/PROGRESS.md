@@ -170,3 +170,22 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
 - The flake shows up on the first gate run after a rebuild and never on a warm re-run (three times now). It is
   not async loading (validation renders a fixed frame count with fixed `dt`, and nothing in the renderer adapts
   to measured time). Next suspect for step 8: renderer state carried from test 1 into tests 2-3 within the run.
+
+### Step 8: renderer (partly done)
+- Measured first: 172 of `SceneRenderer`'s 226 fields are used by more than one pass file, and only about 45 belong
+  to a single pass. The passes share state rather than own it, so moving "each pass's" fields into pass classes
+  would mostly mean passing the same shared state around.
+- Done: the shared state is grouped into 15 purpose-named structs in `SceneRendererState.h` (`FrameTargets`,
+  `ConstantBuffers`, `PipelineStates`, `RendererShaders`, `DDGIState`, ...). Every use was renamed by a script and
+  checked by the compiler (`m_cbView` -> `m_cb.view`). `SceneRenderer` has 29 fields (target: < 30).
+- Done: `RenderGraph::compile()` used a FIFO topological sort that ran ready independent passes ahead of a
+  dependency chain declared before them. Passes also depend on each other through buffers and bound state the
+  graph does not track, so that was unsafe for driving the renderer. It now keeps declaration order (all edges
+  point forward), and `execute()` no longer allocates per frame. A test covers the order.
+- Not done: running the pipelines through `RenderGraph` and per-pass classes. Each pass binds its textures in
+  several places (often through local arrays), so correct per-pass read/write declarations need every pass read
+  closely, and wrong declarations would not show in the gate, since with all passes marked as side effects they
+  change neither order nor pixels. Executing through the graph without declarations would only be ceremony.
+  Suggested approach when picked up: record actual binds per pass for one frame of each validation scene, generate
+  the declarations from that, then review them.
+- Gate: first run passed (180/180 tests, 15/15 images exact); Debug-ASan 180/180; Dist builds.

@@ -114,28 +114,28 @@ namespace df::renderer
 		DF_PROFILE_SCOPE("passDDGI");
 		if (!scene.environment.enableDDGI)
 		{
-			m_ddgiHistoryValid = false;
+			m_ddgi.historyValid = false;
 		}
-		else if ((m_prevDDGIOrigin - scene.environment.ddgiOrigin).LengthSquared() > 1e-4f ||
-				 (m_prevDDGICounts - scene.environment.ddgiProbeCounts).LengthSquared() > 1e-4f ||
-				 std::abs(m_prevDDGISpacing - scene.environment.ddgiProbeSpacing) > 1e-4f)
+		else if ((m_ddgi.prevOrigin - scene.environment.ddgiOrigin).LengthSquared() > 1e-4f ||
+				 (m_ddgi.prevCounts - scene.environment.ddgiProbeCounts).LengthSquared() > 1e-4f ||
+				 std::abs(m_ddgi.prevSpacing - scene.environment.ddgiProbeSpacing) > 1e-4f)
 		{
-			m_ddgiHistoryValid = false;
-			m_prevDDGIOrigin = scene.environment.ddgiOrigin;
-			m_prevDDGICounts = scene.environment.ddgiProbeCounts;
-			m_prevDDGISpacing = scene.environment.ddgiProbeSpacing;
+			m_ddgi.historyValid = false;
+			m_ddgi.prevOrigin = scene.environment.ddgiOrigin;
+			m_ddgi.prevCounts = scene.environment.ddgiProbeCounts;
+			m_ddgi.prevSpacing = scene.environment.ddgiProbeSpacing;
 		}
 
 		// Pack per-submesh / per-mesh analytical proxy primitives and triangle BVH for GPU probe raytracing
-		m_cachedDDGIPrimitives.clear();
-		if (m_cachedDDGIUploadPrimitives.size() != kMaxDDGIPrimitives)
+		m_ddgi.cachedPrimitives.clear();
+		if (m_ddgi.cachedUploadPrimitives.size() != kMaxDDGIPrimitives)
 		{
-			m_cachedDDGIUploadPrimitives.resize(kMaxDDGIPrimitives);
+			m_ddgi.cachedUploadPrimitives.resize(kMaxDDGIPrimitives);
 		}
 
 		uint32_t gpuPrimCount = 0u;
 		std::vector<detail::DDGIBVHSourceMesh> bvhSources;
-		if (scene.environment.enableDDGI && m_bufDDGIPrimitives && !scene.meshes.empty())
+		if (scene.environment.enableDDGI && m_ddgi.primitivesBuffer && !scene.meshes.empty())
 		{
 			constexpr float kMaxContainerVolumeRatio = 0.60f;
 			constexpr float kMinPrimitiveExtent = 0.15f;
@@ -162,13 +162,13 @@ namespace df::renderer
 
 			auto emitPrimitive = [&](const DDGIScenePrimitive& prim, bool hasBVH)
 			{
-				if (m_cachedDDGIPrimitives.size() < kMaxDDGIPrimitives)
+				if (m_ddgi.cachedPrimitives.size() < kMaxDDGIPrimitives)
 				{
-					m_cachedDDGIPrimitives.push_back(prim);
+					m_ddgi.cachedPrimitives.push_back(prim);
 				}
 				if (!hasBVH && gpuPrimCount < kMaxDDGIPrimitives)
 				{
-					m_cachedDDGIUploadPrimitives[gpuPrimCount++] = prim;
+					m_ddgi.cachedUploadPrimitives[gpuPrimCount++] = prim;
 				}
 			};
 
@@ -209,7 +209,7 @@ namespace df::renderer
 					bvhSources.push_back(std::move(src));
 				}
 
-				if (m_cachedDDGIPrimitives.size() >= kMaxDDGIPrimitives &&
+				if (m_ddgi.cachedPrimitives.size() >= kMaxDDGIPrimitives &&
 					(hasBVH || gpuPrimCount >= kMaxDDGIPrimitives))
 				{
 					continue;
@@ -226,7 +226,7 @@ namespace df::renderer
 					const float modelWorldVol = computeWorldBoundsMetrics(modelBounds, mesh.world).obbVolume;
 					for (const Submesh& sub : gpu.submeshes)
 					{
-						if (m_cachedDDGIPrimitives.size() >= kMaxDDGIPrimitives) break;
+						if (m_ddgi.cachedPrimitives.size() >= kMaxDDGIPrimitives) break;
 
 						const WorldBoundsMetrics subMetrics = computeWorldBoundsMetrics(sub.localBounds, mesh.world);
 						if (subMetrics.maxExtent < kMinPrimitiveExtent) continue;
@@ -282,7 +282,7 @@ namespace df::renderer
 
 			if (gpuPrimCount > 0u)
 			{
-				m_context->updateSubresource(m_bufDDGIPrimitives, m_cachedDDGIUploadPrimitives.data(),
+				m_context->updateSubresource(m_ddgi.primitivesBuffer, m_ddgi.cachedUploadPrimitives.data(),
 					sizeof(DDGIScenePrimitive) * kMaxDDGIPrimitives);
 			}
 		}
@@ -290,33 +290,33 @@ namespace df::renderer
 		// Build / upload world-space DDGI Triangle BVH when imported meshes are present
 		if (bvhSources.empty())
 		{
-			m_cachedDDGIBVHNodeCount = 0u;
-			m_cachedDDGIBVHHash = 0u;
-			m_cachedDDGIBVHs.clear();
-			m_cachedDDGITriangles.clear();
+			m_ddgi.cachedBVHNodeCount = 0u;
+			m_ddgi.cachedBVHHash = 0u;
+			m_ddgi.cachedBVHs.clear();
+			m_ddgi.cachedTriangles.clear();
 		}
 		else
 		{
 			const uint64_t sceneHash = detail::computeDDGIBVHSceneHash(bvhSources);
-			if (sceneHash != m_cachedDDGIBVHHash || !m_bufDDGIBVHNodes || !m_bufDDGITriangles)
+			if (sceneHash != m_ddgi.cachedBVHHash || !m_ddgi.bvhNodesBuffer || !m_ddgi.trianglesBuffer)
 			{
-				detail::assembleWorldDDGIBVH(bvhSources, m_cachedDDGITriangles, m_cachedDDGIBVHs);
-				uploadDDGIStructuredBuffer(m_device, *m_context, m_bufDDGIBVHNodes, m_ddgiBvhNodeCapacity,
-					m_cachedDDGIBVHs);
-				uploadDDGIStructuredBuffer(m_device, *m_context, m_bufDDGITriangles, m_ddgiTriangleCapacity,
-					m_cachedDDGITriangles);
-				m_cachedDDGIBVHNodeCount = static_cast<uint32_t>(m_cachedDDGIBVHs.size());
-				m_cachedDDGIBVHHash = sceneHash;
-				m_ddgiHistoryValid = false;
+				detail::assembleWorldDDGIBVH(bvhSources, m_ddgi.cachedTriangles, m_ddgi.cachedBVHs);
+				uploadDDGIStructuredBuffer(m_device, *m_context, m_ddgi.bvhNodesBuffer, m_ddgi.bvhNodeCapacity,
+					m_ddgi.cachedBVHs);
+				uploadDDGIStructuredBuffer(m_device, *m_context, m_ddgi.trianglesBuffer, m_ddgi.triangleCapacity,
+					m_ddgi.cachedTriangles);
+				m_ddgi.cachedBVHNodeCount = static_cast<uint32_t>(m_ddgi.cachedBVHs.size());
+				m_ddgi.cachedBVHHash = sceneHash;
+				m_ddgi.historyValid = false;
 			}
 		}
 
-		if (!m_bufDDGIBVHNodes || !m_bufDDGITriangles)
+		if (!m_ddgi.bvhNodesBuffer || !m_ddgi.trianglesBuffer)
 		{
-			uploadDDGIStructuredBuffer(m_device, *m_context, m_bufDDGIBVHNodes, m_ddgiBvhNodeCapacity,
-				m_cachedDDGIBVHs);
-			uploadDDGIStructuredBuffer(m_device, *m_context, m_bufDDGITriangles, m_ddgiTriangleCapacity,
-				m_cachedDDGITriangles);
+			uploadDDGIStructuredBuffer(m_device, *m_context, m_ddgi.bvhNodesBuffer, m_ddgi.bvhNodeCapacity,
+				m_ddgi.cachedBVHs);
+			uploadDDGIStructuredBuffer(m_device, *m_context, m_ddgi.trianglesBuffer, m_ddgi.triangleCapacity,
+				m_ddgi.cachedTriangles);
 		}
 
 		CBDDGI cbDDGI{};
@@ -328,23 +328,23 @@ namespace df::renderer
 			scene.environment.ddgiNormalBias > 0.001f ? scene.environment.ddgiNormalBias : 0.15f);
 		cbDDGI.ddgiParams = math::Vector4(
 			scene.environment.ddgiEnergyPreservation > 0.0f ? scene.environment.ddgiEnergyPreservation : 0.85f,
-			m_ddgiHistoryValid ? (scene.environment.ddgiHysteresis > 0.0f ? scene.environment.ddgiHysteresis : 0.95f)
-							   : 0.0f,
+			m_ddgi.historyValid ? (scene.environment.ddgiHysteresis > 0.0f ? scene.environment.ddgiHysteresis : 0.95f)
+								: 0.0f,
 			scene.environment.ddgiIntensity > 0.0f ? scene.environment.ddgiIntensity : 1.0f,
 			scene.environment.enableDDGI ? 1.0f : 0.0f);
 		cbDDGI.bounceParams = math::Vector4(std::max(scene.environment.ddgiAlbedoBoost, 1.0f),
 			std::clamp(scene.environment.ddgiUnoccludedSkyFraction, 0.0f, 1.0f), 0.0f, 0.0f);
-		cbDDGI.ddgiPrimitiveCounts = {gpuPrimCount, m_frameIndex, m_cachedDDGIBVHNodeCount,
+		cbDDGI.ddgiPrimitiveCounts = {gpuPrimCount, m_temporal.frameIndex, m_ddgi.cachedBVHNodeCount,
 			static_cast<uint32_t>(scene.environment.skyType)};
 
-		if (m_cbDDGI)
+		if (m_cb.ddgi)
 		{
-			m_context->updateSubresource(m_cbDDGI, &cbDDGI, sizeof(cbDDGI));
-			m_context->setConstantBufferCS(DF_SLOT_CB_DDGI, m_cbDDGI);
+			m_context->updateSubresource(m_cb.ddgi, &cbDDGI, sizeof(cbDDGI));
+			m_context->setConstantBufferCS(DF_SLOT_CB_DDGI, m_cb.ddgi);
 		}
 
-		if (!scene.environment.enableDDGI || !m_ddgiRadianceAtlas || !m_ddgiDepthAtlas ||
-			!m_csDDGIRadianceGather.isValid() || !m_csDDGIDepthGather.isValid())
+		if (!scene.environment.enableDDGI || !m_ddgi.radianceAtlas || !m_ddgi.depthAtlas ||
+			!m_shaders.csDDGIRadianceGather.isValid() || !m_shaders.csDDGIDepthGather.isValid())
 		{
 			return;
 		}
@@ -357,14 +357,14 @@ namespace df::renderer
 
 		// Deterministic CPU probe relocation on grid reset / history invalidation:
 		// Pushes probes trapped inside solid geometry or hugging walls cleanly into free space.
-		if (!m_ddgiHistoryValid && m_bufDDGIProbeOffsets)
+		if (!m_ddgi.historyValid && m_ddgi.probeOffsetsBuffer)
 		{
 			const math::Vector3 origin(cbDDGI.gridOriginSpacing.x, cbDDGI.gridOriginSpacing.y,
 				cbDDGI.gridOriginSpacing.z);
-			const std::span<const DDGIScenePrimitive> nonBvhSpan(m_cachedDDGIUploadPrimitives.data(), gpuPrimCount);
+			const std::span<const DDGIScenePrimitive> nonBvhSpan(m_ddgi.cachedUploadPrimitives.data(), gpuPrimCount);
 			auto probeOffsets = detail::computeDDGIProbeOffsets(origin, countX, countY, countZ,
-				cbDDGI.gridOriginSpacing.w, nonBvhSpan, m_cachedDDGIBVHs, m_cachedDDGITriangles, kMaxDDGIProbes);
-			m_context->updateSubresource(m_bufDDGIProbeOffsets, probeOffsets.data(),
+				cbDDGI.gridOriginSpacing.w, nonBvhSpan, m_ddgi.cachedBVHs, m_ddgi.cachedTriangles, kMaxDDGIProbes);
+			m_context->updateSubresource(m_ddgi.probeOffsetsBuffer, probeOffsets.data(),
 				sizeof(math::Vector4) * kMaxDDGIProbes);
 
 			uint32_t inactive = 0u, relocated = 0u;
@@ -378,29 +378,29 @@ namespace df::renderer
 			DF_LOG_INFO("DDGI",
 				"Probe relocation: {} probes, {} active ({} relocated), {} deactivated; {} BVH nodes, {} proxy "
 				"primitives",
-				probeCount, probeCount - inactive, relocated, inactive, m_cachedDDGIBVHNodeCount, gpuPrimCount);
+				probeCount, probeCount - inactive, relocated, inactive, m_ddgi.cachedBVHNodeCount, gpuPrimCount);
 		}
 
 		// Preserve previous frame's atlases in SRV history buffers for temporal hysteresis
 		auto* nativeCtx = static_cast<ID3D11DeviceContext*>(m_device.getNativeContext());
-		if (nativeCtx && m_ddgiHistoryValid)
+		if (nativeCtx && m_ddgi.historyValid)
 		{
-			if (m_ddgiRadianceHistory)
+			if (m_ddgi.radianceHistory)
 			{
-				nativeCtx->CopyResource(static_cast<ID3D11Resource*>(m_ddgiRadianceHistory->getNativeHandle()),
-					static_cast<ID3D11Resource*>(m_ddgiRadianceAtlas->getNativeHandle()));
+				nativeCtx->CopyResource(static_cast<ID3D11Resource*>(m_ddgi.radianceHistory->getNativeHandle()),
+					static_cast<ID3D11Resource*>(m_ddgi.radianceAtlas->getNativeHandle()));
 			}
-			if (m_ddgiDepthHistory)
+			if (m_ddgi.depthHistory)
 			{
-				nativeCtx->CopyResource(static_cast<ID3D11Resource*>(m_ddgiDepthHistory->getNativeHandle()),
-					static_cast<ID3D11Resource*>(m_ddgiDepthAtlas->getNativeHandle()));
+				nativeCtx->CopyResource(static_cast<ID3D11Resource*>(m_ddgi.depthHistory->getNativeHandle()),
+					static_cast<ID3D11Resource*>(m_ddgi.depthAtlas->getNativeHandle()));
 			}
 		}
 
-		if (m_cbPass) m_context->setConstantBufferCS(DF_SLOT_CB_PER_PASS, m_cbPass);
-		if (m_cbView) m_context->setConstantBufferCS(DF_SLOT_CB_PER_VIEW, m_cbView);
-		if (m_cbShadow) m_context->setConstantBufferCS(DF_SLOT_CB_SHADOW, m_cbShadow);
-		if (m_bufLights) m_context->setShaderResourceBufferCS(DF_SLOT_BUF_LIGHTS, m_bufLights);
+		if (m_cb.pass) m_context->setConstantBufferCS(DF_SLOT_CB_PER_PASS, m_cb.pass);
+		if (m_cb.view) m_context->setConstantBufferCS(DF_SLOT_CB_PER_VIEW, m_cb.view);
+		if (m_cb.shadow) m_context->setConstantBufferCS(DF_SLOT_CB_SHADOW, m_cb.shadow);
+		if (m_lighting.lights) m_context->setShaderResourceBufferCS(DF_SLOT_BUF_LIGHTS, m_lighting.lights);
 
 		std::shared_ptr<rhi::IGpuTexture> skyTex = scene.environment.skyboxTexture;
 		if (!skyTex && !scene.environment.skyboxTexturePath.empty())
@@ -409,39 +409,45 @@ namespace df::renderer
 		}
 		if (!skyTex)
 		{
-			skyTex = m_proceduralEnvIBLTexture ? m_proceduralEnvIBLTexture : m_blackTexture;
+			skyTex =
+				m_environment.proceduralEnvIBLTexture ? m_environment.proceduralEnvIBLTexture : m_defaults.blackTexture;
 		}
-		auto irradProbe =
-			m_irradianceIBLTexture ? m_irradianceIBLTexture : (m_specularIBLTexture ? m_specularIBLTexture : skyTex);
+		auto irradProbe = m_environment.irradianceIBLTexture
+							  ? m_environment.irradianceIBLTexture
+							  : (m_environment.specularIBLTexture ? m_environment.specularIBLTexture : skyTex);
 
 		if (skyTex) m_context->setShaderResourceCS(DF_SLOT_TEX_SKY_EQUIRECT, skyTex);
 		if (irradProbe) m_context->setShaderResourceCS(DF_SLOT_TEX_IRRADIANCE_IBL, irradProbe);
-		if (m_shadowMapTexture) m_context->setShaderResourceCS(DF_SLOT_TEX_SHADOW_MAP, m_shadowMapTexture);
-		if (m_depthTexture) m_context->setShaderResourceCS(DF_SLOT_TEX_DEPTH, m_depthTexture);
+		if (m_targets.shadowMapTexture)
+			m_context->setShaderResourceCS(DF_SLOT_TEX_SHADOW_MAP, m_targets.shadowMapTexture);
+		if (m_targets.depthTexture) m_context->setShaderResourceCS(DF_SLOT_TEX_DEPTH, m_targets.depthTexture);
 
-		if (m_samplerLinearWrap) m_context->setSamplerCS(DF_SLOT_SMP_LINEAR_WRAP, m_samplerLinearWrap);
-		if (m_samplerLinearClamp) m_context->setSamplerCS(DF_SLOT_SMP_LINEAR_CLAMP, m_samplerLinearClamp);
-		if (m_samplerPointClamp) m_context->setSamplerCS(DF_SLOT_SMP_POINT_CLAMP, m_samplerPointClamp);
-		if (m_samplerShadow) m_context->setSamplerCS(DF_SLOT_SMP_SHADOW, m_samplerShadow);
+		if (m_states.samplerLinearWrap) m_context->setSamplerCS(DF_SLOT_SMP_LINEAR_WRAP, m_states.samplerLinearWrap);
+		if (m_states.samplerLinearClamp) m_context->setSamplerCS(DF_SLOT_SMP_LINEAR_CLAMP, m_states.samplerLinearClamp);
+		if (m_states.samplerPointClamp) m_context->setSamplerCS(DF_SLOT_SMP_POINT_CLAMP, m_states.samplerPointClamp);
+		if (m_states.samplerShadow) m_context->setSamplerCS(DF_SLOT_SMP_SHADOW, m_states.samplerShadow);
 
 		// 1. Radiance gather pass (8x8 threads per probe)
-		if (m_ddgiRadianceHistory) m_context->setShaderResourceCS(0, m_ddgiRadianceHistory);
-		if (m_bufDDGIPrimitives) m_context->setShaderResourceBufferCS(DF_SLOT_BUF_DDGI_PRIMITIVES, m_bufDDGIPrimitives);
-		if (m_bufDDGIBVHNodes) m_context->setShaderResourceBufferCS(DF_SLOT_BUF_DDGI_BVH_NODES, m_bufDDGIBVHNodes);
-		if (m_bufDDGITriangles) m_context->setShaderResourceBufferCS(DF_SLOT_BUF_DDGI_TRIANGLES, m_bufDDGITriangles);
-		if (m_bufDDGIProbeOffsets)
-			m_context->setShaderResourceBufferCS(DF_SLOT_BUF_DDGI_OFFSETS, m_bufDDGIProbeOffsets);
-		if (m_ddgiDepthHistory) m_context->setShaderResourceCS(DF_SLOT_TEX_DDGI_AUX_DEPTH, m_ddgiDepthHistory);
-		m_csDDGIRadianceGather.setOutput(*m_context, 0, m_ddgiRadianceAtlas);
-		m_csDDGIRadianceGather.dispatchGroups(*m_context, 1, 1, totalProbes);
+		if (m_ddgi.radianceHistory) m_context->setShaderResourceCS(0, m_ddgi.radianceHistory);
+		if (m_ddgi.primitivesBuffer)
+			m_context->setShaderResourceBufferCS(DF_SLOT_BUF_DDGI_PRIMITIVES, m_ddgi.primitivesBuffer);
+		if (m_ddgi.bvhNodesBuffer)
+			m_context->setShaderResourceBufferCS(DF_SLOT_BUF_DDGI_BVH_NODES, m_ddgi.bvhNodesBuffer);
+		if (m_ddgi.trianglesBuffer)
+			m_context->setShaderResourceBufferCS(DF_SLOT_BUF_DDGI_TRIANGLES, m_ddgi.trianglesBuffer);
+		if (m_ddgi.probeOffsetsBuffer)
+			m_context->setShaderResourceBufferCS(DF_SLOT_BUF_DDGI_OFFSETS, m_ddgi.probeOffsetsBuffer);
+		if (m_ddgi.depthHistory) m_context->setShaderResourceCS(DF_SLOT_TEX_DDGI_AUX_DEPTH, m_ddgi.depthHistory);
+		m_shaders.csDDGIRadianceGather.setOutput(*m_context, 0, m_ddgi.radianceAtlas);
+		m_shaders.csDDGIRadianceGather.dispatchGroups(*m_context, 1, 1, totalProbes);
 		m_context->setUnorderedAccessViewCS(0, nullptr);
 		m_context->setShaderResourceCS(0, nullptr);
 		m_context->setShaderResourceCS(DF_SLOT_TEX_DDGI_AUX_DEPTH, nullptr);
 
 		// 2. Depth gather pass (16x16 threads per probe)
-		if (m_ddgiDepthHistory) m_context->setShaderResourceCS(0, m_ddgiDepthHistory);
-		m_csDDGIDepthGather.setOutput(*m_context, 0, m_ddgiDepthAtlas);
-		m_csDDGIDepthGather.dispatchGroups(*m_context, 1, 1, totalProbes);
+		if (m_ddgi.depthHistory) m_context->setShaderResourceCS(0, m_ddgi.depthHistory);
+		m_shaders.csDDGIDepthGather.setOutput(*m_context, 0, m_ddgi.depthAtlas);
+		m_shaders.csDDGIDepthGather.dispatchGroups(*m_context, 1, 1, totalProbes);
 		m_context->setUnorderedAccessViewCS(0, nullptr);
 		m_context->setShaderResourceCS(0, nullptr);
 		m_context->setShaderResourceBufferCS(DF_SLOT_BUF_DDGI_PRIMITIVES, nullptr);
@@ -449,9 +455,9 @@ namespace df::renderer
 		m_context->setShaderResourceBufferCS(DF_SLOT_BUF_DDGI_TRIANGLES, nullptr);
 		m_context->setShaderResourceBufferCS(DF_SLOT_BUF_DDGI_OFFSETS, nullptr);
 
-		m_ddgiHistoryValid = true;
+		m_ddgi.historyValid = true;
 
-		if (m_bufLights) m_context->setShaderResourceBufferCS(DF_SLOT_BUF_LIGHTS, nullptr);
+		if (m_lighting.lights) m_context->setShaderResourceBufferCS(DF_SLOT_BUF_LIGHTS, nullptr);
 		m_context->setShaderResourceCS(DF_SLOT_TEX_SKY_EQUIRECT, nullptr);
 		m_context->setShaderResourceCS(DF_SLOT_TEX_IRRADIANCE_IBL, nullptr);
 		m_context->setShaderResourceCS(DF_SLOT_TEX_SHADOW_MAP, nullptr);

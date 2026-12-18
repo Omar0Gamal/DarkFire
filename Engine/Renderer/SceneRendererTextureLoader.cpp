@@ -29,8 +29,8 @@ namespace df::renderer
 		}
 
 		std::string cacheKey = texturePath + (sRGB ? "#srgb" : "#linear");
-		auto it = m_textureCache.find(cacheKey);
-		if (it != m_textureCache.end())
+		auto it = m_resources.textures.find(cacheKey);
+		if (it != m_resources.textures.end())
 		{
 			return it->second;
 		}
@@ -181,7 +181,7 @@ namespace df::renderer
 			if (texRes.isOk())
 			{
 				cacheTextureAverageAlbedo(texturePath, &scratchImage, sRGB);
-				m_textureCache[cacheKey] = *texRes;
+				m_resources.textures[cacheKey] = *texRes;
 				DF_LOG_INFO("Renderer", "Loaded BC texture '{}' ({}x{}, {} mips, format {})", texturePath,
 					texDesc.width, texDesc.height, texDesc.mipLevels, static_cast<uint32_t>(rhiCompressedFormat));
 				return *texRes;
@@ -323,7 +323,7 @@ namespace df::renderer
 		if (texRes.isOk())
 		{
 			cacheTextureAverageAlbedo(texturePath, &finalScratch, sRGB);
-			m_textureCache[cacheKey] = *texRes;
+			m_resources.textures[cacheKey] = *texRes;
 			DF_LOG_INFO("Renderer", "Loaded texture '{}' ({}x{}, {} mips, {})", texturePath, texDesc.width,
 				texDesc.height, texDesc.mipLevels, sRGB ? "sRGB" : "Linear");
 			return *texRes;
@@ -344,14 +344,14 @@ namespace df::renderer
 			return false;
 		}
 
-		std::shared_ptr<rhi::IGpuTexture> srcTex = m_lastFinalTarget.lock();
+		std::shared_ptr<rhi::IGpuTexture> srcTex = m_targets.lastFinalTarget.lock();
 		if (!srcTex && swapChain)
 		{
 			srcTex = swapChain->getBackBufferTexture();
 		}
 		if (!srcTex)
 		{
-			srcTex = m_finalLdrTexture;
+			srcTex = m_targets.finalLdrTexture;
 		}
 		if (!srcTex || !srcTex->getNativeHandle())
 		{

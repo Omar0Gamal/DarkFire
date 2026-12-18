@@ -136,131 +136,144 @@ namespace df::net
 		}
 	}
 
+	namespace
+	{
+		// Poly1305 accumulator and clamped key r in five 26-bit limbs (base 2^26, after D. J. Bernstein); s = 5 * r
+		// folds the 2^130 - 5 reduction into the multiply.
+		struct Poly1305State
+		{
+			uint32_t r0, r1, r2, r3, r4;
+			uint32_t s1, s2, s3, s4;
+			uint32_t h0 = 0, h1 = 0, h2 = 0, h3 = 0, h4 = 0;
+
+			explicit Poly1305State(const uint8_t key[32])
+			{
+				r0 = load32Le(key) & 0x03FFFFFF;
+				r1 = (load32Le(key + 3) >> 2) & 0x03FFFF03;
+				r2 = (load32Le(key + 6) >> 4) & 0x03FFC0FF;
+				r3 = (load32Le(key + 9) >> 6) & 0x03F03FFF;
+				r4 = (load32Le(key + 12) >> 8) & 0x000FFFFF;
+				s1 = r1 * 5;
+				s2 = r2 * 5;
+				s3 = r3 * 5;
+				s4 = r4 * 5;
+			}
+		};
+
+		// h = (h + block) * r mod 2^130 - 5, for one block of up to 16 bytes with the 2^(8 * len) pad bit.
+		void poly1305Block(Poly1305State& st, const uint8_t* block, size_t blockLen)
+		{
+			uint8_t blockBuf[17] = {0};
+			std::memcpy(blockBuf, block, blockLen);
+			blockBuf[blockLen] = 1;
+
+			st.h0 += load32Le(blockBuf) & 0x03FFFFFF;
+			st.h1 += (load32Le(blockBuf + 3) >> 2) & 0x03FFFFFF;
+			st.h2 += (load32Le(blockBuf + 6) >> 4) & 0x03FFFFFF;
+			st.h3 += (load32Le(blockBuf + 9) >> 6) & 0x03FFFFFF;
+			st.h4 += (load32Le(blockBuf + 12) >> 8) | (static_cast<uint32_t>(blockBuf[16]) << 24);
+
+			uint64_t d0 = static_cast<uint64_t>(st.h0) * st.r0 + static_cast<uint64_t>(st.h1) * st.s4 +
+						  static_cast<uint64_t>(st.h2) * st.s3 + static_cast<uint64_t>(st.h3) * st.s2 +
+						  static_cast<uint64_t>(st.h4) * st.s1;
+			uint64_t d1 = static_cast<uint64_t>(st.h0) * st.r1 + static_cast<uint64_t>(st.h1) * st.r0 +
+						  static_cast<uint64_t>(st.h2) * st.s4 + static_cast<uint64_t>(st.h3) * st.s3 +
+						  static_cast<uint64_t>(st.h4) * st.s2;
+			uint64_t d2 = static_cast<uint64_t>(st.h0) * st.r2 + static_cast<uint64_t>(st.h1) * st.r1 +
+						  static_cast<uint64_t>(st.h2) * st.r0 + static_cast<uint64_t>(st.h3) * st.s4 +
+						  static_cast<uint64_t>(st.h4) * st.s3;
+			uint64_t d3 = static_cast<uint64_t>(st.h0) * st.r3 + static_cast<uint64_t>(st.h1) * st.r2 +
+						  static_cast<uint64_t>(st.h2) * st.r1 + static_cast<uint64_t>(st.h3) * st.r0 +
+						  static_cast<uint64_t>(st.h4) * st.s4;
+			uint64_t d4 = static_cast<uint64_t>(st.h0) * st.r4 + static_cast<uint64_t>(st.h1) * st.r3 +
+						  static_cast<uint64_t>(st.h2) * st.r2 + static_cast<uint64_t>(st.h3) * st.r1 +
+						  static_cast<uint64_t>(st.h4) * st.r0;
+
+			uint64_t c = d0 >> 26;
+			st.h0 = static_cast<uint32_t>(d0 & 0x03FFFFFF);
+			d1 += c;
+			c = d1 >> 26;
+			st.h1 = static_cast<uint32_t>(d1 & 0x03FFFFFF);
+			d2 += c;
+			c = d2 >> 26;
+			st.h2 = static_cast<uint32_t>(d2 & 0x03FFFFFF);
+			d3 += c;
+			c = d3 >> 26;
+			st.h3 = static_cast<uint32_t>(d3 & 0x03FFFFFF);
+			d4 += c;
+			c = d4 >> 26;
+			st.h4 = static_cast<uint32_t>(d4 & 0x03FFFFFF);
+			st.h0 += static_cast<uint32_t>(c * 5);
+			c = st.h0 >> 26;
+			st.h0 &= 0x03FFFFFF;
+			st.h1 += static_cast<uint32_t>(c);
+		}
+
+		// Full carry, then the constant-time conditional subtraction of p = 2^130 - 5.
+		void poly1305Reduce(Poly1305State& st)
+		{
+			uint64_t c = st.h1 >> 26;
+			st.h1 &= 0x03FFFFFF;
+			st.h2 += static_cast<uint32_t>(c);
+			c = st.h2 >> 26;
+			st.h2 &= 0x03FFFFFF;
+			st.h3 += static_cast<uint32_t>(c);
+			c = st.h3 >> 26;
+			st.h3 &= 0x03FFFFFF;
+			st.h4 += static_cast<uint32_t>(c);
+			c = st.h4 >> 26;
+			st.h4 &= 0x03FFFFFF;
+			st.h0 += static_cast<uint32_t>(c * 5);
+			c = st.h0 >> 26;
+			st.h0 &= 0x03FFFFFF;
+			st.h1 += static_cast<uint32_t>(c);
+
+			// Compute h - p to check if h >= 2^130 - 5
+			uint32_t g0 = st.h0 + 5;
+			c = g0 >> 26;
+			g0 &= 0x03FFFFFF;
+			uint32_t g1 = st.h1 + static_cast<uint32_t>(c);
+			c = g1 >> 26;
+			g1 &= 0x03FFFFFF;
+			uint32_t g2 = st.h2 + static_cast<uint32_t>(c);
+			c = g2 >> 26;
+			g2 &= 0x03FFFFFF;
+			uint32_t g3 = st.h3 + static_cast<uint32_t>(c);
+			c = g3 >> 26;
+			g3 &= 0x03FFFFFF;
+			uint32_t g4 = st.h4 + static_cast<uint32_t>(c) - (1 << 26);
+
+			uint32_t mask = (g4 >> 31) - 1;
+			g0 &= mask;
+			g1 &= mask;
+			g2 &= mask;
+			g3 &= mask;
+			g4 &= mask;
+			mask = ~mask;
+			st.h0 = (st.h0 & mask) | g0;
+			st.h1 = (st.h1 & mask) | g1;
+			st.h2 = (st.h2 & mask) | g2;
+			st.h3 = (st.h3 & mask) | g3;
+			st.h4 = (st.h4 & mask) | (g4 + (1 << 26));
+		}
+	}
+
 	void PacketCipherAEAD::poly1305(const uint8_t key[32], const uint8_t* msg, size_t length, uint8_t tag[16])
 	{
-		// D. J. Bernstein base 2^26 Poly1305
-		uint32_t r0 = load32Le(key) & 0x03FFFFFF;
-		uint32_t r1 = (load32Le(key + 3) >> 2) & 0x03FFFF03;
-		uint32_t r2 = (load32Le(key + 6) >> 4) & 0x03FFC0FF;
-		uint32_t r3 = (load32Le(key + 9) >> 6) & 0x03F03FFF;
-		uint32_t r4 = (load32Le(key + 12) >> 8) & 0x000FFFFF;
-
-		uint32_t s1 = r1 * 5;
-		uint32_t s2 = r2 * 5;
-		uint32_t s3 = r3 * 5;
-		uint32_t s4 = r4 * 5;
-
-		uint32_t h0 = 0;
-		uint32_t h1 = 0;
-		uint32_t h2 = 0;
-		uint32_t h3 = 0;
-		uint32_t h4 = 0;
-
+		Poly1305State st(key);
 		size_t offset = 0;
 		while (offset < length)
 		{
-			size_t blockLen = std::min<size_t>(16, length - offset);
-			uint8_t blockBuf[17] = {0};
-			std::memcpy(blockBuf, msg + offset, blockLen);
-			blockBuf[blockLen] = 1;
-
-			uint32_t w0 = load32Le(blockBuf) & 0x03FFFFFF;
-			uint32_t w1 = (load32Le(blockBuf + 3) >> 2) & 0x03FFFFFF;
-			uint32_t w2 = (load32Le(blockBuf + 6) >> 4) & 0x03FFFFFF;
-			uint32_t w3 = (load32Le(blockBuf + 9) >> 6) & 0x03FFFFFF;
-			uint32_t w4 = (load32Le(blockBuf + 12) >> 8) | (static_cast<uint32_t>(blockBuf[16]) << 24);
-
-			h0 += w0;
-			h1 += w1;
-			h2 += w2;
-			h3 += w3;
-			h4 += w4;
-
-			uint64_t d0 = static_cast<uint64_t>(h0) * r0 + static_cast<uint64_t>(h1) * s4 +
-						  static_cast<uint64_t>(h2) * s3 + static_cast<uint64_t>(h3) * s2 +
-						  static_cast<uint64_t>(h4) * s1;
-			uint64_t d1 = static_cast<uint64_t>(h0) * r1 + static_cast<uint64_t>(h1) * r0 +
-						  static_cast<uint64_t>(h2) * s4 + static_cast<uint64_t>(h3) * s3 +
-						  static_cast<uint64_t>(h4) * s2;
-			uint64_t d2 = static_cast<uint64_t>(h0) * r2 + static_cast<uint64_t>(h1) * r1 +
-						  static_cast<uint64_t>(h2) * r0 + static_cast<uint64_t>(h3) * s4 +
-						  static_cast<uint64_t>(h4) * s3;
-			uint64_t d3 = static_cast<uint64_t>(h0) * r3 + static_cast<uint64_t>(h1) * r2 +
-						  static_cast<uint64_t>(h2) * r1 + static_cast<uint64_t>(h3) * r0 +
-						  static_cast<uint64_t>(h4) * s4;
-			uint64_t d4 = static_cast<uint64_t>(h0) * r4 + static_cast<uint64_t>(h1) * r3 +
-						  static_cast<uint64_t>(h2) * r2 + static_cast<uint64_t>(h3) * r1 +
-						  static_cast<uint64_t>(h4) * r0;
-
-			uint64_t c = d0 >> 26;
-			h0 = static_cast<uint32_t>(d0 & 0x03FFFFFF);
-			d1 += c;
-			c = d1 >> 26;
-			h1 = static_cast<uint32_t>(d1 & 0x03FFFFFF);
-			d2 += c;
-			c = d2 >> 26;
-			h2 = static_cast<uint32_t>(d2 & 0x03FFFFFF);
-			d3 += c;
-			c = d3 >> 26;
-			h3 = static_cast<uint32_t>(d3 & 0x03FFFFFF);
-			d4 += c;
-			c = d4 >> 26;
-			h4 = static_cast<uint32_t>(d4 & 0x03FFFFFF);
-			h0 += static_cast<uint32_t>(c * 5);
-			c = h0 >> 26;
-			h0 &= 0x03FFFFFF;
-			h1 += static_cast<uint32_t>(c);
-
+			const size_t blockLen = std::min<size_t>(16, length - offset);
+			poly1305Block(st, msg + offset, blockLen);
 			offset += blockLen;
 		}
+		poly1305Reduce(st);
 
-		uint64_t c = h1 >> 26;
-		h1 &= 0x03FFFFFF;
-		h2 += static_cast<uint32_t>(c);
-		c = h2 >> 26;
-		h2 &= 0x03FFFFFF;
-		h3 += static_cast<uint32_t>(c);
-		c = h3 >> 26;
-		h3 &= 0x03FFFFFF;
-		h4 += static_cast<uint32_t>(c);
-		c = h4 >> 26;
-		h4 &= 0x03FFFFFF;
-		h0 += static_cast<uint32_t>(c * 5);
-		c = h0 >> 26;
-		h0 &= 0x03FFFFFF;
-		h1 += static_cast<uint32_t>(c);
-
-		// Compute h - p to check if h >= 2^130 - 5
-		uint32_t g0 = h0 + 5;
-		c = g0 >> 26;
-		g0 &= 0x03FFFFFF;
-		uint32_t g1 = h1 + static_cast<uint32_t>(c);
-		c = g1 >> 26;
-		g1 &= 0x03FFFFFF;
-		uint32_t g2 = h2 + static_cast<uint32_t>(c);
-		c = g2 >> 26;
-		g2 &= 0x03FFFFFF;
-		uint32_t g3 = h3 + static_cast<uint32_t>(c);
-		c = g3 >> 26;
-		g3 &= 0x03FFFFFF;
-		uint32_t g4 = h4 + static_cast<uint32_t>(c) - (1 << 26);
-
-		uint32_t mask = (g4 >> 31) - 1;
-		g0 &= mask;
-		g1 &= mask;
-		g2 &= mask;
-		g3 &= mask;
-		g4 &= mask;
-		mask = ~mask;
-		h0 = (h0 & mask) | g0;
-		h1 = (h1 & mask) | g1;
-		h2 = (h2 & mask) | g2;
-		h3 = (h3 & mask) | g3;
-		h4 = (h4 & mask) | (g4 + (1 << 26));
-
-		uint64_t f0 = static_cast<uint64_t>(h0) | (static_cast<uint64_t>(h1) << 26) | (static_cast<uint64_t>(h2) << 52);
-		uint64_t f1 =
-			(static_cast<uint64_t>(h2) >> 12) | (static_cast<uint64_t>(h3) << 14) | (static_cast<uint64_t>(h4) << 40);
+		uint64_t f0 =
+			static_cast<uint64_t>(st.h0) | (static_cast<uint64_t>(st.h1) << 26) | (static_cast<uint64_t>(st.h2) << 52);
+		uint64_t f1 = (static_cast<uint64_t>(st.h2) >> 12) | (static_cast<uint64_t>(st.h3) << 14) |
+					  (static_cast<uint64_t>(st.h4) << 40);
 
 		uint64_t s0 = load64Le(key + 16);
 		uint64_t s1_val = load64Le(key + 24);

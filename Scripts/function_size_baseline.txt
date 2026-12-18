@@ -19,7 +19,6 @@
 1 Editor/Viewport/ViewportOverlays.cpp
 1 Engine/Audio/AudioVoiceManager.cpp
 1 Engine/Network/NetworkSecurity.cpp
-1 Engine/RHI/D3D11/D3D11Device.cpp
 1 Engine/RHI/D3D11/D3D11Resources.cpp
 1 Engine/Runtime/Application.cpp
 1 Engine/Runtime/LoadingScreen.cpp

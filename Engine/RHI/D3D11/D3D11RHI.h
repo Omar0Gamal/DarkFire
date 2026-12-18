@@ -269,6 +269,12 @@ namespace df::rhi
 		ID3D11Device1* getD3D11Device1() const noexcept { return m_device1.Get(); }
 
 	private:
+		void queryActiveAdapter();
+		Result<std::shared_ptr<IGpuTexture>, std::string> createTexture3DWithViews(const GpuTextureDesc& desc,
+			std::span<const SubresourceData> subresources);
+		std::vector<ComPtr<ID3D11UnorderedAccessView>> createMipUAVs(ID3D11Texture2D* texture,
+			const GpuTextureDesc& desc);
+
 		bool m_enableDebugLayer = false;
 		std::string m_adapterDescription = "Unknown D3D11 GPU";
 		uint32_t m_dedicatedVramMB = 0;

@@ -5,6 +5,7 @@
 #include <d3dcompiler.h>
 #include <dxgidebug.h>
 #include <algorithm>
+#include <string>
 
 namespace df::rhi
 {
@@ -16,6 +17,101 @@ namespace df::rhi
 	D3D11RHIDevice::~D3D11RHIDevice()
 	{
 		shutdown();
+	}
+
+	namespace
+	{
+		std::string utf8FromWide(const WCHAR* text)
+		{
+			char nameBuf[256];
+			WideCharToMultiByte(CP_UTF8, 0, text, -1, nameBuf, sizeof(nameBuf), nullptr, nullptr);
+			return nameBuf;
+		}
+
+		// The non-software adapter with the most dedicated VRAM (the first one on ties), logging each candidate.
+		ComPtr<IDXGIAdapter1> selectHighestVramAdapter()
+		{
+			ComPtr<IDXGIFactory1> dxgiFactory1;
+			CreateDXGIFactory1(IID_PPV_ARGS(dxgiFactory1.GetAddressOf()));
+
+			ComPtr<IDXGIAdapter1> selectedAdapter;
+			SIZE_T maxDedicatedVram = 0;
+			if (!dxgiFactory1) return selectedAdapter;
+
+			ComPtr<IDXGIAdapter1> curAdapter;
+			for (UINT i = 0;
+				dxgiFactory1->EnumAdapters1(i, curAdapter.ReleaseAndGetAddressOf()) != DXGI_ERROR_NOT_FOUND; ++i)
+			{
+				DXGI_ADAPTER_DESC1 desc{};
+				curAdapter->GetDesc1(&desc);
+				if (desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE)
+				{
+					continue;
+				}
+
+				DF_LOG_INFO("RHI", "Found GPU Adapter [{}]: '{}' (Dedicated VRAM: {} MB, Shared: {} MB)", i,
+					utf8FromWide(desc.Description), static_cast<uint32_t>(desc.DedicatedVideoMemory / (1024 * 1024)),
+					static_cast<uint32_t>(desc.SharedSystemMemory / (1024 * 1024)));
+
+				if (desc.DedicatedVideoMemory > maxDedicatedVram || !selectedAdapter)
+				{
+					maxDedicatedVram = desc.DedicatedVideoMemory;
+					selectedAdapter = curAdapter;
+				}
+			}
+			return selectedAdapter;
+		}
+
+		struct DeviceCreation
+		{
+			ComPtr<ID3D11Device>& device;
+			ComPtr<ID3D11DeviceContext>& context;
+			D3D_FEATURE_LEVEL& featureLevel;
+		};
+
+		HRESULT createDevice(IDXGIAdapter1* adapter, D3D_DRIVER_TYPE driverType, UINT flags, DeviceCreation& out)
+		{
+			static const D3D_FEATURE_LEVEL kFeatureLevels[] = {D3D_FEATURE_LEVEL_11_1, D3D_FEATURE_LEVEL_11_0};
+			return D3D11CreateDevice(adapter, driverType, nullptr, flags, kFeatureLevels,
+				static_cast<UINT>(std::size(kFeatureLevels)), D3D11_SDK_VERSION, out.device.GetAddressOf(),
+				&out.featureLevel, out.context.GetAddressOf());
+		}
+
+		// Selected adapter (D3D_DRIVER_TYPE_UNKNOWN is required with an explicit adapter), then the default hardware
+		// adapter, then WARP for headless machines and CI.
+		HRESULT createDeviceChain(IDXGIAdapter1* adapter, UINT flags, bool logWarpFallback, DeviceCreation& out)
+		{
+			HRESULT hr = E_FAIL;
+			if (adapter) hr = createDevice(adapter, D3D_DRIVER_TYPE_UNKNOWN, flags, out);
+			if (FAILED(hr)) hr = createDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, flags, out);
+			if (FAILED(hr))
+			{
+				if (logWarpFallback)
+				{
+					DF_LOG_WARN("RHI", "D3D11CreateDevice with HARDWARE failed (0x{:08X}). Falling back to WARP.", hr);
+				}
+				hr = createDevice(nullptr, D3D_DRIVER_TYPE_WARP, flags, out);
+			}
+			return hr;
+		}
+
+		GpuVendor vendorFromPciId(UINT vendorId)
+		{
+			switch (vendorId)
+			{
+				case 0x10DE:
+					return GpuVendor::Nvidia;
+				case 0x1002:
+				case 0x1022:
+					return GpuVendor::AMD;
+				case 0x8086:
+					return GpuVendor::Intel;
+				case 0x1414:
+					return GpuVendor::MicrosoftSoftware;
+				default:
+					return GpuVendor::Unknown;
+			}
+		}
 	}
 
 	bool D3D11RHIDevice::initialize()
@@ -30,102 +126,26 @@ namespace df::rhi
 		}
 #endif
 
-		const D3D_FEATURE_LEVEL featureLevels[] = {D3D_FEATURE_LEVEL_11_1, D3D_FEATURE_LEVEL_11_0};
-
 		D3D_FEATURE_LEVEL featureLevelOut = D3D_FEATURE_LEVEL_11_0;
 		ComPtr<ID3D11DeviceContext> context;
+		DeviceCreation creation{m_device, context, featureLevelOut};
 
 		// 1. Enumerate adapters via DXGI Factory to find dedicated high-performance discrete GPU
-		ComPtr<IDXGIFactory1> dxgiFactory1;
-		CreateDXGIFactory1(IID_PPV_ARGS(dxgiFactory1.GetAddressOf()));
-
-		ComPtr<IDXGIAdapter1> selectedAdapter;
-		SIZE_T maxDedicatedVram = 0;
-
-		if (dxgiFactory1)
-		{
-			ComPtr<IDXGIAdapter1> curAdapter;
-			for (UINT i = 0;
-				dxgiFactory1->EnumAdapters1(i, curAdapter.ReleaseAndGetAddressOf()) != DXGI_ERROR_NOT_FOUND; ++i)
-			{
-				DXGI_ADAPTER_DESC1 desc{};
-				curAdapter->GetDesc1(&desc);
-				if (desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE)
-				{
-					continue;
-				}
-
-				char nameBuf[256];
-				WideCharToMultiByte(CP_UTF8, 0, desc.Description, -1, nameBuf, sizeof(nameBuf), nullptr, nullptr);
-				DF_LOG_INFO("RHI", "Found GPU Adapter [{}]: '{}' (Dedicated VRAM: {} MB, Shared: {} MB)", i, nameBuf,
-					static_cast<uint32_t>(desc.DedicatedVideoMemory / (1024 * 1024)),
-					static_cast<uint32_t>(desc.SharedSystemMemory / (1024 * 1024)));
-
-				if (desc.DedicatedVideoMemory > maxDedicatedVram || !selectedAdapter)
-				{
-					maxDedicatedVram = desc.DedicatedVideoMemory;
-					selectedAdapter = curAdapter;
-				}
-			}
-		}
-
-		HRESULT hr = E_FAIL;
+		ComPtr<IDXGIAdapter1> selectedAdapter = selectHighestVramAdapter();
 		if (selectedAdapter)
 		{
 			DXGI_ADAPTER_DESC1 selDesc{};
 			selectedAdapter->GetDesc1(&selDesc);
-			char selName[256];
-			WideCharToMultiByte(CP_UTF8, 0, selDesc.Description, -1, selName, sizeof(selName), nullptr, nullptr);
-			DF_LOG_INFO("RHI", "Selecting High-Performance Discrete GPU: '{}' ({} MB VRAM)", selName,
-				static_cast<uint32_t>(selDesc.DedicatedVideoMemory / (1024 * 1024)));
-
-			hr = D3D11CreateDevice(selectedAdapter.Get(),
-				D3D_DRIVER_TYPE_UNKNOWN, // Must be D3D_DRIVER_TYPE_UNKNOWN when pAdapter != nullptr
-				nullptr, createDeviceFlags, featureLevels, static_cast<UINT>(std::size(featureLevels)),
-				D3D11_SDK_VERSION, m_device.GetAddressOf(), &featureLevelOut, context.GetAddressOf());
+			DF_LOG_INFO("RHI", "Selecting High-Performance Discrete GPU: '{}' ({} MB VRAM)",
+				utf8FromWide(selDesc.Description), static_cast<uint32_t>(selDesc.DedicatedVideoMemory / (1024 * 1024)));
 		}
 
-		// Fallback to default hardware adapter if selected adapter failed
-		if (FAILED(hr))
-		{
-			hr = D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, createDeviceFlags, featureLevels,
-				static_cast<UINT>(std::size(featureLevels)), D3D11_SDK_VERSION, m_device.GetAddressOf(),
-				&featureLevelOut, context.GetAddressOf());
-		}
-
-		// Fallback to WARP if hardware adapter is unavailable (headless environments / CI)
-		if (FAILED(hr))
-		{
-			DF_LOG_WARN("RHI", "D3D11CreateDevice with HARDWARE failed (0x{:08X}). Falling back to WARP.", hr);
-			hr = D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_WARP, nullptr, createDeviceFlags, featureLevels,
-				static_cast<UINT>(std::size(featureLevels)), D3D11_SDK_VERSION, m_device.GetAddressOf(),
-				&featureLevelOut, context.GetAddressOf());
-		}
-
+		HRESULT hr = createDeviceChain(selectedAdapter.Get(), createDeviceFlags, true, creation);
 		if (FAILED(hr) && (createDeviceFlags & D3D11_CREATE_DEVICE_DEBUG))
 		{
 			// If debug layer failed to load (SDK layer not installed), retry without debug flag
 			createDeviceFlags &= ~D3D11_CREATE_DEVICE_DEBUG;
-			if (selectedAdapter)
-			{
-				hr = D3D11CreateDevice(selectedAdapter.Get(), D3D_DRIVER_TYPE_UNKNOWN, nullptr, createDeviceFlags,
-					featureLevels, static_cast<UINT>(std::size(featureLevels)), D3D11_SDK_VERSION,
-					m_device.GetAddressOf(), &featureLevelOut, context.GetAddressOf());
-			}
-
-			if (FAILED(hr))
-			{
-				hr = D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, createDeviceFlags, featureLevels,
-					static_cast<UINT>(std::size(featureLevels)), D3D11_SDK_VERSION, m_device.GetAddressOf(),
-					&featureLevelOut, context.GetAddressOf());
-			}
-
-			if (FAILED(hr))
-			{
-				hr = D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_WARP, nullptr, createDeviceFlags, featureLevels,
-					static_cast<UINT>(std::size(featureLevels)), D3D11_SDK_VERSION, m_device.GetAddressOf(),
-					&featureLevelOut, context.GetAddressOf());
-			}
+			hr = createDeviceChain(selectedAdapter.Get(), createDeviceFlags, false, creation);
 		}
 
 		if (FAILED(hr))
@@ -140,61 +160,40 @@ namespace df::rhi
 		context.As(&context1);
 
 		m_immediateContext = std::make_shared<D3D11DeviceContext>(context, context1);
-
-		// Obtain DXGI Factory & active adapter description
-		ComPtr<IDXGIDevice> dxgiDevice;
-		if (SUCCEEDED(m_device.As(&dxgiDevice)))
-		{
-			ComPtr<IDXGIAdapter> adapter;
-			if (SUCCEEDED(dxgiDevice->GetAdapter(adapter.GetAddressOf())))
-			{
-				DXGI_ADAPTER_DESC desc{};
-				adapter->GetDesc(&desc);
-				char nameBuf[256];
-				WideCharToMultiByte(CP_UTF8, 0, desc.Description, -1, nameBuf, sizeof(nameBuf), nullptr, nullptr);
-				m_adapterDescription = nameBuf;
-				m_dedicatedVramMB = static_cast<uint32_t>(desc.DedicatedVideoMemory / (1024 * 1024));
-				adapter->GetParent(IID_PPV_ARGS(m_dxgiFactory.GetAddressOf()));
-
-				m_lowLatencyCaps.vendorId = desc.VendorId;
-				switch (desc.VendorId)
-				{
-					case 0x10DE:
-						m_lowLatencyCaps.vendor = GpuVendor::Nvidia;
-						break;
-					case 0x1002:
-					case 0x1022:
-						m_lowLatencyCaps.vendor = GpuVendor::AMD;
-						break;
-					case 0x8086:
-						m_lowLatencyCaps.vendor = GpuVendor::Intel;
-						break;
-					case 0x1414:
-						m_lowLatencyCaps.vendor = GpuVendor::MicrosoftSoftware;
-						break;
-					default:
-						m_lowLatencyCaps.vendor = GpuVendor::Unknown;
-						break;
-				}
-				m_lowLatencyCaps.waitableSwapChainSupported = true;
-
-				const HMODULE hNvApi = GetModuleHandleA("nvapi64.dll");
-				m_lowLatencyCaps.reflexSupported = (m_lowLatencyCaps.vendor == GpuVendor::Nvidia && hNvApi != nullptr);
-
-				const HMODULE hAmdAgs = GetModuleHandleA("amd_ags_x64.dll");
-				m_lowLatencyCaps.antiLagSupported = (m_lowLatencyCaps.vendor == GpuVendor::AMD && hAmdAgs != nullptr);
-
-				DF_LOG_INFO("RHI",
-					"Vendor Detection: ID=0x{:04X}, Vendor={}, Reflex={}, AntiLag={}, WaitableSwapChain={}",
-					m_lowLatencyCaps.vendorId, static_cast<int>(m_lowLatencyCaps.vendor),
-					m_lowLatencyCaps.reflexSupported, m_lowLatencyCaps.antiLagSupported,
-					m_lowLatencyCaps.waitableSwapChainSupported);
-			}
-		}
+		queryActiveAdapter();
 
 		DF_LOG_INFO("RHI", "Active GPU: '{}' (Dedicated VRAM: {} MB, Feature Level {})", m_adapterDescription,
 			m_dedicatedVramMB, (featureLevelOut == D3D_FEATURE_LEVEL_11_1 ? "11_1" : "11_0"));
 		return true;
+	}
+
+	// Adapter name, VRAM, DXGI factory and vendor low-latency capabilities of the device actually created.
+	void D3D11RHIDevice::queryActiveAdapter()
+	{
+		ComPtr<IDXGIDevice> dxgiDevice;
+		if (FAILED(m_device.As(&dxgiDevice))) return;
+		ComPtr<IDXGIAdapter> adapter;
+		if (FAILED(dxgiDevice->GetAdapter(adapter.GetAddressOf()))) return;
+
+		DXGI_ADAPTER_DESC desc{};
+		adapter->GetDesc(&desc);
+		m_adapterDescription = utf8FromWide(desc.Description);
+		m_dedicatedVramMB = static_cast<uint32_t>(desc.DedicatedVideoMemory / (1024 * 1024));
+		adapter->GetParent(IID_PPV_ARGS(m_dxgiFactory.GetAddressOf()));
+
+		m_lowLatencyCaps.vendorId = desc.VendorId;
+		m_lowLatencyCaps.vendor = vendorFromPciId(desc.VendorId);
+		m_lowLatencyCaps.waitableSwapChainSupported = true;
+
+		const HMODULE hNvApi = GetModuleHandleA("nvapi64.dll");
+		m_lowLatencyCaps.reflexSupported = (m_lowLatencyCaps.vendor == GpuVendor::Nvidia && hNvApi != nullptr);
+
+		const HMODULE hAmdAgs = GetModuleHandleA("amd_ags_x64.dll");
+		m_lowLatencyCaps.antiLagSupported = (m_lowLatencyCaps.vendor == GpuVendor::AMD && hAmdAgs != nullptr);
+
+		DF_LOG_INFO("RHI", "Vendor Detection: ID=0x{:04X}, Vendor={}, Reflex={}, AntiLag={}, WaitableSwapChain={}",
+			m_lowLatencyCaps.vendorId, static_cast<int>(m_lowLatencyCaps.vendor), m_lowLatencyCaps.reflexSupported,
+			m_lowLatencyCaps.antiLagSupported, m_lowLatencyCaps.waitableSwapChainSupported);
 	}
 
 	void D3D11RHIDevice::shutdown()

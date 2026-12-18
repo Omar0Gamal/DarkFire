@@ -34,6 +34,10 @@ struct PlayerOptions
 	// --profile-out <json>: per-pass GPU milliseconds averaged after --profile-skip frames (default 120).
 	std::string profileOutPath;
 	int profileSkipFrames = 120;
+	// --gi-reference <dir>: path-trace an irradiance reference every frame (one path per point) and write
+	// reference.pfm / ddgi.pfm to <dir> at exit; --gi-reference-stride sets pixels per point (default 4).
+	std::string giReferenceDir;
+	int giReferenceStride = 4;
 
 	int maxFrames = -1;
 	bool isServerMode = false;

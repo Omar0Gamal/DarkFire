@@ -122,3 +122,38 @@ the source texture.
   highlight width strictly increasing with roughness.
 - Sponza is unchanged (mean luma 53.81 before and after): its diffuse light comes entirely from DDGI and its
   reflections from the baked reflection probe, so the sky texture barely reaches its surfaces.
+
+## Phase 5: path-traced irradiance reference
+
+`Player --gi-reference <dir> [--gi-reference-stride N]` path-traces irradiance (E/π) at a grid of visible
+points through the same scene BVH, materials and lights the DDGI probes use (6 bounces, one path per point
+per frame), and records DDGI's value at the same points. `Scripts/gi_reference_compare.py <dir>` reports the
+error. The hit shading moved to `DDGIHitLighting.hlsli` so both shaders share it; rendering is unchanged.
+
+Sponza, default camera, 2048 paths per point (480×270 points, stride 4):
+
+| Region | Reference | DDGI | Energy error | Mean relative error |
+|:--|--:|--:|--:|--:|
+| Whole view | 0.0337 | 0.0340 | +0.8% | 21.2% |
+| Left arch underside | 0.0063 | 0.0068 | +7.9% | 18.1% |
+| Right arch underside | 0.0102 | 0.0113 | +10.7% | 18.6% |
+| Right curtains | 0.0236 | 0.0220 | −7.0% | 14.0% |
+| Left wall (shade) | 0.0121 | 0.0103 | −15.3% | 22.0% |
+| Floor | 0.0720 | 0.0741 | +2.9% | 14.9% |
+
+DDGI conserves energy: the whole view is within 1% of the reference. The per-point error is detail that
+2 m probes cannot resolve (SSAO covers contact detail). Normal bias sweep: 0.10 makes the shaded wall −30%;
+0.28 (the clamp limit) gives a mixed, insignificant change (20.8% overall), so 0.25 stays. A 1.5 m spacing
+needs 3888 probes, past the 2048-probe limit; the extra probes were silently inactive, so DDGI now logs a
+warning when a volume exceeds the limit.
+
+So Sponza's dark look is not a GI error: indirect light is right for the light that enters the scene.
+
+### Light levels and exposure
+
+- The sky HDRI does not double-count the sun: its sun is clipped to a soft glow (peak 8.5 over 0.03 sr; the
+  real sun subtends 0.00007 sr) that supplies 11% of the sky's horizontal irradiance.
+- Sun : sky horizontal irradiance is 9 × sin 63° ≈ 8.0 : 0.40 × 4 = 1.6, about 5 : 1, as on a clear day
+  (~100 klx sun, 15–25 klx sky).
+- Exposure stays at 14: the brightest 0.1% of pixels already reach 219/255 on the sunlit walls, so a brighter
+  median would wash them out. Sponza lit view: median luma 44, 3.4% near-black (16.5% in December), 0% clipped.

@@ -423,7 +423,7 @@ namespace df::runtime
 		edCtx.imGuiContext = ImGui::GetCurrentContext();
 		edCtx.allocFunc = allocFunc;
 		edCtx.freeFunc = freeFunc;
-		edCtx.userData = userData;
+		edCtx.allocatorUserData = userData;
 
 		df::Log::get().info("Runtime", "ImGui & ImGuizmo initialized for Application.");
 	}

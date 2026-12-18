@@ -9,6 +9,8 @@
 #include "Engine/Core/Memory/DoubleBufferedArena.h"
 #include "Engine/Core/Memory/MemorySystem.h"
 
+struct ImGuiContext;
+
 namespace df
 {
 	struct DF_API EngineContext
@@ -24,12 +26,17 @@ namespace df
 		static EngineContext& get();
 	};
 
+	// ImGui state handed to game modules (DF_RegisterEditorTools) so their tools draw into the host's context.
 	struct DF_API EditorContext
 	{
-		void* imGuiContext = nullptr;
-		void* (*allocFunc)(size_t sz, void* user_data) = nullptr;
-		void (*freeFunc)(void* ptr, void* user_data) = nullptr;
-		void* userData = nullptr;
+		// Same signatures as ImGuiMemAllocFunc / ImGuiMemFreeFunc; ImGui passes allocatorUserData back unchanged.
+		using AllocFunc = void* (*)(size_t size, void* userData);
+		using FreeFunc = void (*)(void* ptr, void* userData);
+
+		ImGuiContext* imGuiContext = nullptr;
+		AllocFunc allocFunc = nullptr;
+		FreeFunc freeFunc = nullptr;
+		void* allocatorUserData = nullptr;
 
 		static EditorContext& get();
 	};

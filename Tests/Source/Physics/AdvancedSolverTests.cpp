@@ -247,131 +247,157 @@ TEST_CASE("Milestone 6.4: Multi-Point Ground-Contact & Surface-Alignment Rig")
 	}
 }
 
+namespace
+{
+	// Floor plus four jointed pairs: distance to a world anchor, ball-socket, motorised hinge with limits, fixed.
+	// Returns the distance joint id.
+	// Body A: Suspended via Distance Joint from static anchor at (0, 5, 0)
+	uint32_t addDistanceJointBody(Scene& scene, PhysicsWorld& physics)
+	{
+		auto bodyA = scene.createEntityWithUUID(df::UUID(10), "BodyA");
+		auto& bACol = bodyA.addComponent<ColliderComponent>();
+		bACol.shape = ColliderShape::Sphere;
+		bACol.radius = 0.5f;
+		auto& bARb = bodyA.addComponent<RigidbodyComponent>();
+		bARb.mass = 2.0f;
+		auto& bATrans = bodyA.getComponent<TransformComponent>();
+		bATrans.position = Vector3(0.0f, 3.5f, 0.0f);
+		bodyA.addComponent<RigidbodyRuntimeState>();
+
+		JointConstraint distJoint{};
+		distJoint.type = JointType::Distance;
+		distJoint.entityAUuid = 10;
+		distJoint.entityBUuid = 0; // static world anchor
+		distJoint.localAnchorA = Vector3(0.0f, 0.5f, 0.0f);
+		distJoint.localAnchorB = Vector3(0.0f, 5.0f, 0.0f);
+		distJoint.minDistance = 0.5f;
+		distJoint.maxDistance = 1.5f;
+		return physics.addJoint(distJoint);
+	}
+
+	// Body B and Body C: Connected via BallSocket Joint
+	uint32_t addBallSocketPair(Scene& scene, PhysicsWorld& physics)
+	{
+		auto bodyB = scene.createEntityWithUUID(df::UUID(20), "BodyB");
+		auto& bBCol = bodyB.addComponent<ColliderComponent>();
+		bBCol.shape = ColliderShape::Box;
+		bBCol.size = Vector3(1.0f, 1.0f, 1.0f);
+		auto& bBRb = bodyB.addComponent<RigidbodyComponent>();
+		bBRb.mass = 1.5f;
+		bBRb.isKinematic = true; // Kinematic anchor
+		auto& bBTrans = bodyB.getComponent<TransformComponent>();
+		bBTrans.position = Vector3(5.0f, 4.0f, 0.0f);
+		bodyB.addComponent<RigidbodyRuntimeState>();
+
+		auto bodyC = scene.createEntityWithUUID(df::UUID(21), "BodyC");
+		auto& bCCol = bodyC.addComponent<ColliderComponent>();
+		bCCol.shape = ColliderShape::Box;
+		bCCol.size = Vector3(1.0f, 1.0f, 1.0f);
+		auto& bCRb = bodyC.addComponent<RigidbodyComponent>();
+		bCRb.mass = 1.0f;
+		auto& bCTrans = bodyC.getComponent<TransformComponent>();
+		bCTrans.position = Vector3(5.0f, 2.5f, 0.0f);
+		bodyC.addComponent<RigidbodyRuntimeState>();
+
+		JointConstraint ballSocket{};
+		ballSocket.type = JointType::BallSocket;
+		ballSocket.entityAUuid = 20;
+		ballSocket.entityBUuid = 21;
+		ballSocket.localAnchorA = Vector3(0.0f, -0.75f, 0.0f);
+		ballSocket.localAnchorB = Vector3(0.0f, 0.75f, 0.0f);
+		return physics.addJoint(ballSocket);
+	}
+
+	// Body D: Hinge joint with motor and angular limits
+	uint32_t addMotorHingeBody(Scene& scene, PhysicsWorld& physics)
+	{
+		auto bodyD = scene.createEntityWithUUID(df::UUID(30), "BodyD");
+		auto& bDCol = bodyD.addComponent<ColliderComponent>();
+		bDCol.shape = ColliderShape::Box;
+		bDCol.size = Vector3(0.5f, 2.0f, 0.5f);
+		auto& bDRb = bodyD.addComponent<RigidbodyComponent>();
+		bDRb.mass = 1.0f;
+		bDRb.useGravity = false;
+		auto& bDTrans = bodyD.getComponent<TransformComponent>();
+		bDTrans.position = Vector3(-5.0f, 3.0f, 0.0f);
+		bodyD.addComponent<RigidbodyRuntimeState>();
+
+		JointConstraint hinge{};
+		hinge.type = JointType::Hinge;
+		hinge.entityAUuid = 30;
+		hinge.entityBUuid = 0; // anchored to world
+		hinge.localAnchorA = Vector3(0.0f, 1.0f, 0.0f);
+		hinge.localAnchorB = Vector3(-5.0f, 4.0f, 0.0f);
+		hinge.localAxisA = Vector3(1.0f, 0.0f, 0.0f);
+		hinge.localAxisB = Vector3(1.0f, 0.0f, 0.0f);
+		hinge.enableAngularLimits = true;
+		hinge.minAngleRad = -0.5f;
+		hinge.maxAngleRad = 0.5f;
+		hinge.enableMotor = true;
+		hinge.targetMotorVelocity = 2.0f;
+		hinge.maxMotorTorque = 50.0f;
+		return physics.addJoint(hinge);
+	}
+
+	// Body E and Body F: Fixed Joint
+	uint32_t addFixedJointPair(Scene& scene, PhysicsWorld& physics)
+	{
+		auto bodyE = scene.createEntityWithUUID(df::UUID(40), "BodyE");
+		auto& bECol = bodyE.addComponent<ColliderComponent>();
+		bECol.shape = ColliderShape::Box;
+		bECol.size = Vector3(1.0f, 1.0f, 1.0f);
+		auto& bERb = bodyE.addComponent<RigidbodyComponent>();
+		bERb.mass = 2.0f;
+		auto& bETrans = bodyE.getComponent<TransformComponent>();
+		bETrans.position = Vector3(0.0f, 1.5f, 5.0f);
+		bodyE.addComponent<RigidbodyRuntimeState>();
+
+		auto bodyF = scene.createEntityWithUUID(df::UUID(41), "BodyF");
+		auto& bFCol = bodyF.addComponent<ColliderComponent>();
+		bFCol.shape = ColliderShape::Box;
+		bFCol.size = Vector3(1.0f, 1.0f, 1.0f);
+		auto& bFRb = bodyF.addComponent<RigidbodyComponent>();
+		bFRb.mass = 1.0f;
+		auto& bFTrans = bodyF.getComponent<TransformComponent>();
+		bFTrans.position = Vector3(0.0f, 2.5f, 5.0f);
+		bodyF.addComponent<RigidbodyRuntimeState>();
+
+		JointConstraint fixedJoint{};
+		fixedJoint.type = JointType::Fixed;
+		fixedJoint.entityAUuid = 40;
+		fixedJoint.entityBUuid = 41;
+		fixedJoint.localAnchorA = Vector3(0.0f, 0.5f, 0.0f);
+		fixedJoint.localAnchorB = Vector3(0.0f, -0.5f, 0.0f);
+		return physics.addJoint(fixedJoint);
+	}
+
+	uint32_t addJointTestBodies(Scene& scene, PhysicsWorld& physics)
+	{
+		// Static Ground
+		auto floor = scene.createEntityWithUUID(df::UUID(1), "Floor");
+		auto& floorCol = floor.addComponent<ColliderComponent>();
+		floorCol.shape = ColliderShape::Box;
+		floorCol.size = Vector3(50.0f, 1.0f, 50.0f);
+		auto& floorTrans = floor.getComponent<TransformComponent>();
+		floorTrans.position = Vector3(0.0f, -0.5f, 0.0f);
+
+		const uint32_t distJointId = addDistanceJointBody(scene, physics);
+		CHECK(distJointId > 0);
+		CHECK(addBallSocketPair(scene, physics) > 0);
+		CHECK(addMotorHingeBody(scene, physics) > 0);
+		CHECK(addFixedJointPair(scene, physics) > 0);
+
+		return distJointId;
+	}
+}
+
 TEST_CASE("Milestone 6.5 & 6.6: Multi-Body Joints (Distance, BallSocket, Hinge, Fixed) & Deterministic Replay")
 {
 	Scene scene;
 	PhysicsWorld physics;
 	physics.init(Vector3(0.0f, -9.81f, 0.0f), 1.0f / 60.0f);
 
-	// Static Ground
-	auto floor = scene.createEntityWithUUID(df::UUID(1), "Floor");
-	auto& floorCol = floor.addComponent<ColliderComponent>();
-	floorCol.shape = ColliderShape::Box;
-	floorCol.size = Vector3(50.0f, 1.0f, 50.0f);
-	auto& floorTrans = floor.getComponent<TransformComponent>();
-	floorTrans.position = Vector3(0.0f, -0.5f, 0.0f);
-
-	// Body A: Suspended via Distance Joint from static anchor at (0, 5, 0)
-	auto bodyA = scene.createEntityWithUUID(df::UUID(10), "BodyA");
-	auto& bACol = bodyA.addComponent<ColliderComponent>();
-	bACol.shape = ColliderShape::Sphere;
-	bACol.radius = 0.5f;
-	auto& bARb = bodyA.addComponent<RigidbodyComponent>();
-	bARb.mass = 2.0f;
-	auto& bATrans = bodyA.getComponent<TransformComponent>();
-	bATrans.position = Vector3(0.0f, 3.5f, 0.0f);
-	bodyA.addComponent<RigidbodyRuntimeState>();
-
-	JointConstraint distJoint{};
-	distJoint.type = JointType::Distance;
-	distJoint.entityAUuid = 10;
-	distJoint.entityBUuid = 0; // static world anchor
-	distJoint.localAnchorA = Vector3(0.0f, 0.5f, 0.0f);
-	distJoint.localAnchorB = Vector3(0.0f, 5.0f, 0.0f);
-	distJoint.minDistance = 0.5f;
-	distJoint.maxDistance = 1.5f;
-	uint32_t distJointId = physics.addJoint(distJoint);
-	CHECK(distJointId > 0);
-
-	// Body B and Body C: Connected via BallSocket Joint
-	auto bodyB = scene.createEntityWithUUID(df::UUID(20), "BodyB");
-	auto& bBCol = bodyB.addComponent<ColliderComponent>();
-	bBCol.shape = ColliderShape::Box;
-	bBCol.size = Vector3(1.0f, 1.0f, 1.0f);
-	auto& bBRb = bodyB.addComponent<RigidbodyComponent>();
-	bBRb.mass = 1.5f;
-	bBRb.isKinematic = true; // Kinematic anchor
-	auto& bBTrans = bodyB.getComponent<TransformComponent>();
-	bBTrans.position = Vector3(5.0f, 4.0f, 0.0f);
-	bodyB.addComponent<RigidbodyRuntimeState>();
-
-	auto bodyC = scene.createEntityWithUUID(df::UUID(21), "BodyC");
-	auto& bCCol = bodyC.addComponent<ColliderComponent>();
-	bCCol.shape = ColliderShape::Box;
-	bCCol.size = Vector3(1.0f, 1.0f, 1.0f);
-	auto& bCRb = bodyC.addComponent<RigidbodyComponent>();
-	bCRb.mass = 1.0f;
-	auto& bCTrans = bodyC.getComponent<TransformComponent>();
-	bCTrans.position = Vector3(5.0f, 2.5f, 0.0f);
-	bodyC.addComponent<RigidbodyRuntimeState>();
-
-	JointConstraint ballSocket{};
-	ballSocket.type = JointType::BallSocket;
-	ballSocket.entityAUuid = 20;
-	ballSocket.entityBUuid = 21;
-	ballSocket.localAnchorA = Vector3(0.0f, -0.75f, 0.0f);
-	ballSocket.localAnchorB = Vector3(0.0f, 0.75f, 0.0f);
-	uint32_t ballSocketId = physics.addJoint(ballSocket);
-	CHECK(ballSocketId > 0);
-
-	// Body D: Hinge joint with motor and angular limits
-	auto bodyD = scene.createEntityWithUUID(df::UUID(30), "BodyD");
-	auto& bDCol = bodyD.addComponent<ColliderComponent>();
-	bDCol.shape = ColliderShape::Box;
-	bDCol.size = Vector3(0.5f, 2.0f, 0.5f);
-	auto& bDRb = bodyD.addComponent<RigidbodyComponent>();
-	bDRb.mass = 1.0f;
-	bDRb.useGravity = false;
-	auto& bDTrans = bodyD.getComponent<TransformComponent>();
-	bDTrans.position = Vector3(-5.0f, 3.0f, 0.0f);
-	bodyD.addComponent<RigidbodyRuntimeState>();
-
-	JointConstraint hinge{};
-	hinge.type = JointType::Hinge;
-	hinge.entityAUuid = 30;
-	hinge.entityBUuid = 0; // anchored to world
-	hinge.localAnchorA = Vector3(0.0f, 1.0f, 0.0f);
-	hinge.localAnchorB = Vector3(-5.0f, 4.0f, 0.0f);
-	hinge.localAxisA = Vector3(1.0f, 0.0f, 0.0f);
-	hinge.localAxisB = Vector3(1.0f, 0.0f, 0.0f);
-	hinge.enableAngularLimits = true;
-	hinge.minAngleRad = -0.5f;
-	hinge.maxAngleRad = 0.5f;
-	hinge.enableMotor = true;
-	hinge.targetMotorVelocity = 2.0f;
-	hinge.maxMotorTorque = 50.0f;
-	uint32_t hingeId = physics.addJoint(hinge);
-	CHECK(hingeId > 0);
-
-	// Body E and Body F: Fixed Joint
-	auto bodyE = scene.createEntityWithUUID(df::UUID(40), "BodyE");
-	auto& bECol = bodyE.addComponent<ColliderComponent>();
-	bECol.shape = ColliderShape::Box;
-	bECol.size = Vector3(1.0f, 1.0f, 1.0f);
-	auto& bERb = bodyE.addComponent<RigidbodyComponent>();
-	bERb.mass = 2.0f;
-	auto& bETrans = bodyE.getComponent<TransformComponent>();
-	bETrans.position = Vector3(0.0f, 1.5f, 5.0f);
-	bodyE.addComponent<RigidbodyRuntimeState>();
-
-	auto bodyF = scene.createEntityWithUUID(df::UUID(41), "BodyF");
-	auto& bFCol = bodyF.addComponent<ColliderComponent>();
-	bFCol.shape = ColliderShape::Box;
-	bFCol.size = Vector3(1.0f, 1.0f, 1.0f);
-	auto& bFRb = bodyF.addComponent<RigidbodyComponent>();
-	bFRb.mass = 1.0f;
-	auto& bFTrans = bodyF.getComponent<TransformComponent>();
-	bFTrans.position = Vector3(0.0f, 2.5f, 5.0f);
-	bodyF.addComponent<RigidbodyRuntimeState>();
-
-	JointConstraint fixedJoint{};
-	fixedJoint.type = JointType::Fixed;
-	fixedJoint.entityAUuid = 40;
-	fixedJoint.entityBUuid = 41;
-	fixedJoint.localAnchorA = Vector3(0.0f, 0.5f, 0.0f);
-	fixedJoint.localAnchorB = Vector3(0.0f, -0.5f, 0.0f);
-	uint32_t fixedId = physics.addJoint(fixedJoint);
-	CHECK(fixedId > 0);
+	const uint32_t distJointId = addJointTestBodies(scene, physics);
 
 	scene.updateTransforms();
 	CHECK(physics.getJoints().size() == 4);

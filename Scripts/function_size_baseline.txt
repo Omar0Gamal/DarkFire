@@ -2,7 +2,4 @@
 # Only ever lower these counts.
 1 Tests/Source/Editor/CommandHistoryTests.cpp
 2 Tests/Source/Repository/RepositoryAuditTests.cpp
-1 Tests/Source/Physics/CollisionMeshTests.cpp
-1 Tests/Source/Physics/PhysicsCoreTests.cpp
-1 Tests/Source/Physics/AdvancedSolverTests.cpp
 1 Tests/Source/Renderer/RenderArchitectureTests.cpp

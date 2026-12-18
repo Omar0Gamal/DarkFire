@@ -107,13 +107,10 @@ namespace df
 
 	bool SceneSerializer::deserializeFromString(const std::string& jsonString)
 	{
-		nlohmann::ordered_json root;
-		try
+		nlohmann::ordered_json root = nlohmann::ordered_json::parse(jsonString, nullptr, false);
+		if (root.is_discarded())
 		{
-			root = nlohmann::ordered_json::parse(jsonString);
-		}
-		catch (...)
-		{
+			DF_LOG_ERROR("SceneSerializer", "Scene is not valid JSON");
 			return false;
 		}
 
@@ -275,13 +272,10 @@ namespace df
 		const Vector3& positionOffset)
 	{
 		std::vector<Entity> result;
-		nlohmann::ordered_json root;
-		try
+		nlohmann::ordered_json root = nlohmann::ordered_json::parse(jsonString, nullptr, false);
+		if (root.is_discarded())
 		{
-			root = nlohmann::ordered_json::parse(jsonString);
-		}
-		catch (...)
-		{
+			DF_LOG_ERROR("SceneSerializer", "Entity data is not valid JSON");
 			return result;
 		}
 

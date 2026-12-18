@@ -119,7 +119,9 @@ namespace df::renderer
 		}
 		m_temporal.prevCameraViewMatrix = scene.camera.viewMatrix;
 
-		if (m_temporal.enableTAA && view.width > 0 && view.height > 0)
+		// Debug views show raw buffers that never pass through TAA, so they are rendered without the jitter.
+		const bool applyJitter = m_temporal.enableTAA && scene.environment.debugView == 0;
+		if (applyJitter && view.width > 0 && view.height > 0)
 		{
 			uint32_t jitterPhase = (m_temporal.frameIndex % 8) + 1;
 			float jx = halton(jitterPhase, 2) - 0.5f;

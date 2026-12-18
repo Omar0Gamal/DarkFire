@@ -217,6 +217,8 @@ namespace df::renderer
 		void bindOpaqueBatchMaterial(Material* mat, bool useTessellation);
 		void unbindOpaqueResources();
 		void passGBuffer(const RenderScene& scene);
+		void clearGBufferTargets(const RenderScene& scene);
+		bool bindGBufferPipeline(const RenderScene& scene);
 		void passDecals(const RenderScene& scene, bool isDeferred);
 		void passDeferredLighting(const RenderScene& scene);
 		void passSkybox(const RenderScene& scene);

@@ -60,8 +60,8 @@ rem Temporal stability: 16 consecutive frames with a fixed camera. The flicker l
 rem change between frames, 0-255) only ever go down; see Docs\graphics\PROGRESS.md.
 echo [Gate] Temporal stability...
 call :stability lit "" 0.17 || (popd & exit /b 1)
-call :stability view2 "--debug-view 2" 2.62 || (popd & exit /b 1)
-call :stability view3 "--debug-view 3" 1.39 || (popd & exit /b 1)
+call :stability view2 "--debug-view 2" 0.01 || (popd & exit /b 1)
+call :stability view3 "--debug-view 3" 0.055 || (popd & exit /b 1)
 
 if "%REBASELINE%"=="1" (
     echo [Gate] Rebaselining Tests\Baselines from this run...

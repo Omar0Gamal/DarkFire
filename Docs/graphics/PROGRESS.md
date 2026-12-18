@@ -109,3 +109,16 @@ screen; new pixels average 1/(n+1) until the steady blend of 0.05). The blur run
 
 Validation test 6 (SSAO crevice, halo and grazing angle) still passes: grazing 0.996, crease 0.337, halo border
 1.000.
+
+## Phase 4: prefiltered HDRI sky for lighting
+
+An HDRI sky used to be bound to lighting as-is: specular sampled its box-filtered mips (mip = roughness × 5)
+and diffuse sampled mip 5 as if it were irradiance. Each sky texture is now convolved once on the GPU
+(`ConvolveIBLCS`): mips 0–5 GGX-prefiltered for roughness 0–1, mip 6 cosine-convolved irradiance, both with
+filtered importance sampling and no luminance clamp. The visible skybox and DDGI's escaped rays still use
+the source texture.
+
+- Validation 6/6 pass: white furnace 0.9995–1.0000, lookdev 18% grey 0.1795 (target 0.18), PBR matrix
+  highlight width strictly increasing with roughness.
+- Sponza is unchanged (mean luma 53.81 before and after): its diffuse light comes entirely from DDGI and its
+  reflections from the baked reflection probe, so the sky texture barely reaches its surfaces.

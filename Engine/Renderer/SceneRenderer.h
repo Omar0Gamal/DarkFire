@@ -257,6 +257,8 @@ namespace df::renderer
 		void drawWaterSurface(const RenderWaterInstance& wi);
 		// Skybox texture, else the texture at skyboxTexturePath, else procedural IBL, else black.
 		std::shared_ptr<rhi::IGpuTexture> resolveSkyTexture(const RenderScene& scene);
+		std::shared_ptr<rhi::IGpuTexture> resolveSkyLightingTexture(const RenderScene& scene);
+		TexturePtr prefilterSkyForLighting(const TexturePtr& source);
 		void passTransparent(const RenderScene& scene);
 		void bindTransparentPipeline(const RenderScene& scene);
 		void drawTransparentMesh(const RenderMeshInstance& mesh);

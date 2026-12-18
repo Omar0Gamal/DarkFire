@@ -152,7 +152,7 @@ namespace df::renderer
 		if (m_lighting.clusterLightIndices)
 			m_context->setShaderResourceBufferPS(DF_SLOT_BUF_CLUSTER_INDICES, m_lighting.clusterLightIndices);
 
-		std::shared_ptr<rhi::IGpuTexture> skyTex = resolveSkyTexture(scene);
+		std::shared_ptr<rhi::IGpuTexture> skyTex = resolveSkyLightingTexture(scene);
 		if (skyTex) m_context->setShaderResourcePS(DF_SLOT_TEX_SKY_EQUIRECT, skyTex);
 
 		const bool useExplicitSkyboxIBL =

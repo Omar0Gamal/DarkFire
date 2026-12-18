@@ -249,6 +249,7 @@ namespace df::renderer
 			{&m_shaders.csHiZBuild, "HiZBuildCS", "HiZBuildCS.hlsl", sizeof(math::Vector4)},
 			{&m_shaders.csDDGIRadianceGather, "DDGIRadianceGatherCS", "DDGIRadianceGatherCS.hlsl", sizeof(CBDDGI)},
 			{&m_shaders.csDDGIDepthGather, "DDGIDepthGatherCS", "DDGIDepthGatherCS.hlsl", sizeof(CBDDGI)},
+			{&m_shaders.csConvolveIBL, "ConvolveIBLCS", "ConvolveIBLCS.hlsl", sizeof(uint32_t) * 4},
 			{&m_shaders.csTileMax, "TileMaxCS", "TileMaxCS.hlsl", sizeof(uint32_t) * 4},
 			{&m_shaders.csNeighborMax, "NeighborMaxCS", "NeighborMaxCS.hlsl", sizeof(uint32_t) * 4},
 			{&m_shaders.csVolumetricFog, "VolumetricFogCS", "VolumetricFogCS.hlsl", sizeof(CBVolumetricFog)},

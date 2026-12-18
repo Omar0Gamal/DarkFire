@@ -337,48 +337,7 @@ namespace df::renderer
 
 			// Update material constant buffer and bind textures for this batch
 			Material* mat = batch.resolvedMaterial;
-			if (mat)
-			{
-				if (mat->isTwoSided() || mat->getCullMode() == rhi::CullMode::None)
-				{
-					m_context->setRasterizerState(m_states.rsCullNone);
-				}
-				else
-				{
-					m_context->setRasterizerState(m_states.rsSolid);
-				}
-
-				if (m_cb.material)
-				{
-					CBPerMaterial matData = mat->getBufferData();
-					m_context->updateSubresource(m_cb.material, &matData, sizeof(CBPerMaterial));
-					m_context->setConstantBufferPS(DF_SLOT_CB_PER_MATERIAL, m_cb.material);
-					m_context->setConstantBufferVS(DF_SLOT_CB_PER_MATERIAL, m_cb.material);
-					if (useTessellation)
-					{
-						m_context->setConstantBufferDS(DF_SLOT_CB_PER_MATERIAL, m_cb.material);
-					}
-				}
-
-				auto albedoTex = mat->getAlbedoTexture() ? mat->getAlbedoTexture() : m_defaults.whiteTexture;
-				auto normalTex = mat->getNormalTexture() ? mat->getNormalTexture() : m_defaults.flatNormalTexture;
-				auto mrTex = mat->getMetallicRoughnessTexture() ? mat->getMetallicRoughnessTexture()
-																: m_defaults.defaultMRTexture;
-				auto emissiveTex = mat->getEmissiveTexture() ? mat->getEmissiveTexture() : m_defaults.blackTexture;
-				auto occlusionTex = mat->getOcclusionTexture() ? mat->getOcclusionTexture() : m_defaults.whiteTexture;
-				auto detailTex = mat->getDetailTexture() ? mat->getDetailTexture() : m_defaults.flatNormalTexture;
-
-				if (albedoTex) m_context->setShaderResourcePS(DF_SLOT_TEX_ALBEDO, albedoTex);
-				if (normalTex) m_context->setShaderResourcePS(DF_SLOT_TEX_NORMAL, normalTex);
-				if (mrTex) m_context->setShaderResourcePS(DF_SLOT_TEX_METALLIC_ROUGHNESS, mrTex);
-				if (emissiveTex) m_context->setShaderResourcePS(DF_SLOT_TEX_EMISSIVE, emissiveTex);
-				if (occlusionTex) m_context->setShaderResourcePS(DF_SLOT_TEX_OCCLUSION, occlusionTex);
-				if (detailTex) m_context->setShaderResourcePS(DF_SLOT_TEX_DETAIL, detailTex);
-			}
-			else
-			{
-				m_context->setRasterizerState(m_states.rsSolid);
-			}
+			bindOpaqueBatchMaterial(mat, useTessellation);
 
 			if (gpuMesh->vertexBuffer.get() != lastVB)
 			{
@@ -446,6 +405,52 @@ namespace df::renderer
 					m_stats.drawCallCount++;
 				}
 			}
+		}
+	}
+
+	void SceneRenderer::bindOpaqueBatchMaterial(Material* mat, bool useTessellation)
+	{
+		if (mat)
+		{
+			if (mat->isTwoSided() || mat->getCullMode() == rhi::CullMode::None)
+			{
+				m_context->setRasterizerState(m_states.rsCullNone);
+			}
+			else
+			{
+				m_context->setRasterizerState(m_states.rsSolid);
+			}
+
+			if (m_cb.material)
+			{
+				CBPerMaterial matData = mat->getBufferData();
+				m_context->updateSubresource(m_cb.material, &matData, sizeof(CBPerMaterial));
+				m_context->setConstantBufferPS(DF_SLOT_CB_PER_MATERIAL, m_cb.material);
+				m_context->setConstantBufferVS(DF_SLOT_CB_PER_MATERIAL, m_cb.material);
+				if (useTessellation)
+				{
+					m_context->setConstantBufferDS(DF_SLOT_CB_PER_MATERIAL, m_cb.material);
+				}
+			}
+
+			auto albedoTex = mat->getAlbedoTexture() ? mat->getAlbedoTexture() : m_defaults.whiteTexture;
+			auto normalTex = mat->getNormalTexture() ? mat->getNormalTexture() : m_defaults.flatNormalTexture;
+			auto mrTex =
+				mat->getMetallicRoughnessTexture() ? mat->getMetallicRoughnessTexture() : m_defaults.defaultMRTexture;
+			auto emissiveTex = mat->getEmissiveTexture() ? mat->getEmissiveTexture() : m_defaults.blackTexture;
+			auto occlusionTex = mat->getOcclusionTexture() ? mat->getOcclusionTexture() : m_defaults.whiteTexture;
+			auto detailTex = mat->getDetailTexture() ? mat->getDetailTexture() : m_defaults.flatNormalTexture;
+
+			if (albedoTex) m_context->setShaderResourcePS(DF_SLOT_TEX_ALBEDO, albedoTex);
+			if (normalTex) m_context->setShaderResourcePS(DF_SLOT_TEX_NORMAL, normalTex);
+			if (mrTex) m_context->setShaderResourcePS(DF_SLOT_TEX_METALLIC_ROUGHNESS, mrTex);
+			if (emissiveTex) m_context->setShaderResourcePS(DF_SLOT_TEX_EMISSIVE, emissiveTex);
+			if (occlusionTex) m_context->setShaderResourcePS(DF_SLOT_TEX_OCCLUSION, occlusionTex);
+			if (detailTex) m_context->setShaderResourcePS(DF_SLOT_TEX_DETAIL, detailTex);
+		}
+		else
+		{
+			m_context->setRasterizerState(m_states.rsSolid);
 		}
 	}
 

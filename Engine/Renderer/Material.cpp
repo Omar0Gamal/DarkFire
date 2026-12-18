@@ -59,126 +59,118 @@ namespace df::renderer
 		return data;
 	}
 
+	namespace
+	{
+		using Json = nlohmann::json;
+
+		void readFloat(const Json& j, const char* key, float& dst)
+		{
+			if (j.contains(key) && j.at(key).is_number()) dst = j.at(key).get<float>();
+		}
+
+		void readBool(const Json& j, const char* key, bool& dst)
+		{
+			if (j.contains(key) && j.at(key).is_boolean()) dst = j.at(key).get<bool>();
+		}
+
+		void readString(const Json& j, const char* key, std::string& dst)
+		{
+			if (j.contains(key) && j.at(key).is_string()) dst = j.at(key).get<std::string>();
+		}
+
+		// Arrays need at least `count` elements; only the first `count` are read.
+		bool hasArray(const Json& j, const char* key, size_t count)
+		{
+			return j.contains(key) && j.at(key).is_array() && j.at(key).size() >= count;
+		}
+
+		void readVec2(const Json& j, const char* key, math::Vector2& dst)
+		{
+			if (!hasArray(j, key, 2)) return;
+			dst.x = j.at(key)[0].get<float>();
+			dst.y = j.at(key)[1].get<float>();
+		}
+
+		void readVec3(const Json& j, const char* key, math::Vector3& dst)
+		{
+			if (!hasArray(j, key, 3)) return;
+			dst.x = j.at(key)[0].get<float>();
+			dst.y = j.at(key)[1].get<float>();
+			dst.z = j.at(key)[2].get<float>();
+		}
+
+		template<typename Enum>
+		void readEnum(const Json& j, const char* key, Enum& dst)
+		{
+			if (j.contains(key) && j.at(key).is_number_integer()) dst = static_cast<Enum>(j.at(key).get<uint8_t>());
+		}
+	}
+
 	bool Material::loadFromJson(const std::string& jsonContent)
 	{
 		if (jsonContent.empty()) return false;
 
 		try
 		{
-			auto j = nlohmann::json::parse(jsonContent);
-			if (j.contains("name") && j["name"].is_string()) m_name = j["name"].get<std::string>();
+			const auto j = nlohmann::json::parse(jsonContent);
+			readString(j, "name", m_name);
 
-			if (j.contains("baseColor") && j["baseColor"].is_array() && j["baseColor"].size() >= 3)
+			if (hasArray(j, "baseColor", 3))
 			{
-				float r = j["baseColor"][0].get<float>();
-				float g = j["baseColor"][1].get<float>();
-				float b = j["baseColor"][2].get<float>();
-				float a = (j["baseColor"].size() >= 4) ? j["baseColor"][3].get<float>() : 1.0f;
-				m_baseColor = math::Vector4(r, g, b, a);
+				const auto& c = j.at("baseColor");
+				float a = (c.size() >= 4) ? c[3].get<float>() : 1.0f;
+				m_baseColor = math::Vector4(c[0].get<float>(), c[1].get<float>(), c[2].get<float>(), a);
 			}
 
-			if (j.contains("roughness") && j["roughness"].is_number()) m_roughness = j["roughness"].get<float>();
-			if (j.contains("metallic") && j["metallic"].is_number()) m_metallic = j["metallic"].get<float>();
-			if (j.contains("normalScale") && j["normalScale"].is_number())
-				m_normalScale = j["normalScale"].get<float>();
-			if (j.contains("occlusionStrength") && j["occlusionStrength"].is_number())
-				m_occlusionStrength = j["occlusionStrength"].get<float>();
-			if (j.contains("alphaCutoff") && j["alphaCutoff"].is_number())
-				m_alphaCutoff = j["alphaCutoff"].get<float>();
-			if (j.contains("emissiveIntensity") && j["emissiveIntensity"].is_number())
-				m_emissiveIntensity = j["emissiveIntensity"].get<float>();
+			readFloat(j, "roughness", m_roughness);
+			readFloat(j, "metallic", m_metallic);
+			readFloat(j, "normalScale", m_normalScale);
+			readFloat(j, "occlusionStrength", m_occlusionStrength);
+			readFloat(j, "alphaCutoff", m_alphaCutoff);
+			readFloat(j, "emissiveIntensity", m_emissiveIntensity);
 
-			if (j.contains("emissive") && j["emissive"].is_array() && j["emissive"].size() >= 3)
+			// "emissive" may carry the intensity as a fourth element when there is no "emissiveIntensity".
+			readVec3(j, "emissive", m_emissiveColor);
+			if (hasArray(j, "emissive", 4) && !j.contains("emissiveIntensity"))
 			{
-				m_emissiveColor.x = j["emissive"][0].get<float>();
-				m_emissiveColor.y = j["emissive"][1].get<float>();
-				m_emissiveColor.z = j["emissive"][2].get<float>();
-				if (j["emissive"].size() >= 4 && !j.contains("emissiveIntensity"))
-				{
-					float a = j["emissive"][3].get<float>();
-					if (a > 0.0f) m_emissiveIntensity = a;
-				}
+				float a = j.at("emissive")[3].get<float>();
+				if (a > 0.0f) m_emissiveIntensity = a;
 			}
 
-			if (j.contains("tiling") && j["tiling"].is_array() && j["tiling"].size() >= 2)
-			{
-				m_uvTiling.x = j["tiling"][0].get<float>();
-				m_uvTiling.y = j["tiling"][1].get<float>();
-			}
+			readVec2(j, "tiling", m_uvTiling);
+			readVec2(j, "offset", m_uvOffset);
 
-			if (j.contains("offset") && j["offset"].is_array() && j["offset"].size() >= 2)
-			{
-				m_uvOffset.x = j["offset"][0].get<float>();
-				m_uvOffset.y = j["offset"][1].get<float>();
-			}
+			readBool(j, "flipNormalY", m_flipNormalY);
+			readBool(j, "isORMPacked", m_isORMPacked);
+			readBool(j, "twoSided", m_twoSided);
+			readBool(j, "isMaskMapPacked", m_isMaskMapPacked);
+			readBool(j, "isCloth", m_isCloth);
+			readBool(j, "isTransmission", m_isTransmission);
+			readBool(j, "clearCoat", m_isClearCoat);
+			readFloat(j, "clearCoatFactor", m_clearCoatFactor);
+			readFloat(j, "clearCoatRoughness", m_clearCoatRoughness);
+			readBool(j, "anisotropy", m_isAnisotropy);
+			readFloat(j, "anisotropyFactor", m_anisotropyFactor);
+			readFloat(j, "anisotropyRotation", m_anisotropyRotation);
+			readBool(j, "subsurface", m_isSubsurface);
+			readFloat(j, "subsurfaceFactor", m_subsurfaceFactor);
+			readFloat(j, "transmissionFactor", m_transmissionFactor);
+			readFloat(j, "sheenFactor", m_sheenFactor);
+			readFloat(j, "detailNormalScale", m_detailNormalScale);
+			readFloat(j, "detailAlbedoScale", m_detailAlbedoScale);
+			readVec3(j, "transmissionColor", m_transmissionColor);
+			readVec2(j, "detailTiling", m_detailTiling);
 
-			if (j.contains("flipNormalY") && j["flipNormalY"].is_boolean())
-				m_flipNormalY = j["flipNormalY"].get<bool>();
-			if (j.contains("isORMPacked") && j["isORMPacked"].is_boolean())
-				m_isORMPacked = j["isORMPacked"].get<bool>();
-			if (j.contains("twoSided") && j["twoSided"].is_boolean()) m_twoSided = j["twoSided"].get<bool>();
-			if (j.contains("isMaskMapPacked") && j["isMaskMapPacked"].is_boolean())
-				m_isMaskMapPacked = j["isMaskMapPacked"].get<bool>();
-			if (j.contains("isCloth") && j["isCloth"].is_boolean()) m_isCloth = j["isCloth"].get<bool>();
-			if (j.contains("isTransmission") && j["isTransmission"].is_boolean())
-				m_isTransmission = j["isTransmission"].get<bool>();
-			if (j.contains("clearCoat") && j["clearCoat"].is_boolean()) m_isClearCoat = j["clearCoat"].get<bool>();
-			if (j.contains("clearCoatFactor") && j["clearCoatFactor"].is_number())
-				m_clearCoatFactor = j["clearCoatFactor"].get<float>();
-			if (j.contains("clearCoatRoughness") && j["clearCoatRoughness"].is_number())
-				m_clearCoatRoughness = j["clearCoatRoughness"].get<float>();
-			if (j.contains("anisotropy") && j["anisotropy"].is_boolean()) m_isAnisotropy = j["anisotropy"].get<bool>();
-			if (j.contains("anisotropyFactor") && j["anisotropyFactor"].is_number())
-				m_anisotropyFactor = j["anisotropyFactor"].get<float>();
-			if (j.contains("anisotropyRotation") && j["anisotropyRotation"].is_number())
-				m_anisotropyRotation = j["anisotropyRotation"].get<float>();
-			if (j.contains("subsurface") && j["subsurface"].is_boolean()) m_isSubsurface = j["subsurface"].get<bool>();
-			if (j.contains("subsurfaceFactor") && j["subsurfaceFactor"].is_number())
-				m_subsurfaceFactor = j["subsurfaceFactor"].get<float>();
-			if (j.contains("transmissionFactor") && j["transmissionFactor"].is_number())
-				m_transmissionFactor = j["transmissionFactor"].get<float>();
-			if (j.contains("sheenFactor") && j["sheenFactor"].is_number())
-				m_sheenFactor = j["sheenFactor"].get<float>();
-			if (j.contains("detailNormalScale") && j["detailNormalScale"].is_number())
-				m_detailNormalScale = j["detailNormalScale"].get<float>();
-			if (j.contains("detailAlbedoScale") && j["detailAlbedoScale"].is_number())
-				m_detailAlbedoScale = j["detailAlbedoScale"].get<float>();
+			readString(j, "albedoTexture", m_albedoPath);
+			readString(j, "normalTexture", m_normalPath);
+			readString(j, "metallicRoughnessTexture", m_metallicRoughnessPath);
+			readString(j, "emissiveTexture", m_emissivePath);
+			readString(j, "occlusionTexture", m_occlusionPath);
+			readString(j, "detailTexture", m_detailPath);
 
-			if (j.contains("transmissionColor") && j["transmissionColor"].is_array() &&
-				j["transmissionColor"].size() >= 3)
-			{
-				m_transmissionColor.x = j["transmissionColor"][0].get<float>();
-				m_transmissionColor.y = j["transmissionColor"][1].get<float>();
-				m_transmissionColor.z = j["transmissionColor"][2].get<float>();
-			}
-
-			if (j.contains("detailTiling") && j["detailTiling"].is_array() && j["detailTiling"].size() >= 2)
-			{
-				m_detailTiling.x = j["detailTiling"][0].get<float>();
-				m_detailTiling.y = j["detailTiling"][1].get<float>();
-			}
-
-			// Texture Paths
-			if (j.contains("albedoTexture") && j["albedoTexture"].is_string())
-				m_albedoPath = j["albedoTexture"].get<std::string>();
-			if (j.contains("normalTexture") && j["normalTexture"].is_string())
-				m_normalPath = j["normalTexture"].get<std::string>();
-			if (j.contains("metallicRoughnessTexture") && j["metallicRoughnessTexture"].is_string())
-				m_metallicRoughnessPath = j["metallicRoughnessTexture"].get<std::string>();
-			if (j.contains("emissiveTexture") && j["emissiveTexture"].is_string())
-				m_emissivePath = j["emissiveTexture"].get<std::string>();
-			if (j.contains("occlusionTexture") && j["occlusionTexture"].is_string())
-				m_occlusionPath = j["occlusionTexture"].get<std::string>();
-			if (j.contains("detailTexture") && j["detailTexture"].is_string())
-				m_detailPath = j["detailTexture"].get<std::string>();
-
-			// Render States
-			if (j.contains("blendMode") && j["blendMode"].is_number_integer())
-				m_blendMode = static_cast<BlendMode>(j["blendMode"].get<uint8_t>());
-			if (j.contains("depthMode") && j["depthMode"].is_number_integer())
-				m_depthMode = static_cast<DepthMode>(j["depthMode"].get<uint8_t>());
-			if (j.contains("cullMode") && j["cullMode"].is_number_integer())
-				m_cullMode = static_cast<rhi::CullMode>(j["cullMode"].get<uint8_t>());
+			readEnum(j, "blendMode", m_blendMode);
+			readEnum(j, "depthMode", m_depthMode);
+			readEnum(j, "cullMode", m_cullMode);
 
 			m_isDirty = false;
 			return true;

@@ -17,12 +17,12 @@ namespace df::editor
 				out << "\t\t\texposeFloat(\"Speed\", m_speed, 1.0f, 50.0f, 0.2f);\n";
 				out << "\t\t}\n\n";
 				out << "\t\tvoid onStart() override\n\t\t{\n";
-				out << "\t\t\tCore::Log::Get().info(\"Game\", \"" << className
+				out << "\t\t\tDF_LOG_INFO(\"Game\", \"" << className
 					<< " started on entity: {}\", getEntity().getName());\n";
 				out << "\t\t}\n\n";
 				out << "\t\tvoid onUpdate(float deltaTime) override\n\t\t{\n";
-				out << "\t\t\tCore::Vector2 moveInput = getMovementInput2D();\n";
-				out << "\t\t\tCore::Vector3 moveDir(moveInput.x, 0.0f, moveInput.y);\n";
+				out << "\t\t\tdf::Vector2 moveInput = getMovementInput2D();\n";
+				out << "\t\t\tdf::Vector3 moveDir(moveInput.x, 0.0f, moveInput.y);\n";
 				out << "\t\t\tif (hasRigidbody())\n\t\t\t{\n";
 				out << "\t\t\t\tsetHorizontalVelocity(moveDir * m_speed);\n";
 				out << "\t\t\t}\n\t\t\telse\n\t\t\t{\n";
@@ -43,10 +43,12 @@ namespace df::editor
 			else if (selectedTemplate == 2) // Trigger Zone
 			{
 				out << "\t\tvoid onTriggerEnter(df::Entity other) override\n\t\t{\n";
-				out << "\t\t\tCore::Log::Get().info(\"Game\", \"" << className << ": Entity entered trigger!\");\n";
+				out << "\t\t\t(void)other;\n";
+				out << "\t\t\tDF_LOG_INFO(\"Game\", \"" << className << ": Entity entered trigger!\");\n";
 				out << "\t\t}\n\n";
 				out << "\t\tvoid onTriggerExit(df::Entity other) override\n\t\t{\n";
-				out << "\t\t\tCore::Log::Get().info(\"Game\", \"" << className << ": Entity exited trigger!\");\n";
+				out << "\t\t\t(void)other;\n";
+				out << "\t\t\tDF_LOG_INFO(\"Game\", \"" << className << ": Entity exited trigger!\");\n";
 				out << "\t\t}\n";
 			}
 			else // Minimal

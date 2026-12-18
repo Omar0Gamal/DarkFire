@@ -2,6 +2,7 @@
 #include "Engine/Core/Log/Log.h"
 #include "Engine/Core/VFS/AssetPathResolver.h"
 #include "Engine/Renderer/Passes/DDGIBVHBuilder.h"
+#include "Engine/Core/StringParse.h"
 #include <nlohmann/json.hpp>
 #include <filesystem>
 #include <string>
@@ -304,13 +305,7 @@ namespace df::renderer
 
 			if (!roughnessFactorStr.empty())
 			{
-				try
-				{
-					mat->setRoughness(std::stof(roughnessFactorStr));
-				}
-				catch (...)
-				{
-				}
+				if (const auto roughness = parseFloat(roughnessFactorStr)) mat->setRoughness(*roughness);
 			}
 
 			if (clothStr != "1")

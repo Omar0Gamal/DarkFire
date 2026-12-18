@@ -1,5 +1,5 @@
 #include "Engine/Physics/PhysicsWorldInternal.h"
-#include "Engine/Renderer/TerrainGenerator.h"
+#include "Engine/Core/Scene/TerrainHeightfield.h"
 #include <algorithm>
 #include <cmath>
 #include <vector>
@@ -128,9 +128,9 @@ namespace df::physics
 			for (float t = tBoxMin + stepSize; t <= tBoxMax; t += stepSize)
 			{
 				Vector3 pos = origin + normalizedDir * t;
-				float h = df::renderer::TerrainGenerator::sampleHeight(terrain, pos.x - trans.position.x,
-							  pos.z - trans.position.z) +
-						  trans.position.y;
+				float h =
+					df::TerrainHeightfield::sampleHeight(terrain, pos.x - trans.position.x, pos.z - trans.position.z) +
+					trans.position.y;
 				float diff = pos.y - h;
 
 				if (diff <= 0.0f)
@@ -141,7 +141,7 @@ namespace df::physics
 					{
 						float tMid = (tLo + tHi) * 0.5f;
 						Vector3 midPos = origin + normalizedDir * tMid;
-						float midH = df::renderer::TerrainGenerator::sampleHeight(terrain, midPos.x - trans.position.x,
+						float midH = df::TerrainHeightfield::sampleHeight(terrain, midPos.x - trans.position.x,
 										 midPos.z - trans.position.z) +
 									 trans.position.y;
 						if (midPos.y <= midH)
@@ -160,8 +160,8 @@ namespace df::physics
 						outHit.hasHit = true;
 						outHit.distance = hitT;
 						outHit.point = origin + normalizedDir * hitT;
-						outHit.normal = df::renderer::TerrainGenerator::sampleNormal(terrain,
-							outHit.point.x - trans.position.x, outHit.point.z - trans.position.z);
+						outHit.normal = df::TerrainHeightfield::sampleNormal(terrain, outHit.point.x - trans.position.x,
+							outHit.point.z - trans.position.z);
 						outHit.entity = df::Entity(entity, &scene);
 					}
 					break;
@@ -275,9 +275,9 @@ namespace df::physics
 			for (float t = tBoxMin + stepSize; t <= tBoxMax; t += stepSize)
 			{
 				Vector3 pos = origin + normalizedDir * t;
-				float h = df::renderer::TerrainGenerator::sampleHeight(terrain, pos.x - trans.position.x,
-							  pos.z - trans.position.z) +
-						  trans.position.y;
+				float h =
+					df::TerrainHeightfield::sampleHeight(terrain, pos.x - trans.position.x, pos.z - trans.position.z) +
+					trans.position.y;
 				float diff = pos.y - h;
 
 				if (diff <= 0.0f)
@@ -288,7 +288,7 @@ namespace df::physics
 					{
 						float tMid = (tLo + tHi) * 0.5f;
 						Vector3 midPos = origin + normalizedDir * tMid;
-						float midH = df::renderer::TerrainGenerator::sampleHeight(terrain, midPos.x - trans.position.x,
+						float midH = df::TerrainHeightfield::sampleHeight(terrain, midPos.x - trans.position.x,
 										 midPos.z - trans.position.z) +
 									 trans.position.y;
 						if (midPos.y <= midH)
@@ -308,8 +308,8 @@ namespace df::physics
 						hit.hasHit = true;
 						hit.distance = hitT;
 						hit.point = origin + normalizedDir * hitT;
-						hit.normal = df::renderer::TerrainGenerator::sampleNormal(terrain,
-							hit.point.x - trans.position.x, hit.point.z - trans.position.z);
+						hit.normal = df::TerrainHeightfield::sampleNormal(terrain, hit.point.x - trans.position.x,
+							hit.point.z - trans.position.z);
 						hit.entity = df::Entity(entity, &scene);
 						outHits.push_back(hit);
 					}

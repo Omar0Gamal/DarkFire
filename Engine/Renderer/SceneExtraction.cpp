@@ -1,10 +1,10 @@
-#include "SceneRendererBridge.h"
+#include "Engine/Renderer/SceneExtraction.h"
 #include "Engine/Core/Scene/Components.h"
 #include "Engine/Core/Math/Math.h"
 
-namespace df
+namespace df::renderer
 {
-	void extractRenderScene(const Scene& scene, renderer::RenderScene& outRenderScene, float targetAspect, float alpha)
+	void extractRenderScene(const Scene& scene, RenderScene& outRenderScene, float targetAspect, float alpha)
 	{
 		DF_PROFILE_SCOPE("ExtractRenderScene");
 		outRenderScene.clear();

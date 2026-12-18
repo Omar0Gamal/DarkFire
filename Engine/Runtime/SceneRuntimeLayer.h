@@ -3,7 +3,7 @@
 #include "Engine/Runtime/Layer.h"
 #include "Engine/Core/Scene/Scene.h"
 #include "Engine/Renderer/RenderScene.h"
-#include "Engine/Core/Scripting/ScriptRegistry.h"
+#include "Engine/Scripting/ScriptRegistry.h"
 #include <memory>
 #include <filesystem>
 

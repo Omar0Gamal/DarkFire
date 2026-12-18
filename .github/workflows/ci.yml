@@ -26,6 +26,9 @@ jobs:
       - name: Check Exception Rules
         run: python Scripts/check_exceptions.py
 
+      - name: Check Module Layering
+        run: python Scripts/check_layers.py
+
       - name: Setup Visual Studio MSBuild
         uses: microsoft/setup-msbuild@v2
 

@@ -1,4 +1,4 @@
-#include "Engine/Core/Scripting/ScriptRegistry.h"
+#include "Engine/Scripting/ScriptRegistry.h"
 
 namespace df
 {

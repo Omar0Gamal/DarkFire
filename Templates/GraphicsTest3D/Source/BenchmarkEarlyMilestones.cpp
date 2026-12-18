@@ -1,7 +1,7 @@
 #include "Templates/GraphicsTest3D/Source/BenchmarkAllMilestones.h"
 #include "Engine/Core/Scene/Components.h"
 #include "Engine/Core/Profiling/Profiler.h"
-#include "Engine/Runtime/EngineContext.h"
+#include "Engine/Core/EngineContext.h"
 #include "Engine/Audio/AudioSystem.h"
 #include <cmath>
 

@@ -1,6 +1,6 @@
 #include "SceneRenderer.h"
 #include "Engine/Core/Log/Log.h"
-#include "Engine/Runtime/EngineContext.h"
+#include "Engine/Core/EngineContext.h"
 #include "Engine/Renderer/DebugRenderer.h"
 #include "Engine/Core/Memory/MemorySystem.h"
 #if defined(TRACY_ENABLE)

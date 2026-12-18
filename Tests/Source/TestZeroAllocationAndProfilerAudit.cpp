@@ -3,7 +3,7 @@
 #include "Engine/Core/Defines.h"
 #include "Engine/Core/Memory/MemoryTracker.h"
 #include "Engine/Core/Profiling/Profiler.h"
-#include "Engine/Core/Profiling/FramePacingTelemetry.h"
+#include "Engine/Runtime/FramePacingTelemetry.h"
 #include "Engine/Core/Scene/Scene.h"
 #include "Engine/Core/Scene/Components.h"
 #include "Engine/Physics/PhysicsWorld.h"
@@ -12,7 +12,7 @@
 #include "Engine/Network/NetworkPredictionAndReplication.h"
 #include "Engine/Renderer/RenderGraph.h"
 #include "Engine/RHI/Null/NullRHI.h"
-#include "Engine/Runtime/EngineContext.h"
+#include "Engine/Core/EngineContext.h"
 
 #include <vector>
 #include <array>

@@ -4,7 +4,7 @@
 #include "Editor/Clipboard.h"
 #include "Editor/Commands/EntityCommands.h"
 #include "Engine/Runtime/Application.h"
-#include "Engine/Core/Scripting/ScriptRegistry.h"
+#include "Engine/Scripting/ScriptRegistry.h"
 #include "Engine/Core/Log/Log.h"
 
 #include <imgui.h>

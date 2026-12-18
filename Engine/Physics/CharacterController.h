@@ -3,6 +3,7 @@
 #include "Engine/Core/Defines.h"
 #include "Engine/Core/Math/Math.h"
 #include "Engine/Core/Scene/Entity.h"
+#include "Engine/Core/Scene/Components/WorldAuthoringComponents.h"
 namespace df::physics
 {
 	class PhysicsWorld;
@@ -14,20 +15,7 @@ namespace df::physics
 	using df::Quaternion;
 	using df::Vector3;
 
-	struct DF_API CharacterControllerParams
-	{
-		float height = 1.8f;
-		float radius = 0.4f;
-		float stepHeight = 0.35f;
-		float maxSlopeAngleRad = 0.785398f; // 45 degrees
-		float skinWidth = 0.015f;
-		float gravity = 9.81f;
-		float groundAdhesionDistance = 0.4f;
-		uint32_t maxSlideIterations = 4;
-		float depenetrationMax = 0.05f;
-		uint16_t layerMask = 0x7FFF; // Collides with layers 0..14 by default (layer 15 reserved for character)
-		uint8_t characterLayer = 15;
-	};
+	using df::CharacterControllerParams;
 
 	class DF_API KinematicCharacterController
 	{

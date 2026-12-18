@@ -3,7 +3,7 @@
 #include "Engine/Core/StringParse.h"
 #include "Engine/Core/Memory/MemorySystem.h"
 #include "Engine/Core/Profiling/MemoryBenchmark.h"
-#include "Engine/Runtime/EngineContext.h"
+#include "Engine/Core/EngineContext.h"
 #include <fstream>
 #include <nlohmann/json.hpp>
 #include <sstream>

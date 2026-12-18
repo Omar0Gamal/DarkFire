@@ -1,11 +1,11 @@
 #include <doctest/doctest.h>
 #include "Engine/Core/Scene/Scene.h"
 #include "Engine/Core/Scene/Components.h"
-#include "Engine/Core/Scene/SceneRendererBridge.h"
+#include "Engine/Renderer/SceneExtraction.h"
 #include "Engine/Physics/BVH.h"
 #include "Engine/Physics/PhysicsWorld.h"
 #include "Engine/Physics/PhysicsCollisionNarrowphase.h"
-#include "Engine/Runtime/EngineContext.h"
+#include "Engine/Core/EngineContext.h"
 #include <cmath>
 #include <vector>
 #include <cstdint>
@@ -31,7 +31,7 @@ TEST_CASE("Milestone 3.1: Decoupled 60 Hz Physics & Sub-Frame Transform Interpol
 	Matrix m1 = tc.getInterpolatedMatrix(1.0f);
 	CHECK(math::getTranslation(m1).y == doctest::Approx(20.0f));
 
-	// 2. Verify SceneRendererBridge with alpha and explicit interpolation policy
+	// 2. Verify scene extraction with alpha and explicit interpolation policy
 	Scene scene;
 	auto camEntity = scene.createEntity("MainCamera");
 	auto& cam = camEntity.addComponent<CameraComponent>();

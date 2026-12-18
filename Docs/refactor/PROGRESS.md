@@ -27,8 +27,8 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
 | `SceneRenderer` `m_` fields | 226 | 228 |
 | Header function names PascalCase / camelCase (heuristic, includes constructors) | 535 / 2061 | 546 / 2085 |
 | Top-level namespaces | Core, Editor, Physics, Runtime, Platform, dfcook, Audio | `df` (+ game templates) |
-| `try` / `throw` / `catch(...)` | 28 / 5 / 22 | 13 / 2 / 0 (the 2 throws are `std::bad_alloc` in the global `operator new`) |
-| Upward includes from `Engine/Core` | 9 in 7 files | 9 in 7 files |
+| `try` / `throw` / `catch(...)` | 28 / 5 / 22 | 17 / 2 / 0 (the 2 throws are `std::bad_alloc` in the global `operator new`) |
+| Upward includes from `Engine/Core` | 9 in 7 files | 0 (all modules: 0 layering violations, CI-checked) |
 | `Engine/Runtime` files including ImGui | 4 | 4 |
 | `EngineContext` users / `void*` in `EngineContext.h` | 29 / 6 | 29 / 6 |
 | `::Get()` singletons (Log, Application, EngineContext, MemorySystem) | 114, 41, 21, 20 | same |
@@ -49,7 +49,7 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
 | 4 | Naming: `.clang-tidy` identifier naming, camelCase functions | done | 0 naming violations (clang-tidy); CI checks changed files |
 | 5 | Namespaces: everything under `df::` | done | one root, `df` |
 | 6 | Errors: no `catch(...)` / `throw` in first-party code | done | 0 `catch (...)`, enforced in CI |
-| 7 | Layering: `Engine/Core` depends on nothing above it | | |
+| 7 | Layering: `Engine/Core` depends on nothing above it | done | `check_layers.py` in CI |
 | 8 | `SceneRenderer` passes moved onto `RenderGraph` | | |
 | 9 | Long functions: none over 120 lines | | |
 | 10 | `EngineContext` and singletons | | |
@@ -145,3 +145,28 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
 - `Scripts/check_exceptions.py` runs in CI; the allow-list is `std::bad_alloc` in `GlobalNewDelete.cpp`.
 - Gate: first run failed only `test2_pbr_matrix` (max 121, 0.52% pixels), the known first-run flake in validation
   scenes 1-3; the re-run passed with 179/179 tests and 15/15 images exact. Debug-ASan 179/179.
+
+### Step 7: layering
+- Layers (bottom to top): Core; Platform, RHI, Audio, Physics, Shaders; Renderer, Network; UI; Scripting; Runtime;
+  then Editor, Player, Tools, Templates, Tests. `Scripts/check_layers.py` enforces this through includes and keeps
+  ImGui out of everything below Runtime.
+- Moves: `EngineContext` to Core (it only holds Core services); `FramePacingTelemetry.h` to Runtime (aliases of
+  Runtime types); `CharacterControllerParams`/`FoliageInstance` into Core's authoring components (Physics and
+  Renderer keep using-declarations); terrain height/normal sampling to `df::TerrainHeightfield` in Core (physics
+  needed it from the renderer); scene extraction to `Engine/Renderer/SceneExtraction` as
+  `df::renderer::extractRenderScene`. Fixing Core also removed Physics' includes of Renderer and Runtime.
+- `ScriptableEntity` called `platform::Input` from Core. Split into `df::ScriptableEntityBase` (Core: components,
+  lifecycle, exposed properties) and `df::ScriptableEntity` (new `Engine/Scripting`: adds the input helpers);
+  `ScriptRegistry` moved with it. Game scripts are unchanged.
+  - Rejected: a load-time registration hook. Dist builds the engine as a static library, where an object file
+    nobody references is dropped, so the scripts serializer would silently disappear in Dist.
+- Deviations from the plan text:
+  - The physics/renderer authoring components stay in Core; only their two data structs moved, because Core's
+    reflection registers those components.
+  - ImGui debug UI was not compiled out of Dist. ImGui also draws the shipped loading screen, so removing it from
+    Dist is a behaviour change, not a refactor.
+- Gate: first run failed only `test2_pbr_matrix` (max 151, 0.53% pixels); the re-run passed with 179/179 tests
+  and 15/15 images exact. Debug-ASan 179/179; cook + headless smoke pass; all four configurations build clean.
+- The flake shows up on the first gate run after a rebuild and never on a warm re-run (three times now). It is
+  not async loading (validation renders a fixed frame count with fixed `dt`, and nothing in the renderer adapts
+  to measured time). Next suspect for step 8: renderer state carried from test 1 into tests 2-3 within the run.

@@ -1,6 +1,6 @@
 #include "Engine/Physics/PhysicsWorldInternal.h"
-#include "Engine/Core/Scripting/ScriptableEntity.h"
-#include "Engine/Runtime/EngineContext.h"
+#include "Engine/Core/Scene/ScriptableEntityBase.h"
+#include "Engine/Core/EngineContext.h"
 #include <algorithm>
 #include <cmath>
 #include <memory_resource>

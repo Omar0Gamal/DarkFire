@@ -2,7 +2,7 @@
 #include "Engine/Network/NetworkProtocol.h"
 #include "Engine/Network/NetworkPredictionAndReplication.h"
 #include "Engine/Physics/PhysicsWorld.h"
-#include "Engine/Runtime/EngineContext.h"
+#include "Engine/Core/EngineContext.h"
 #include "Engine/Core/Scene/Scene.h"
 #include "Engine/Core/Scene/Components.h"
 #include "Editor/PlaySession.h"

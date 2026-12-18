@@ -1,6 +1,6 @@
 #include "Engine/Runtime/GameModuleLoader.h"
 #include "Engine/Core/Log/Log.h"
-#include "Engine/Core/Scripting/ScriptRegistry.h"
+#include "Engine/Scripting/ScriptRegistry.h"
 
 namespace df::runtime
 {

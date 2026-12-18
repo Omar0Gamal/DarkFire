@@ -5,7 +5,7 @@
 #include "Engine/Platform/KeyCodes.h"
 #include "Engine/Core/Log/Log.h"
 #include "Engine/RHI/RHIDefines.h"
-#include "Engine/Core/Scene/SceneRendererBridge.h"
+#include "Engine/Renderer/SceneExtraction.h"
 #include "Engine/Core/Scene/Systems/ParticleSystem.h"
 
 #include <imgui.h>
@@ -213,7 +213,7 @@ namespace df::editor
 		{
 			m_activeScene->updateTransforms();
 			df::systems::ParticleSystem::tick(*m_activeScene, deltaTime);
-			df::extractRenderScene(*m_activeScene, m_renderScene);
+			df::renderer::extractRenderScene(*m_activeScene, m_renderScene);
 
 			// Override with Editor Camera
 			m_renderScene.camera.position = m_editorCamera.getPosition();
@@ -252,7 +252,7 @@ namespace df::editor
 			uint32_t gh = m_gameViewportPanel.getHeight();
 			float gameAspect = (gh > 0) ? (static_cast<float>(gw) / static_cast<float>(gh)) : (16.0f / 9.0f);
 			df::renderer::RenderScene gameRenderScene;
-			df::extractRenderScene(*m_activeScene, gameRenderScene, gameAspect);
+			df::renderer::extractRenderScene(*m_activeScene, gameRenderScene, gameAspect);
 
 			if (!m_playSession.isPlaying())
 			{

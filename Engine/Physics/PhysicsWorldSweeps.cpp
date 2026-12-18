@@ -193,7 +193,6 @@ namespace df::physics
 
 		auto& reg = scene.getRegistry();
 		auto view = reg.view<df::ColliderComponent, df::TransformComponent>();
-		std::printf("point 3\n");
 
 		static thread_local df::ColliderComponent sweepCol;
 		sweepCol.shape = df::ColliderShape::Box;

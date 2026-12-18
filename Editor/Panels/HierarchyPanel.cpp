@@ -200,7 +200,47 @@ namespace df::editor
 			ImGui::PopStyleColor();
 		}
 
-		// Visibility & Lock Icons + Type Badge aligned on the right
+		drawEntityRowControls(entity, isVisible, isLocked);
+
+		// Multi-selection with Shift/Ctrl
+		if (ImGui::IsItemClicked())
+		{
+			handleEntityClick(entity);
+		}
+
+		// Context Menu
+		if (ImGui::BeginPopupContextItem())
+		{
+			drawContextMenu(entity);
+			ImGui::EndPopup();
+		}
+
+		// Drag & Drop Source
+		if (ImGui::BeginDragDropSource())
+		{
+			entt::entity handle = entity.getHandle();
+			ImGui::SetDragDropPayload("DARKFIRE_ENTITY", &handle, sizeof(entt::entity));
+			ImGui::Text("Reparent %s", name.c_str());
+			ImGui::EndDragDropSource();
+		}
+
+		// Drag & Drop Targets (Entity reparenting and typed assets)
+		handleEntityDragDrop(entity);
+
+		// Draw children
+		if (opened && hasChildren)
+		{
+			for (auto child : children)
+			{
+				drawEntityNode(child);
+			}
+			ImGui::TreePop();
+		}
+	}
+
+	// Visibility and lock toggles plus the type badge, right-aligned when the row is wide enough.
+	void HierarchyPanel::drawEntityRowControls(df::Entity entity, bool isVisible, bool isLocked)
+	{
 		const char* typeName = getEntityTypeName(entity);
 		float typeWidth = ImGui::CalcTextSize(typeName).x + 16.0f;
 		float totalRightWidth = typeWidth + 60.0f;
@@ -244,71 +284,43 @@ namespace df::editor
 			ImGui::TextDisabled("[%s]", typeName);
 			ImGui::PopID();
 		}
+	}
 
-		// Multi-selection with Shift/Ctrl
-		if (ImGui::IsItemClicked())
+	// Shift extends the selection over the tree order from the last clicked entity, Ctrl toggles, a plain click
+	// selects only this entity.
+	void HierarchyPanel::handleEntityClick(df::Entity entity)
+	{
+		bool ctrlHeld = ImGui::GetIO().KeyCtrl;
+		bool shiftHeld = ImGui::GetIO().KeyShift;
+
+		if (shiftHeld && m_lastClickedEntity.isValid() && m_selection)
 		{
-			bool ctrlHeld = ImGui::GetIO().KeyCtrl;
-			bool shiftHeld = ImGui::GetIO().KeyShift;
-
-			if (shiftHeld && m_lastClickedEntity.isValid() && m_selection)
+			auto it1 = std::find(m_traversalCache.begin(), m_traversalCache.end(), m_lastClickedEntity);
+			auto it2 = std::find(m_traversalCache.begin(), m_traversalCache.end(), entity);
+			if (it1 != m_traversalCache.end() && it2 != m_traversalCache.end())
 			{
-				auto it1 = std::find(m_traversalCache.begin(), m_traversalCache.end(), m_lastClickedEntity);
-				auto it2 = std::find(m_traversalCache.begin(), m_traversalCache.end(), entity);
-				if (it1 != m_traversalCache.end() && it2 != m_traversalCache.end())
-				{
-					size_t idx1 = std::distance(m_traversalCache.begin(), it1);
-					size_t idx2 = std::distance(m_traversalCache.begin(), it2);
-					if (idx1 > idx2) std::swap(idx1, idx2);
-					std::vector<df::Entity> range(m_traversalCache.begin() + idx1, m_traversalCache.begin() + idx2 + 1);
-					m_selection->selectRange(range);
-				}
-			}
-			else if (ctrlHeld)
-			{
-				if (m_selection)
-				{
-					m_selection->toggleSelection(entity);
-					m_lastClickedEntity = entity;
-				}
-			}
-			else
-			{
-				if (m_selection)
-				{
-					m_selection->select(entity, false);
-					m_lastClickedEntity = entity;
-				}
+				size_t idx1 = std::distance(m_traversalCache.begin(), it1);
+				size_t idx2 = std::distance(m_traversalCache.begin(), it2);
+				if (idx1 > idx2) std::swap(idx1, idx2);
+				std::vector<df::Entity> range(m_traversalCache.begin() + idx1, m_traversalCache.begin() + idx2 + 1);
+				m_selection->selectRange(range);
 			}
 		}
-
-		// Context Menu
-		if (ImGui::BeginPopupContextItem())
+		else if (ctrlHeld)
 		{
-			drawContextMenu(entity);
-			ImGui::EndPopup();
-		}
-
-		// Drag & Drop Source
-		if (ImGui::BeginDragDropSource())
-		{
-			entt::entity handle = entity.getHandle();
-			ImGui::SetDragDropPayload("DARKFIRE_ENTITY", &handle, sizeof(entt::entity));
-			ImGui::Text("Reparent %s", name.c_str());
-			ImGui::EndDragDropSource();
-		}
-
-		// Drag & Drop Targets (Entity reparenting and typed assets)
-		handleEntityDragDrop(entity);
-
-		// Draw children
-		if (opened && hasChildren)
-		{
-			for (auto child : children)
+			if (m_selection)
 			{
-				drawEntityNode(child);
+				m_selection->toggleSelection(entity);
+				m_lastClickedEntity = entity;
 			}
-			ImGui::TreePop();
+		}
+		else
+		{
+			if (m_selection)
+			{
+				m_selection->select(entity, false);
+				m_lastClickedEntity = entity;
+			}
 		}
 	}
 

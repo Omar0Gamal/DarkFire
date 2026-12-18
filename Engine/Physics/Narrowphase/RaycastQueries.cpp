@@ -12,10 +12,10 @@
 
 namespace df::physics
 {
-	bool raycastCollider(const df::ColliderComponent& col, const df::TransformComponent& trans, const Vector3& origin,
-		const Vector3& normalizedDir, float maxDist, float& outT, Vector3& outNormal)
+	namespace
 	{
-		if (col.shape == df::ColliderShape::Sphere)
+		bool raycastSphere(const df::ColliderComponent& col, const df::TransformComponent& trans, const Vector3& origin,
+			const Vector3& normalizedDir, float maxDist, float& outT, Vector3& outNormal)
 		{
 			Vector3 m = origin - trans.position;
 			float radiusSq = col.radius * col.radius;
@@ -57,7 +57,9 @@ namespace df::physics
 			}
 			return false;
 		}
-		else if (col.shape == df::ColliderShape::Box)
+
+		bool raycastBox(const df::ColliderComponent& col, const df::TransformComponent& trans, const Vector3& origin,
+			const Vector3& normalizedDir, float maxDist, float& outT, Vector3& outNormal)
 		{
 			Quaternion invRot;
 			trans.rotation.Inverse(invRot);
@@ -131,7 +133,54 @@ namespace df::physics
 			}
 			return false;
 		}
-		else if (col.shape == df::ColliderShape::Capsule)
+
+		// Ray against the capsule's cylinder part (|y| <= halfSeg) in capsule space; keeps the nearest hit.
+		void raycastCapsuleCylinder(const Vector3& localOrigin, const Vector3& localDir, float r, float halfSeg,
+			float& closestT, bool& foundHit, Vector3& hitLocalNormal)
+		{
+			float A = localDir.x * localDir.x + localDir.z * localDir.z;
+			float B = 2.0f * (localOrigin.x * localDir.x + localOrigin.z * localDir.z);
+			float C = localOrigin.x * localOrigin.x + localOrigin.z * localOrigin.z - r * r;
+
+			if (A > 1e-7f)
+			{
+				float discr = B * B - 4.0f * A * C;
+				if (discr >= 0.0f)
+				{
+					float sqrtDiscr = std::sqrt(discr);
+					float t0 = (-B - sqrtDiscr) / (2.0f * A);
+					float t1 = (-B + sqrtDiscr) / (2.0f * A);
+
+					if (t0 >= 0.0f && t0 < closestT)
+					{
+						float y = localOrigin.y + t0 * localDir.y;
+						if (y >= -halfSeg && y <= halfSeg)
+						{
+							closestT = t0;
+							foundHit = true;
+							hitLocalNormal =
+								Vector3(localOrigin.x + t0 * localDir.x, 0.0f, localOrigin.z + t0 * localDir.z);
+							hitLocalNormal.Normalize();
+						}
+					}
+					if (!foundHit && t1 >= 0.0f && t1 < closestT)
+					{
+						float y = localOrigin.y + t1 * localDir.y;
+						if (y >= -halfSeg && y <= halfSeg)
+						{
+							closestT = t1;
+							foundHit = true;
+							hitLocalNormal =
+								Vector3(localOrigin.x + t1 * localDir.x, 0.0f, localOrigin.z + t1 * localDir.z);
+							hitLocalNormal.Normalize();
+						}
+					}
+				}
+			}
+		}
+
+		bool raycastCapsule(const df::ColliderComponent& col, const df::TransformComponent& trans,
+			const Vector3& origin, const Vector3& normalizedDir, float maxDist, float& outT, Vector3& outNormal)
 		{
 			Quaternion invRot;
 			trans.rotation.Inverse(invRot);
@@ -155,48 +204,9 @@ namespace df::physics
 			bool foundHit = false;
 			Vector3 hitLocalNormal(0.0f, 1.0f, 0.0f);
 
-			// 1. Cylinder body (if halfSeg > 0)
 			if (halfSeg > 0.0f)
 			{
-				float A = localDir.x * localDir.x + localDir.z * localDir.z;
-				float B = 2.0f * (localOrigin.x * localDir.x + localOrigin.z * localDir.z);
-				float C = localOrigin.x * localOrigin.x + localOrigin.z * localOrigin.z - r * r;
-
-				if (A > 1e-7f)
-				{
-					float discr = B * B - 4.0f * A * C;
-					if (discr >= 0.0f)
-					{
-						float sqrtDiscr = std::sqrt(discr);
-						float t0 = (-B - sqrtDiscr) / (2.0f * A);
-						float t1 = (-B + sqrtDiscr) / (2.0f * A);
-
-						if (t0 >= 0.0f && t0 < closestT)
-						{
-							float y = localOrigin.y + t0 * localDir.y;
-							if (y >= -halfSeg && y <= halfSeg)
-							{
-								closestT = t0;
-								foundHit = true;
-								hitLocalNormal =
-									Vector3(localOrigin.x + t0 * localDir.x, 0.0f, localOrigin.z + t0 * localDir.z);
-								hitLocalNormal.Normalize();
-							}
-						}
-						if (!foundHit && t1 >= 0.0f && t1 < closestT)
-						{
-							float y = localOrigin.y + t1 * localDir.y;
-							if (y >= -halfSeg && y <= halfSeg)
-							{
-								closestT = t1;
-								foundHit = true;
-								hitLocalNormal =
-									Vector3(localOrigin.x + t1 * localDir.x, 0.0f, localOrigin.z + t1 * localDir.z);
-								hitLocalNormal.Normalize();
-							}
-						}
-					}
-				}
+				raycastCapsuleCylinder(localOrigin, localDir, r, halfSeg, closestT, foundHit, hitLocalNormal);
 			}
 
 			// 2. Top cap (sphere at (0, halfSeg, 0))
@@ -255,7 +265,8 @@ namespace df::physics
 			return false;
 		}
 
-		if (col.shape == df::ColliderShape::TriangleMesh || col.shape == df::ColliderShape::ConvexMesh)
+		bool raycastMesh(const df::ColliderComponent& col, const df::TransformComponent& trans, const Vector3& origin,
+			const Vector3& normalizedDir, float maxDist, float& outT, Vector3& outNormal)
 		{
 			if (!col.collisionMesh || !col.collisionMesh->bvh) return false;
 
@@ -283,6 +294,24 @@ namespace df::physics
 			}
 			return false;
 		}
-		return false;
+	}
+
+	bool raycastCollider(const df::ColliderComponent& col, const df::TransformComponent& trans, const Vector3& origin,
+		const Vector3& normalizedDir, float maxDist, float& outT, Vector3& outNormal)
+	{
+		switch (col.shape)
+		{
+			case df::ColliderShape::Sphere:
+				return raycastSphere(col, trans, origin, normalizedDir, maxDist, outT, outNormal);
+			case df::ColliderShape::Box:
+				return raycastBox(col, trans, origin, normalizedDir, maxDist, outT, outNormal);
+			case df::ColliderShape::Capsule:
+				return raycastCapsule(col, trans, origin, normalizedDir, maxDist, outT, outNormal);
+			case df::ColliderShape::TriangleMesh:
+			case df::ColliderShape::ConvexMesh:
+				return raycastMesh(col, trans, origin, normalizedDir, maxDist, outT, outNormal);
+			default:
+				return false;
+		}
 	}
 }

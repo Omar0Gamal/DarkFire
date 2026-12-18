@@ -81,143 +81,98 @@ namespace df::physics
 		}
 	}
 
-	bool testColliderPair(const df::ColliderComponent& colA, const df::TransformComponent& transA,
-		const df::ColliderComponent& colB, const df::TransformComponent& transB, Vector3& outNormal,
-		float& outPenetration)
+	namespace
 	{
-		// 1. Sphere vs Sphere
-		if (colA.shape == df::ColliderShape::Sphere && colB.shape == df::ColliderShape::Sphere)
+		using PairTest = bool (*)(const df::ColliderComponent&, const df::TransformComponent&,
+			const df::ColliderComponent&, const df::TransformComponent&, Vector3&, float&);
+
+		// Runs a test written for (B, A) and flips the normal so it still points from A to B.
+		bool testSwapped(PairTest test, const df::ColliderComponent& colA, const df::TransformComponent& transA,
+			const df::ColliderComponent& colB, const df::TransformComponent& transB, Vector3& outNormal,
+			float& outPenetration)
 		{
-			return testSphereSphere(colA, transA, colB, transB, outNormal, outPenetration);
+			if (test(colB, transB, colA, transA, outNormal, outPenetration))
+			{
+				outNormal = -outNormal;
+				return true;
+			}
+			return false;
 		}
 
-		// 2. Box vs Box
-		if (colA.shape == df::ColliderShape::Box && colB.shape == df::ColliderShape::Box)
+		bool testBoxBox(const df::ColliderComponent& colA, const df::TransformComponent& transA,
+			const df::ColliderComponent& colB, const df::TransformComponent& transB, Vector3& outNormal,
+			float& outPenetration)
 		{
 			OBB obbA = makeOBB(transA, colA);
 			OBB obbB = makeOBB(transB, colB);
 			return testOBBOBB(obbA, obbB, outNormal, outPenetration);
 		}
 
-		// 3. Box vs Sphere
-		if (colA.shape == df::ColliderShape::Box && colB.shape == df::ColliderShape::Sphere)
+		bool isMeshShape(df::ColliderShape shape)
 		{
+			return shape == df::ColliderShape::TriangleMesh || shape == df::ColliderShape::ConvexMesh;
+		}
+
+		// The test for a primitive (sphere, box, capsule) against a mesh, or null.
+		PairTest primitiveVsMeshTest(df::ColliderShape primitive)
+		{
+			switch (primitive)
+			{
+				case df::ColliderShape::Sphere:
+					return &testSphereTriangleMesh;
+				case df::ColliderShape::Box:
+					return &testOBBTriangleMesh;
+				case df::ColliderShape::Capsule:
+					return &testCapsuleTriangleMesh;
+				default:
+					return nullptr;
+			}
+		}
+	}
+
+	bool testColliderPair(const df::ColliderComponent& colA, const df::TransformComponent& transA,
+		const df::ColliderComponent& colB, const df::TransformComponent& transB, Vector3& outNormal,
+		float& outPenetration)
+	{
+		using Shape = df::ColliderShape;
+		const Shape a = colA.shape;
+		const Shape b = colB.shape;
+
+		// Primitive pairs; each mixed pair has one test, run swapped when the order is reversed.
+		if (a == Shape::Sphere && b == Shape::Sphere)
+			return testSphereSphere(colA, transA, colB, transB, outNormal, outPenetration);
+		if (a == Shape::Box && b == Shape::Box)
+			return testBoxBox(colA, transA, colB, transB, outNormal, outPenetration);
+		if (a == Shape::Box && b == Shape::Sphere)
 			return testBoxSphere(colA, transA, colB, transB, outNormal, outPenetration);
-		}
-
-		// 4. Sphere vs Box
-		if (colA.shape == df::ColliderShape::Sphere && colB.shape == df::ColliderShape::Box)
-		{
-			if (testBoxSphere(colB, transB, colA, transA, outNormal, outPenetration))
-			{
-				outNormal = -outNormal;
-				return true;
-			}
-			return false;
-		}
-
-		// 5. Capsule vs Sphere
-		if (colA.shape == df::ColliderShape::Capsule && colB.shape == df::ColliderShape::Sphere)
-		{
+		if (a == Shape::Sphere && b == Shape::Box)
+			return testSwapped(&testBoxSphere, colA, transA, colB, transB, outNormal, outPenetration);
+		if (a == Shape::Capsule && b == Shape::Sphere)
 			return testCapsuleSphere(colA, transA, colB, transB, outNormal, outPenetration);
-		}
-
-		// 6. Sphere vs Capsule
-		if (colA.shape == df::ColliderShape::Sphere && colB.shape == df::ColliderShape::Capsule)
-		{
-			if (testCapsuleSphere(colB, transB, colA, transA, outNormal, outPenetration))
-			{
-				outNormal = -outNormal;
-				return true;
-			}
-			return false;
-		}
-
-		// 7. Capsule vs Capsule
-		if (colA.shape == df::ColliderShape::Capsule && colB.shape == df::ColliderShape::Capsule)
-		{
+		if (a == Shape::Sphere && b == Shape::Capsule)
+			return testSwapped(&testCapsuleSphere, colA, transA, colB, transB, outNormal, outPenetration);
+		if (a == Shape::Capsule && b == Shape::Capsule)
 			return testCapsuleCapsule(colA, transA, colB, transB, outNormal, outPenetration);
-		}
-
-		// 8. Box vs Capsule
-		if (colA.shape == df::ColliderShape::Box && colB.shape == df::ColliderShape::Capsule)
-		{
+		if (a == Shape::Box && b == Shape::Capsule)
 			return testBoxCapsule(colA, transA, colB, transB, outNormal, outPenetration);
+		if (a == Shape::Capsule && b == Shape::Box)
+			return testSwapped(&testBoxCapsule, colA, transA, colB, transB, outNormal, outPenetration);
+
+		// Primitive vs triangle or convex mesh.
+		if (isMeshShape(b))
+		{
+			if (PairTest test = primitiveVsMeshTest(a))
+				return test(colA, transA, colB, transB, outNormal, outPenetration);
+		}
+		if (isMeshShape(a))
+		{
+			if (PairTest test = primitiveVsMeshTest(b))
+				return testSwapped(test, colA, transA, colB, transB, outNormal, outPenetration);
 		}
 
-		// 9. Capsule vs Box
-		if (colA.shape == df::ColliderShape::Capsule && colB.shape == df::ColliderShape::Box)
-		{
-			if (testBoxCapsule(colB, transB, colA, transA, outNormal, outPenetration))
-			{
-				outNormal = -outNormal;
-				return true;
-			}
-			return false;
-		}
-
-		// 10. Sphere vs TriangleMesh / ConvexMesh
-		if (colA.shape == df::ColliderShape::Sphere &&
-			(colB.shape == df::ColliderShape::TriangleMesh || colB.shape == df::ColliderShape::ConvexMesh))
-		{
-			return testSphereTriangleMesh(colA, transA, colB, transB, outNormal, outPenetration);
-		}
-		if ((colA.shape == df::ColliderShape::TriangleMesh || colA.shape == df::ColliderShape::ConvexMesh) &&
-			colB.shape == df::ColliderShape::Sphere)
-		{
-			if (testSphereTriangleMesh(colB, transB, colA, transA, outNormal, outPenetration))
-			{
-				outNormal = -outNormal;
-				return true;
-			}
-			return false;
-		}
-
-		// 11. Box vs TriangleMesh / ConvexMesh
-		if (colA.shape == df::ColliderShape::Box &&
-			(colB.shape == df::ColliderShape::TriangleMesh || colB.shape == df::ColliderShape::ConvexMesh))
-		{
-			return testOBBTriangleMesh(colA, transA, colB, transB, outNormal, outPenetration);
-		}
-		if ((colA.shape == df::ColliderShape::TriangleMesh || colA.shape == df::ColliderShape::ConvexMesh) &&
-			colB.shape == df::ColliderShape::Box)
-		{
-			if (testOBBTriangleMesh(colB, transB, colA, transA, outNormal, outPenetration))
-			{
-				outNormal = -outNormal;
-				return true;
-			}
-			return false;
-		}
-
-		// 12. Capsule vs TriangleMesh / ConvexMesh
-		if (colA.shape == df::ColliderShape::Capsule &&
-			(colB.shape == df::ColliderShape::TriangleMesh || colB.shape == df::ColliderShape::ConvexMesh))
-		{
-			return testCapsuleTriangleMesh(colA, transA, colB, transB, outNormal, outPenetration);
-		}
-		if ((colA.shape == df::ColliderShape::TriangleMesh || colA.shape == df::ColliderShape::ConvexMesh) &&
-			colB.shape == df::ColliderShape::Capsule)
-		{
-			if (testCapsuleTriangleMesh(colB, transB, colA, transA, outNormal, outPenetration))
-			{
-				outNormal = -outNormal;
-				return true;
-			}
-			return false;
-		}
-
-		// 13. ConvexMesh vs ConvexMesh
-		if (colA.shape == df::ColliderShape::ConvexMesh && colB.shape == df::ColliderShape::ConvexMesh)
-		{
+		// Convex vs convex. Concave-concave (triangle mesh vs triangle or convex mesh) is not supported.
+		if (a == Shape::ConvexMesh && b == Shape::ConvexMesh)
 			return testConvexConvex(colA, transA, colB, transB, outNormal, outPenetration);
-		}
-
-		// 14. TriangleMesh vs TriangleMesh (unsupported dynamic concave-concave collision)
-		if (colA.shape == df::ColliderShape::TriangleMesh && colB.shape == df::ColliderShape::TriangleMesh)
-		{
-			return false;
-		}
 
 		return false;
 	}

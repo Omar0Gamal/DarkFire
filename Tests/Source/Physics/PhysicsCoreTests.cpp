@@ -162,12 +162,10 @@ TEST_CASE("Milestone 3.2: Sphere vs TriangleMesh Narrowphase Contact Resolution"
 	CHECK(rayT == doctest::Approx(5.0f));
 }
 
-TEST_CASE("Milestone 3.4: 3D Angular Impulse Solver, Stacking Stability & Island Sleeping")
+namespace
 {
-	PhysicsWorld physics;
-	physics.init(Vector3(0.0f, -9.81f, 0.0f), 1.0f / 60.0f);
-
 	// 1. Off-center collision imparting angular velocity and rotating transform.rotation
+	void checkOffCenterCollisionImpartingAngularVelocity(PhysicsWorld& physics)
 	{
 		Scene sceneOffCenter;
 		auto boxA = sceneOffCenter.createEntity("BoxA");
@@ -213,6 +211,7 @@ TEST_CASE("Milestone 3.4: 3D Angular Impulse Solver, Stacking Stability & Island
 	}
 
 	// 2. 3-box vertical stack resting on a static floor box: step 120 ticks (2.0s)
+	void checkBoxVerticalStackRestingStaticFloor(PhysicsWorld& physics)
 	{
 		Scene sceneStack;
 
@@ -311,6 +310,18 @@ TEST_CASE("Milestone 3.4: 3D Angular Impulse Solver, Stacking Stability & Island
 		// Verify b3 is awake
 		CHECK(s3.isSleeping == false);
 	}
+}
+
+TEST_CASE("Milestone 3.4: 3D Angular Impulse Solver, Stacking Stability & Island Sleeping")
+{
+	PhysicsWorld physics;
+	physics.init(Vector3(0.0f, -9.81f, 0.0f), 1.0f / 60.0f);
+
+	// 1. Off-center collision imparting angular velocity and rotating transform.rotation
+	checkOffCenterCollisionImpartingAngularVelocity(physics);
+
+	// 2. 3-box vertical stack resting on a static floor box: step 120 ticks (2.0s)
+	checkBoxVerticalStackRestingStaticFloor(physics);
 }
 
 TEST_CASE("Milestone 3.5: Initial-Overlap Sweeps (startPenetrating) & High-Speed Rigid-Body CCD")

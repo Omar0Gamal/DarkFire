@@ -12,38 +12,30 @@ namespace df::physics
 	{
 	}
 
-	void KinematicCharacterController::move(df::Scene& scene, PhysicsWorld& physics, df::Entity characterEntity,
-		const Vector3& displacement, float dt)
+	namespace
 	{
-		DF_PROFILE_SCOPE("KinematicCharacterController::move");
-		if (!characterEntity.isValid())
-		{
-			return;
-		}
+		const Vector3 kUp = Vector3(0.0f, 1.0f, 0.0f);
 
-		auto& trans = characterEntity.getTransform();
-		const Vector3 startPos = trans.position;
-		Vector3 currentPos = startPos;
-		const uint16_t mask = static_cast<uint16_t>(m_params.layerMask & ~(1 << m_params.characterLayer));
-
-		// 1. Initial overlap depenetration recovery
+		// Pushes the capsule out of anything it already overlaps (at most depenetrationMax, capped at 5 cm).
+		void depenetrate(df::Scene& scene, PhysicsWorld& physics, const CharacterControllerParams& params,
+			uint16_t mask, Vector3& currentPos)
 		{
 			SweepHit depenHit;
-			if (physics.sphereCast(scene, currentPos, m_params.radius, Vector3(0.0f, -1.0f, 0.0f), 0.001f, depenHit,
+			if (physics.sphereCast(scene, currentPos, params.radius, Vector3(0.0f, -1.0f, 0.0f), 0.001f, depenHit,
 					mask))
 			{
 				if (depenHit.startPenetrating)
 				{
-					const float pushDist = (std::min)(m_params.depenetrationMax, 0.05f);
+					const float pushDist = (std::min)(params.depenetrationMax, 0.05f);
 					currentPos += depenHit.normal * pushDist;
 				}
 			}
 		}
 
-		// 2. Moving platform velocity inheritance
-		if (m_isGrounded && m_currentPlatformUuid.isValid() && dt > 1e-5f)
+		// Carries the character with the platform it stands on (linear plus angular velocity at the contact).
+		void inheritPlatformMotion(df::Scene& scene, df::UUID platformUuid, float dt, Vector3& currentPos)
 		{
-			df::Entity plat = scene.findEntityByUUID(m_currentPlatformUuid);
+			df::Entity plat = scene.findEntityByUUID(platformUuid);
 			if (plat.isValid())
 			{
 				const auto* rbState = plat.tryGetComponent<df::RigidbodyRuntimeState>();
@@ -58,109 +50,139 @@ namespace df::physics
 			}
 		}
 
-		// 3. Iterative Move-and-Slide
-		Vector3 remaining = displacement;
-		const Vector3 up = Vector3(0.0f, 1.0f, 0.0f);
-
-		for (uint32_t iter = 0; iter < m_params.maxSlideIterations; ++iter)
+		// Tries to climb a step: up by stepHeight, forward by the rest of the move, then back down onto a walkable
+		// surface. Returns true and updates currentPos when the step succeeds.
+		bool tryStepUp(df::Scene& scene, PhysicsWorld& physics, const CharacterControllerParams& params, uint16_t mask,
+			const Vector3& moveDir, float forwardDist, Vector3& currentPos)
 		{
-			const float remainingLen = remaining.Length();
-			if (remainingLen < 1e-5f)
+			const float stepH = params.stepHeight;
+			const Vector3 stepUpPos = currentPos + kUp * stepH;
+
+			SweepHit stepUpHit;
+			// Check ceiling clearance
+			if (physics.sphereCast(scene, currentPos, params.radius, kUp, stepH, stepUpHit, mask))
 			{
-				break;
+				return false;
 			}
-
-			const Vector3 moveDir = remaining / remainingLen;
-			const float checkDist = remainingLen + m_params.skinWidth;
-
-			SweepHit hit;
-			const bool hasHit = physics.sphereCast(scene, currentPos, m_params.radius, moveDir, checkDist, hit, mask);
-
-			if (!hasHit || !hit.hasHit)
+			// Sweep horizontally at step height
+			SweepHit stepFwdHit;
+			if (physics.sphereCast(scene, stepUpPos, params.radius, moveDir, forwardDist, stepFwdHit, mask))
 			{
-				currentPos += remaining;
-				remaining = Vector3::Zero;
-				break;
+				return false;
 			}
-
-			// We hit an obstacle: advance up to hit distance minus skinWidth
-			const float advanceDist = (std::max)(0.0f, hit.distance - m_params.skinWidth);
-			currentPos += moveDir * advanceDist;
-
-			// Check slope angle against vertical
-			const float cosSlope = std::clamp(hit.normal.Dot(up), -1.0f, 1.0f);
-			const float slopeAngle = std::acos(cosSlope);
-			const bool isSteep = slopeAngle > m_params.maxSlopeAngleRad;
-
-			// Try stair step-up if hitting a steep obstacle while moving horizontally
-			bool steppedUp = false;
-			if (isSteep && m_params.stepHeight > 1e-4f && remainingLen > advanceDist)
+			const Vector3 stepFwdPos = stepUpPos + moveDir * forwardDist;
+			SweepHit stepDownHit;
+			// Sweep back down
+			if (physics.sphereCast(scene, stepFwdPos, params.radius, -kUp, stepH + params.skinWidth, stepDownHit, mask))
 			{
-				const float stepH = m_params.stepHeight;
-				const Vector3 stepUpPos = currentPos + up * stepH;
-
-				SweepHit stepUpHit;
-				// Check ceiling clearance
-				if (!physics.sphereCast(scene, currentPos, m_params.radius, up, stepH, stepUpHit, mask))
+				const float landCos = std::clamp(stepDownHit.normal.Dot(kUp), -1.0f, 1.0f);
+				if (std::acos(landCos) <= params.maxSlopeAngleRad)
 				{
-					// Sweep horizontally at step height
-					const float forwardDist = remainingLen - advanceDist;
-					SweepHit stepFwdHit;
-					if (!physics.sphereCast(scene, stepUpPos, m_params.radius, moveDir, forwardDist, stepFwdHit, mask))
-					{
-						const Vector3 stepFwdPos = stepUpPos + moveDir * forwardDist;
-						SweepHit stepDownHit;
-						// Sweep back down
-						if (physics.sphereCast(scene, stepFwdPos, m_params.radius, -up, stepH + m_params.skinWidth,
-								stepDownHit, mask))
-						{
-							const float landCos = std::clamp(stepDownHit.normal.Dot(up), -1.0f, 1.0f);
-							if (std::acos(landCos) <= m_params.maxSlopeAngleRad)
-							{
-								currentPos =
-									stepFwdPos - up * (std::max)(0.0f, stepDownHit.distance - m_params.skinWidth);
-								remaining = Vector3::Zero;
-								steppedUp = true;
-							}
-						}
-					}
+					currentPos = stepFwdPos - kUp * (std::max)(0.0f, stepDownHit.distance - params.skinWidth);
+					return true;
 				}
 			}
+			return false;
+		}
 
-			if (steppedUp)
-			{
-				break;
-			}
-
-			// Calculate remaining vector after advance
-			const float leftoverLen = (std::max)(0.0f, remainingLen - advanceDist);
-			Vector3 leftover = moveDir * leftoverLen;
-
+		// Projects what is left of the move onto the hit surface. Steep surfaces can't be climbed and add a downhill
+		// gravity slide.
+		Vector3 slideAlongSurface(const CharacterControllerParams& params, const Vector3& hitNormal, Vector3 leftover,
+			bool isSteep, float dt)
+		{
 			if (isSteep)
 			{
 				// Prevent climbing steep slopes: cancel upward velocity along steep surface
-				if (leftover.Dot(up) > 0.0f)
+				if (leftover.Dot(kUp) > 0.0f)
 				{
 					leftover.y = 0.0f;
 				}
 				// Slide along steep wall / cliff
-				Vector3 slide = leftover - hit.normal * leftover.Dot(hit.normal);
+				Vector3 slide = leftover - hitNormal * leftover.Dot(hitNormal);
 				// Add downward gravity slide acceleration on steep slopes
 				if (dt > 1e-5f)
 				{
-					const Vector3 slideDir = -up - hit.normal * (-up).Dot(hit.normal);
-					slide += slideDir * (m_params.gravity * dt);
+					const Vector3 slideDir = -kUp - hitNormal * (-kUp).Dot(hitNormal);
+					slide += slideDir * (params.gravity * dt);
 				}
-				remaining = slide;
+				return slide;
 			}
-			else
-			{
-				// Walkable slope or flat plane: standard slide plane projection
-				remaining = leftover - hit.normal * leftover.Dot(hit.normal);
-			}
+			// Walkable slope or flat plane: standard slide plane projection
+			return leftover - hitNormal * leftover.Dot(hitNormal);
 		}
 
-		// 4. Downward Ground Snapping / Adhesion
+		// Sweeps along the displacement, stopping at obstacles, stepping up stairs and sliding along surfaces for up
+		// to maxSlideIterations.
+		void moveAndSlide(df::Scene& scene, PhysicsWorld& physics, const CharacterControllerParams& params,
+			uint16_t mask, const Vector3& displacement, float dt, Vector3& currentPos)
+		{
+			Vector3 remaining = displacement;
+			for (uint32_t iter = 0; iter < params.maxSlideIterations; ++iter)
+			{
+				const float remainingLen = remaining.Length();
+				if (remainingLen < 1e-5f)
+				{
+					break;
+				}
+
+				const Vector3 moveDir = remaining / remainingLen;
+				const float checkDist = remainingLen + params.skinWidth;
+
+				SweepHit hit;
+				const bool hasHit = physics.sphereCast(scene, currentPos, params.radius, moveDir, checkDist, hit, mask);
+
+				if (!hasHit || !hit.hasHit)
+				{
+					currentPos += remaining;
+					break;
+				}
+
+				// We hit an obstacle: advance up to hit distance minus skinWidth
+				const float advanceDist = (std::max)(0.0f, hit.distance - params.skinWidth);
+				currentPos += moveDir * advanceDist;
+
+				// Check slope angle against vertical
+				const float cosSlope = std::clamp(hit.normal.Dot(kUp), -1.0f, 1.0f);
+				const float slopeAngle = std::acos(cosSlope);
+				const bool isSteep = slopeAngle > params.maxSlopeAngleRad;
+
+				// Try stair step-up if hitting a steep obstacle while moving horizontally
+				if (isSteep && params.stepHeight > 1e-4f && remainingLen > advanceDist &&
+					tryStepUp(scene, physics, params, mask, moveDir, remainingLen - advanceDist, currentPos))
+				{
+					break;
+				}
+
+				// Calculate remaining vector after advance
+				const float leftoverLen = (std::max)(0.0f, remainingLen - advanceDist);
+				remaining = slideAlongSurface(params, hit.normal, moveDir * leftoverLen, isSteep, dt);
+			}
+		}
+	}
+
+	void KinematicCharacterController::move(df::Scene& scene, PhysicsWorld& physics, df::Entity characterEntity,
+		const Vector3& displacement, float dt)
+	{
+		DF_PROFILE_SCOPE("KinematicCharacterController::move");
+		if (!characterEntity.isValid())
+		{
+			return;
+		}
+
+		auto& trans = characterEntity.getTransform();
+		const Vector3 startPos = trans.position;
+		Vector3 currentPos = startPos;
+		const uint16_t mask = static_cast<uint16_t>(m_params.layerMask & ~(1 << m_params.characterLayer));
+		const Vector3 up = kUp;
+
+		depenetrate(scene, physics, m_params, mask, currentPos);
+		if (m_isGrounded && m_currentPlatformUuid.isValid() && dt > 1e-5f)
+		{
+			inheritPlatformMotion(scene, m_currentPlatformUuid, dt, currentPos);
+		}
+		moveAndSlide(scene, physics, m_params, mask, displacement, dt, currentPos);
+
+		// Downward Ground Snapping / Adhesion
 		const bool descendingOrFlat = displacement.y <= 0.05f;
 		if (descendingOrFlat && m_params.groundAdhesionDistance > 1e-4f)
 		{
@@ -204,7 +226,7 @@ namespace df::physics
 			m_currentPlatformUuid = df::UUID{};
 		}
 
-		// 5. Final transform and velocity updates
+		// Final transform and velocity updates
 		trans.position = currentPos;
 		if (dt > 1e-5f)
 		{

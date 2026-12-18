@@ -20,10 +20,10 @@
 
 TEST_SUITE("Milestones 5, 6, 7 & 8: Profiler, Tracy, Zero-Allocation and Memory Leak Audit")
 {
-	TEST_CASE("Audit 1: Zero Steady-State Per-Frame Heap Allocations (ScopedZeroHeapScope)")
+	namespace
 	{
-		// 1.1 Physics World with Rigidbodies and Joints Constraint Solvers
-		SUBCASE("PhysicsWorld::step with Multi-body Joints & Collisions")
+		// PhysicsWorld::step with Multi-body Joints & Collisions
+		void checkPhysicsWorldStepMultiBodyJointsCollisions()
 		{
 			df::physics::PhysicsWorld physics;
 			physics.init(df::Vector3(0.0f, -9.81f, 0.0f), 1.0f / 60.0f);
@@ -89,8 +89,8 @@ TEST_SUITE("Milestones 5, 6, 7 & 8: Profiler, Tracy, Zero-Allocation and Memory 
 			}
 		}
 
-		// 1.2 AdvancedSolvers MultiPointGroundContacts
-		SUBCASE("SolveMultiPointGroundContacts Steady-State Zero-Allocation")
+		// SolveMultiPointGroundContacts Steady-State Zero-Allocation
+		void checkSolveMultiPointGroundContactsSteadyStateZeroAllocation()
 		{
 			df::physics::PhysicsWorld physics;
 			physics.init(df::Vector3(0.0f, -9.81f, 0.0f), 1.0f / 60.0f);
@@ -144,8 +144,8 @@ TEST_SUITE("Milestones 5, 6, 7 & 8: Profiler, Tracy, Zero-Allocation and Memory 
 			}
 		}
 
-		// 1.3 Networking Hot Paths: ClockSync, ReplayWindow, PacketCipher
-		SUBCASE("Network Protocol & Prediction Steady-State Zero-Allocation")
+		// Network Protocol & Prediction Steady-State Zero-Allocation
+		void checkNetworkProtocolPredictionSteadyStateZero()
 		{
 			df::net::NetworkClockSync clockSync;
 			for (int i = 0; i < 8; ++i)
@@ -195,8 +195,8 @@ TEST_SUITE("Milestones 5, 6, 7 & 8: Profiler, Tracy, Zero-Allocation and Memory 
 			}
 		}
 
-		// 1.4 RenderGraph & TransientResourcePool Frame Reuse
-		SUBCASE("RenderGraph Steady-State Frame Reset & Zero Leak")
+		// RenderGraph Steady-State Frame Reset & Zero Leak
+		void checkRenderGraphSteadyStateFrameResetZero()
 		{
 			df::rhi::NullRHIDevice device;
 			df::renderer::TransientResourcePool pool(device);
@@ -231,6 +231,33 @@ TEST_SUITE("Milestones 5, 6, 7 & 8: Profiler, Tracy, Zero-Allocation and Memory 
 
 			// Pool texture count must not increase (zero physical texture leaks)
 			CHECK(pool.getAllocatedTextureCount() == baselineAllocCount);
+		}
+	}
+
+	TEST_CASE("Audit 1: Zero Steady-State Per-Frame Heap Allocations (ScopedZeroHeapScope)")
+	{
+		// 1.1 Physics World with Rigidbodies and Joints Constraint Solvers
+		SUBCASE("PhysicsWorld::step with Multi-body Joints & Collisions")
+		{
+			checkPhysicsWorldStepMultiBodyJointsCollisions();
+		}
+
+		// 1.2 AdvancedSolvers MultiPointGroundContacts
+		SUBCASE("SolveMultiPointGroundContacts Steady-State Zero-Allocation")
+		{
+			checkSolveMultiPointGroundContactsSteadyStateZeroAllocation();
+		}
+
+		// 1.3 Networking Hot Paths: ClockSync, ReplayWindow, PacketCipher
+		SUBCASE("Network Protocol & Prediction Steady-State Zero-Allocation")
+		{
+			checkNetworkProtocolPredictionSteadyStateZero();
+		}
+
+		// 1.4 RenderGraph & TransientResourcePool Frame Reuse
+		SUBCASE("RenderGraph Steady-State Frame Reset & Zero Leak")
+		{
+			checkRenderGraphSteadyStateFrameResetZero();
 		}
 	}
 

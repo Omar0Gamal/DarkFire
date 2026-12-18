@@ -215,28 +215,9 @@ namespace df::runtime
 			engCtx.frameArena.reset();
 			engCtx.doubleBufferedArena.swapAndReset();
 
-			if (m_window)
-			{
-				if (m_swapChain)
-				{
-					m_swapChain->waitForNextFrame();
-				}
-				sample.waitCompleteTimeMs = timer.getElapsedMilliseconds();
-				m_window->pollEvents();
-				sample.inputSampleTimeMs = timer.getElapsedMilliseconds();
-			}
-			else
-			{
-				sample.waitCompleteTimeMs = timer.getElapsedMilliseconds();
-				std::this_thread::sleep_for(std::chrono::milliseconds(1));
-				sample.inputSampleTimeMs = timer.getElapsedMilliseconds();
-			}
+			waitForFrameAndPollInput(timer, sample);
 
-			if (m_device)
-			{
-				m_device->setLowLatencyMarker(df::rhi::LowLatencyMarker::InputSample,
-					static_cast<uint64_t>(frameCount));
-			}
+			setLatencyMarker(df::rhi::LowLatencyMarker::InputSample, frameCount);
 
 			double currentTime = timer.getElapsedSeconds();
 			float frameTime = static_cast<float>(currentTime - lastTime);
@@ -253,76 +234,27 @@ namespace df::runtime
 
 			accumulator += frameTime;
 
-			if (m_device)
-			{
-				m_device->setLowLatencyMarker(df::rhi::LowLatencyMarker::SimulationStart,
-					static_cast<uint64_t>(frameCount));
-			}
+			setLatencyMarker(df::rhi::LowLatencyMarker::SimulationStart, frameCount);
 			sample.simStartTimeMs = timer.getElapsedMilliseconds();
-			// 60 Hz Deterministic Fixed Update
-			while (accumulator >= fixedDeltaTime)
-			{
-				for (auto& layer : m_layerStack)
-				{
-					layer->onFixedUpdate(fixedDeltaTime);
-				}
-				accumulator -= fixedDeltaTime;
-			}
+			runFixedUpdates(accumulator, fixedDeltaTime);
 			sample.simEndTimeMs = timer.getElapsedMilliseconds();
-			if (m_device)
-			{
-				m_device->setLowLatencyMarker(df::rhi::LowLatencyMarker::SimulationEnd,
-					static_cast<uint64_t>(frameCount));
-			}
+			setLatencyMarker(df::rhi::LowLatencyMarker::SimulationEnd, frameCount);
 
 			m_frameAlpha = accumulator / fixedDeltaTime;
 
-			if (m_device)
-			{
-				m_device->setLowLatencyMarker(df::rhi::LowLatencyMarker::RenderSubmitStart,
-					static_cast<uint64_t>(frameCount));
-			}
+			setLatencyMarker(df::rhi::LowLatencyMarker::RenderSubmitStart, frameCount);
 			sample.renderSubmitTimeMs = timer.getElapsedMilliseconds();
-			// Variable Frame Update
-			for (auto& layer : m_layerStack)
-			{
-				layer->onUpdate(frameTime);
-			}
+			updateAndRenderLayers(frameTime, frameCount);
+			setLatencyMarker(df::rhi::LowLatencyMarker::RenderSubmitEnd, frameCount);
 
-			// Scene is fully rendered; capture now, before ImGui draws on top and before Present.
-			servicePendingScreenshots(frameCount);
-
-			// ImGui Rendering (Editor DockSpace or In-Game HUD Overlay)
-			if (m_imguiInitialized)
-			{
-				beginImGuiFrame();
-				for (auto& layer : m_layerStack)
-				{
-					layer->onImGuiRender();
-				}
-				endImGuiFrame();
-			}
-			if (m_device)
-			{
-				m_device->setLowLatencyMarker(df::rhi::LowLatencyMarker::RenderSubmitEnd,
-					static_cast<uint64_t>(frameCount));
-			}
-
-			if (m_device)
-			{
-				m_device->setLowLatencyMarker(df::rhi::LowLatencyMarker::PresentStart,
-					static_cast<uint64_t>(frameCount));
-			}
+			setLatencyMarker(df::rhi::LowLatencyMarker::PresentStart, frameCount);
 			// Present to display
 			if (m_swapChain)
 			{
 				m_swapChain->present(m_config.vsync);
 			}
 			sample.presentCompleteTimeMs = timer.getElapsedMilliseconds();
-			if (m_device)
-			{
-				m_device->setLowLatencyMarker(df::rhi::LowLatencyMarker::PresentEnd, static_cast<uint64_t>(frameCount));
-			}
+			setLatencyMarker(df::rhi::LowLatencyMarker::PresentEnd, frameCount);
 
 			m_latencyTelemetry.pushSample(sample);
 
@@ -331,6 +263,73 @@ namespace df::runtime
 		}
 
 		df::Log::get().info("Runtime", "Application loop terminated.");
+	}
+
+	void Application::setLatencyMarker(df::rhi::LowLatencyMarker marker, int frameCount)
+	{
+		if (m_device)
+		{
+			m_device->setLowLatencyMarker(marker, static_cast<uint64_t>(frameCount));
+		}
+	}
+
+	// Waits on the swap chain (or sleeps 1 ms headless) and polls window events, timing both for latency
+	// telemetry.
+	void Application::waitForFrameAndPollInput(df::Timer& timer, FrameLatencySample& sample)
+	{
+		if (m_window)
+		{
+			if (m_swapChain)
+			{
+				m_swapChain->waitForNextFrame();
+			}
+			sample.waitCompleteTimeMs = timer.getElapsedMilliseconds();
+			m_window->pollEvents();
+			sample.inputSampleTimeMs = timer.getElapsedMilliseconds();
+		}
+		else
+		{
+			sample.waitCompleteTimeMs = timer.getElapsedMilliseconds();
+			std::this_thread::sleep_for(std::chrono::milliseconds(1));
+			sample.inputSampleTimeMs = timer.getElapsedMilliseconds();
+		}
+	}
+
+	// Steps every layer at the fixed rate until the accumulator holds less than one step.
+	void Application::runFixedUpdates(float& accumulator, float fixedDeltaTime)
+	{
+		// 60 Hz Deterministic Fixed Update
+		while (accumulator >= fixedDeltaTime)
+		{
+			for (auto& layer : m_layerStack)
+			{
+				layer->onFixedUpdate(fixedDeltaTime);
+			}
+			accumulator -= fixedDeltaTime;
+		}
+	}
+
+	void Application::updateAndRenderLayers(float frameTime, int frameCount)
+	{
+		// Variable Frame Update
+		for (auto& layer : m_layerStack)
+		{
+			layer->onUpdate(frameTime);
+		}
+
+		// Scene is fully rendered; capture now, before ImGui draws on top and before Present.
+		servicePendingScreenshots(frameCount);
+
+		// ImGui Rendering (Editor DockSpace or In-Game HUD Overlay)
+		if (m_imguiInitialized)
+		{
+			beginImGuiFrame();
+			for (auto& layer : m_layerStack)
+			{
+				layer->onImGuiRender();
+			}
+			endImGuiFrame();
+		}
 	}
 
 	void Application::initImGui()

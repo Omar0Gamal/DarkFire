@@ -13,63 +13,46 @@
 // Box-vs-capsule and oriented-box (OBB) collision tests.
 namespace df::physics
 {
-	bool testBoxCapsule(const df::ColliderComponent& colBox, const df::TransformComponent& transBox,
-		const df::ColliderComponent& colCap, const df::TransformComponent& transCap, Vector3& outNormal,
-		float& outPenetration)
+	namespace
 	{
-		Vector3 halfBox = colBox.size * 0.5f;
-		float halfSeg = std::max(0.0f, colCap.height * 0.5f - colCap.radius);
-		Vector3 upCap = transCap.getUp();
-		Vector3 p0World = transCap.position - upCap * halfSeg;
-		Vector3 p1World = transCap.position + upCap * halfSeg;
-
-		Quaternion invRotBox;
-		transBox.rotation.Inverse(invRotBox);
-		Vector3 p0Local = Vector3::Transform(p0World - transBox.position, invRotBox);
-		Vector3 p1Local = Vector3::Transform(p1World - transBox.position, invRotBox);
-		Vector3 uLocal = p1Local - p0Local;
-
-		// 1. Slab test of line segment against Box AABB [-halfBox, halfBox]
-		float tMinSlab = 0.0f;
-		float tMaxSlab = 1.0f;
-		bool segmentIntersectsBox = true;
-
-		for (int i = 0; i < 3; ++i)
+		// Slab test of the segment p0 + u*t, t in [0, 1], against the box [-halfBox, halfBox].
+		bool clipSegmentToBox(const Vector3& p0Local, const Vector3& uLocal, const Vector3& halfBox, float& tMinSlab,
+			float& tMaxSlab)
 		{
-			float p0Comp = (i == 0) ? p0Local.x : (i == 1 ? p0Local.y : p0Local.z);
-			float uComp = (i == 0) ? uLocal.x : (i == 1 ? uLocal.y : uLocal.z);
-			float hComp = (i == 0) ? halfBox.x : (i == 1 ? halfBox.y : halfBox.z);
+			tMinSlab = 0.0f;
+			tMaxSlab = 1.0f;
+			for (int i = 0; i < 3; ++i)
+			{
+				float p0Comp = (i == 0) ? p0Local.x : (i == 1 ? p0Local.y : p0Local.z);
+				float uComp = (i == 0) ? uLocal.x : (i == 1 ? uLocal.y : uLocal.z);
+				float hComp = (i == 0) ? halfBox.x : (i == 1 ? halfBox.y : halfBox.z);
 
-			if (std::abs(uComp) < 1e-6f)
-			{
-				if (p0Comp < -hComp || p0Comp > hComp)
+				if (std::abs(uComp) < 1e-6f)
 				{
-					segmentIntersectsBox = false;
-					break;
+					if (p0Comp < -hComp || p0Comp > hComp)
+					{
+						return false;
+					}
+				}
+				else
+				{
+					float t1 = (-hComp - p0Comp) / uComp;
+					float t2 = (hComp - p0Comp) / uComp;
+					if (t1 > t2) std::swap(t1, t2);
+					tMinSlab = std::max(tMinSlab, t1);
+					tMaxSlab = std::min(tMaxSlab, t2);
+					if (tMinSlab > tMaxSlab)
+					{
+						return false;
+					}
 				}
 			}
-			else
-			{
-				float t1 = (-hComp - p0Comp) / uComp;
-				float t2 = (hComp - p0Comp) / uComp;
-				if (t1 > t2) std::swap(t1, t2);
-				tMinSlab = std::max(tMinSlab, t1);
-				tMaxSlab = std::min(tMaxSlab, t2);
-				if (tMinSlab > tMaxSlab)
-				{
-					segmentIntersectsBox = false;
-					break;
-				}
-			}
+			return true;
 		}
 
-		if (segmentIntersectsBox)
+		// The box face nearest to a point inside it: its local normal, and the distance to it in minDist.
+		Vector3 nearestBoxFace(const Vector3& localPt, const Vector3& halfBox, float& minDist)
 		{
-			// Segment penetrates or touches Box AABB
-			float tInside = (tMinSlab + tMaxSlab) * 0.5f;
-			Vector3 localPt = p0Local + uLocal * tInside;
-
-			// Resolve along closest exit face in local space
 			float distPosX = halfBox.x - localPt.x;
 			float distNegX = localPt.x - (-halfBox.x);
 			float distPosY = halfBox.y - localPt.y;
@@ -77,7 +60,7 @@ namespace df::physics
 			float distPosZ = halfBox.z - localPt.z;
 			float distNegZ = localPt.z - (-halfBox.z);
 
-			float minDist = distPosY;
+			minDist = distPosY;
 			Vector3 localNorm = Vector3(0.0f, 1.0f, 0.0f);
 
 			if (distPosX < minDist)
@@ -110,6 +93,93 @@ namespace df::physics
 				minDist = distNegZ;
 				localNorm = Vector3(0.0f, 0.0f, -1.0f);
 			}
+			return localNorm;
+		}
+
+		// Segment parameter closest to the box: golden-section search on the squared distance, then the endpoints.
+		float closestSegmentParamToBox(const Vector3& p0Local, const Vector3& uLocal, const Vector3& halfBox)
+		{
+			auto distSqToAABB = [&](float tVal) -> float
+			{
+				Vector3 pt = p0Local + uLocal * tVal;
+				Vector3 clamped(std::clamp(pt.x, -halfBox.x, halfBox.x), std::clamp(pt.y, -halfBox.y, halfBox.y),
+					std::clamp(pt.z, -halfBox.z, halfBox.z));
+				return (pt - clamped).LengthSquared();
+			};
+
+			float aVal = 0.0f;
+			float bVal = 1.0f;
+			constexpr float phiRatio = 0.6180339887f;
+			float cVal = bVal - phiRatio * (bVal - aVal);
+			float dVal = aVal + phiRatio * (bVal - aVal);
+			float fc = distSqToAABB(cVal);
+			float fd = distSqToAABB(dVal);
+
+			for (int iter = 0; iter < 24; ++iter)
+			{
+				if (fc < fd)
+				{
+					bVal = dVal;
+					dVal = cVal;
+					fd = fc;
+					cVal = bVal - phiRatio * (bVal - aVal);
+					fc = distSqToAABB(cVal);
+				}
+				else
+				{
+					aVal = cVal;
+					cVal = dVal;
+					fc = fd;
+					dVal = aVal + phiRatio * (bVal - aVal);
+					fd = distSqToAABB(dVal);
+				}
+			}
+			float bestT = (aVal + bVal) * 0.5f;
+			float minVal = distSqToAABB(bestT);
+
+			auto checkCandT = [&](float candT)
+			{
+				if (candT >= 0.0f && candT <= 1.0f)
+				{
+					float val = distSqToAABB(candT);
+					if (val < minVal)
+					{
+						minVal = val;
+						bestT = candT;
+					}
+				}
+			};
+			checkCandT(0.0f);
+			checkCandT(1.0f);
+			return bestT;
+		}
+	}
+
+	bool testBoxCapsule(const df::ColliderComponent& colBox, const df::TransformComponent& transBox,
+		const df::ColliderComponent& colCap, const df::TransformComponent& transCap, Vector3& outNormal,
+		float& outPenetration)
+	{
+		Vector3 halfBox = colBox.size * 0.5f;
+		float halfSeg = std::max(0.0f, colCap.height * 0.5f - colCap.radius);
+		Vector3 upCap = transCap.getUp();
+		Vector3 p0World = transCap.position - upCap * halfSeg;
+		Vector3 p1World = transCap.position + upCap * halfSeg;
+
+		Quaternion invRotBox;
+		transBox.rotation.Inverse(invRotBox);
+		Vector3 p0Local = Vector3::Transform(p0World - transBox.position, invRotBox);
+		Vector3 p1Local = Vector3::Transform(p1World - transBox.position, invRotBox);
+		Vector3 uLocal = p1Local - p0Local;
+
+		float tMinSlab = 0.0f;
+		float tMaxSlab = 1.0f;
+		if (clipSegmentToBox(p0Local, uLocal, halfBox, tMinSlab, tMaxSlab))
+		{
+			// Segment penetrates or touches the box: resolve along the closest exit face in local space
+			float tInside = (tMinSlab + tMaxSlab) * 0.5f;
+			Vector3 localPt = p0Local + uLocal * tInside;
+			float minDist = 0.0f;
+			Vector3 localNorm = nearestBoxFace(localPt, halfBox, minDist);
 
 			outNormal = Vector3::Transform(localNorm, transBox.rotation);
 			outPenetration = colCap.radius + minDist;
@@ -117,59 +187,7 @@ namespace df::physics
 		}
 
 		// Segment is completely outside box: find closest point on segment to Box AABB
-		auto distSqToAABB = [&](float tVal) -> float
-		{
-			Vector3 pt = p0Local + uLocal * tVal;
-			Vector3 clamped(std::clamp(pt.x, -halfBox.x, halfBox.x), std::clamp(pt.y, -halfBox.y, halfBox.y),
-				std::clamp(pt.z, -halfBox.z, halfBox.z));
-			return (pt - clamped).LengthSquared();
-		};
-
-		float aVal = 0.0f;
-		float bVal = 1.0f;
-		constexpr float phiRatio = 0.6180339887f;
-		float cVal = bVal - phiRatio * (bVal - aVal);
-		float dVal = aVal + phiRatio * (bVal - aVal);
-		float fc = distSqToAABB(cVal);
-		float fd = distSqToAABB(dVal);
-
-		for (int iter = 0; iter < 24; ++iter)
-		{
-			if (fc < fd)
-			{
-				bVal = dVal;
-				dVal = cVal;
-				fd = fc;
-				cVal = bVal - phiRatio * (bVal - aVal);
-				fc = distSqToAABB(cVal);
-			}
-			else
-			{
-				aVal = cVal;
-				cVal = dVal;
-				fc = fd;
-				dVal = aVal + phiRatio * (bVal - aVal);
-				fd = distSqToAABB(dVal);
-			}
-		}
-		float bestT = (aVal + bVal) * 0.5f;
-		float minVal = distSqToAABB(bestT);
-
-		auto checkCandT = [&](float candT)
-		{
-			if (candT >= 0.0f && candT <= 1.0f)
-			{
-				float val = distSqToAABB(candT);
-				if (val < minVal)
-				{
-					minVal = val;
-					bestT = candT;
-				}
-			}
-		};
-		checkCandT(0.0f);
-		checkCandT(1.0f);
-
+		float bestT = closestSegmentParamToBox(p0Local, uLocal, halfBox);
 		Vector3 closestLocalPt = p0Local + uLocal * bestT;
 		Vector3 localClamped = Vector3(std::clamp(closestLocalPt.x, -halfBox.x, halfBox.x),
 			std::clamp(closestLocalPt.y, -halfBox.y, halfBox.y), std::clamp(closestLocalPt.z, -halfBox.z, halfBox.z));

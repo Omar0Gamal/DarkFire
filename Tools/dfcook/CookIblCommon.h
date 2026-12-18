@@ -4,6 +4,8 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <thread>
+#include <vector>
 
 namespace df::cook
 {
@@ -118,5 +120,45 @@ namespace df::cook
 			return static_cast<uint16_t>(sign | 0x7C00);
 		}
 		return static_cast<uint16_t>(sign | (static_cast<uint32_t>(exp) << 10) | (mant >> 13));
+	}
+
+	// Runs rowFn(y) for y in [0, height), split into contiguous row ranges over up to one thread per core.
+	template<typename RowFn>
+	void forEachRowParallel(uint32_t height, const RowFn& rowFn)
+	{
+		const uint32_t threads = std::min(height, std::max(1u, std::thread::hardware_concurrency()));
+		const uint32_t rowsPerThread = (height + threads - 1) / threads;
+		std::vector<std::thread> workers;
+		for (uint32_t t = 0; t < threads; ++t)
+		{
+			const uint32_t startY = t * rowsPerThread;
+			const uint32_t endY = std::min(height, startY + rowsPerThread);
+			if (startY >= height) break;
+			workers.emplace_back(
+				[startY, endY, &rowFn]()
+				{
+					for (uint32_t y = startY; y < endY; ++y) rowFn(y);
+				});
+		}
+		for (auto& worker : workers)
+			if (worker.joinable()) worker.join();
+	}
+
+	// Unit direction through the centre of texel (x, y) of a w x h equirect image; sinTheta/cosTheta are per row.
+	inline Vec3 equirectDirection(uint32_t x, uint32_t w, float sinTheta, float cosTheta)
+	{
+		float u = (static_cast<float>(x) + 0.5f) / static_cast<float>(w);
+		float phi = (u - 0.5f) * 2.0f * PI;
+		Vec3 N(cosTheta * std::cos(phi), sinTheta, cosTheta * std::sin(phi));
+		N.normalize();
+		return N;
+	}
+
+	inline void writeHalf4(uint16_t* row, uint32_t x, const Vec3& c)
+	{
+		row[x * 4 + 0] = floatToHalf(c.x);
+		row[x * 4 + 1] = floatToHalf(c.y);
+		row[x * 4 + 2] = floatToHalf(c.z);
+		row[x * 4 + 3] = floatToHalf(1.0f);
 	}
 }

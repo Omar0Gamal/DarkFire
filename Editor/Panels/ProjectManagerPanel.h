@@ -38,6 +38,11 @@ namespace df::editor
 		int getSelectedProjectIndex() const noexcept { return m_selectedProjectIndex; }
 
 	private:
+		void drawHeaderAndActions();
+		void drawProjectList(float contentHeight);
+		void drawSelectedProjectActions(float contentHeight);
+		void drawNewProjectModal();
+		void createAndOpenNewProject();
 		std::vector<ProjectItem> m_discoveredProjects;
 		int m_selectedProjectIndex = 0;
 		bool m_showNewProjectModal = false;

@@ -57,7 +57,7 @@ Latest run (2026-12-17, Release, NVIDIA GeForce RTX 3050 Ti Laptop GPU, 1280×72
 
 ## Tests
 
-`Scripts\Test.bat Release` runs the [doctest](https://github.com/doctest/doctest) suite in `Tests/`: **202 test cases, 287,672 assertions, all passing** (4 skipped, one of them the thread-pool benchmark; 2026-12-18). Most tests run headless through the `NullRHI` backend ([`Engine/RHI/Null/NullRHI.h`](Engine/RHI/Null/NullRHI.h)); a few boot a real D3D11 device.
+`Scripts\Test.bat Release` runs the [doctest](https://github.com/doctest/doctest) suite in `Tests/`: **203 test cases, 287,683 assertions, all passing** (4 skipped, one of them the thread-pool benchmark; 2026-12-18). Most tests run headless through the `NullRHI` backend ([`Engine/RHI/Null/NullRHI.h`](Engine/RHI/Null/NullRHI.h)); a few boot a real D3D11 device.
 
 ## Features
 

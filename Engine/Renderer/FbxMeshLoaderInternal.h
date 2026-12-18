@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <cmath>
 #include <functional>
+#include <initializer_list>
 #include <cctype>
 
 #pragma warning(push)
@@ -125,65 +126,87 @@ namespace df::renderer
 		}
 	}
 
+	inline bool fbxTextureHasFile(const ufbx_texture* tex)
+	{
+		return tex && tex->filename.length > 0;
+	}
+
+	// File name (no directories) of an FBX texture reference; empty when there is none.
+	inline std::string fbxTextureFileName(const ufbx_texture* tex)
+	{
+		if (!fbxTextureHasFile(tex)) return "";
+		return std::filesystem::path(std::string(tex->filename.data, tex->filename.length)).filename().string();
+	}
+
+	// First "<stem><suffix>" the lookup knows, or empty.
+	inline std::string findStemVariant(const std::function<std::string(const std::string&)>& findInLookup,
+		const std::string& stem, std::initializer_list<const char*> suffixes)
+	{
+		for (const char* suffix : suffixes)
+		{
+			std::string found = findInLookup(stem + suffix);
+			if (!found.empty()) return found;
+		}
+		return "";
+	}
+
+	// Sponza curtains and fabrics share one roughness / metallic map per family.
+	inline std::string findSponzaFamilyMap(const std::function<std::string(const std::string&)>& findInLookup,
+		const std::string& stem, const char* kind)
+	{
+		const std::string lowerStem = toLower(stem);
+		if (lowerStem.starts_with("sponza_curtain_"))
+			return findInLookup(std::string("sponza_curtain_") + kind + ".png");
+		if (lowerStem.starts_with("sponza_fabric_")) return findInLookup(std::string("sponza_fabric_") + kind + ".png");
+		return "";
+	}
+
+	struct FbxSurfaceClass
+	{
+		bool isFoliage = false;
+		bool isCutout = false;
+		bool isCloth = false;
+	};
+
+	// Guesses foliage / alpha-cutout / cloth from words in the texture stem and material name.
+	inline FbxSurfaceClass classifyFbxSurface(const std::string& stem, const std::string& matName)
+	{
+		const std::string checkStr = toLower(stem) + " " + toLower(matName);
+		const auto has = [&](const char* word) { return checkStr.find(word) != std::string::npos; };
+		FbxSurfaceClass c;
+		c.isFoliage = has("plant") || has("thorn") || has("leaf") || has("leaves") || has("foliage") || has("ivy") ||
+					  has("vegetation") || has("branch") || has("bush") || has("grass") || has("tree");
+		c.isCutout = c.isFoliage || has("chain") || has("cutout") || has("alpha");
+		c.isCloth = has("curtain") || has("fabric") || has("cloth") || (has("flag") && !has("flagpole")) ||
+					has("banner") || has("tapestry") || has("drape");
+		return c;
+	}
+
+	// Resolves the submesh's textures (by FBX reference, then by "<stem>_<Kind>.png" naming) and encodes them in
+	// an "fbx_mat:" key for SceneRenderer::createFbxMaterial.
 	inline void resolveFbxSubmeshMaterial(const ufbx_material* mat, const std::string& matName,
 		const std::function<std::string(const std::string&)>& findInLookup, Submesh& sub)
 	{
 		std::string diffuseFilename;
-		if (mat)
-		{
-			if (mat->fbx.diffuse_color.texture && mat->fbx.diffuse_color.texture->filename.length > 0)
-			{
-				diffuseFilename = std::filesystem::path(std::string(mat->fbx.diffuse_color.texture->filename.data,
-															mat->fbx.diffuse_color.texture->filename.length))
-									  .filename()
-									  .string();
-			}
-			else if (mat->pbr.base_color.texture && mat->pbr.base_color.texture->filename.length > 0)
-			{
-				diffuseFilename = std::filesystem::path(std::string(mat->pbr.base_color.texture->filename.data,
-															mat->pbr.base_color.texture->filename.length))
-									  .filename()
-									  .string();
-			}
-		}
-
 		std::string normalFilename;
 		std::string bumpFilename;
 		std::string ambientFilename;
+		std::string specularFilename;
+		std::string emissiveFilename;
 		if (mat)
 		{
-			if (mat->fbx.normal_map.texture && mat->fbx.normal_map.texture->filename.length > 0)
-			{
-				normalFilename = std::filesystem::path(std::string(mat->fbx.normal_map.texture->filename.data,
-														   mat->fbx.normal_map.texture->filename.length))
-									 .filename()
-									 .string();
-			}
-			if (mat->fbx.bump.texture && mat->fbx.bump.texture->filename.length > 0)
-			{
-				bumpFilename = std::filesystem::path(
-					std::string(mat->fbx.bump.texture->filename.data, mat->fbx.bump.texture->filename.length))
-								   .filename()
-								   .string();
-			}
-			if (mat->fbx.ambient_color.texture && mat->fbx.ambient_color.texture->filename.length > 0)
-			{
-				ambientFilename = std::filesystem::path(std::string(mat->fbx.ambient_color.texture->filename.data,
-															mat->fbx.ambient_color.texture->filename.length))
-									  .filename()
-									  .string();
-			}
+			const ufbx_texture* diffuseTex = fbxTextureHasFile(mat->fbx.diffuse_color.texture)
+												 ? mat->fbx.diffuse_color.texture
+												 : mat->pbr.base_color.texture;
+			diffuseFilename = fbxTextureFileName(diffuseTex);
+			normalFilename = fbxTextureFileName(mat->fbx.normal_map.texture);
+			bumpFilename = fbxTextureFileName(mat->fbx.bump.texture);
+			ambientFilename = fbxTextureFileName(mat->fbx.ambient_color.texture);
+			// Packed metal-rough maps exported in the specular slot (Lumberyard/UE convention: G = roughness, B =
+			// metalness) and emission maps.
+			specularFilename = fbxTextureFileName(mat->fbx.specular_color.texture);
+			emissiveFilename = fbxTextureFileName(mat->fbx.emission_color.texture);
 		}
-
-		// Packed metal-rough maps exported in the specular slot (Lumberyard/UE convention: G = roughness, B =
-		// metalness) and emission maps.
-		auto texFile = [](const ufbx_texture* tex) -> std::string
-		{
-			if (!tex || tex->filename.length == 0) return "";
-			return std::filesystem::path(std::string(tex->filename.data, tex->filename.length)).filename().string();
-		};
-		std::string specularFilename = mat ? texFile(mat->fbx.specular_color.texture) : "";
-		std::string emissiveFilename = mat ? texFile(mat->fbx.emission_color.texture) : "";
 
 		std::string stem;
 		if (!diffuseFilename.empty()) stem = deriveTextureStem(diffuseFilename);
@@ -192,36 +215,20 @@ namespace df::renderer
 		std::string albedoFull;
 		if (!diffuseFilename.empty()) albedoFull = findInLookup(diffuseFilename);
 		if (albedoFull.empty() && !stem.empty())
-		{
-			albedoFull = findInLookup(stem + "_Albedo.png");
-			if (albedoFull.empty()) albedoFull = findInLookup(stem + "_diffuse.png");
-			if (albedoFull.empty()) albedoFull = findInLookup(stem + "_albedo.png");
-			if (albedoFull.empty()) albedoFull = findInLookup(stem + "_Diffuse.png");
-		}
+			albedoFull =
+				findStemVariant(findInLookup, stem, {"_Albedo.png", "_diffuse.png", "_albedo.png", "_Diffuse.png"});
 
 		std::string normalFull;
 		if (!normalFilename.empty()) normalFull = findInLookup(normalFilename);
 		if (normalFull.empty() && !bumpFilename.empty()) normalFull = findInLookup(bumpFilename);
 		if (normalFull.empty() && !stem.empty())
-		{
-			normalFull = findInLookup(stem + "_Normal.png");
-			if (normalFull.empty()) normalFull = findInLookup(stem + "_normal.png");
-			if (normalFull.empty()) normalFull = findInLookup(stem + "_ddn.png");
-		}
+			normalFull = findStemVariant(findInLookup, stem, {"_Normal.png", "_normal.png", "_ddn.png"});
 
 		std::string roughnessFull;
 		if (!stem.empty())
 		{
-			roughnessFull = findInLookup(stem + "_Roughness.png");
-			if (roughnessFull.empty()) roughnessFull = findInLookup(stem + "_roughness.png");
-			if (roughnessFull.empty())
-			{
-				std::string lowerStem = toLower(stem);
-				if (lowerStem.starts_with("sponza_curtain_"))
-					roughnessFull = findInLookup("sponza_curtain_roughness.png");
-				else if (lowerStem.starts_with("sponza_fabric_"))
-					roughnessFull = findInLookup("sponza_fabric_roughness.png");
-			}
+			roughnessFull = findStemVariant(findInLookup, stem, {"_Roughness.png", "_roughness.png"});
+			if (roughnessFull.empty()) roughnessFull = findSponzaFamilyMap(findInLookup, stem, "roughness");
 		}
 
 		std::string metallicFull;
@@ -231,36 +238,11 @@ namespace df::renderer
 		}
 		if (metallicFull.empty() && !stem.empty())
 		{
-			metallicFull = findInLookup(stem + "_Metallic.png");
-			if (metallicFull.empty()) metallicFull = findInLookup(stem + "_metallic.png");
-			if (metallicFull.empty())
-			{
-				std::string lowerStem = toLower(stem);
-				if (lowerStem.starts_with("sponza_curtain_"))
-					metallicFull = findInLookup("sponza_curtain_metallic.png");
-				else if (lowerStem.starts_with("sponza_fabric_"))
-					metallicFull = findInLookup("sponza_fabric_metallic.png");
-			}
+			metallicFull = findStemVariant(findInLookup, stem, {"_Metallic.png", "_metallic.png"});
+			if (metallicFull.empty()) metallicFull = findSponzaFamilyMap(findInLookup, stem, "metallic");
 		}
 
-		std::string checkStr = toLower(stem) + " " + toLower(matName);
-		bool isFoliage = (checkStr.find("plant") != std::string::npos || checkStr.find("thorn") != std::string::npos ||
-						  checkStr.find("leaf") != std::string::npos || checkStr.find("leaves") != std::string::npos ||
-						  checkStr.find("foliage") != std::string::npos || checkStr.find("ivy") != std::string::npos ||
-						  checkStr.find("vegetation") != std::string::npos ||
-						  checkStr.find("branch") != std::string::npos || checkStr.find("bush") != std::string::npos ||
-						  checkStr.find("grass") != std::string::npos || checkStr.find("tree") != std::string::npos);
-
-		bool isCutout =
-			isFoliage || (checkStr.find("chain") != std::string::npos || checkStr.find("cutout") != std::string::npos ||
-							 checkStr.find("alpha") != std::string::npos);
-
-		bool isCloth =
-			(checkStr.find("curtain") != std::string::npos || checkStr.find("fabric") != std::string::npos ||
-				checkStr.find("cloth") != std::string::npos ||
-				(checkStr.find("flag") != std::string::npos && checkStr.find("flagpole") == std::string::npos) ||
-				checkStr.find("banner") != std::string::npos || checkStr.find("tapestry") != std::string::npos ||
-				checkStr.find("drape") != std::string::npos);
+		const FbxSurfaceClass surface = classifyFbxSurface(stem, matName);
 
 		std::string metalRoughFull;
 		if (roughnessFull.empty() && metallicFull.empty() && !specularFilename.empty())
@@ -269,16 +251,16 @@ namespace df::renderer
 		}
 		std::string emissiveFull = emissiveFilename.empty() ? "" : findInLookup(emissiveFilename);
 
-		sub.isAlphaCutout = isCutout;
-		sub.isCloth = isCloth;
+		sub.isAlphaCutout = surface.isCutout;
+		sub.isCloth = surface.isCloth;
 		std::string matPath = "fbx_mat:" + matName + "|albedo=" + albedoFull + "|normal=" + normalFull +
 							  "|roughness=" + roughnessFull + "|metallic=" + metallicFull +
-							  "|cutout=" + (isCutout ? "1" : "0");
+							  "|cutout=" + (surface.isCutout ? "1" : "0");
 
 		if (!metalRoughFull.empty()) matPath += "|metalrough=" + metalRoughFull;
 		if (!emissiveFull.empty()) matPath += "|emissive=" + emissiveFull;
-		if (isFoliage) matPath += "|transmission=1";
-		if (isCloth) matPath += "|cloth=1";
+		if (surface.isFoliage) matPath += "|transmission=1";
+		if (surface.isCloth) matPath += "|cloth=1";
 		sub.defaultMaterialPath = std::move(matPath);
 	}
 

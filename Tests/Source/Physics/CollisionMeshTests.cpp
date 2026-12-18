@@ -215,116 +215,135 @@ TEST_CASE("Milestone 3.2: Deterministic Multi-Hit Queries, UUID Tie-Breaking & T
 	CHECK(overlapEntities[1].getUUID().value() == 200ULL);
 }
 
+namespace
+{
+	// 9x9 vertices on a gentle sine/cosine surface, two triangles per cell.
+	void buildWavyGrid(std::vector<Vector3>& vertices, std::vector<uint32_t>& indices)
+	{
+		for (int z = 0; z <= 8; ++z)
+		{
+			for (int x = 0; x <= 8; ++x)
+			{
+				float fx = static_cast<float>(x) - 4.0f;
+				float fz = static_cast<float>(z) - 4.0f;
+				float fy = std::sin(fx * 0.8f) * std::cos(fz * 0.8f) * 0.5f;
+				vertices.emplace_back(fx, fy, fz);
+			}
+		}
+
+		for (int z = 0; z < 8; ++z)
+		{
+			for (int x = 0; x < 8; ++x)
+			{
+				uint32_t i0 = static_cast<uint32_t>(z * 9 + x);
+				uint32_t i1 = static_cast<uint32_t>(z * 9 + (x + 1));
+				uint32_t i2 = static_cast<uint32_t>((z + 1) * 9 + x);
+				uint32_t i3 = static_cast<uint32_t>((z + 1) * 9 + (x + 1));
+
+				// Triangle 1
+				indices.push_back(i0);
+				indices.push_back(i1);
+				indices.push_back(i2);
+
+				// Triangle 2
+				indices.push_back(i1);
+				indices.push_back(i3);
+				indices.push_back(i2);
+			}
+		}
+	}
+
+	void checkBvhMatchesBruteForce(const BVH& bvh)
+	{
+		// Shoot 50 rays at varied angles: verify bvh.raycast and bvh.raycastBruteForce agree on hit/miss and outT
+		// within 1e-4f
+		uint32_t hitCount = 0;
+		for (int i = 0; i < 50; ++i)
+		{
+			float angle = static_cast<float>(i) * 0.25f;
+			Vector3 origin(std::cos(angle) * 3.0f, 5.0f, std::sin(angle) * 3.0f);
+			Vector3 target(std::sin(angle * 0.7f) * 2.0f, 0.0f, std::cos(angle * 0.7f) * 2.0f);
+			Vector3 dir = target - origin;
+			dir.Normalize();
+			float maxDist = 30.0f;
+
+			float tBvh = 0.0f;
+			Vector3 nBvh;
+			uint32_t triBvh = 0;
+			bool hitBvh = bvh.raycast(origin, dir, maxDist, tBvh, nBvh, triBvh);
+
+			float tBrute = 0.0f;
+			Vector3 nBrute;
+			uint32_t triBrute = 0;
+			bool hitBrute = bvh.raycastBruteForce(origin, dir, maxDist, tBrute, nBrute, triBrute);
+
+			CHECK(hitBvh == hitBrute);
+			if (hitBvh && hitBrute)
+			{
+				CHECK(tBvh == doctest::Approx(tBrute).epsilon(1e-4f));
+				++hitCount;
+			}
+		}
+		CHECK(hitCount > 0);
+	}
+
+	void checkSerializationRoundTrip(const BVH& bvh)
+	{
+		// Binary serialization & deserialization
+		std::vector<uint8_t> bytes;
+		CHECK(bvh.serialize(bytes) == true);
+		CHECK(!bytes.empty());
+
+		BVH loadedBvh;
+		CHECK(loadedBvh.deserialize(bytes.data(), bytes.size()) == true);
+		CHECK(loadedBvh.getTriangles().size() == bvh.getTriangles().size());
+
+		for (int i = 0; i < 20; ++i)
+		{
+			float angle = static_cast<float>(i) * 0.314f;
+			Vector3 origin(std::cos(angle) * 2.5f, 5.0f, std::sin(angle) * 2.5f);
+			Vector3 dir(0.0f, -1.0f, 0.0f);
+
+			float tOrig = 0.0f;
+			float tLoaded = 0.0f;
+			Vector3 nOrig;
+			Vector3 nLoaded;
+			uint32_t triOrig = 0;
+			uint32_t triLoaded = 0;
+
+			bool hOrig = bvh.raycast(origin, dir, 20.0f, tOrig, nOrig, triOrig);
+			bool hLoaded = loadedBvh.raycast(origin, dir, 20.0f, tLoaded, nLoaded, triLoaded);
+			CHECK(hOrig == hLoaded);
+			if (hOrig)
+			{
+				CHECK(tOrig == doctest::Approx(tLoaded).epsilon(1e-4f));
+			}
+		}
+
+		// Verify corrupted magic bytes return false
+		std::vector<uint8_t> corruptedBytes = bytes;
+		corruptedBytes[0] = 'X';
+		corruptedBytes[1] = 'Y';
+		BVH badBvh;
+		CHECK(badBvh.deserialize(corruptedBytes.data(), corruptedBytes.size()) == false);
+	}
+}
+
 TEST_CASE("Milestone 3.3: BVH vs Brute-Force Differential Raycasts, Binary Serialization & Capsule/Convex Narrowphase")
 {
 	// Construct a wavy 8x8 grid of 128 triangles (9x9 vertices)
 	std::vector<Vector3> vertices;
 	std::vector<uint32_t> indices;
 
-	for (int z = 0; z <= 8; ++z)
-	{
-		for (int x = 0; x <= 8; ++x)
-		{
-			float fx = static_cast<float>(x) - 4.0f;
-			float fz = static_cast<float>(z) - 4.0f;
-			float fy = std::sin(fx * 0.8f) * std::cos(fz * 0.8f) * 0.5f;
-			vertices.emplace_back(fx, fy, fz);
-		}
-	}
-
-	for (int z = 0; z < 8; ++z)
-	{
-		for (int x = 0; x < 8; ++x)
-		{
-			uint32_t i0 = static_cast<uint32_t>(z * 9 + x);
-			uint32_t i1 = static_cast<uint32_t>(z * 9 + (x + 1));
-			uint32_t i2 = static_cast<uint32_t>((z + 1) * 9 + x);
-			uint32_t i3 = static_cast<uint32_t>((z + 1) * 9 + (x + 1));
-
-			// Triangle 1
-			indices.push_back(i0);
-			indices.push_back(i1);
-			indices.push_back(i2);
-
-			// Triangle 2
-			indices.push_back(i1);
-			indices.push_back(i3);
-			indices.push_back(i2);
-		}
-	}
+	buildWavyGrid(vertices, indices);
 
 	BVH bvh;
 	bvh.build(vertices, indices);
 	REQUIRE(bvh.getTriangles().size() == 128);
 
-	// Shoot 50 rays at varied angles: verify bvh.raycast and bvh.raycastBruteForce agree on hit/miss and outT within
-	// 1e-4f
-	uint32_t hitCount = 0;
-	for (int i = 0; i < 50; ++i)
-	{
-		float angle = static_cast<float>(i) * 0.25f;
-		Vector3 origin(std::cos(angle) * 3.0f, 5.0f, std::sin(angle) * 3.0f);
-		Vector3 target(std::sin(angle * 0.7f) * 2.0f, 0.0f, std::cos(angle * 0.7f) * 2.0f);
-		Vector3 dir = target - origin;
-		dir.Normalize();
-		float maxDist = 30.0f;
+	checkBvhMatchesBruteForce(bvh);
 
-		float tBvh = 0.0f;
-		Vector3 nBvh;
-		uint32_t triBvh = 0;
-		bool hitBvh = bvh.raycast(origin, dir, maxDist, tBvh, nBvh, triBvh);
-
-		float tBrute = 0.0f;
-		Vector3 nBrute;
-		uint32_t triBrute = 0;
-		bool hitBrute = bvh.raycastBruteForce(origin, dir, maxDist, tBrute, nBrute, triBrute);
-
-		CHECK(hitBvh == hitBrute);
-		if (hitBvh && hitBrute)
-		{
-			CHECK(tBvh == doctest::Approx(tBrute).epsilon(1e-4f));
-			++hitCount;
-		}
-	}
-	CHECK(hitCount > 0);
-
-	// Binary serialization & deserialization
-	std::vector<uint8_t> bytes;
-	CHECK(bvh.serialize(bytes) == true);
-	CHECK(!bytes.empty());
-
-	BVH loadedBvh;
-	CHECK(loadedBvh.deserialize(bytes.data(), bytes.size()) == true);
-	CHECK(loadedBvh.getTriangles().size() == bvh.getTriangles().size());
-
-	for (int i = 0; i < 20; ++i)
-	{
-		float angle = static_cast<float>(i) * 0.314f;
-		Vector3 origin(std::cos(angle) * 2.5f, 5.0f, std::sin(angle) * 2.5f);
-		Vector3 dir(0.0f, -1.0f, 0.0f);
-
-		float tOrig = 0.0f;
-		float tLoaded = 0.0f;
-		Vector3 nOrig;
-		Vector3 nLoaded;
-		uint32_t triOrig = 0;
-		uint32_t triLoaded = 0;
-
-		bool hOrig = bvh.raycast(origin, dir, 20.0f, tOrig, nOrig, triOrig);
-		bool hLoaded = loadedBvh.raycast(origin, dir, 20.0f, tLoaded, nLoaded, triLoaded);
-		CHECK(hOrig == hLoaded);
-		if (hOrig)
-		{
-			CHECK(tOrig == doctest::Approx(tLoaded).epsilon(1e-4f));
-		}
-	}
-
-	// Verify corrupted magic bytes return false
-	std::vector<uint8_t> corruptedBytes = bytes;
-	corruptedBytes[0] = 'X';
-	corruptedBytes[1] = 'Y';
-	BVH badBvh;
-	CHECK(badBvh.deserialize(corruptedBytes.data(), corruptedBytes.size()) == false);
+	checkSerializationRoundTrip(bvh);
 
 	// Verify ComputeColliderWorldAABB for scaled/translated TriangleMesh collider computes full world AABB
 	auto colMesh = std::make_shared<CollisionMesh>();

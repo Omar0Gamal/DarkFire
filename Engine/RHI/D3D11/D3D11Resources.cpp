@@ -103,6 +103,60 @@ namespace df::rhi
 		return createTextureSubresources(desc, {});
 	}
 
+	namespace
+	{
+		std::vector<D3D11_SUBRESOURCE_DATA> toD3DSubresources(std::span<const SubresourceData> subresources)
+		{
+			std::vector<D3D11_SUBRESOURCE_DATA> d3dSub(subresources.size());
+			for (size_t i = 0; i < subresources.size(); ++i)
+			{
+				d3dSub[i].pSysMem = subresources[i].data;
+				d3dSub[i].SysMemPitch = subresources[i].rowPitch;
+				d3dSub[i].SysMemSlicePitch = subresources[i].slicePitch;
+			}
+			return d3dSub;
+		}
+
+		// Depth textures are created typeless so they can have both a depth view and a shader-resource view.
+		D3D11_TEXTURE2D_DESC texture2DDesc(const GpuTextureDesc& desc)
+		{
+			D3D11_TEXTURE2D_DESC tDesc{};
+			tDesc.Width = desc.width;
+			tDesc.Height = desc.height;
+			tDesc.MipLevels = desc.mipLevels;
+			tDesc.ArraySize = desc.arraySize;
+			tDesc.SampleDesc.Count = desc.sampleCount;
+			tDesc.SampleDesc.Quality = 0;
+			tDesc.Usage = toD3D11Usage(desc.usage);
+			tDesc.BindFlags = toD3D11BindFlags(desc.bindFlags);
+			if (hasFlag(desc.bindFlags, BufferBindFlags::UnorderedAccess))
+			{
+				tDesc.BindFlags |= D3D11_BIND_UNORDERED_ACCESS;
+			}
+			if (desc.usage == BufferUsage::Dynamic)
+			{
+				tDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+			}
+			else if (desc.usage == BufferUsage::Staging)
+			{
+				tDesc.CPUAccessFlags = D3D11_CPU_ACCESS_READ | D3D11_CPU_ACCESS_WRITE;
+			}
+			else
+			{
+				tDesc.CPUAccessFlags = 0;
+			}
+			if (desc.bindFlags & BufferBindFlags::DepthStencil)
+			{
+				tDesc.Format = toTypicalTypeless(desc.format);
+			}
+			else
+			{
+				tDesc.Format = toDXGIFormat(desc.format);
+			}
+			return tDesc;
+		}
+	}
+
 	Result<std::shared_ptr<IGpuTexture>, std::string> D3D11RHIDevice::createTextureSubresources(
 		const GpuTextureDesc& desc, std::span<const SubresourceData> subresources)
 	{
@@ -113,112 +167,13 @@ namespace df::rhi
 
 		if (desc.depth > 1)
 		{
-			D3D11_TEXTURE3D_DESC t3Desc{};
-			t3Desc.Width = desc.width;
-			t3Desc.Height = desc.height;
-			t3Desc.Depth = desc.depth;
-			t3Desc.MipLevels = desc.mipLevels;
-			t3Desc.Format = toDXGIFormat(desc.format);
-			t3Desc.Usage = toD3D11Usage(desc.usage);
-			t3Desc.BindFlags = toD3D11BindFlags(desc.bindFlags);
-			t3Desc.CPUAccessFlags = (desc.usage == BufferUsage::Dynamic) ? D3D11_CPU_ACCESS_WRITE : 0;
-
-			std::vector<D3D11_SUBRESOURCE_DATA> d3dSub;
-			if (!subresources.empty())
-			{
-				d3dSub.resize(subresources.size());
-				for (size_t i = 0; i < subresources.size(); ++i)
-				{
-					d3dSub[i].pSysMem = subresources[i].data;
-					d3dSub[i].SysMemPitch = subresources[i].rowPitch;
-					d3dSub[i].SysMemSlicePitch = subresources[i].slicePitch;
-				}
-			}
-
-			ComPtr<ID3D11Texture3D> texture3D;
-			const HRESULT hr =
-				m_device->CreateTexture3D(&t3Desc, d3dSub.empty() ? nullptr : d3dSub.data(), texture3D.GetAddressOf());
-			if (FAILED(hr))
-			{
-				return Result<std::shared_ptr<IGpuTexture>, std::string>::error(
-					"CreateTexture3D failed with HRESULT " + std::to_string(hr));
-			}
-
-			ComPtr<ID3D11ShaderResourceView> srv;
-			if (desc.bindFlags & BufferBindFlags::ShaderResource)
-			{
-				D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc{};
-				srvDesc.Format = toDXGIFormat(desc.format);
-				srvDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE3D;
-				srvDesc.Texture3D.MostDetailedMip = 0;
-				srvDesc.Texture3D.MipLevels = (desc.mipLevels > 0) ? desc.mipLevels : static_cast<UINT>(-1);
-				m_device->CreateShaderResourceView(texture3D.Get(), &srvDesc, srv.GetAddressOf());
-			}
-
-			ComPtr<ID3D11UnorderedAccessView> uav;
-			if (hasFlag(desc.bindFlags, BufferBindFlags::UnorderedAccess))
-			{
-				D3D11_UNORDERED_ACCESS_VIEW_DESC uavDesc{};
-				uavDesc.Format = toDXGIFormat(desc.format);
-				uavDesc.ViewDimension = D3D11_UAV_DIMENSION_TEXTURE3D;
-				uavDesc.Texture3D.MipSlice = 0;
-				uavDesc.Texture3D.FirstWSlice = 0;
-				uavDesc.Texture3D.WSize = desc.depth;
-				m_device->CreateUnorderedAccessView(texture3D.Get(), &uavDesc, uav.GetAddressOf());
-			}
-
-			return Result<std::shared_ptr<IGpuTexture>, std::string>::ok(
-				std::make_shared<D3D11Texture>(desc, texture3D, srv, nullptr, nullptr, uav));
+			return createTexture3DWithViews(desc, subresources);
 		}
 
-		D3D11_TEXTURE2D_DESC tDesc{};
-		tDesc.Width = desc.width;
-		tDesc.Height = desc.height;
-		tDesc.MipLevels = desc.mipLevels;
-		tDesc.ArraySize = desc.arraySize;
-		tDesc.SampleDesc.Count = desc.sampleCount;
-		tDesc.SampleDesc.Quality = 0;
-		tDesc.Usage = toD3D11Usage(desc.usage);
-		tDesc.BindFlags = toD3D11BindFlags(desc.bindFlags);
-		if (hasFlag(desc.bindFlags, BufferBindFlags::UnorderedAccess))
-		{
-			tDesc.BindFlags |= D3D11_BIND_UNORDERED_ACCESS;
-		}
-		if (desc.usage == BufferUsage::Dynamic)
-		{
-			tDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
-		}
-		else if (desc.usage == BufferUsage::Staging)
-		{
-			tDesc.CPUAccessFlags = D3D11_CPU_ACCESS_READ | D3D11_CPU_ACCESS_WRITE;
-		}
-		else
-		{
-			tDesc.CPUAccessFlags = 0;
-		}
-
+		const D3D11_TEXTURE2D_DESC tDesc = texture2DDesc(desc);
 		const bool isDepth = (desc.bindFlags & BufferBindFlags::DepthStencil);
-		if (isDepth)
-		{
-			// Depth buffers typeless (e.g. R32_TYPELESS with D32_FLOAT DSV and R32_FLOAT SRV)
-			tDesc.Format = toTypicalTypeless(desc.format);
-		}
-		else
-		{
-			tDesc.Format = toDXGIFormat(desc.format);
-		}
 
-		std::vector<D3D11_SUBRESOURCE_DATA> d3dSub;
-		if (!subresources.empty())
-		{
-			d3dSub.resize(subresources.size());
-			for (size_t i = 0; i < subresources.size(); ++i)
-			{
-				d3dSub[i].pSysMem = subresources[i].data;
-				d3dSub[i].SysMemPitch = subresources[i].rowPitch;
-				d3dSub[i].SysMemSlicePitch = subresources[i].slicePitch;
-			}
-		}
+		const std::vector<D3D11_SUBRESOURCE_DATA> d3dSub = toD3DSubresources(subresources);
 
 		ComPtr<ID3D11Texture2D> texture;
 		const HRESULT hr =
@@ -259,32 +214,87 @@ namespace df::rhi
 			m_device->CreateDepthStencilView(texture.Get(), &dsvDesc, dsv.GetAddressOf());
 		}
 
-		ComPtr<ID3D11UnorderedAccessView> uav;
 		std::vector<ComPtr<ID3D11UnorderedAccessView>> mipUAVs;
 		if (hasFlag(desc.bindFlags, BufferBindFlags::UnorderedAccess))
 		{
-			const uint32_t numMips = (desc.mipLevels > 0) ? desc.mipLevels : 1;
-			mipUAVs.resize(numMips);
-			for (uint32_t mip = 0; mip < numMips; ++mip)
-			{
-				D3D11_UNORDERED_ACCESS_VIEW_DESC uavDesc{};
-				uavDesc.Format = toDXGIFormat(desc.format);
-				uavDesc.ViewDimension = D3D11_UAV_DIMENSION_TEXTURE2D;
-				uavDesc.Texture2D.MipSlice = mip;
-				const HRESULT uavHr =
-					m_device->CreateUnorderedAccessView(texture.Get(), &uavDesc, mipUAVs[mip].GetAddressOf());
-				if (FAILED(uavHr))
-				{
-					DF_LOG_ERROR("RHI", "Failed to create UAV for texture mip {}: HRESULT 0x{:08X}", mip, uavHr);
-				}
-			}
-			if (!mipUAVs.empty())
-			{
-				uav = mipUAVs[0];
-			}
+			mipUAVs = createMipUAVs(texture.Get(), desc);
 		}
+		ComPtr<ID3D11UnorderedAccessView> uav = mipUAVs.empty() ? nullptr : mipUAVs[0];
 
 		return Result<std::shared_ptr<IGpuTexture>, std::string>::ok(
 			std::make_shared<D3D11Texture>(desc, texture, srv, rtv, dsv, uav, std::move(mipUAVs)));
+	}
+
+	Result<std::shared_ptr<IGpuTexture>, std::string> D3D11RHIDevice::createTexture3DWithViews(
+		const GpuTextureDesc& desc, std::span<const SubresourceData> subresources)
+	{
+		D3D11_TEXTURE3D_DESC t3Desc{};
+		t3Desc.Width = desc.width;
+		t3Desc.Height = desc.height;
+		t3Desc.Depth = desc.depth;
+		t3Desc.MipLevels = desc.mipLevels;
+		t3Desc.Format = toDXGIFormat(desc.format);
+		t3Desc.Usage = toD3D11Usage(desc.usage);
+		t3Desc.BindFlags = toD3D11BindFlags(desc.bindFlags);
+		t3Desc.CPUAccessFlags = (desc.usage == BufferUsage::Dynamic) ? D3D11_CPU_ACCESS_WRITE : 0;
+
+		const std::vector<D3D11_SUBRESOURCE_DATA> d3dSub = toD3DSubresources(subresources);
+
+		ComPtr<ID3D11Texture3D> texture3D;
+		const HRESULT hr =
+			m_device->CreateTexture3D(&t3Desc, d3dSub.empty() ? nullptr : d3dSub.data(), texture3D.GetAddressOf());
+		if (FAILED(hr))
+		{
+			return Result<std::shared_ptr<IGpuTexture>, std::string>::error(
+				"CreateTexture3D failed with HRESULT " + std::to_string(hr));
+		}
+
+		ComPtr<ID3D11ShaderResourceView> srv;
+		if (desc.bindFlags & BufferBindFlags::ShaderResource)
+		{
+			D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc{};
+			srvDesc.Format = toDXGIFormat(desc.format);
+			srvDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE3D;
+			srvDesc.Texture3D.MostDetailedMip = 0;
+			srvDesc.Texture3D.MipLevels = (desc.mipLevels > 0) ? desc.mipLevels : static_cast<UINT>(-1);
+			m_device->CreateShaderResourceView(texture3D.Get(), &srvDesc, srv.GetAddressOf());
+		}
+
+		ComPtr<ID3D11UnorderedAccessView> uav;
+		if (hasFlag(desc.bindFlags, BufferBindFlags::UnorderedAccess))
+		{
+			D3D11_UNORDERED_ACCESS_VIEW_DESC uavDesc{};
+			uavDesc.Format = toDXGIFormat(desc.format);
+			uavDesc.ViewDimension = D3D11_UAV_DIMENSION_TEXTURE3D;
+			uavDesc.Texture3D.MipSlice = 0;
+			uavDesc.Texture3D.FirstWSlice = 0;
+			uavDesc.Texture3D.WSize = desc.depth;
+			m_device->CreateUnorderedAccessView(texture3D.Get(), &uavDesc, uav.GetAddressOf());
+		}
+
+		return Result<std::shared_ptr<IGpuTexture>, std::string>::ok(
+			std::make_shared<D3D11Texture>(desc, texture3D, srv, nullptr, nullptr, uav));
+	}
+
+	// One UAV per mip; a mip whose view fails is logged and left empty.
+	std::vector<ComPtr<ID3D11UnorderedAccessView>> D3D11RHIDevice::createMipUAVs(ID3D11Texture2D* texture,
+		const GpuTextureDesc& desc)
+	{
+		std::vector<ComPtr<ID3D11UnorderedAccessView>> mipUAVs;
+		const uint32_t numMips = (desc.mipLevels > 0) ? desc.mipLevels : 1;
+		mipUAVs.resize(numMips);
+		for (uint32_t mip = 0; mip < numMips; ++mip)
+		{
+			D3D11_UNORDERED_ACCESS_VIEW_DESC uavDesc{};
+			uavDesc.Format = toDXGIFormat(desc.format);
+			uavDesc.ViewDimension = D3D11_UAV_DIMENSION_TEXTURE2D;
+			uavDesc.Texture2D.MipSlice = mip;
+			const HRESULT uavHr = m_device->CreateUnorderedAccessView(texture, &uavDesc, mipUAVs[mip].GetAddressOf());
+			if (FAILED(uavHr))
+			{
+				DF_LOG_ERROR("RHI", "Failed to create UAV for texture mip {}: HRESULT 0x{:08X}", mip, uavHr);
+			}
+		}
+		return mipUAVs;
 	}
 }

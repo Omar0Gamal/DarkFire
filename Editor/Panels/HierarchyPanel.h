@@ -38,6 +38,13 @@ namespace df::editor
 		void drawEntityNode(df::Entity entity);
 		void drawContextMenu(df::Entity entity);
 		void drawPanelContextMenu();
+		void registerNewEntity(df::Entity ent);
+		void drawLightMenu();
+		void draw3DObjectMenu();
+		void drawEnvironmentMenu();
+		bool drawNodeTypeList();
+		void drawEntityRowControls(df::Entity entity, bool isVisible, bool isLocked);
+		void handleEntityClick(df::Entity entity);
 		void drawAddNodeModal();
 		void handleEntityDragDrop(df::Entity entity);
 		void handlePanelDragDrop();

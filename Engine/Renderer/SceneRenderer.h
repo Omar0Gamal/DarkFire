@@ -21,6 +21,12 @@
 #include <vector>
 #include <functional>
 
+namespace DirectX
+{
+	class ScratchImage;
+	struct TexMetadata;
+}
+
 namespace df::renderer::detail
 {
 	struct DDGIBVHSourceMesh;
@@ -115,6 +121,7 @@ namespace df::renderer
 		const GpuMesh& getOrCreateTerrainMesh(const df::TerrainComponent& tc);
 		const GpuMesh& getOrCreateWaterMesh(const df::WaterComponent& wc);
 		std::shared_ptr<Material> getOrCreateMaterial(const std::string& materialPath);
+		std::shared_ptr<Material> createFbxMaterial(const std::string& encodedKey);
 		TexturePtr getOrCreateTexture(const std::string& texturePath, bool sRGB = false);
 		TexturePtr getOrCreateORMTexture(const std::string& roughnessPath, const std::string& metallicPath);
 		void preloadSceneAssets(const RenderScene& scene, const InitProgressCallback& progressCb = {});
@@ -204,7 +211,18 @@ namespace df::renderer
 			LightData& ld);
 		bool renderPointLightShadow(const RenderScene& scene, const RenderLight& l, uint32_t i, LightData& ld);
 		void renderShadowCasters(const RenderScene& scene, const math::Matrix& vp, uint32_t cascadeIdx);
+		void collectShadowDrawItems(const RenderScene& scene, const math::Matrix& vp);
+		void addShadowSubmeshItems(const RenderMeshInstance& mesh, const GpuMesh& gpuMesh,
+			const std::vector<Submesh>& lodSubmeshes, const math::Matrix& worldLightVP);
+		void drawShadowBatches();
+		void bindShadowBatchState(const BatchedDrawCall& batch);
 		void passDepthPrepass(const RenderScene& scene);
+		void drawMeshDepth(const RenderScene& scene, const RenderMeshInstance& mesh);
+		void drawSubmeshesDepth(const RenderScene& scene, const RenderMeshInstance& mesh,
+			const std::vector<Submesh>& submeshes);
+		void drawCutoutSubmeshDepth(Material* mat, const Submesh& sub);
+		void drawTerrainGeometry(const RenderScene& scene);
+		void copyDepthForContactShadows(const RenderScene& scene);
 		void passSSAO(const RenderScene& scene, const RenderView& view);
 		void passOpaque(const RenderScene& scene);
 		void beginOpaqueTargets(const RenderScene& scene);
@@ -214,16 +232,32 @@ namespace df::renderer
 		void bindOpaqueEnvironmentResources(const RenderScene& scene);
 		void prepareOpaqueBatches();
 		void drawOpaqueBatches(bool useTessellation);
+		void drawBatchGeometry(const BatchedDrawCall& batch, bool useTessellation);
+		void uploadDrawCacheInstances();
 		void bindOpaqueBatchMaterial(Material* mat, bool useTessellation);
 		void unbindOpaqueResources();
 		void passGBuffer(const RenderScene& scene);
+		void clearGBufferTargets(const RenderScene& scene);
+		bool bindGBufferPipeline(const RenderScene& scene);
 		void passDecals(const RenderScene& scene, bool isDeferred);
 		void passDeferredLighting(const RenderScene& scene);
 		void passSkybox(const RenderScene& scene);
 		void passTerrain(const RenderScene& scene);
 		void passFoliage(const RenderScene& scene);
+		void bindFoliageResources(const RenderScene& scene);
+		uint32_t uploadFoliageInstances(const RenderFoliageInstance& fi, std::vector<GrassInstanceData> instances);
+		void drawFoliagePatch(const RenderFoliageInstance& fi, uint32_t count);
 		void passWater(const RenderScene& scene);
+		void copyHdrForRefraction();
+		void bindWaterPipeline(const RenderScene& scene);
+		void drawWaterSurface(const RenderWaterInstance& wi);
+		// Skybox texture, else the texture at skyboxTexturePath, else procedural IBL, else black.
+		std::shared_ptr<rhi::IGpuTexture> resolveSkyTexture(const RenderScene& scene);
 		void passTransparent(const RenderScene& scene);
+		void bindTransparentPipeline(const RenderScene& scene);
+		void drawTransparentMesh(const RenderMeshInstance& mesh);
+		void drawParticleBillboard(const RenderParticleInstance& p, const math::Vector3& camR,
+			const math::Vector3& camU, const math::Vector3& camF);
 		void passDebugLines(const RenderScene& scene, const RenderView& view);
 		void passHiZBuild();
 		void passSSR(const RenderScene& scene, const RenderView& view);
@@ -246,6 +280,16 @@ namespace df::renderer
 		void passBloom(const RenderScene& scene);
 		void passLocalExposure(const RenderScene& scene);
 		void passTonemap(const RenderScene& scene, const RenderView& view, const TexturePtr& destination);
+		struct TonemapInputFlags
+		{
+			bool useLocalExposure = false;
+			bool useGpuAutoExposure = false;
+		};
+		TonemapInputFlags bindTonemapInputs(const RenderScene& scene,
+			const std::shared_ptr<rhi::IPixelShader>& psToUse);
+		CBPostProcess makeTonemapConstants(const RenderScene& scene, const RenderView& view,
+			const TonemapInputFlags& flags);
+		void unbindTonemapInputs();
 		void passFXAA(const RenderScene& scene, const TexturePtr& source, const TexturePtr& destination);
 		void passTAA(const RenderScene& scene, const RenderView& view);
 		void passPostProcess(const RenderScene& scene, const RenderView& view);
@@ -253,6 +297,21 @@ namespace df::renderer
 
 	public:
 		static float halton(uint32_t index, uint32_t base);
+		void loadBakedProbe(const std::string& bakedPath);
+		std::shared_ptr<rhi::IGpuTexture> uploadOrmTexture(const std::string& cacheKey,
+			const DirectX::ScratchImage& finalScratch);
+		void loadGraphicsShaders();
+		void createVolumeAndProbeTextures();
+		void createDebugAndInstanceBuffers();
+		void createDefaultTextures();
+		void seedBuiltinMeshes();
+		void createBloomAndExposureChains(uint32_t width, uint32_t height);
+		void bindFrameSamplers();
+		void updateFrameConstants();
+		math::Matrix updateViewConstants(const RenderScene& scene, const RenderView& view);
+		uint32_t updatePassConstants(const RenderScene& scene);
+		void updateLightsBuffer(const RenderScene& scene, uint32_t lightCount);
+		void recordFrameStats();
 		void setTAAEnabled(bool enabled) noexcept { m_temporal.enableTAA = enabled; }
 		[[nodiscard]] bool isTAAEnabled() const noexcept { return m_temporal.enableTAA; }
 		[[nodiscard]] TexturePtr getVelocityTexture() const noexcept { return m_targets.velocityTexture; }
@@ -262,6 +321,9 @@ namespace df::renderer
 	private:
 		GpuMesh createGpuMesh(const MeshData& meshData);
 		void cacheTextureAverageAlbedo(const std::string& texturePath, const void* scratchImage, bool sRGB);
+		TexturePtr uploadCompressedTexture(const std::string& texturePath, const std::string& cacheKey,
+			const DirectX::ScratchImage& scratchImage, const DirectX::TexMetadata& metadata, rhi::PixelFormat format,
+			bool sRGB);
 		[[nodiscard]] math::Vector3 getTextureAverageAlbedo(const std::string& texturePath) const;
 		void buildGpuMeshDDGIBVH(const MeshData& meshData, GpuMesh& gpu);
 	};

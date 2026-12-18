@@ -15,6 +15,29 @@ namespace df::renderer
 			return;
 		}
 
+		clearGBufferTargets(scene);
+		const bool useTessellation = bindGBufferPipeline(scene);
+
+		// Same draw list, batching and per-batch material binding as the forward opaque pass.
+		collectOpaqueDrawItems(scene);
+		if (!m_drawCache.drawItems.empty())
+		{
+			prepareOpaqueBatches();
+			drawOpaqueBatches(useTessellation);
+			m_context->setShaderResourceBufferVS(0, nullptr);
+		}
+
+		m_context->setHullShader(nullptr);
+		m_context->setDomainShader(nullptr);
+		m_context->setPrimitiveTopology(rhi::PrimitiveTopology::TriangleList);
+		m_context->setRenderTargets({}, nullptr);
+
+		copyDepthForContactShadows(scene);
+	}
+
+	// Clears the G-buffer, depth and HDR targets and binds them with the full-screen viewport.
+	void SceneRenderer::clearGBufferTargets(const RenderScene& scene)
+	{
 		Color envClearColor(scene.environment.ambientColor.x * scene.environment.skyIntensity * 0.35f,
 			scene.environment.ambientColor.y * scene.environment.skyIntensity * 0.38f,
 			scene.environment.ambientColor.z * scene.environment.skyIntensity * 0.44f, 1.0f);
@@ -34,8 +57,13 @@ namespace df::renderer
 
 		rhi::Viewport fullVp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
 		m_context->setViewport(fullVp);
+	}
 
-		bool useTessellation = scene.environment.enableTessellation && m_shaders.hsStandard && m_shaders.dsStandard;
+	// Binds the G-buffer shaders, states, samplers and default material textures. Returns whether tessellation is on.
+	bool SceneRenderer::bindGBufferPipeline(const RenderScene& scene)
+	{
+		const bool useTessellation =
+			scene.environment.enableTessellation && m_shaders.hsStandard && m_shaders.dsStandard;
 		m_context->setPrimitiveTopology(
 			useTessellation ? rhi::PrimitiveTopology::PatchList3ControlPoints : rhi::PrimitiveTopology::TriangleList);
 		if (m_shaders.inputLayout) m_context->setInputLayout(m_shaders.inputLayout);
@@ -74,275 +102,7 @@ namespace df::renderer
 		if (m_defaults.defaultMRTexture)
 			m_context->setShaderResourcePS(DF_SLOT_TEX_METALLIC_ROUGHNESS, m_defaults.defaultMRTexture);
 		if (m_defaults.blackTexture) m_context->setShaderResourcePS(DF_SLOT_TEX_EMISSIVE, m_defaults.blackTexture);
-
-		m_drawCache.drawItems.clear();
-
-		for (const auto& mesh : scene.meshes)
-		{
-			if (mesh.layer == RenderLayer::Opaque || mesh.layer == RenderLayer::AlphaTest)
-			{
-				const GpuMesh& gpu = getOrCreateMesh(mesh.meshPath);
-				if (!gpu.vertexBuffer || !gpu.indexBuffer) continue;
-
-				uint32_t totalIdxCount = 0;
-				const auto& submeshes =
-					selectLodSubmeshes(gpu, mesh.distanceToCamera, scene.environment.meshLodBias, totalIdxCount);
-
-				if (!submeshes.empty())
-				{
-					math::Matrix worldViewProj = mesh.world * scene.camera.viewProjMatrix;
-
-					for (const auto& sub : submeshes)
-					{
-						if (sub.indexCount == 0) continue;
-
-						DirectX::XMFLOAT3 corners[8];
-						sub.localBounds.GetCorners(corners);
-						bool allNegX = true, allPosX = true;
-						bool allNegY = true, allPosY = true;
-						bool allNegZ = true, allPosZ = true;
-
-						for (int i = 0; i < 8; ++i)
-						{
-							math::Vector4 p(corners[i].x, corners[i].y, corners[i].z, 1.0f);
-							math::Vector4 clip = math::Vector4::Transform(p, worldViewProj);
-							if (clip.x >= -clip.w) allNegX = false;
-							if (clip.x <= clip.w) allPosX = false;
-							if (clip.y >= -clip.w) allNegY = false;
-							if (clip.y <= clip.w) allPosY = false;
-							if (clip.z >= 0.0f) allNegZ = false;
-							if (clip.z <= clip.w) allPosZ = false;
-						}
-
-						if (allNegX || allPosX || allNegY || allPosY || allNegZ || allPosZ)
-						{
-							continue;
-						}
-
-						const bool hasMeshOverride = !mesh.materialPath.empty() &&
-													 mesh.materialPath != "/engine/Content/Default.mat" &&
-													 mesh.materialPath != "Default.mat";
-						Material* mat =
-							hasMeshOverride
-								? (mesh.material ? mesh.material.get() : getOrCreateMaterial(mesh.materialPath).get())
-								: (sub.resolvedDefaultMaterial ? sub.resolvedDefaultMaterial : mesh.material.get());
-
-						RenderLayer subLayer = sub.isAlphaCutout ? RenderLayer::AlphaTest : mesh.layer;
-
-						DrawItem item{};
-						item.shaderVariantId = 0;
-						item.materialId = mat ? static_cast<uint32_t>(reinterpret_cast<uintptr_t>(mat) & 0xFFFF) : 0;
-						item.meshId =
-							static_cast<uint32_t>(reinterpret_cast<uintptr_t>(gpu.vertexBuffer.get()) & 0xFFFF);
-						item.indexCount = sub.indexCount;
-						item.startIndexLocation = sub.startIndexLocation;
-						item.baseVertexLocation = sub.baseVertexLocation;
-						item.instanceData.world = mesh.world;
-						item.instanceData.invWorld = mesh.world.Invert();
-						item.instanceData.entityId = mesh.entityId;
-						item.instanceData.lodBlend = 0.0f;
-						item.resolvedMesh = &gpu;
-						item.resolvedMaterial = mat;
-						item.sortKey = DrawItem::makeSortKey(subLayer, item.shaderVariantId, item.materialId,
-							item.meshId, mesh.distanceToCamera);
-
-						m_drawCache.drawItems.push_back(item);
-					}
-				}
-				else
-				{
-					uint32_t idxCount = totalIdxCount > 0 ? totalIdxCount : gpu.indexCount;
-					if (idxCount == 0) continue;
-					const auto mat = mesh.material ? mesh.material : getOrCreateMaterial(mesh.materialPath);
-
-					DrawItem item{};
-					item.shaderVariantId = 0;
-					item.materialId = mat ? static_cast<uint32_t>(reinterpret_cast<uintptr_t>(mat.get()) & 0xFFFF) : 0;
-					item.meshId = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(gpu.vertexBuffer.get()) & 0xFFFF);
-					item.indexCount = idxCount;
-					item.startIndexLocation = 0;
-					item.baseVertexLocation = 0;
-					item.instanceData.world = mesh.world;
-					item.instanceData.invWorld = mesh.world.Invert();
-					item.instanceData.entityId = mesh.entityId;
-					item.instanceData.lodBlend = 0.0f;
-					item.resolvedMesh = &gpu;
-					item.resolvedMaterial = mat.get();
-					item.sortKey = DrawItem::makeSortKey(mesh.layer, item.shaderVariantId, item.materialId, item.meshId,
-						mesh.distanceToCamera);
-
-					m_drawCache.drawItems.push_back(item);
-				}
-			}
-		}
-
-		if (!m_drawCache.drawItems.empty())
-		{
-			// Sort and batch directly in-place with zero per-frame allocations
-			std::sort(m_drawCache.drawItems.begin(), m_drawCache.drawItems.end());
-
-			batchDrawItems(m_drawCache.drawItems, m_drawCache.instances, m_drawCache.batches);
-			m_stats.batchCount += static_cast<uint32_t>(m_drawCache.batches.size());
-			m_stats.instanceCount += static_cast<uint32_t>(m_drawCache.instances.size());
-
-			if (!m_drawCache.instances.empty() && m_drawCache.gpuInstanceBuffer)
-			{
-				if (m_drawCache.instances.size() > m_drawCache.gpuInstanceBufferCapacity)
-				{
-					m_drawCache.gpuInstanceBufferCapacity = static_cast<uint32_t>(m_drawCache.instances.size() * 2);
-					rhi::GpuBufferDesc instBufDesc{};
-					instBufDesc.size = m_drawCache.gpuInstanceBufferCapacity * sizeof(InstanceData);
-					instBufDesc.usage = rhi::BufferUsage::Default;
-					instBufDesc.bindFlags = rhi::BufferBindFlags::ShaderResource;
-					instBufDesc.structureByteStride = sizeof(InstanceData);
-					auto instBufRes = m_device.createBuffer(instBufDesc);
-					if (instBufRes.isOk()) m_drawCache.gpuInstanceBuffer = *instBufRes;
-				}
-				m_context->updateSubresource(m_drawCache.gpuInstanceBuffer, m_drawCache.instances.data(),
-					m_drawCache.instances.size() * sizeof(InstanceData));
-			}
-
-			const rhi::IGpuBuffer* lastVB = nullptr;
-			const rhi::IGpuBuffer* lastIB = nullptr;
-
-			for (const auto& batch : m_drawCache.batches)
-			{
-				const GpuMesh* gpuMesh = batch.resolvedMesh;
-				if (!gpuMesh || !gpuMesh->vertexBuffer || !gpuMesh->indexBuffer || batch.indexCount == 0) continue;
-
-				Material* mat = batch.resolvedMaterial;
-				if (mat)
-				{
-					if (mat->isTwoSided() || mat->getCullMode() == rhi::CullMode::None)
-					{
-						m_context->setRasterizerState(m_states.rsCullNone);
-					}
-					else
-					{
-						m_context->setRasterizerState(m_states.rsSolid);
-					}
-
-					if (m_cb.material)
-					{
-						CBPerMaterial matData = mat->getBufferData();
-						m_context->updateSubresource(m_cb.material, &matData, sizeof(CBPerMaterial));
-						m_context->setConstantBufferPS(DF_SLOT_CB_PER_MATERIAL, m_cb.material);
-						m_context->setConstantBufferVS(DF_SLOT_CB_PER_MATERIAL, m_cb.material);
-						if (useTessellation)
-						{
-							m_context->setConstantBufferDS(DF_SLOT_CB_PER_MATERIAL, m_cb.material);
-						}
-					}
-
-					auto albedoTex = mat->getAlbedoTexture() ? mat->getAlbedoTexture() : m_defaults.whiteTexture;
-					auto normalTex = mat->getNormalTexture() ? mat->getNormalTexture() : m_defaults.flatNormalTexture;
-					auto mrTex = mat->getMetallicRoughnessTexture() ? mat->getMetallicRoughnessTexture()
-																	: m_defaults.defaultMRTexture;
-					auto emissiveTex = mat->getEmissiveTexture() ? mat->getEmissiveTexture() : m_defaults.blackTexture;
-					auto occlusionTex =
-						mat->getOcclusionTexture() ? mat->getOcclusionTexture() : m_defaults.whiteTexture;
-					auto detailTex = mat->getDetailTexture() ? mat->getDetailTexture() : m_defaults.flatNormalTexture;
-
-					if (albedoTex) m_context->setShaderResourcePS(DF_SLOT_TEX_ALBEDO, albedoTex);
-					if (normalTex) m_context->setShaderResourcePS(DF_SLOT_TEX_NORMAL, normalTex);
-					if (mrTex) m_context->setShaderResourcePS(DF_SLOT_TEX_METALLIC_ROUGHNESS, mrTex);
-					if (emissiveTex) m_context->setShaderResourcePS(DF_SLOT_TEX_EMISSIVE, emissiveTex);
-					if (occlusionTex) m_context->setShaderResourcePS(DF_SLOT_TEX_OCCLUSION, occlusionTex);
-					if (detailTex) m_context->setShaderResourcePS(DF_SLOT_TEX_DETAIL, detailTex);
-				}
-				else
-				{
-					m_context->setRasterizerState(m_states.rsSolid);
-				}
-
-				if (gpuMesh->vertexBuffer.get() != lastVB)
-				{
-					m_context->setVertexBuffer(0, gpuMesh->vertexBuffer, sizeof(VertexMesh), 0);
-					lastVB = gpuMesh->vertexBuffer.get();
-				}
-				if (gpuMesh->indexBuffer.get() != lastIB)
-				{
-					m_context->setIndexBuffer(gpuMesh->indexBuffer, rhi::PixelFormat::R32_UINT, 0);
-					lastIB = gpuMesh->indexBuffer.get();
-				}
-
-				if (!useTessellation && batch.instanceCount > 1 && m_drawCache.gpuInstanceBuffer)
-				{
-					m_context->setShaderResourceBufferVS(0, m_drawCache.gpuInstanceBuffer);
-
-					CBPerObject obj{};
-					const auto& firstInst = m_drawCache.instances[batch.firstInstanceIndex];
-					obj.worldMatrix = firstInst.world;
-					obj.invWorldMatrix = firstInst.invWorld;
-					obj.entityId = firstInst.entityId;
-					obj.lodBlend = firstInst.lodBlend;
-					obj.useGpuInstanceBuffer = 1;
-					obj.firstInstanceOffset = batch.firstInstanceIndex;
-
-					auto alloc = m_uploadRing.allocate(sizeof(CBPerObject), &obj);
-					if (alloc.isValid())
-					{
-						m_context->setConstantBufferSubrangeVS(DF_SLOT_CB_PER_OBJECT, alloc.buffer,
-							alloc.firstConstant16, alloc.numConstants16);
-					}
-
-					m_context->drawIndexedInstanced(batch.indexCount, batch.instanceCount, batch.startIndexLocation,
-						batch.baseVertexLocation, 0);
-					m_stats.drawCallCount++;
-				}
-				else
-				{
-					m_context->setShaderResourceBufferVS(0, nullptr);
-					for (uint32_t i = 0; i < batch.instanceCount; ++i)
-					{
-						const auto& inst = m_drawCache.instances[batch.firstInstanceIndex + i];
-
-						CBPerObject obj{};
-						obj.worldMatrix = inst.world;
-						obj.invWorldMatrix = inst.invWorld;
-						obj.entityId = inst.entityId;
-						obj.lodBlend = inst.lodBlend;
-						obj.useGpuInstanceBuffer = 0;
-						obj.firstInstanceOffset = 0;
-
-						auto alloc = m_uploadRing.allocate(sizeof(CBPerObject), &obj);
-						if (alloc.isValid())
-						{
-							m_context->setConstantBufferSubrangeVS(DF_SLOT_CB_PER_OBJECT, alloc.buffer,
-								alloc.firstConstant16, alloc.numConstants16);
-							if (useTessellation)
-							{
-								m_context->setConstantBufferSubrangeDS(DF_SLOT_CB_PER_OBJECT, alloc.buffer,
-									alloc.firstConstant16, alloc.numConstants16);
-							}
-						}
-
-						m_context->drawIndexed(batch.indexCount, batch.startIndexLocation, batch.baseVertexLocation);
-						m_stats.drawCallCount++;
-					}
-				}
-			}
-			m_context->setShaderResourceBufferVS(0, nullptr);
-		}
-
-		m_context->setHullShader(nullptr);
-		m_context->setDomainShader(nullptr);
-		m_context->setPrimitiveTopology(rhi::PrimitiveTopology::TriangleList);
-		m_context->setRenderTargets({}, nullptr);
-
-		if (scene.environment.enableContactShadows && m_targets.depthCopyTexture && m_targets.depthTexture)
-		{
-			auto* nativeCtx = static_cast<ID3D11DeviceContext*>(m_device.getNativeContext());
-			if (nativeCtx)
-			{
-				auto* dstRes = static_cast<ID3D11Resource*>(m_targets.depthCopyTexture->getNativeHandle());
-				auto* srcRes = static_cast<ID3D11Resource*>(m_targets.depthTexture->getNativeHandle());
-				if (dstRes && srcRes)
-				{
-					nativeCtx->CopyResource(dstRes, srcRes);
-				}
-			}
-		}
+		return useTessellation;
 	}
 
 	void SceneRenderer::passDeferredLighting(const RenderScene& scene)
@@ -392,16 +152,7 @@ namespace df::renderer
 		if (m_lighting.clusterLightIndices)
 			m_context->setShaderResourceBufferPS(DF_SLOT_BUF_CLUSTER_INDICES, m_lighting.clusterLightIndices);
 
-		std::shared_ptr<rhi::IGpuTexture> skyTex = scene.environment.skyboxTexture;
-		if (!skyTex && !scene.environment.skyboxTexturePath.empty())
-		{
-			skyTex = getOrCreateTexture(scene.environment.skyboxTexturePath);
-		}
-		if (!skyTex)
-		{
-			skyTex =
-				m_environment.proceduralEnvIBLTexture ? m_environment.proceduralEnvIBLTexture : m_defaults.blackTexture;
-		}
+		std::shared_ptr<rhi::IGpuTexture> skyTex = resolveSkyTexture(scene);
 		if (skyTex) m_context->setShaderResourcePS(DF_SLOT_TEX_SKY_EQUIRECT, skyTex);
 
 		const bool useExplicitSkyboxIBL =

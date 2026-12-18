@@ -180,37 +180,7 @@ namespace GraphicsTest3D
 
 		if (m_scene)
 		{
-			auto ppView = m_scene->view<df::PostProcessingComponent>();
-			for (auto e : ppView)
-			{
-				auto& pp = ppView.get<df::PostProcessingComponent>(e);
-				if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F3))
-					pp.enableShadows = !pp.enableShadows;
-				if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F4)) pp.enableSSAO = !pp.enableSSAO;
-				if (m_milestones.getInputMap().isActionJustPressed("ToggleRenderPath") ||
-					df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F5))
-				{
-					pp.renderPipeline = (pp.renderPipeline == 0) ? 1 : 0;
-				}
-				if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F6)) pp.enablePCSS = !pp.enablePCSS;
-				if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F7))
-					pp.enableTessellation = !pp.enableTessellation;
-				if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F8)) pp.enableBloom = !pp.enableBloom;
-				if (m_milestones.getInputMap().isActionJustPressed("CycleEnvironment") ||
-					df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F9))
-				{
-					pp.enableSSR = !pp.enableSSR;
-				}
-				if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F10))
-					pp.enableTonemapping = !pp.enableTonemapping;
-				if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F11)) pp.enableFXAA = !pp.enableFXAA;
-				if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F12)) pp.enableTAA = !pp.enableTAA;
-
-				if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::C))
-					pp.enableGpuCulling = !pp.enableGpuCulling;
-
-				m_currentDebugView = pp.debugView;
-			}
+			handleRenderToggleKeys();
 		}
 
 		// 2. Camera: scripted demo path (if active), otherwise the manual flycam
@@ -218,55 +188,97 @@ namespace GraphicsTest3D
 		updateFlycam(deltaTime);
 
 		// 3. Rolling FPS & 1% Low FPS Tracking
-		if (deltaTime > 0.0f && deltaTime < 0.5f)
+		recordFrameTime(deltaTime);
+		updateTelemetryBanner(deltaTime);
+	}
+
+	// F3-F12 and C toggle post-process features on every PostProcessingComponent; F5 also swaps render paths.
+	void BenchmarkController::handleRenderToggleKeys()
+	{
+		auto ppView = m_scene->view<df::PostProcessingComponent>();
+		for (auto e : ppView)
 		{
-			m_frameTimes[m_frameIndex] = deltaTime;
-			m_frameIndex = (m_frameIndex + 1) % m_frameTimes.size();
-			if (m_frameCount < m_frameTimes.size())
+			auto& pp = ppView.get<df::PostProcessingComponent>(e);
+			if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F3)) pp.enableShadows = !pp.enableShadows;
+			if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F4)) pp.enableSSAO = !pp.enableSSAO;
+			if (m_milestones.getInputMap().isActionJustPressed("ToggleRenderPath") ||
+				df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F5))
 			{
-				m_frameCount++;
+				pp.renderPipeline = (pp.renderPipeline == 0) ? 1 : 0;
 			}
+			if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F6)) pp.enablePCSS = !pp.enablePCSS;
+			if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F7))
+				pp.enableTessellation = !pp.enableTessellation;
+			if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F8)) pp.enableBloom = !pp.enableBloom;
+			if (m_milestones.getInputMap().isActionJustPressed("CycleEnvironment") ||
+				df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F9))
+			{
+				pp.enableSSR = !pp.enableSSR;
+			}
+			if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F10))
+				pp.enableTonemapping = !pp.enableTonemapping;
+			if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F11)) pp.enableFXAA = !pp.enableFXAA;
+			if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F12)) pp.enableTAA = !pp.enableTAA;
+
+			if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::C))
+				pp.enableGpuCulling = !pp.enableGpuCulling;
+
+			m_currentDebugView = pp.debugView;
 		}
+	}
 
-		m_uiUpdateTimer += deltaTime;
-		if (m_uiUpdateTimer >= 0.15f && m_frameCount > 0)
+	// Ring buffer of the last frame times; hitches over 0.5 s are ignored.
+	void BenchmarkController::recordFrameTime(float deltaTime)
+	{
+		if (!(deltaTime > 0.0f && deltaTime < 0.5f)) return;
+		m_frameTimes[m_frameIndex] = deltaTime;
+		m_frameIndex = (m_frameIndex + 1) % m_frameTimes.size();
+		if (m_frameCount < m_frameTimes.size())
 		{
-			m_uiUpdateTimer = 0.0f;
+			m_frameCount++;
+		}
+	}
 
-			for (size_t i = 0; i < m_frameCount; ++i)
+	// Every 0.15 s: average and 1%-low FPS, streaming, physics hash and grounding, written to the HUD banner.
+	void BenchmarkController::updateTelemetryBanner(float deltaTime)
+	{
+		m_uiUpdateTimer += deltaTime;
+		if (!(m_uiUpdateTimer >= 0.15f && m_frameCount > 0)) return;
+		m_uiUpdateTimer = 0.0f;
+
+		for (size_t i = 0; i < m_frameCount; ++i)
+		{
+			m_sortedBuffer[i] = m_frameTimes[i];
+		}
+		std::sort(m_sortedBuffer.begin(), m_sortedBuffer.begin() + m_frameCount);
+
+		float sum = 0.0f;
+		for (size_t i = 0; i < m_frameCount; ++i) sum += m_sortedBuffer[i];
+		float avgFt = sum / static_cast<float>(m_frameCount);
+		float rollingFps = (avgFt > 0.0f) ? (1.0f / avgFt) : 0.0f;
+
+		size_t p99Idx = static_cast<size_t>(static_cast<float>(m_frameCount) * 0.99f);
+		if (p99Idx >= m_frameCount) p99Idx = m_frameCount - 1;
+		float low1Fps = (m_sortedBuffer[p99Idx] > 0.0f) ? (1.0f / m_sortedBuffer[p99Idx]) : 0.0f;
+
+		const char* sceneStr = "Crytek Sponza Atrium";
+
+		char buf[384];
+		std::snprintf(buf, sizeof(buf),
+			"[%s] FPS: %.0f (1%% Low: %.0f) | %.2f ms | Stream: %zu KB | PhysHash: %llu | Grounded: %s", sceneStr,
+			rollingFps, low1Fps, avgFt * 1000.0f, m_milestones.getActiveStreamBytes() / 1024,
+			static_cast<unsigned long long>(m_milestones.getPhysicsStateHash()),
+			m_milestones.isCharacterGrounded() ? "YES" : "NO");
+
+		m_lastBannerText.assign(buf);
+
+		if (m_scene)
+		{
+			auto hudView = m_scene->view<df::HUDTelemetryComponent>();
+			for (auto e : hudView)
 			{
-				m_sortedBuffer[i] = m_frameTimes[i];
-			}
-			std::sort(m_sortedBuffer.begin(), m_sortedBuffer.begin() + m_frameCount);
-
-			float sum = 0.0f;
-			for (size_t i = 0; i < m_frameCount; ++i) sum += m_sortedBuffer[i];
-			float avgFt = sum / static_cast<float>(m_frameCount);
-			float rollingFps = (avgFt > 0.0f) ? (1.0f / avgFt) : 0.0f;
-
-			size_t p99Idx = static_cast<size_t>(static_cast<float>(m_frameCount) * 0.99f);
-			if (p99Idx >= m_frameCount) p99Idx = m_frameCount - 1;
-			float low1Fps = (m_sortedBuffer[p99Idx] > 0.0f) ? (1.0f / m_sortedBuffer[p99Idx]) : 0.0f;
-
-			const char* sceneStr = "Crytek Sponza Atrium";
-
-			char buf[384];
-			std::snprintf(buf, sizeof(buf),
-				"[%s] FPS: %.0f (1%% Low: %.0f) | %.2f ms | Stream: %zu KB | PhysHash: %llu | Grounded: %s", sceneStr,
-				rollingFps, low1Fps, avgFt * 1000.0f, m_milestones.getActiveStreamBytes() / 1024,
-				static_cast<unsigned long long>(m_milestones.getPhysicsStateHash()),
-				m_milestones.isCharacterGrounded() ? "YES" : "NO");
-
-			m_lastBannerText.assign(buf);
-
-			if (m_scene)
-			{
-				auto hudView = m_scene->view<df::HUDTelemetryComponent>();
-				for (auto e : hudView)
-				{
-					auto& hud = hudView.get<df::HUDTelemetryComponent>(e);
-					hud.customBannerText = m_lastBannerText;
-				}
+				auto& hud = hudView.get<df::HUDTelemetryComponent>(e);
+				hud.customBannerText = m_lastBannerText;
 			}
 		}
 	}

@@ -202,16 +202,7 @@ namespace df::renderer
 		if (m_cb.shadow) m_context->setConstantBufferCS(DF_SLOT_CB_SHADOW, m_cb.shadow);
 		if (m_lighting.lights) m_context->setShaderResourceBufferCS(DF_SLOT_BUF_LIGHTS, m_lighting.lights);
 
-		std::shared_ptr<rhi::IGpuTexture> skyTex = scene.environment.skyboxTexture;
-		if (!skyTex && !scene.environment.skyboxTexturePath.empty())
-		{
-			skyTex = getOrCreateTexture(scene.environment.skyboxTexturePath);
-		}
-		if (!skyTex)
-		{
-			skyTex =
-				m_environment.proceduralEnvIBLTexture ? m_environment.proceduralEnvIBLTexture : m_defaults.blackTexture;
-		}
+		std::shared_ptr<rhi::IGpuTexture> skyTex = resolveSkyTexture(scene);
 		auto irradProbe = m_environment.irradianceIBLTexture
 							  ? m_environment.irradianceIBLTexture
 							  : (m_environment.specularIBLTexture ? m_environment.specularIBLTexture : skyTex);

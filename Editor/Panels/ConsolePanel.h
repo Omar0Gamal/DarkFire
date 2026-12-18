@@ -16,6 +16,9 @@ namespace df::editor
 		void onImGuiRender(bool* p_open = nullptr);
 
 	private:
+		bool isLevelVisible(df::LogLevel level) const;
+		void drawToolbar();
+		void drawCommandLine();
 		static int textEditCallback(struct ImGuiInputTextCallbackData* data);
 
 		bool m_showTrace = true;

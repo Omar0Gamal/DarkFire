@@ -102,12 +102,18 @@ TEST_SUITE("EditorCommandHistory")
 		}
 	}
 
-	TEST_CASE("Editor - 500 Commands Undo/Redo Fuzz Test")
+	// Records a CreateEntityCommand for a fresh entity; used whenever the chosen random operation can't apply.
+	static void createFallbackEntity(df::Scene & scene, df::editor::CommandHistory & history,
+		std::vector<df::UUID> & activeUuids, int step)
 	{
-		df::Scene scene;
-		df::SceneSerializer serializer(&scene);
+		auto newEnt = scene.createEntity("FuzzEntityFallback_" + std::to_string(step));
+		activeUuids.push_back(newEnt.getUUID());
+		history.execute<df::editor::CreateEntityCommand>(&scene, newEnt);
+	}
 
-		// Seed initial entities
+	// Ten entities with varied transforms; every third has a camera, every second a mesh renderer.
+	static std::vector<df::UUID> seedFuzzEntities(df::Scene & scene)
+	{
 		std::vector<df::UUID> activeUuids;
 		for (int i = 0; i < 10; ++i)
 		{
@@ -129,17 +135,13 @@ TEST_SUITE("EditorCommandHistory")
 			}
 			activeUuids.push_back(ent.getUUID());
 		}
+		return activeUuids;
+	}
 
-		// Hierarchy between some seeds
-		auto e1 = scene.findEntityByUUID(activeUuids[1]);
-		auto e0 = scene.findEntityByUUID(activeUuids[0]);
-		e1.setParent(e0, false);
-
-		scene.updateTransforms();
-		std::string initialSceneJson = serializer.serializeToString();
-
-		df::editor::CommandHistory history(128 * 1024 * 1024); // 128 MB capacity
-
+	// 500 seeded random create / modify-transform / reparent / delete commands.
+	static void runRandomCommands(df::Scene & scene, df::editor::CommandHistory & history,
+		std::vector<df::UUID> & activeUuids)
+	{
 		std::mt19937 rng(1337);
 		std::uniform_int_distribution<int> opDist(0, 3);
 		std::uniform_real_distribution<float> floatDist(-50.0f, 50.0f);
@@ -176,9 +178,7 @@ TEST_SUITE("EditorCommandHistory")
 				}
 				else
 				{
-					auto newEnt = scene.createEntity("FuzzEntityFallback_" + std::to_string(step));
-					activeUuids.push_back(newEnt.getUUID());
-					history.execute<df::editor::CreateEntityCommand>(&scene, newEnt);
+					createFallbackEntity(scene, history, activeUuids, step);
 				}
 			}
 			// op 2: Reparent
@@ -201,16 +201,12 @@ TEST_SUITE("EditorCommandHistory")
 					}
 					else
 					{
-						auto newEnt = scene.createEntity("FuzzEntityFallback_" + std::to_string(step));
-						activeUuids.push_back(newEnt.getUUID());
-						history.execute<df::editor::CreateEntityCommand>(&scene, newEnt);
+						createFallbackEntity(scene, history, activeUuids, step);
 					}
 				}
 				else
 				{
-					auto newEnt = scene.createEntity("FuzzEntityFallback_" + std::to_string(step));
-					activeUuids.push_back(newEnt.getUUID());
-					history.execute<df::editor::CreateEntityCommand>(&scene, newEnt);
+					createFallbackEntity(scene, history, activeUuids, step);
 				}
 			}
 			// op 3: Delete Entity
@@ -237,18 +233,35 @@ TEST_SUITE("EditorCommandHistory")
 				}
 				else
 				{
-					auto newEnt = scene.createEntity("FuzzEntityFallback_" + std::to_string(step));
-					activeUuids.push_back(newEnt.getUUID());
-					history.execute<df::editor::CreateEntityCommand>(&scene, newEnt);
+					createFallbackEntity(scene, history, activeUuids, step);
 				}
 			}
 			else
 			{
-				auto newEnt = scene.createEntity("FuzzEntityFallback_" + std::to_string(step));
-				activeUuids.push_back(newEnt.getUUID());
-				history.execute<df::editor::CreateEntityCommand>(&scene, newEnt);
+				createFallbackEntity(scene, history, activeUuids, step);
 			}
 		}
+	}
+
+	TEST_CASE("Editor - 500 Commands Undo/Redo Fuzz Test")
+	{
+		df::Scene scene;
+		df::SceneSerializer serializer(&scene);
+
+		// Seed initial entities
+		std::vector<df::UUID> activeUuids = seedFuzzEntities(scene);
+
+		// Hierarchy between some seeds
+		auto e1 = scene.findEntityByUUID(activeUuids[1]);
+		auto e0 = scene.findEntityByUUID(activeUuids[0]);
+		e1.setParent(e0, false);
+
+		scene.updateTransforms();
+		std::string initialSceneJson = serializer.serializeToString();
+
+		df::editor::CommandHistory history(128 * 1024 * 1024); // 128 MB capacity
+
+		runRandomCommands(scene, history, activeUuids);
 
 		scene.updateTransforms();
 		std::string finalSceneJson = serializer.serializeToString();

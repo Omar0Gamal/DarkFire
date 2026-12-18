@@ -53,6 +53,9 @@ namespace GraphicsTest3D
 		void updateMilestonesMid(df::Scene& scene, float dt, const df::Vector3& cameraPos);
 
 		void initMilestonesLate(df::Scene& scene, df::rhi::IRHIDevice& device);
+		void initInputAndPrefabs(df::Scene& scene);
+		void initStreamingAnimationAndParticles(df::Scene& scene, df::rhi::IRHIDevice& device);
+		void initUi(df::rhi::IRHIDevice& device);
 		void updateMilestonesLate(df::Scene& scene, float dt, const df::Vector3& cameraPos);
 		void renderMilestonesUI(df::rhi::IDeviceContext* ctx, uint32_t screenWidth, uint32_t screenHeight);
 

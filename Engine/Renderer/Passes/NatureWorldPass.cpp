@@ -36,6 +36,30 @@ namespace df::renderer
 			return;
 		}
 
+		copyHdrForRefraction();
+		bindWaterPipeline(scene);
+
+		for (const auto& wi : scene.waters)
+		{
+			drawWaterSurface(wi);
+		}
+
+		m_context->setShaderResourcePS(DF_SLOT_TEX_CUSTOM0, nullptr);
+		m_context->setShaderResourcePS(DF_SLOT_TEX_DEPTH, nullptr);
+		if (m_targets.shadowMapTexture) m_context->setShaderResourcePS(DF_SLOT_TEX_SHADOW_MAP, nullptr);
+		if (m_targets.volumetricFogIntegrated) m_context->setShaderResourcePS(DF_SLOT_TEX_VOLUMETRIC_FOG, nullptr);
+		m_context->setShaderResourcePS(DF_SLOT_TEX_SKY_EQUIRECT, nullptr);
+		m_context->setShaderResourcePS(DF_SLOT_TEX_BRDF_LUT, nullptr);
+		m_context->setShaderResourcePS(DF_SLOT_TEX_VOLUMETRIC_FOG, nullptr);
+		m_context->setShaderResourceBufferPS(DF_SLOT_BUF_CLUSTER_GRID, nullptr);
+		m_context->setShaderResourceBufferPS(DF_SLOT_BUF_CLUSTER_INDICES, nullptr);
+		m_context->setShaderResourceBufferPS(DF_SLOT_BUF_LIGHTS, nullptr);
+		m_context->setRenderTargets({}, nullptr);
+	}
+
+	// The water shader refracts the scene behind it, so it samples a copy of HDR rather than the target it writes.
+	void SceneRenderer::copyHdrForRefraction()
+	{
 		// 1. Copy m_targets.hdrTexture to m_targets.refractionHdrCopyTexture for hazard-free seabed refraction
 		auto* nativeCtx = static_cast<ID3D11DeviceContext*>(m_device.getNativeContext());
 		if (nativeCtx && m_targets.refractionHdrCopyTexture && m_targets.hdrTexture)
@@ -47,7 +71,12 @@ namespace df::renderer
 				nativeCtx->CopyResource(dstRes, srcRes);
 			}
 		}
+	}
 
+	// HDR + entity-id targets without a depth target, so depth can be read as a shader resource for shoreline
+	// foam and absorption; plus sky, BRDF LUT, clustered lights, shadows and fog.
+	void SceneRenderer::bindWaterPipeline(const RenderScene& scene)
+	{
 		// 2. Set render target to HDR + entity ID without DSV, so m_targets.depthTexture can be read in PS as SRV (t9)
 		std::shared_ptr<rhi::IGpuTexture> rtvs[] = {m_targets.hdrTexture, m_targets.entityIdTexture};
 		m_context->setRenderTargets(std::span(rtvs), nullptr);
@@ -74,14 +103,7 @@ namespace df::renderer
 		m_context->setShaderResourcePS(DF_SLOT_TEX_DEPTH, m_targets.depthTexture);
 
 		// Bind Sky / Specular IBL Texture (slot 12)
-		std::shared_ptr<rhi::IGpuTexture> skyTex = scene.environment.skyboxTexture;
-		if (!skyTex && !scene.environment.skyboxTexturePath.empty())
-		{
-			skyTex = getOrCreateTexture(scene.environment.skyboxTexturePath);
-		}
-		if (!skyTex)
-			skyTex =
-				m_environment.proceduralEnvIBLTexture ? m_environment.proceduralEnvIBLTexture : m_defaults.blackTexture;
+		std::shared_ptr<rhi::IGpuTexture> skyTex = resolveSkyTexture(scene);
 		if (skyTex) m_context->setShaderResourcePS(DF_SLOT_TEX_SKY_EQUIRECT, skyTex);
 		if (m_environment.brdfLutTexture)
 			m_context->setShaderResourcePS(DF_SLOT_TEX_BRDF_LUT, m_environment.brdfLutTexture);
@@ -99,65 +121,68 @@ namespace df::renderer
 		if (m_states.samplerLinearClamp) m_context->setSamplerPS(DF_SLOT_SMP_LINEAR_CLAMP, m_states.samplerLinearClamp);
 		if (m_states.samplerPointClamp) m_context->setSamplerPS(DF_SLOT_SMP_POINT_CLAMP, m_states.samplerPointClamp);
 		if (m_states.samplerShadow) m_context->setSamplerPS(DF_SLOT_SMP_SHADOW, m_states.samplerShadow);
+	}
 
-		for (const auto& wi : scene.waters)
+	void SceneRenderer::drawWaterSurface(const RenderWaterInstance& wi)
+	{
+		const GpuMesh& gpuMesh = getOrCreateWaterMesh(wi.component);
+		if (!gpuMesh.vertexBuffer || !gpuMesh.indexBuffer || gpuMesh.indexCount == 0) return;
+
+		CBWater cb{};
+		cb.waveParams = math::Vector4(wi.component.waveAmplitude, wi.component.waveFrequency, wi.component.waveSpeed,
+			wi.component.waveSteepness);
+		cb.shallowColor = math::Vector4(wi.component.shallowColor.R(), wi.component.shallowColor.G(),
+			wi.component.shallowColor.B(), wi.component.shallowColor.A());
+		cb.deepColor = math::Vector4(wi.component.deepColor.R(), wi.component.deepColor.G(), wi.component.deepColor.B(),
+			wi.component.deepColor.A());
+		cb.foamColor = math::Vector4(wi.component.foamColor.R(), wi.component.foamColor.G(), wi.component.foamColor.B(),
+			wi.component.foamColor.A());
+		cb.opticalParams = math::Vector4(wi.component.depthAbsorption, wi.component.foamDepthThreshold,
+			wi.component.refractionStrength, wi.component.causticsIntensity);
+		cb.waterExtra = math::Vector4(wi.component.waterLevel, wi.component.planeSize, wi.component.sssIntensity,
+			wi.component.jacobianThreshold);
+		cb.sssColor = math::Vector4(wi.component.sssColor.R(), wi.component.sssColor.G(), wi.component.sssColor.B(),
+			wi.component.windAngle);
+
+		if (m_cb.water)
 		{
-			const GpuMesh& gpuMesh = getOrCreateWaterMesh(wi.component);
-			if (!gpuMesh.vertexBuffer || !gpuMesh.indexBuffer || gpuMesh.indexCount == 0) continue;
-
-			CBWater cb{};
-			cb.waveParams = math::Vector4(wi.component.waveAmplitude, wi.component.waveFrequency,
-				wi.component.waveSpeed, wi.component.waveSteepness);
-			cb.shallowColor = math::Vector4(wi.component.shallowColor.R(), wi.component.shallowColor.G(),
-				wi.component.shallowColor.B(), wi.component.shallowColor.A());
-			cb.deepColor = math::Vector4(wi.component.deepColor.R(), wi.component.deepColor.G(),
-				wi.component.deepColor.B(), wi.component.deepColor.A());
-			cb.foamColor = math::Vector4(wi.component.foamColor.R(), wi.component.foamColor.G(),
-				wi.component.foamColor.B(), wi.component.foamColor.A());
-			cb.opticalParams = math::Vector4(wi.component.depthAbsorption, wi.component.foamDepthThreshold,
-				wi.component.refractionStrength, wi.component.causticsIntensity);
-			cb.waterExtra = math::Vector4(wi.component.waterLevel, wi.component.planeSize, wi.component.sssIntensity,
-				wi.component.jacobianThreshold);
-			cb.sssColor = math::Vector4(wi.component.sssColor.R(), wi.component.sssColor.G(), wi.component.sssColor.B(),
-				wi.component.windAngle);
-
-			if (m_cb.water)
-			{
-				m_context->updateSubresource(m_cb.water, &cb, sizeof(cb));
-				m_context->setConstantBufferVS(DF_SLOT_CB_WATER, m_cb.water);
-				m_context->setConstantBufferPS(DF_SLOT_CB_WATER, m_cb.water);
-			}
-
-			CBPerObject obj{};
-			obj.worldMatrix = wi.world;
-			obj.invWorldMatrix = wi.world.Invert();
-			obj.entityId = wi.entityId;
-
-			auto alloc = m_uploadRing.allocate(sizeof(CBPerObject), &obj);
-			if (alloc.isValid())
-			{
-				m_context->setConstantBufferSubrangeVS(DF_SLOT_CB_PER_OBJECT, alloc.buffer, alloc.firstConstant16,
-					alloc.numConstants16);
-			}
-
-			m_context->setVertexBuffer(0, gpuMesh.vertexBuffer, sizeof(VertexMesh), 0);
-			m_context->setIndexBuffer(gpuMesh.indexBuffer, rhi::PixelFormat::R32_UINT, 0);
-
-			m_context->drawIndexed(gpuMesh.indexCount, 0, 0);
-			m_stats.drawCallCount++;
+			m_context->updateSubresource(m_cb.water, &cb, sizeof(cb));
+			m_context->setConstantBufferVS(DF_SLOT_CB_WATER, m_cb.water);
+			m_context->setConstantBufferPS(DF_SLOT_CB_WATER, m_cb.water);
 		}
 
-		m_context->setShaderResourcePS(DF_SLOT_TEX_CUSTOM0, nullptr);
-		m_context->setShaderResourcePS(DF_SLOT_TEX_DEPTH, nullptr);
-		if (m_targets.shadowMapTexture) m_context->setShaderResourcePS(DF_SLOT_TEX_SHADOW_MAP, nullptr);
-		if (m_targets.volumetricFogIntegrated) m_context->setShaderResourcePS(DF_SLOT_TEX_VOLUMETRIC_FOG, nullptr);
-		m_context->setShaderResourcePS(DF_SLOT_TEX_SKY_EQUIRECT, nullptr);
-		m_context->setShaderResourcePS(DF_SLOT_TEX_BRDF_LUT, nullptr);
-		m_context->setShaderResourcePS(DF_SLOT_TEX_VOLUMETRIC_FOG, nullptr);
-		m_context->setShaderResourceBufferPS(DF_SLOT_BUF_CLUSTER_GRID, nullptr);
-		m_context->setShaderResourceBufferPS(DF_SLOT_BUF_CLUSTER_INDICES, nullptr);
-		m_context->setShaderResourceBufferPS(DF_SLOT_BUF_LIGHTS, nullptr);
-		m_context->setRenderTargets({}, nullptr);
+		CBPerObject obj{};
+		obj.worldMatrix = wi.world;
+		obj.invWorldMatrix = wi.world.Invert();
+		obj.entityId = wi.entityId;
+
+		auto alloc = m_uploadRing.allocate(sizeof(CBPerObject), &obj);
+		if (alloc.isValid())
+		{
+			m_context->setConstantBufferSubrangeVS(DF_SLOT_CB_PER_OBJECT, alloc.buffer, alloc.firstConstant16,
+				alloc.numConstants16);
+		}
+
+		m_context->setVertexBuffer(0, gpuMesh.vertexBuffer, sizeof(VertexMesh), 0);
+		m_context->setIndexBuffer(gpuMesh.indexBuffer, rhi::PixelFormat::R32_UINT, 0);
+
+		m_context->drawIndexed(gpuMesh.indexCount, 0, 0);
+		m_stats.drawCallCount++;
+	}
+
+	std::shared_ptr<rhi::IGpuTexture> SceneRenderer::resolveSkyTexture(const RenderScene& scene)
+	{
+		std::shared_ptr<rhi::IGpuTexture> skyTex = scene.environment.skyboxTexture;
+		if (!skyTex && !scene.environment.skyboxTexturePath.empty())
+		{
+			skyTex = getOrCreateTexture(scene.environment.skyboxTexturePath);
+		}
+		if (!skyTex)
+		{
+			skyTex =
+				m_environment.proceduralEnvIBLTexture ? m_environment.proceduralEnvIBLTexture : m_defaults.blackTexture;
+		}
+		return skyTex;
 	}
 
 	void SceneRenderer::passDebugLines([[maybe_unused]] const RenderScene& scene,

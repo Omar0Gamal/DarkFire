@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
+#include <optional>
 #ifdef _WIN32
 #include <objbase.h>
 #endif
@@ -17,73 +18,61 @@ namespace df::renderer
 		CoInitializeEx(nullptr, COINIT_MULTITHREADED);
 #endif
 	}
-	std::shared_ptr<rhi::IGpuTexture> SceneRenderer::getOrCreateORMTexture(const std::string& roughnessPath,
-		const std::string& metallicPath)
+	namespace
 	{
-		std::string cacheKey = "orm:" + roughnessPath + "|" + metallicPath;
-		auto it = m_resources.textures.find(cacheKey);
-		if (it != m_resources.textures.end())
+		std::string lowerAscii(std::string text)
 		{
-			return it->second;
+			std::transform(text.begin(), text.end(), text.begin(), ::tolower);
+			return text;
 		}
 
-		const std::string& baseSrcPath = !roughnessPath.empty() ? roughnessPath : metallicPath;
-		if (!baseSrcPath.empty())
+		// "<base>_roughness.<ext>" / "<base>_metallic.<ext>" -> "<base>_orm.dds"; nullopt when neither suffix is
+		// present.
+		std::optional<std::string> ormNameFromSuffix(const std::string& name)
 		{
-			std::string baseLower = baseSrcPath;
-			std::transform(baseLower.begin(), baseLower.end(), baseLower.begin(), ::tolower);
+			const std::string lower = lowerAscii(name);
+			size_t pos = lower.rfind("_roughness.");
+			if (pos == std::string::npos) pos = lower.rfind("_metallic.");
+			if (pos == std::string::npos) return std::nullopt;
+			return name.substr(0, pos) + "_orm.dds";
+		}
 
-			std::string ormDdsPath;
-			size_t rPos = baseLower.rfind("_roughness.");
-			if (rPos != std::string::npos)
+		std::filesystem::path withOrmFileName(std::filesystem::path path)
+		{
+			if (auto name = ormNameFromSuffix(path.filename().generic_string()))
 			{
-				ormDdsPath = baseSrcPath.substr(0, rPos) + "_orm.dds";
+				path.replace_filename(*name);
 			}
 			else
 			{
-				size_t mPos = baseLower.rfind("_metallic.");
-				if (mPos != std::string::npos)
-				{
-					ormDdsPath = baseSrcPath.substr(0, mPos) + "_orm.dds";
-				}
-				else
-				{
-					std::filesystem::path p(baseSrcPath);
-					std::string stem = p.stem().generic_string();
-					p.replace_filename(stem + "_orm.dds");
-					ormDdsPath = p.generic_string();
-				}
+				path.replace_filename(path.stem().generic_string() + "_orm.dds");
 			}
-
-			std::string foundOrmDdsPath;
-			if (df::AssetPathResolver::resolve("Build/Cooked/" + ormDdsPath).has_value())
-			{
-				foundOrmDdsPath = "Build/Cooked/" + ormDdsPath;
-			}
-			else if (df::AssetPathResolver::resolve("Cooked/" + ormDdsPath).has_value())
-			{
-				foundOrmDdsPath = "Cooked/" + ormDdsPath;
-			}
-			else if (df::AssetPathResolver::resolve(ormDdsPath).has_value())
-			{
-				foundOrmDdsPath = ormDdsPath;
-			}
-
-			if (!foundOrmDdsPath.empty())
-			{
-				auto fastTex = getOrCreateTexture(foundOrmDdsPath, false);
-				if (fastTex)
-				{
-					m_resources.textures[cacheKey] = fastTex;
-					return fastTex;
-				}
-			}
+			return path;
 		}
 
-		DF_PROFILE_SCOPE("SceneRenderer::BuildORMTexture");
+		// A pre-cooked "<base>_orm.dds" next to the sources or in the cooked output, if one exists.
+		std::string findCookedOrm(const std::string& baseSrcPath)
+		{
+			std::string ormDdsPath;
+			if (auto name = ormNameFromSuffix(baseSrcPath))
+			{
+				ormDdsPath = *name;
+			}
+			else
+			{
+				std::filesystem::path p(baseSrcPath);
+				p.replace_filename(p.stem().generic_string() + "_orm.dds");
+				ormDdsPath = p.generic_string();
+			}
 
-		auto loadSingleImage = [](const std::string& path, DirectX::TexMetadata& meta,
-								   DirectX::ScratchImage& scratch) -> bool
+			for (const std::string& candidate : {"Build/Cooked/" + ormDdsPath, "Cooked/" + ormDdsPath, ormDdsPath})
+			{
+				if (df::AssetPathResolver::resolve(candidate).has_value()) return candidate;
+			}
+			return {};
+		}
+
+		bool loadSourceImage(const std::string& path, DirectX::TexMetadata& meta, DirectX::ScratchImage& scratch)
 		{
 			if (path.empty()) return false;
 			auto binRes = df::AssetPathResolver::readBinary(path);
@@ -92,11 +81,7 @@ namespace df::renderer
 
 			std::string ext;
 			auto dot = path.find_last_of('.');
-			if (dot != std::string::npos)
-			{
-				ext = path.substr(dot);
-				std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
-			}
+			if (dot != std::string::npos) ext = lowerAscii(path.substr(dot));
 
 			HRESULT hr = E_FAIL;
 			if (ext == ".dds")
@@ -107,45 +92,12 @@ namespace df::renderer
 				ensureWICCOMInitialized();
 				hr = DirectX::LoadFromWICMemory(bytes.data(), bytes.size(), DirectX::WIC_FLAGS_NONE, &meta, scratch);
 			}
-
 			return SUCCEEDED(hr) && scratch.GetImageCount() > 0;
-		};
-
-		DirectX::TexMetadata roughMeta{};
-		DirectX::ScratchImage roughScratch;
-		bool hasRough = loadSingleImage(roughnessPath, roughMeta, roughScratch);
-
-		DirectX::TexMetadata metalMeta{};
-		DirectX::ScratchImage metalScratch;
-		bool hasMetal = loadSingleImage(metallicPath, metalMeta, metalScratch);
-
-		size_t width = 1;
-		size_t height = 1;
-		if (hasRough)
-		{
-			width = std::max(width, roughMeta.width);
-			height = std::max(height, roughMeta.height);
-		}
-		if (hasMetal)
-		{
-			width = std::max(width, metalMeta.width);
-			height = std::max(height, metalMeta.height);
 		}
 
-		DirectX::ScratchImage ormImage;
-		HRESULT hr = ormImage.Initialize2D(DXGI_FORMAT_R8G8B8A8_UNORM, width, height, 1, 1);
-		if (FAILED(hr))
-		{
-			DF_LOG_ERROR("Renderer", "Failed to initialize ORM texture scratch image ({}x{})", width, height);
-			return nullptr;
-		}
-
-		const DirectX::Image* dstImage = ormImage.GetImage(0, 0, 0);
-		const DirectX::Image* roughImg = hasRough ? roughScratch.GetImage(0, 0, 0) : nullptr;
-		const DirectX::Image* metalImg = hasMetal ? metalScratch.GetImage(0, 0, 0) : nullptr;
-
-		auto getByteSample = [](const DirectX::Image* img, DXGI_FORMAT fmt, size_t x, size_t y, size_t w, size_t h,
-								 uint8_t defVal) -> uint8_t
+		// First channel of img at (x, y) of a w x h grid, nearest-sampled; defVal when there is no image.
+		uint8_t sampleFirstChannel(const DirectX::Image* img, DXGI_FORMAT fmt, size_t x, size_t y, size_t w, size_t h,
+			uint8_t defVal)
 		{
 			if (!img || w == 0 || h == 0) return defVal;
 			size_t sx = x * img->width / w;
@@ -159,74 +111,142 @@ namespace df::renderer
 				return row[sx];
 			}
 			size_t bpp = DirectX::BitsPerPixel(fmt) / 8;
-			if (bpp >= 3)
-			{
-				return row[sx * bpp + 0];
-			}
-			if (bpp >= 1)
-			{
-				return row[sx * bpp];
-			}
+			if (bpp >= 1) return row[sx * bpp];
 			return defVal;
+		}
+
+		struct OrmSource
+		{
+			bool loaded = false;
+			DirectX::TexMetadata meta{};
+			DirectX::ScratchImage scratch;
+			const DirectX::Image* image() const { return loaded ? scratch.GetImage(0, 0, 0) : nullptr; }
 		};
 
-		bool isConstantMetal = !hasMetal || (metalMeta.width <= 1 && metalMeta.height <= 1);
-		uint8_t constMetalVal =
-			isConstantMetal ? (hasMetal ? getByteSample(metalImg, metalMeta.format, 0, 0, 1, 1, 0) : 0) : 0;
-
-		bool directRough = hasRough && (roughMeta.width == width && roughMeta.height == height);
-		bool isRoughR8 =
-			directRough && (roughMeta.format == DXGI_FORMAT_R8_UNORM || roughMeta.format == DXGI_FORMAT_A8_UNORM ||
-							   roughMeta.format == DXGI_FORMAT_R8_UINT);
-		size_t roughBpp = directRough ? (DirectX::BitsPerPixel(roughMeta.format) / 8) : 1;
-
-		for (size_t y = 0; y < height; ++y)
+		// Packs R = occlusion (255), G = roughness (default 128), B = metallic (default 0), A = 255. Same-size
+		// sources are read row by row; others are resampled.
+		void packOrmPixels(const DirectX::Image& dst, size_t width, size_t height, const OrmSource& rough,
+			const OrmSource& metal)
 		{
-			uint8_t* dstRow = dstImage->pixels + y * dstImage->rowPitch;
-			const uint8_t* roughRow = directRough ? (roughImg->pixels + y * roughImg->rowPitch) : nullptr;
-			const uint8_t* metalRow =
-				(!isConstantMetal && hasMetal && metalMeta.width == width && metalMeta.height == height)
-					? (metalImg->pixels + y * metalImg->rowPitch)
-					: nullptr;
-			size_t metalBpp = metalRow ? (DirectX::BitsPerPixel(metalMeta.format) / 8) : 1;
+			const DirectX::Image* roughImg = rough.image();
+			const DirectX::Image* metalImg = metal.image();
 
-			for (size_t x = 0; x < width; ++x)
+			const bool isConstantMetal = !metal.loaded || (metal.meta.width <= 1 && metal.meta.height <= 1);
+			const uint8_t constMetalVal =
+				isConstantMetal ? (metal.loaded ? sampleFirstChannel(metalImg, metal.meta.format, 0, 0, 1, 1, 0) : 0)
+								: 0;
+
+			const bool directRough = rough.loaded && (rough.meta.width == width && rough.meta.height == height);
+			const bool isRoughR8 = directRough && (rough.meta.format == DXGI_FORMAT_R8_UNORM ||
+													  rough.meta.format == DXGI_FORMAT_A8_UNORM ||
+													  rough.meta.format == DXGI_FORMAT_R8_UINT);
+			const size_t roughBpp = directRough ? (DirectX::BitsPerPixel(rough.meta.format) / 8) : 1;
+			const bool directMetal =
+				!isConstantMetal && metal.loaded && metal.meta.width == width && metal.meta.height == height;
+
+			for (size_t y = 0; y < height; ++y)
 			{
-				uint8_t rVal;
-				if (isRoughR8)
-				{
-					rVal = roughRow[x];
-				}
-				else if (roughRow)
-				{
-					rVal = roughRow[x * roughBpp];
-				}
-				else
-				{
-					rVal = getByteSample(roughImg, roughMeta.format, x, y, width, height, 128);
-				}
+				uint8_t* dstRow = dst.pixels + y * dst.rowPitch;
+				const uint8_t* roughRow = directRough ? (roughImg->pixels + y * roughImg->rowPitch) : nullptr;
+				const uint8_t* metalRow = directMetal ? (metalImg->pixels + y * metalImg->rowPitch) : nullptr;
+				const size_t metalBpp = metalRow ? (DirectX::BitsPerPixel(metal.meta.format) / 8) : 1;
 
-				uint8_t mVal;
-				if (isConstantMetal)
+				for (size_t x = 0; x < width; ++x)
 				{
-					mVal = constMetalVal;
-				}
-				else if (metalRow)
-				{
-					mVal = metalRow[x * metalBpp];
-				}
-				else
-				{
-					mVal = getByteSample(metalImg, metalMeta.format, x, y, width, height, 0);
-				}
+					uint8_t rVal;
+					if (isRoughR8) rVal = roughRow[x];
+					else if (roughRow) rVal = roughRow[x * roughBpp];
+					else rVal = sampleFirstChannel(roughImg, rough.meta.format, x, y, width, height, 128);
 
-				// Pack ORM: R = Occlusion (255), G = Roughness, B = Metallic, A = 255
-				dstRow[x * 4 + 0] = 255;
-				dstRow[x * 4 + 1] = rVal;
-				dstRow[x * 4 + 2] = mVal;
-				dstRow[x * 4 + 3] = 255;
+					uint8_t mVal;
+					if (isConstantMetal) mVal = constMetalVal;
+					else if (metalRow) mVal = metalRow[x * metalBpp];
+					else mVal = sampleFirstChannel(metalImg, metal.meta.format, x, y, width, height, 0);
+
+					dstRow[x * 4 + 0] = 255;
+					dstRow[x * 4 + 1] = rVal;
+					dstRow[x * 4 + 2] = mVal;
+					dstRow[x * 4 + 3] = 255;
+				}
 			}
 		}
+
+		// Templates/<Game>/X -> Build/<Game>/Cache/Textures/X, anything else -> Build/Engine/Cache/Textures/X, with
+		// the file renamed to "<base>_orm.dds".
+		std::filesystem::path ormDiskCachePath(const std::string& baseSrcPath)
+		{
+			std::filesystem::path relBase(baseSrcPath);
+			std::string relStr = relBase.generic_string();
+			std::filesystem::path cachePath;
+			if (relStr.starts_with("Templates/"))
+			{
+				std::string after = relStr.substr(10);
+				auto slashPos = after.find('/');
+				if (slashPos != std::string::npos)
+				{
+					cachePath = std::filesystem::path("Build") / after.substr(0, slashPos) / "Cache" / "Textures" /
+								after.substr(slashPos + 1);
+				}
+			}
+			if (cachePath.empty())
+			{
+				cachePath = std::filesystem::path("Build/Engine/Cache/Textures") / relBase;
+			}
+			return withOrmFileName(cachePath);
+		}
+	}
+
+	std::shared_ptr<rhi::IGpuTexture> SceneRenderer::getOrCreateORMTexture(const std::string& roughnessPath,
+		const std::string& metallicPath)
+	{
+		std::string cacheKey = "orm:" + roughnessPath + "|" + metallicPath;
+		auto it = m_resources.textures.find(cacheKey);
+		if (it != m_resources.textures.end())
+		{
+			return it->second;
+		}
+
+		const std::string& baseSrcPath = !roughnessPath.empty() ? roughnessPath : metallicPath;
+		if (!baseSrcPath.empty())
+		{
+			const std::string foundOrmDdsPath = findCookedOrm(baseSrcPath);
+			if (!foundOrmDdsPath.empty())
+			{
+				auto fastTex = getOrCreateTexture(foundOrmDdsPath, false);
+				if (fastTex)
+				{
+					m_resources.textures[cacheKey] = fastTex;
+					return fastTex;
+				}
+			}
+		}
+
+		DF_PROFILE_SCOPE("SceneRenderer::BuildORMTexture");
+
+		OrmSource rough;
+		rough.loaded = loadSourceImage(roughnessPath, rough.meta, rough.scratch);
+		OrmSource metal;
+		metal.loaded = loadSourceImage(metallicPath, metal.meta, metal.scratch);
+
+		size_t width = 1;
+		size_t height = 1;
+		for (const OrmSource* src : {&rough, &metal})
+		{
+			if (!src->loaded) continue;
+			width = std::max(width, src->meta.width);
+			height = std::max(height, src->meta.height);
+		}
+
+		DirectX::ScratchImage ormImage;
+		HRESULT hr = ormImage.Initialize2D(DXGI_FORMAT_R8G8B8A8_UNORM, width, height, 1, 1);
+		if (FAILED(hr))
+		{
+			DF_LOG_ERROR("Renderer", "Failed to initialize ORM texture scratch image ({}x{})", width, height);
+			return nullptr;
+		}
+
+		const DirectX::Image* dstImage = ormImage.GetImage(0, 0, 0);
+		packOrmPixels(*dstImage, width, height, rough, metal);
 
 		DirectX::ScratchImage mipChain;
 		if (width > 1 && height > 1)
@@ -235,57 +255,22 @@ namespace df::renderer
 		}
 
 		const DirectX::ScratchImage& finalScratch = (mipChain.GetImageCount() > 0) ? mipChain : ormImage;
-		const auto& finalMeta = finalScratch.GetMetadata();
-
 		if (!baseSrcPath.empty() && finalScratch.GetImageCount() > 0)
 		{
-			std::filesystem::path relBase(baseSrcPath);
-			std::string relStr = relBase.generic_string();
-			std::filesystem::path physicalOrmDdsPath;
-			if (relStr.starts_with("Templates/"))
-			{
-				std::string after = relStr.substr(10);
-				auto slashPos = after.find('/');
-				if (slashPos != std::string::npos)
-				{
-					physicalOrmDdsPath = std::filesystem::path("Build") / after.substr(0, slashPos) / "Cache" /
-										 "Textures" / after.substr(slashPos + 1);
-				}
-			}
-			if (physicalOrmDdsPath.empty())
-			{
-				physicalOrmDdsPath = std::filesystem::path("Build/Engine/Cache/Textures") / relBase;
-			}
-
-			std::string stemLower = physicalOrmDdsPath.filename().generic_string();
-			std::transform(stemLower.begin(), stemLower.end(), stemLower.begin(), ::tolower);
-			size_t rPosPhys = stemLower.rfind("_roughness.");
-			if (rPosPhys != std::string::npos)
-			{
-				std::string fn = physicalOrmDdsPath.filename().generic_string().substr(0, rPosPhys) + "_orm.dds";
-				physicalOrmDdsPath.replace_filename(fn);
-			}
-			else
-			{
-				size_t mPosPhys = stemLower.rfind("_metallic.");
-				if (mPosPhys != std::string::npos)
-				{
-					std::string fn = physicalOrmDdsPath.filename().generic_string().substr(0, mPosPhys) + "_orm.dds";
-					physicalOrmDdsPath.replace_filename(fn);
-				}
-				else
-				{
-					std::string stem = physicalOrmDdsPath.stem().generic_string();
-					physicalOrmDdsPath.replace_filename(stem + "_orm.dds");
-				}
-			}
-
+			const std::filesystem::path physicalOrmDdsPath = ormDiskCachePath(baseSrcPath);
 			std::error_code ec;
 			std::filesystem::create_directories(physicalOrmDdsPath.parent_path(), ec);
 			DirectX::SaveToDDSFile(finalScratch.GetImages(), finalScratch.GetImageCount(), finalScratch.GetMetadata(),
 				DirectX::DDS_FLAGS_NONE, physicalOrmDdsPath.c_str());
 		}
 
+		return uploadOrmTexture(cacheKey, finalScratch);
+	}
+
+	std::shared_ptr<rhi::IGpuTexture> SceneRenderer::uploadOrmTexture(const std::string& cacheKey,
+		const DirectX::ScratchImage& finalScratch)
+	{
+		const auto& finalMeta = finalScratch.GetMetadata();
 		std::vector<rhi::SubresourceData> subresources(finalMeta.mipLevels);
 		for (size_t i = 0; i < finalMeta.mipLevels; ++i)
 		{

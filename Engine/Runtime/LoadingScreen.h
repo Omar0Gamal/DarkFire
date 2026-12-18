@@ -35,6 +35,8 @@ namespace df::runtime
 	private:
 		void advanceTiming(const char* stageName);
 		void presentFrame();
+		void drawLoadingCard(float cardWidth);
+		void drawStageBreakdown(double totalMs);
 
 		bool m_active = false;
 		bool m_visualEnabled = false;

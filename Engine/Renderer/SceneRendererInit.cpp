@@ -62,7 +62,35 @@ namespace df::renderer
 	void SceneRenderer::initializeResources()
 	{
 		initializeConstantBuffersAndStates();
+		loadGraphicsShaders();
+		createVolumeAndProbeTextures();
+		createDebugAndInstanceBuffers();
+		createDefaultTextures();
 
+		// 10b. Generate 2D Split-Sum GGX BRDF LUT
+		reportInitProgress(0.84f, "Renderer Targets", "Content/Baked/BrdfLut.dds");
+		generateBRDFLUT();
+
+		// 11. Directional Shadow Map Texture (2048x2048 D32_FLOAT)
+		rhi::GpuTextureDesc shadowDesc{};
+		shadowDesc.width = kShadowMapResolution;
+		shadowDesc.height = kShadowMapResolution;
+		shadowDesc.format = rhi::PixelFormat::D32_FLOAT;
+		shadowDesc.bindFlags = rhi::BufferBindFlags::DepthStencil | rhi::BufferBindFlags::ShaderResource;
+		auto shadowRes = m_device.createTexture(shadowDesc);
+		if (shadowRes.isOk()) m_targets.shadowMapTexture = *shadowRes;
+		m_shadowAtlasAllocator.initialize(kShadowMapResolution, kShadowMapResolution);
+
+		seedBuiltinMeshes();
+
+		reportInitProgress(0.95f, "Renderer Targets", "Render pipelines & framebuffers");
+		buildDefaultPipelines();
+		resize(m_width, m_height);
+		reportInitProgress(1.0f, "Renderer Targets", "Renderer ready");
+	}
+
+	void SceneRenderer::loadGraphicsShaders()
+	{
 		// 9. Shaders & Input Layouts
 		const std::vector<rhi::InputElementDesc> inputElements = {
 			{"POSITION", 0, rhi::PixelFormat::R32G32B32_FLOAT, 0, 0, false},
@@ -158,7 +186,11 @@ namespace df::renderer
 			auto paraLayoutRes = m_device.createInputLayout(inputElements, m_shaders.vsShadowParaboloid->getBytecode());
 			if (paraLayoutRes.isOk()) m_shaders.inputLayoutShadowParaboloid = *paraLayoutRes;
 		}
+	}
 
+	// Froxel volumetric-fog volumes and the DDGI radiance/depth atlases with their history copies.
+	void SceneRenderer::createVolumeAndProbeTextures()
+	{
 		// Milestone 2: 3D Froxel Volumetric Fog Textures (160x90x64 R16G16B16A16_FLOAT)
 		rhi::GpuTextureDesc froxelDesc{};
 		froxelDesc.width = 160;
@@ -202,7 +234,10 @@ namespace df::renderer
 		auto ddgiDepthHistRes = m_device.createTexture(ddgiDepthHistDesc);
 		if (ddgiDepthHistRes.isOk()) m_ddgi.depthHistory = *ddgiDepthHistRes;
 		m_ddgi.historyValid = false;
+	}
 
+	void SceneRenderer::createDebugAndInstanceBuffers()
+	{
 		// Debug Line Shaders & Dynamic Vertex Buffer (Phase 8)
 		auto vsDebugLineRes = m_shaderLibrary.getOrCreateVertexShader("DebugLineVS.hlsl");
 		if (vsDebugLineRes.isOk())
@@ -239,7 +274,10 @@ namespace df::renderer
 		if (instBufRes.isOk()) m_drawCache.gpuInstanceBuffer = *instBufRes;
 
 		m_resources.grassBladeMesh = createGpuMesh(createGrassBladeMesh(5));
+	}
 
+	void SceneRenderer::createDefaultTextures()
+	{
 		// 10. Default 1x1 Textures (Fix B4: defaultMRPix has R=1, G=1, B=1 so untextured factors scale cleanly)
 		rhi::GpuTextureDesc tex1x1{};
 		tex1x1.width = 1;
@@ -262,21 +300,11 @@ namespace df::renderer
 		const uint32_t blackPix = 0xFF000000;
 		auto bTex = m_device.createTexture(tex1x1, &blackPix);
 		if (bTex.isOk()) m_defaults.blackTexture = *bTex;
+	}
 
-		// 10b. Generate 2D Split-Sum GGX BRDF LUT
-		reportInitProgress(0.84f, "Renderer Targets", "Content/Baked/BrdfLut.dds");
-		generateBRDFLUT();
-
-		// 11. Directional Shadow Map Texture (2048x2048 D32_FLOAT)
-		rhi::GpuTextureDesc shadowDesc{};
-		shadowDesc.width = kShadowMapResolution;
-		shadowDesc.height = kShadowMapResolution;
-		shadowDesc.format = rhi::PixelFormat::D32_FLOAT;
-		shadowDesc.bindFlags = rhi::BufferBindFlags::DepthStencil | rhi::BufferBindFlags::ShaderResource;
-		auto shadowRes = m_device.createTexture(shadowDesc);
-		if (shadowRes.isOk()) m_targets.shadowMapTexture = *shadowRes;
-		m_shadowAtlasAllocator.initialize(kShadowMapResolution, kShadowMapResolution);
-
+	// Cube, sphere and plane under every name scenes use for them, plus the particle billboard quad.
+	void SceneRenderer::seedBuiltinMeshes()
+	{
 		// 12. Seed Builtin Meshes
 		auto cubeData = createCubeMesh(1.0f);
 		auto cubeGpu = createGpuMesh(cubeData);
@@ -312,11 +340,6 @@ namespace df::renderer
 		quadData.vertices.push_back({{-0.5f, 0.5f, 0.0f}, {0.0f, 0.0f, -1.0f}, {0.0f, 0.0f}, {1.0f, 0.0f, 0.0f, 1.0f}});
 		quadData.indices = {0, 1, 2, 0, 2, 3};
 		m_defaults.billboardQuadMesh = createGpuMesh(quadData);
-
-		reportInitProgress(0.95f, "Renderer Targets", "Render pipelines & framebuffers");
-		buildDefaultPipelines();
-		resize(m_width, m_height);
-		reportInitProgress(1.0f, "Renderer Targets", "Renderer ready");
 	}
 
 	RenderPipeline& SceneRenderer::getPipeline(RenderPipelineType type) noexcept

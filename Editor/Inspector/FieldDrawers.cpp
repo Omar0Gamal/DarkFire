@@ -154,6 +154,151 @@ namespace df::editor
 		return modified;
 	}
 
+	namespace
+	{
+		// Integer fields of 1, 2, 4 or 8 bytes, edited as int.
+		bool drawIntField(const df::FieldDesc& field, void* target, const char* label)
+		{
+			bool modified = false;
+			int currentVal = 0;
+			if (field.elementSize == 1) currentVal = *static_cast<uint8_t*>(target);
+			else if (field.elementSize == 2) currentVal = *static_cast<int16_t*>(target);
+			else if (field.elementSize == 4) currentVal = *static_cast<int32_t*>(target);
+			else if (field.elementSize == 8) currentVal = static_cast<int>(*static_cast<int64_t*>(target));
+
+			if (field.attribute.hasRange)
+			{
+				modified = ImGui::SliderInt(label, &currentVal, static_cast<int>(field.attribute.rangeMin),
+					static_cast<int>(field.attribute.rangeMax));
+			}
+			else
+			{
+				modified = ImGui::DragInt(label, &currentVal, 1.0f);
+			}
+
+			if (modified)
+			{
+				if (field.elementSize == 1) *static_cast<uint8_t*>(target) = static_cast<uint8_t>(currentVal);
+				else if (field.elementSize == 2) *static_cast<int16_t*>(target) = static_cast<int16_t>(currentVal);
+				else if (field.elementSize == 4) *static_cast<int32_t*>(target) = static_cast<int32_t>(currentVal);
+				else if (field.elementSize == 8) *static_cast<int64_t*>(target) = static_cast<int64_t>(currentVal);
+			}
+			return modified;
+		}
+
+		// Range fields get a slider; intensity, range, far and mass fields drag faster.
+		bool drawFloatField(const df::FieldDesc& field, void* target, const char* label)
+		{
+			bool modified = false;
+			float* val = static_cast<float*>(target);
+			if (field.attribute.hasRange)
+			{
+				modified = ImGui::SliderFloat(label, val, field.attribute.rangeMin, field.attribute.rangeMax, "%.3f");
+			}
+			else
+			{
+				float speed = 0.05f;
+				if (field.name.find("intensity") != std::string::npos ||
+					field.name.find("Intensity") != std::string::npos ||
+					field.name.find("range") != std::string::npos || field.name.find("Range") != std::string::npos ||
+					field.name.find("far") != std::string::npos || field.name.find("mass") != std::string::npos)
+				{
+					speed = 0.5f;
+				}
+				modified = ImGui::DragFloat(label, val, speed, 0.0f, 0.0f, "%.3f");
+			}
+			return modified;
+		}
+
+		bool drawStringField(const df::FieldDesc& field, void* target, const char* label)
+		{
+			bool modified = false;
+			auto* str = static_cast<std::string*>(target);
+			char buf[512];
+			memset(buf, 0, sizeof(buf));
+			strncpy_s(buf, str->c_str(), sizeof(buf) - 1);
+			if (ImGui::InputText(label, buf, sizeof(buf)))
+			{
+				*str = buf;
+				modified = true;
+			}
+			return modified;
+		}
+
+		bool drawVec2Field(const df::FieldDesc& field, void* target, const char* label)
+		{
+			bool modified = false;
+			auto* vec = static_cast<df::Vector2*>(target);
+			float vals[2] = {vec->x, vec->y};
+			if (ImGui::DragFloat2(label, vals, 0.05f, 0.0f, 0.0f, "%.2f"))
+			{
+				vec->x = vals[0];
+				vec->y = vals[1];
+				modified = true;
+			}
+			return modified;
+		}
+
+		bool drawVec4Field(const df::FieldDesc& field, void* target, const char* label)
+		{
+			bool modified = false;
+			auto* vec = static_cast<df::Vector4*>(target);
+			float vals[4] = {vec->x, vec->y, vec->z, vec->w};
+			if (ImGui::DragFloat4(label, vals, 0.05f, 0.0f, 0.0f, "%.2f"))
+			{
+				vec->x = vals[0];
+				vec->y = vals[1];
+				vec->z = vals[2];
+				vec->w = vals[3];
+				modified = true;
+			}
+			return modified;
+		}
+
+		bool drawColorField(const df::FieldDesc& field, void* target, const char* label)
+		{
+			bool modified = false;
+			auto* col = static_cast<df::Color*>(target);
+			float arr[4] = {col->R(), col->G(), col->B(), col->A()};
+			if (ImGui::ColorEdit4(label, arr))
+			{
+				*col = df::Color(arr[0], arr[1], arr[2], arr[3]);
+				modified = true;
+			}
+			return modified;
+		}
+
+		// Enum fields of 1, 2 or 4 bytes, shown as a combo of the reflected names.
+		bool drawEnumField(const df::FieldDesc& field, void* target, const char* label)
+		{
+			bool modified = false;
+			int currentVal = 0;
+			if (field.elementSize == 1) currentVal = *static_cast<uint8_t*>(target);
+			else if (field.elementSize == 2) currentVal = *static_cast<uint16_t*>(target);
+			else currentVal = *static_cast<int*>(target);
+
+			std::vector<const char*> items;
+			items.reserve(field.enumNames.size());
+			for (const auto& enumName : field.enumNames)
+			{
+				items.push_back(enumName.c_str());
+			}
+
+			if (!items.empty())
+			{
+				if (ImGui::Combo(label, &currentVal, items.data(), static_cast<int>(items.size())))
+				{
+					if (field.elementSize == 1) *static_cast<uint8_t*>(target) = static_cast<uint8_t>(currentVal);
+					else if (field.elementSize == 2)
+						*static_cast<uint16_t*>(target) = static_cast<uint16_t>(currentVal);
+					else *static_cast<int*>(target) = currentVal;
+					modified = true;
+				}
+			}
+			return modified;
+		}
+	}
+
 	bool drawField(const df::FieldDesc& field, void* componentData)
 	{
 		if (field.attribute.hideInInspector || !field.access)
@@ -178,55 +323,11 @@ namespace df::editor
 		switch (field.type)
 		{
 			case df::FieldType::Int:
-			{
-				int currentVal = 0;
-				if (field.elementSize == 1) currentVal = *static_cast<uint8_t*>(target);
-				else if (field.elementSize == 2) currentVal = *static_cast<int16_t*>(target);
-				else if (field.elementSize == 4) currentVal = *static_cast<int32_t*>(target);
-				else if (field.elementSize == 8) currentVal = static_cast<int>(*static_cast<int64_t*>(target));
-
-				if (field.attribute.hasRange)
-				{
-					modified = ImGui::SliderInt(label.c_str(), &currentVal, static_cast<int>(field.attribute.rangeMin),
-						static_cast<int>(field.attribute.rangeMax));
-				}
-				else
-				{
-					modified = ImGui::DragInt(label.c_str(), &currentVal, 1.0f);
-				}
-
-				if (modified)
-				{
-					if (field.elementSize == 1) *static_cast<uint8_t*>(target) = static_cast<uint8_t>(currentVal);
-					else if (field.elementSize == 2) *static_cast<int16_t*>(target) = static_cast<int16_t>(currentVal);
-					else if (field.elementSize == 4) *static_cast<int32_t*>(target) = static_cast<int32_t>(currentVal);
-					else if (field.elementSize == 8) *static_cast<int64_t*>(target) = static_cast<int64_t>(currentVal);
-				}
+				modified = drawIntField(field, target, label.c_str());
 				break;
-			}
 			case df::FieldType::Float:
-			{
-				float* val = static_cast<float*>(target);
-				if (field.attribute.hasRange)
-				{
-					modified = ImGui::SliderFloat(label.c_str(), val, field.attribute.rangeMin,
-						field.attribute.rangeMax, "%.3f");
-				}
-				else
-				{
-					float speed = 0.05f;
-					if (field.name.find("intensity") != std::string::npos ||
-						field.name.find("Intensity") != std::string::npos ||
-						field.name.find("range") != std::string::npos ||
-						field.name.find("Range") != std::string::npos || field.name.find("far") != std::string::npos ||
-						field.name.find("mass") != std::string::npos)
-					{
-						speed = 0.5f;
-					}
-					modified = ImGui::DragFloat(label.c_str(), val, speed, 0.0f, 0.0f, "%.3f");
-				}
+				modified = drawFloatField(field, target, label.c_str());
 				break;
-			}
 			case df::FieldType::Bool:
 			{
 				bool* val = static_cast<bool*>(target);
@@ -234,30 +335,11 @@ namespace df::editor
 				break;
 			}
 			case df::FieldType::String:
-			{
-				auto* str = static_cast<std::string*>(target);
-				char buf[512];
-				memset(buf, 0, sizeof(buf));
-				strncpy_s(buf, str->c_str(), sizeof(buf) - 1);
-				if (ImGui::InputText(label.c_str(), buf, sizeof(buf)))
-				{
-					*str = buf;
-					modified = true;
-				}
+				modified = drawStringField(field, target, label.c_str());
 				break;
-			}
 			case df::FieldType::Vec2:
-			{
-				auto* vec = static_cast<df::Vector2*>(target);
-				float vals[2] = {vec->x, vec->y};
-				if (ImGui::DragFloat2(label.c_str(), vals, 0.05f, 0.0f, 0.0f, "%.2f"))
-				{
-					vec->x = vals[0];
-					vec->y = vals[1];
-					modified = true;
-				}
+				modified = drawVec2Field(field, target, label.c_str());
 				break;
-			}
 			case df::FieldType::Vec3:
 			{
 				auto* vec = static_cast<df::Vector3*>(target);
@@ -265,57 +347,14 @@ namespace df::editor
 				break;
 			}
 			case df::FieldType::Vec4:
-			{
-				auto* vec = static_cast<df::Vector4*>(target);
-				float vals[4] = {vec->x, vec->y, vec->z, vec->w};
-				if (ImGui::DragFloat4(label.c_str(), vals, 0.05f, 0.0f, 0.0f, "%.2f"))
-				{
-					vec->x = vals[0];
-					vec->y = vals[1];
-					vec->z = vals[2];
-					vec->w = vals[3];
-					modified = true;
-				}
+				modified = drawVec4Field(field, target, label.c_str());
 				break;
-			}
 			case df::FieldType::Color:
-			{
-				auto* col = static_cast<df::Color*>(target);
-				float arr[4] = {col->R(), col->G(), col->B(), col->A()};
-				if (ImGui::ColorEdit4(label.c_str(), arr))
-				{
-					*col = df::Color(arr[0], arr[1], arr[2], arr[3]);
-					modified = true;
-				}
+				modified = drawColorField(field, target, label.c_str());
 				break;
-			}
 			case df::FieldType::Enum:
-			{
-				int currentVal = 0;
-				if (field.elementSize == 1) currentVal = *static_cast<uint8_t*>(target);
-				else if (field.elementSize == 2) currentVal = *static_cast<uint16_t*>(target);
-				else currentVal = *static_cast<int*>(target);
-
-				std::vector<const char*> items;
-				items.reserve(field.enumNames.size());
-				for (const auto& enumName : field.enumNames)
-				{
-					items.push_back(enumName.c_str());
-				}
-
-				if (!items.empty())
-				{
-					if (ImGui::Combo(label.c_str(), &currentVal, items.data(), static_cast<int>(items.size())))
-					{
-						if (field.elementSize == 1) *static_cast<uint8_t*>(target) = static_cast<uint8_t>(currentVal);
-						else if (field.elementSize == 2)
-							*static_cast<uint16_t*>(target) = static_cast<uint16_t>(currentVal);
-						else *static_cast<int*>(target) = currentVal;
-						modified = true;
-					}
-				}
+				modified = drawEnumField(field, target, label.c_str());
 				break;
-			}
 			default:
 				break;
 		}

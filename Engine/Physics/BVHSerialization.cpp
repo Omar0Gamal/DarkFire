@@ -66,6 +66,71 @@ namespace df::physics
 		return true;
 	}
 
+	namespace
+	{
+		// Sequential reads from a byte buffer; every read fails, and reads nothing, if it would run past the end.
+		struct ByteReader
+		{
+			const uint8_t* ptr;
+			size_t remaining;
+
+			bool take(void* dst, size_t size)
+			{
+				if (remaining < size)
+				{
+					return false;
+				}
+				if (size > 0)
+				{
+					std::memcpy(dst, ptr, size);
+				}
+				ptr += size;
+				remaining -= size;
+				return true;
+			}
+
+			template<typename T>
+			bool takeArray(std::vector<T>& out, uint32_t count)
+			{
+				const size_t size = static_cast<size_t>(count) * sizeof(T);
+				if (remaining < size)
+				{
+					return false; // check before allocating: a corrupt count must not trigger a huge resize
+				}
+				out.resize(count);
+				return take(out.data(), size);
+			}
+		};
+
+		bool isFinite(const Vector3& v)
+		{
+			return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z);
+		}
+
+		// Rejects child links, leaf ranges or bounds that would make traversal read out of range.
+		bool nodesAreValid(const std::vector<BVHNode>& nodes, uint32_t indexCount)
+		{
+			const uint32_t nodeCount = static_cast<uint32_t>(nodes.size());
+			for (const auto& node : nodes)
+			{
+				if (node.leftChild >= static_cast<int>(nodeCount) || node.rightChild >= static_cast<int>(nodeCount))
+				{
+					return false;
+				}
+				if (node.isLeaf() && static_cast<uint64_t>(node.firstTriangle) + node.triangleCount > indexCount)
+				{
+					return false;
+				}
+				if (!isFinite(node.aabbMin) || !isFinite(node.aabbMax))
+				{
+					return false;
+				}
+			}
+			return true;
+		}
+	}
+
+	// Layout: "DBVH", version 1, bounds min/max, then node, triangle and index arrays, each prefixed by a u32 count.
 	bool BVH::deserialize(const void* data, size_t sizeBytes)
 	{
 		if (!data)
@@ -73,118 +138,41 @@ namespace df::physics
 			return false;
 		}
 
-		const size_t headerSize = 4 + sizeof(uint32_t) + 2 * sizeof(Vector3) + 3 * sizeof(uint32_t);
-		if (sizeBytes < headerSize)
-		{
-			return false;
-		}
+		ByteReader reader{static_cast<const uint8_t*>(data), sizeBytes};
 
-		const uint8_t* ptr = static_cast<const uint8_t*>(data);
-		size_t remaining = sizeBytes;
-
-		if (std::memcmp(ptr, "DBVH", 4) != 0)
-		{
-			return false;
-		}
-		ptr += 4;
-		remaining -= 4;
-
+		char magic[4] = {};
 		uint32_t version = 0;
-		std::memcpy(&version, ptr, sizeof(uint32_t));
-		ptr += sizeof(uint32_t);
-		remaining -= sizeof(uint32_t);
-		if (version != 1)
+		if (!reader.take(magic, 4) || std::memcmp(magic, "DBVH", 4) != 0 || !reader.take(&version, sizeof(version)) ||
+			version != 1)
 		{
 			return false;
 		}
 
 		Vector3 bMin;
-		std::memcpy(&bMin, ptr, sizeof(Vector3));
-		ptr += sizeof(Vector3);
-		remaining -= sizeof(Vector3);
-
 		Vector3 bMax;
-		std::memcpy(&bMax, ptr, sizeof(Vector3));
-		ptr += sizeof(Vector3);
-		remaining -= sizeof(Vector3);
-
-		if (!std::isfinite(bMin.x) || !std::isfinite(bMin.y) || !std::isfinite(bMin.z) || !std::isfinite(bMax.x) ||
-			!std::isfinite(bMax.y) || !std::isfinite(bMax.z))
+		if (!reader.take(&bMin, sizeof(Vector3)) || !reader.take(&bMax, sizeof(Vector3)) || !isFinite(bMin) ||
+			!isFinite(bMax))
 		{
 			return false;
 		}
 
-		if (remaining < sizeof(uint32_t)) return false;
 		uint32_t nodeCount = 0;
-		std::memcpy(&nodeCount, ptr, sizeof(uint32_t));
-		ptr += sizeof(uint32_t);
-		remaining -= sizeof(uint32_t);
-
-		const size_t nodesByteSize = static_cast<size_t>(nodeCount) * sizeof(BVHNode);
-		if (remaining < nodesByteSize + sizeof(uint32_t))
-		{
-			return false;
-		}
-
-		std::vector<BVHNode> nodes(nodeCount);
-		if (nodeCount > 0)
-		{
-			std::memcpy(nodes.data(), ptr, nodesByteSize);
-			ptr += nodesByteSize;
-			remaining -= nodesByteSize;
-		}
-
-		if (remaining < sizeof(uint32_t)) return false;
 		uint32_t triangleCount = 0;
-		std::memcpy(&triangleCount, ptr, sizeof(uint32_t));
-		ptr += sizeof(uint32_t);
-		remaining -= sizeof(uint32_t);
-
-		const size_t trianglesByteSize = static_cast<size_t>(triangleCount) * sizeof(df::CollisionTriangle);
-		if (remaining < trianglesByteSize + sizeof(uint32_t))
-		{
-			return false;
-		}
-
-		std::vector<df::CollisionTriangle> triangles(triangleCount);
-		if (triangleCount > 0)
-		{
-			std::memcpy(triangles.data(), ptr, trianglesByteSize);
-			ptr += trianglesByteSize;
-			remaining -= trianglesByteSize;
-		}
-
-		if (remaining < sizeof(uint32_t)) return false;
 		uint32_t indexCount = 0;
-		std::memcpy(&indexCount, ptr, sizeof(uint32_t));
-		ptr += sizeof(uint32_t);
-		remaining -= sizeof(uint32_t);
-
-		const size_t indicesByteSize = static_cast<size_t>(indexCount) * sizeof(uint32_t);
-		if (remaining < indicesByteSize)
+		std::vector<BVHNode> nodes;
+		std::vector<df::CollisionTriangle> triangles;
+		std::vector<uint32_t> triangleIndices;
+		if (!reader.take(&nodeCount, sizeof(uint32_t)) || !reader.takeArray(nodes, nodeCount) ||
+			!reader.take(&triangleCount, sizeof(uint32_t)) || !reader.takeArray(triangles, triangleCount) ||
+			!reader.take(&indexCount, sizeof(uint32_t)) || !reader.takeArray(triangleIndices, indexCount) ||
+			reader.remaining != 0)
 		{
 			return false;
 		}
 
-		std::vector<uint32_t> triangleIndices(indexCount);
-		if (indexCount > 0)
-		{
-			std::memcpy(triangleIndices.data(), ptr, indicesByteSize);
-			ptr += indicesByteSize;
-			remaining -= indicesByteSize;
-		}
-
-		if (remaining != 0)
+		if (triangleCount > 0 && (bMin.x > bMax.x || bMin.y > bMax.y || bMin.z > bMax.z))
 		{
 			return false;
-		}
-
-		if (triangleCount > 0)
-		{
-			if (bMin.x > bMax.x || bMin.y > bMax.y || bMin.z > bMax.z)
-			{
-				return false;
-			}
 		}
 
 		for (uint32_t idx : triangleIndices)
@@ -195,24 +183,9 @@ namespace df::physics
 			}
 		}
 
-		for (const auto& node : nodes)
+		if (!nodesAreValid(nodes, indexCount))
 		{
-			if (node.leftChild >= static_cast<int>(nodeCount) || node.rightChild >= static_cast<int>(nodeCount))
-			{
-				return false;
-			}
-			if (node.isLeaf())
-			{
-				if (static_cast<uint64_t>(node.firstTriangle) + node.triangleCount > indexCount)
-				{
-					return false;
-				}
-			}
-			if (!std::isfinite(node.aabbMin.x) || !std::isfinite(node.aabbMin.y) || !std::isfinite(node.aabbMin.z) ||
-				!std::isfinite(node.aabbMax.x) || !std::isfinite(node.aabbMax.y) || !std::isfinite(node.aabbMax.z))
-			{
-				return false;
-			}
+			return false;
 		}
 
 		m_boundsMin = bMin;

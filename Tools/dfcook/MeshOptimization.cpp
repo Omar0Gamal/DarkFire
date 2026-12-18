@@ -166,6 +166,263 @@ namespace df::cook
 		indices = std::move(optimizedIndices);
 	}
 
+	namespace
+	{
+		// Garland-Heckbert quadric edge collapse over a union-find of vertices. Each collapse merges v into u at the
+		// edge midpoint; boundary edges get a heavily weighted perpendicular plane so open borders keep their shape.
+		class QemSimplifier
+		{
+		public:
+			QemSimplifier(const std::vector<float>& positions, const std::vector<uint32_t>& inputIndices)
+			{
+				const size_t vertexCount = positions.size() / 3;
+				m_vertices.resize(vertexCount);
+				for (size_t i = 0; i < vertexCount; ++i)
+				{
+					m_vertices[i].p[0] = positions[i * 3 + 0];
+					m_vertices[i].p[1] = positions[i * 3 + 1];
+					m_vertices[i].p[2] = positions[i * 3 + 2];
+					m_vertices[i].parent = static_cast<int>(i);
+				}
+
+				EdgeTriMap edgeTriMap;
+				addFaceQuadrics(inputIndices, edgeTriMap);
+				addBoundaryQuadrics(edgeTriMap);
+				seedEdgeQueue();
+			}
+
+			void collapseUntil(size_t targetTriCount)
+			{
+				size_t currentTriangles = m_triangles.size();
+				while (currentTriangles > targetTriCount && !m_edgeQueue.empty())
+				{
+					Edge top = m_edgeQueue.top();
+					m_edgeQueue.pop();
+
+					int u = findRoot(top.u);
+					int v = findRoot(top.v);
+					if (u == v) continue;
+
+					m_vertices[v].parent = u;
+					m_vertices[u].p[0] = top.targetPos[0];
+					m_vertices[u].p[1] = top.targetPos[1];
+					m_vertices[u].p[2] = top.targetPos[2];
+					m_vertices[u].q += m_vertices[v].q;
+
+					removeDegenerateTriangles(currentTriangles);
+				}
+				m_remainingTriangles = currentTriangles;
+			}
+
+			void emit(std::vector<uint32_t>& outputIndices)
+			{
+				outputIndices.clear();
+				outputIndices.reserve(m_remainingTriangles * 3);
+				for (const auto& tri : m_triangles)
+				{
+					if (!tri.deleted)
+					{
+						outputIndices.push_back(static_cast<uint32_t>(findRoot(tri.v[0])));
+						outputIndices.push_back(static_cast<uint32_t>(findRoot(tri.v[1])));
+						outputIndices.push_back(static_cast<uint32_t>(findRoot(tri.v[2])));
+					}
+				}
+			}
+
+		private:
+			struct Vertex
+			{
+				double p[3];
+				SymMatrix4 q;
+				int parent = -1;
+			};
+
+			struct Triangle
+			{
+				int v[3];
+				double n[3];
+				bool deleted = false;
+			};
+
+			struct EdgeFaceRef
+			{
+				int triIdx;
+				int u;
+				int v;
+			};
+			using EdgeTriMap = std::map<std::pair<int, int>, std::vector<EdgeFaceRef>>;
+
+			struct Edge
+			{
+				int u;
+				int v;
+				double cost;
+				double targetPos[3];
+
+				bool operator>(const Edge& o) const noexcept { return cost > o.cost; }
+			};
+
+			int findRoot(int i)
+			{
+				if (m_vertices[i].parent == i) return i;
+				return m_vertices[i].parent = findRoot(m_vertices[i].parent);
+			}
+
+			// Face normals, the face plane quadric added to each corner, and the edge -> faces map.
+			void addFaceQuadrics(const std::vector<uint32_t>& inputIndices, EdgeTriMap& edgeTriMap)
+			{
+				const size_t triCount = inputIndices.size() / 3;
+				m_triangles.resize(triCount);
+				for (size_t i = 0; i < triCount; ++i)
+				{
+					int v0 = static_cast<int>(inputIndices[i * 3 + 0]);
+					int v1 = static_cast<int>(inputIndices[i * 3 + 1]);
+					int v2 = static_cast<int>(inputIndices[i * 3 + 2]);
+					Triangle& tri = m_triangles[i];
+					tri.v[0] = v0;
+					tri.v[1] = v1;
+					tri.v[2] = v2;
+					tri.n[0] = 0;
+					tri.n[1] = 0;
+					tri.n[2] = 0;
+
+					const double* p0 = m_vertices[v0].p;
+					const double* p1 = m_vertices[v1].p;
+					const double* p2 = m_vertices[v2].p;
+					double e1[3] = {p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]};
+					double e2[3] = {p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]};
+					double n[3] = {e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2],
+						e1[0] * e2[1] - e1[1] * e2[0]};
+
+					double len = std::sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+					if (len > 1e-12)
+					{
+						n[0] /= len;
+						n[1] /= len;
+						n[2] /= len;
+						tri.n[0] = n[0];
+						tri.n[1] = n[1];
+						tri.n[2] = n[2];
+
+						double d = -(n[0] * p0[0] + n[1] * p0[1] + n[2] * p0[2]);
+						SymMatrix4 K(n[0], n[1], n[2], d);
+						m_vertices[v0].q += K;
+						m_vertices[v1].q += K;
+						m_vertices[v2].q += K;
+					}
+
+					for (int j = 0; j < 3; ++j)
+					{
+						int eu = tri.v[j];
+						int ev = tri.v[(j + 1) % 3];
+						edgeTriMap[{std::min(eu, ev), std::max(eu, ev)}].push_back({static_cast<int>(i), eu, ev});
+					}
+				}
+			}
+
+			// For each edge used by one face only, a plane through the edge perpendicular to that face (x1000).
+			void addBoundaryQuadrics(const EdgeTriMap& edgeTriMap)
+			{
+				for (const auto& [edgeKey, refs] : edgeTriMap)
+				{
+					if (refs.size() != 1) continue;
+
+					const auto& ref = refs[0];
+					int u = ref.u;
+					int v = ref.v;
+					const auto& tri = m_triangles[ref.triIdx];
+
+					const double* p0 = m_vertices[u].p;
+					const double* p1 = m_vertices[v].p;
+					double eDir[3] = {p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]};
+					double elen = std::sqrt(eDir[0] * eDir[0] + eDir[1] * eDir[1] + eDir[2] * eDir[2]);
+					if (!(elen > 1e-12)) continue;
+
+					eDir[0] /= elen;
+					eDir[1] /= elen;
+					eDir[2] /= elen;
+					double bNorm[3] = {tri.n[1] * eDir[2] - tri.n[2] * eDir[1], tri.n[2] * eDir[0] - tri.n[0] * eDir[2],
+						tri.n[0] * eDir[1] - tri.n[1] * eDir[0]};
+					double bLen = std::sqrt(bNorm[0] * bNorm[0] + bNorm[1] * bNorm[1] + bNorm[2] * bNorm[2]);
+					if (!(bLen > 1e-12)) continue;
+
+					bNorm[0] /= bLen;
+					bNorm[1] /= bLen;
+					bNorm[2] /= bLen;
+					double bd = -(bNorm[0] * p0[0] + bNorm[1] * p0[1] + bNorm[2] * p0[2]);
+					SymMatrix4 bQuadric(bNorm[0], bNorm[1], bNorm[2], bd);
+					bQuadric *= 1000.0;
+					m_vertices[u].q += bQuadric;
+					m_vertices[v].q += bQuadric;
+				}
+			}
+
+			Edge edgeCost(int u, int v) const
+			{
+				SymMatrix4 q = m_vertices[u].q;
+				q += m_vertices[v].q;
+
+				Edge e;
+				e.u = u;
+				e.v = v;
+				e.targetPos[0] = 0.5 * (m_vertices[u].p[0] + m_vertices[v].p[0]);
+				e.targetPos[1] = 0.5 * (m_vertices[u].p[1] + m_vertices[v].p[1]);
+				e.targetPos[2] = 0.5 * (m_vertices[u].p[2] + m_vertices[v].p[2]);
+				e.cost = q.evaluate(e.targetPos[0], e.targetPos[1], e.targetPos[2]);
+				return e;
+			}
+
+			// Every unique edge once, in face order, costed with the initial quadrics.
+			void seedEdgeQueue()
+			{
+				std::set<std::pair<int, int>> seenEdges;
+				for (const auto& tri : m_triangles)
+				{
+					for (int j = 0; j < 3; ++j)
+					{
+						int u = tri.v[j];
+						int v = tri.v[(j + 1) % 3];
+						if (u > v) std::swap(u, v);
+						if (seenEdges.insert({u, v}).second)
+						{
+							m_edgeQueue.push(edgeCost(u, v));
+						}
+					}
+				}
+			}
+
+			// Remaps live triangles to their root vertices and deletes the ones that collapsed.
+			void removeDegenerateTriangles(size_t& currentTriangles)
+			{
+				for (auto& tri : m_triangles)
+				{
+					if (tri.deleted) continue;
+
+					int t0 = findRoot(tri.v[0]);
+					int t1 = findRoot(tri.v[1]);
+					int t2 = findRoot(tri.v[2]);
+
+					if (t0 == t1 || t1 == t2 || t0 == t2)
+					{
+						tri.deleted = true;
+						if (currentTriangles > 0) currentTriangles--;
+					}
+					else
+					{
+						tri.v[0] = t0;
+						tri.v[1] = t1;
+						tri.v[2] = t2;
+					}
+				}
+			}
+
+			std::vector<Vertex> m_vertices;
+			std::vector<Triangle> m_triangles;
+			std::priority_queue<Edge, std::vector<Edge>, std::greater<Edge>> m_edgeQueue;
+			size_t m_remainingTriangles = 0;
+		};
+	}
+
 	bool simplifyMeshQEM(const std::vector<float>& positions, const std::vector<uint32_t>& inputIndices,
 		float targetRatio, std::vector<uint32_t>& outputIndices)
 	{
@@ -186,220 +443,9 @@ namespace df::cook
 			return true;
 		}
 
-		struct Vertex
-		{
-			double p[3];
-			SymMatrix4 q;
-			int parent = -1;
-		};
-
-		std::vector<Vertex> vertices(vertexCount);
-		for (size_t i = 0; i < vertexCount; ++i)
-		{
-			vertices[i].p[0] = positions[i * 3 + 0];
-			vertices[i].p[1] = positions[i * 3 + 1];
-			vertices[i].p[2] = positions[i * 3 + 2];
-			vertices[i].parent = static_cast<int>(i);
-		}
-
-		auto findRoot = [&](auto& self, int i) -> int
-		{
-			if (vertices[i].parent == i) return i;
-			return vertices[i].parent = self(self, vertices[i].parent);
-		};
-
-		struct Triangle
-		{
-			int v[3];
-			double n[3];
-			bool deleted = false;
-		};
-
-		std::vector<Triangle> triangles(triCount);
-
-		struct EdgeFaceRef
-		{
-			int triIdx;
-			int u;
-			int v;
-		};
-		std::map<std::pair<int, int>, std::vector<EdgeFaceRef>> edgeTriMap;
-
-		for (size_t i = 0; i < triCount; ++i)
-		{
-			int v0 = static_cast<int>(inputIndices[i * 3 + 0]);
-			int v1 = static_cast<int>(inputIndices[i * 3 + 1]);
-			int v2 = static_cast<int>(inputIndices[i * 3 + 2]);
-			triangles[i].v[0] = v0;
-			triangles[i].v[1] = v1;
-			triangles[i].v[2] = v2;
-			triangles[i].n[0] = 0;
-			triangles[i].n[1] = 0;
-			triangles[i].n[2] = 0;
-
-			double p0[3] = {vertices[v0].p[0], vertices[v0].p[1], vertices[v0].p[2]};
-			double p1[3] = {vertices[v1].p[0], vertices[v1].p[1], vertices[v1].p[2]};
-			double p2[3] = {vertices[v2].p[0], vertices[v2].p[1], vertices[v2].p[2]};
-			double e1[3] = {p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]};
-			double e2[3] = {p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]};
-			double n[3] = {e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]};
-
-			double len = std::sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
-			if (len > 1e-12)
-			{
-				n[0] /= len;
-				n[1] /= len;
-				n[2] /= len;
-				triangles[i].n[0] = n[0];
-				triangles[i].n[1] = n[1];
-				triangles[i].n[2] = n[2];
-
-				double d = -(n[0] * p0[0] + n[1] * p0[1] + n[2] * p0[2]);
-				SymMatrix4 K(n[0], n[1], n[2], d);
-				vertices[v0].q += K;
-				vertices[v1].q += K;
-				vertices[v2].q += K;
-			}
-
-			for (int j = 0; j < 3; ++j)
-			{
-				int eu = triangles[i].v[j];
-				int ev = triangles[i].v[(j + 1) % 3];
-				int k0 = std::min(eu, ev);
-				int k1 = std::max(eu, ev);
-				edgeTriMap[{k0, k1}].push_back({static_cast<int>(i), eu, ev});
-			}
-		}
-
-		for (const auto& [edgeKey, refs] : edgeTriMap)
-		{
-			if (refs.size() == 1)
-			{
-				const auto& ref = refs[0];
-				int u = ref.u;
-				int v = ref.v;
-				const auto& tri = triangles[ref.triIdx];
-
-				double p0[3] = {vertices[u].p[0], vertices[u].p[1], vertices[u].p[2]};
-				double p1[3] = {vertices[v].p[0], vertices[v].p[1], vertices[v].p[2]};
-
-				double eDir[3] = {p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]};
-				double elen = std::sqrt(eDir[0] * eDir[0] + eDir[1] * eDir[1] + eDir[2] * eDir[2]);
-				if (elen > 1e-12)
-				{
-					eDir[0] /= elen;
-					eDir[1] /= elen;
-					eDir[2] /= elen;
-					double bNorm[3] = {tri.n[1] * eDir[2] - tri.n[2] * eDir[1], tri.n[2] * eDir[0] - tri.n[0] * eDir[2],
-						tri.n[0] * eDir[1] - tri.n[1] * eDir[0]};
-					double bLen = std::sqrt(bNorm[0] * bNorm[0] + bNorm[1] * bNorm[1] + bNorm[2] * bNorm[2]);
-					if (bLen > 1e-12)
-					{
-						bNorm[0] /= bLen;
-						bNorm[1] /= bLen;
-						bNorm[2] /= bLen;
-						double bd = -(bNorm[0] * p0[0] + bNorm[1] * p0[1] + bNorm[2] * p0[2]);
-						SymMatrix4 bQuadric(bNorm[0], bNorm[1], bNorm[2], bd);
-						bQuadric *= 1000.0;
-						vertices[u].q += bQuadric;
-						vertices[v].q += bQuadric;
-					}
-				}
-			}
-		}
-
-		struct Edge
-		{
-			int u;
-			int v;
-			double cost;
-			double targetPos[3];
-
-			bool operator>(const Edge& o) const noexcept { return cost > o.cost; }
-		};
-
-		std::priority_queue<Edge, std::vector<Edge>, std::greater<Edge>> edgeQueue;
-
-		auto calculateEdgeCost = [&](int u, int v) -> Edge
-		{
-			SymMatrix4 q = vertices[u].q;
-			q += vertices[v].q;
-
-			Edge e;
-			e.u = u;
-			e.v = v;
-			e.targetPos[0] = 0.5 * (vertices[u].p[0] + vertices[v].p[0]);
-			e.targetPos[1] = 0.5 * (vertices[u].p[1] + vertices[v].p[1]);
-			e.targetPos[2] = 0.5 * (vertices[u].p[2] + vertices[v].p[2]);
-			e.cost = q.evaluate(e.targetPos[0], e.targetPos[1], e.targetPos[2]);
-			return e;
-		};
-
-		std::set<std::pair<int, int>> seenEdges;
-		for (const auto& tri : triangles)
-		{
-			for (int j = 0; j < 3; ++j)
-			{
-				int u = tri.v[j];
-				int v = tri.v[(j + 1) % 3];
-				if (u > v) std::swap(u, v);
-				if (seenEdges.insert({u, v}).second)
-				{
-					edgeQueue.push(calculateEdgeCost(u, v));
-				}
-			}
-		}
-
-		size_t currentTriangles = triCount;
-
-		while (currentTriangles > targetTriCount && !edgeQueue.empty())
-		{
-			Edge top = edgeQueue.top();
-			edgeQueue.pop();
-
-			int u = findRoot(findRoot, top.u);
-			int v = findRoot(findRoot, top.v);
-			if (u == v) continue;
-
-			vertices[v].parent = u;
-			vertices[u].p[0] = top.targetPos[0];
-			vertices[u].p[1] = top.targetPos[1];
-			vertices[u].p[2] = top.targetPos[2];
-			vertices[u].q += vertices[v].q;
-
-			for (auto& tri : triangles)
-			{
-				if (tri.deleted) continue;
-
-				int t0 = findRoot(findRoot, tri.v[0]);
-				int t1 = findRoot(findRoot, tri.v[1]);
-				int t2 = findRoot(findRoot, tri.v[2]);
-
-				if (t0 == t1 || t1 == t2 || t0 == t2)
-				{
-					tri.deleted = true;
-					if (currentTriangles > 0) currentTriangles--;
-				}
-				else
-				{
-					tri.v[0] = t0;
-					tri.v[1] = t1;
-					tri.v[2] = t2;
-				}
-			}
-		}
-
-		outputIndices.clear();
-		outputIndices.reserve(currentTriangles * 3);
-		for (const auto& tri : triangles)
-		{
-			if (!tri.deleted)
-			{
-				outputIndices.push_back(static_cast<uint32_t>(findRoot(findRoot, tri.v[0])));
-				outputIndices.push_back(static_cast<uint32_t>(findRoot(findRoot, tri.v[1])));
-				outputIndices.push_back(static_cast<uint32_t>(findRoot(findRoot, tri.v[2])));
-			}
-		}
+		QemSimplifier simplifier(positions, inputIndices);
+		simplifier.collapseUntil(targetTriCount);
+		simplifier.emit(outputIndices);
 
 		optimizeVertexCache(outputIndices, vertexCount);
 		return true;

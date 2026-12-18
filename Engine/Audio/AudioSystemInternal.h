@@ -130,6 +130,11 @@ namespace df::audio
 		// Voice manager
 		void cleanupSound(ActiveSound& s);
 		bool setupSound(ActiveSound& s, const df::AudioSourceComponent& comp);
+		ma_sound_group* findBusGroup(const std::string& busName);
+		bool initNoiseSound(ActiveSound& s, ma_noise_type noiseType, ma_int32 seed, double amplitude, ma_uint32 flags,
+			ma_sound_group* parentGroup);
+		void initFileSound(ActiveSound& s, const std::string& clipPath, ma_uint32 flags, ma_sound_group* parentGroup);
+		void applySoundSettings(ActiveSound& s, const df::AudioSourceComponent& comp);
 
 		// Spatializer & listener/source queries
 		void updateListener(df::Scene& scene, float deltaTime);

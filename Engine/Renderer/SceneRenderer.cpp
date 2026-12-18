@@ -28,6 +28,27 @@ namespace df::renderer
 
 		if (!m_context) return;
 
+		bindFrameSamplers();
+		updateFrameConstants();
+		const math::Matrix viewProj = updateViewConstants(scene, view);
+		const uint32_t lightCount = updatePassConstants(scene);
+		updateLightsBuffer(scene, lightCount);
+
+		// 5. Update Pre-Convolved Environment IBL Texture
+		updateProceduralEnvIBL(scene);
+
+		// 6. Update Clustered Dynamic Lighting (16x16x24 Clusters)
+		updateClusters(scene, view);
+
+		// 7. Execute Active Render Pipeline
+		executePasses(scene, view);
+		m_temporal.prevViewProjMatrix = viewProj;
+
+		recordFrameStats();
+	}
+
+	void SceneRenderer::bindFrameSamplers()
+	{
 		// Hoist global samplers to VS and PS slots once per frame
 		if (m_states.samplerLinearWrap)
 		{
@@ -54,7 +75,10 @@ namespace df::renderer
 			m_context->setSamplerVS(DF_SLOT_SMP_SHADOW, m_states.samplerShadow);
 			m_context->setSamplerPS(DF_SLOT_SMP_SHADOW, m_states.samplerShadow);
 		}
+	}
 
+	void SceneRenderer::updateFrameConstants()
+	{
 		// 1. Update PerFrame Constant Buffer with real elapsed time and frame index
 		float dt = 0.016666f;
 		m_temporal.totalTime += dt;
@@ -69,7 +93,12 @@ namespace df::renderer
 		m_context->setConstantBufferPS(DF_SLOT_CB_PER_FRAME, m_cb.frame);
 		m_context->setConstantBufferHS(DF_SLOT_CB_PER_FRAME, m_cb.frame);
 		m_context->setConstantBufferDS(DF_SLOT_CB_PER_FRAME, m_cb.frame);
+	}
 
+	// Detects camera motion, applies the TAA jitter to the projection and uploads CBPerView. Returns the jittered
+	// view-projection, which becomes next frame's prevViewProjMatrix.
+	math::Matrix SceneRenderer::updateViewConstants(const RenderScene& scene, const RenderView& view)
+	{
 		// 2. Update PerView Constant Buffer with Halton(2, 3) 8-Phase Subpixel Jitter for TAA
 		m_temporal.enableTAA = scene.environment.enableTAA;
 		math::Matrix proj = scene.camera.projMatrix;
@@ -130,7 +159,11 @@ namespace df::renderer
 		m_context->setConstantBufferHS(DF_SLOT_CB_PER_VIEW, m_cb.view);
 		m_context->setConstantBufferDS(DF_SLOT_CB_PER_VIEW, m_cb.view);
 		m_context->setConstantBufferCS(DF_SLOT_CB_PER_VIEW, m_cb.view);
+		return viewProj;
+	}
 
+	uint32_t SceneRenderer::updatePassConstants(const RenderScene& scene)
+	{
 		// 3. Update PerPass Constant Buffer
 		CBPerPass passData{};
 		passData.ambientLightColor = math::Vector4(scene.environment.ambientColor.x, scene.environment.ambientColor.y,
@@ -166,7 +199,11 @@ namespace df::renderer
 		m_context->setConstantBufferPS(DF_SLOT_CB_PER_PASS, m_cb.pass);
 		m_context->setConstantBufferHS(DF_SLOT_CB_PER_PASS, m_cb.pass);
 		m_context->setConstantBufferDS(DF_SLOT_CB_PER_PASS, m_cb.pass);
+		return passData.lightCount;
+	}
 
+	void SceneRenderer::updateLightsBuffer(const RenderScene& scene, uint32_t lightCount)
+	{
 		// 4. Update Lights Buffer (Primary shadow caster placed at index 0)
 		if (!scene.lights.empty() && m_lighting.lights)
 		{
@@ -198,7 +235,7 @@ namespace df::renderer
 			}
 
 			std::array<LightData, 64> lightArray{};
-			for (uint32_t i = 0; i < passData.lightCount; ++i)
+			for (uint32_t i = 0; i < lightCount; ++i)
 			{
 				const auto& l = m_orderedLights[i];
 				LightData ld{};
@@ -210,17 +247,10 @@ namespace df::renderer
 			}
 			m_context->updateSubresource(m_lighting.lights, lightArray.data(), sizeof(LightData) * 64);
 		}
+	}
 
-		// 5. Update Pre-Convolved Environment IBL Texture
-		updateProceduralEnvIBL(scene);
-
-		// 6. Update Clustered Dynamic Lighting (16x16x24 Clusters)
-		updateClusters(scene, view);
-
-		// 7. Execute Active Render Pipeline
-		executePasses(scene, view);
-		m_temporal.prevViewProjMatrix = viewProj;
-
+	void SceneRenderer::recordFrameStats()
+	{
 #if defined(TRACY_ENABLE)
 		if (m_gpuZones.tracyContext)
 		{

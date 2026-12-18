@@ -62,6 +62,38 @@ namespace df::editor
 		drawGizmo(activeScene, camera, selectionContext, commandHistory);
 
 		// 5. In-Viewport Toolbar Overlay (top-left)
+		drawToolbarOverlay();
+
+		// 6. Orientation Gizmo (top-right)
+		ViewportOverlays::drawOrientationGizmo(camera.getViewMatrix(), m_viewportBounds[0],
+			df::Vector2(viewportSize.x, viewportSize.y));
+
+		// 7. Camera PiP Preview (bottom-right) - only when a Camera entity is selected
+		if (m_viewportFocused)
+		{
+			handleViewportKeys(camera, selectionContext);
+		}
+
+		if (m_showPiP && selectionContext.hasSelection())
+		{
+			df::Entity selectedEntity = selectionContext.getPrimary();
+			if (selectedEntity.isValid() && selectedEntity.hasComponent<df::CameraComponent>())
+			{
+				ViewportOverlays::drawCameraPiP(gameViewportTexture, m_viewportBounds[0],
+					df::Vector2(viewportSize.x, viewportSize.y));
+			}
+		}
+
+		// Asset Drag & Drop into 3D Viewport
+		handleAssetDrop(activeScene, selectionContext, commandHistory);
+
+		ImGui::End();
+		ImGui::PopStyleVar();
+	}
+
+	// Gizmo mode, space, snap, shading and FXAA toggles plus the sandbox button, drawn over the viewport.
+	void SceneViewportPanel::drawToolbarOverlay()
+	{
 		ImGui::SetCursorPos(ImVec2(12.0f, 28.0f));
 		ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.12f, 0.14f, 0.17f, 0.75f));
 		ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 3.0f);
@@ -107,68 +139,53 @@ namespace df::editor
 
 		ImGui::PopStyleVar();
 		ImGui::PopStyleColor();
+	}
 
-		// 6. Orientation Gizmo (top-right)
-		ViewportOverlays::drawOrientationGizmo(camera.getViewMatrix(), m_viewportBounds[0],
-			df::Vector2(viewportSize.x, viewportSize.y));
-
-		// 7. Camera PiP Preview (bottom-right) - only when a Camera entity is selected
-		if (m_viewportFocused)
+	// F8 ejects from play-in-editor; F frames the primary selection.
+	void SceneViewportPanel::handleViewportKeys(EditorCamera& camera, SelectionContext& selectionContext)
+	{
+		if (ImGui::IsKeyPressed(ImGuiKey_F8))
 		{
-			if (ImGui::IsKeyPressed(ImGuiKey_F8))
+			togglePIEEject();
+		}
+		if (ImGui::IsKeyPressed(ImGuiKey_F) && selectionContext.hasSelection())
+		{
+			auto primary = selectionContext.getPrimary();
+			if (primary.isValid())
 			{
-				togglePIEEject();
+				camera.focusOn(primary.getTransform().position, 5.0f);
 			}
-			if (ImGui::IsKeyPressed(ImGuiKey_F) && selectionContext.hasSelection())
+		}
+	}
+
+	// Dropping a .scene opens it; dropping an .obj creates a mesh entity (undoable) and selects it.
+	void SceneViewportPanel::handleAssetDrop(std::shared_ptr<df::Scene>& activeScene,
+		SelectionContext& selectionContext, CommandHistory& commandHistory)
+	{
+		if (!ImGui::BeginDragDropTarget()) return;
+		if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("DARKFIRE_ASSET_PATH"))
+		{
+			const char* pathStr = static_cast<const char*>(payload->Data);
+			std::filesystem::path assetPath = pathStr;
+			if (assetPath.extension() == ".scene")
 			{
-				auto primary = selectionContext.getPrimary();
-				if (primary.isValid())
+				if (m_onOpenScene) m_onOpenScene(assetPath);
+			}
+			else if (assetPath.extension() == ".obj")
+			{
+				if (activeScene)
 				{
-					camera.focusOn(primary.getTransform().position, 5.0f);
+					auto ent = activeScene->createEntity(assetPath.stem().string());
+					auto& mesh = ent.addComponent<df::MeshRendererComponent>();
+					mesh.meshPath = assetPath.generic_string();
+					mesh.materialPath = "/engine/Content/Default.mat";
+					commandHistory.execute<CreateEntityCommand>(activeScene.get(), ent);
+					selectionContext.select(ent, false);
+					if (m_onSceneModified) m_onSceneModified();
 				}
 			}
 		}
-
-		if (m_showPiP && selectionContext.hasSelection())
-		{
-			df::Entity selectedEntity = selectionContext.getPrimary();
-			if (selectedEntity.isValid() && selectedEntity.hasComponent<df::CameraComponent>())
-			{
-				ViewportOverlays::drawCameraPiP(gameViewportTexture, m_viewportBounds[0],
-					df::Vector2(viewportSize.x, viewportSize.y));
-			}
-		}
-
-		// Asset Drag & Drop into 3D Viewport
-		if (ImGui::BeginDragDropTarget())
-		{
-			if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("DARKFIRE_ASSET_PATH"))
-			{
-				const char* pathStr = static_cast<const char*>(payload->Data);
-				std::filesystem::path assetPath = pathStr;
-				if (assetPath.extension() == ".scene")
-				{
-					if (m_onOpenScene) m_onOpenScene(assetPath);
-				}
-				else if (assetPath.extension() == ".obj")
-				{
-					if (activeScene)
-					{
-						auto ent = activeScene->createEntity(assetPath.stem().string());
-						auto& mesh = ent.addComponent<df::MeshRendererComponent>();
-						mesh.meshPath = assetPath.generic_string();
-						mesh.materialPath = "/engine/Content/Default.mat";
-						commandHistory.execute<CreateEntityCommand>(activeScene.get(), ent);
-						selectionContext.select(ent, false);
-						if (m_onSceneModified) m_onSceneModified();
-					}
-				}
-			}
-			ImGui::EndDragDropTarget();
-		}
-
-		ImGui::End();
-		ImGui::PopStyleVar();
+		ImGui::EndDragDropTarget();
 	}
 
 	void SceneViewportPanel::drawGizmo(std::shared_ptr<df::Scene>& activeScene, EditorCamera& camera,

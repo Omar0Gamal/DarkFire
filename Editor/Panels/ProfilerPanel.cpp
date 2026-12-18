@@ -96,9 +96,10 @@ namespace df::editor
 			static_cast<int>(m_historyOffset), overlayText, 0.0f, 120.0f, ImVec2(0, 50));
 	}
 
-	void ProfilerPanel::drawSubsystemBreakdown()
+	namespace
 	{
-		if (ImGui::CollapsingHeader("Renderer & GPU Telemetry", ImGuiTreeNodeFlags_DefaultOpen))
+		// Draw calls, batches, RHI state changes, upload ring, frame arena and VRAM budget.
+		void drawRendererTelemetry()
 		{
 			auto& app = df::runtime::Application::get();
 			const auto& renderer = app.getRenderer();
@@ -178,7 +179,8 @@ namespace df::editor
 			ImGui::Columns(1);
 		}
 
-		if (ImGui::CollapsingHeader("Memory Subsystem & Tag Telemetry", ImGuiTreeNodeFlags_DefaultOpen))
+		// Double-buffered arena, tracked totals and the per-tag allocation breakdown.
+		void drawMemoryTelemetry()
 		{
 			auto& engCtx = df::EngineContext::get();
 			auto& dbArena = engCtx.doubleBufferedArena;
@@ -240,6 +242,19 @@ namespace df::editor
 			}
 
 			ImGui::Columns(1);
+		}
+	}
+
+	void ProfilerPanel::drawSubsystemBreakdown()
+	{
+		if (ImGui::CollapsingHeader("Renderer & GPU Telemetry", ImGuiTreeNodeFlags_DefaultOpen))
+		{
+			drawRendererTelemetry();
+		}
+
+		if (ImGui::CollapsingHeader("Memory Subsystem & Tag Telemetry", ImGuiTreeNodeFlags_DefaultOpen))
+		{
+			drawMemoryTelemetry();
 		}
 	}
 

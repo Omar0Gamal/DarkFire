@@ -395,3 +395,45 @@ TEST_SUITE("SceneRendererCore")
 		CHECK(testRenderer.getRenderScale() == doctest::Approx(1.0f));
 	}
 }
+
+TEST_CASE("batchDrawItems never merges different materials or meshes that share a truncated id")
+{
+	using namespace df::renderer;
+
+	// materialId and meshId hold the low 16 bits of a pointer, so two materials can share an id. Batching on the
+	// id alone drew the second material's objects with the first one's material (seen as a flaky PBR matrix).
+	int materialStorage[2] = {};
+	int meshStorage[2] = {};
+	Material* materialA = reinterpret_cast<Material*>(&materialStorage[0]);
+	Material* materialB = reinterpret_cast<Material*>(&materialStorage[1]);
+	const GpuMesh* meshA = reinterpret_cast<const GpuMesh*>(&meshStorage[0]);
+	const GpuMesh* meshB = reinterpret_cast<const GpuMesh*>(&meshStorage[1]);
+
+	auto makeItem = [](Material* mat, const GpuMesh* mesh, uint32_t entityId)
+	{
+		DrawItem item{};
+		item.materialId = 7; // same truncated ids for every item
+		item.meshId = 3;
+		item.indexCount = 36;
+		item.resolvedMaterial = mat;
+		item.resolvedMesh = mesh;
+		item.instanceData.entityId = entityId;
+		item.sortKey = DrawItem::makeSortKey(RenderLayer::Opaque, 0, item.materialId, item.meshId, 1.0f);
+		return item;
+	};
+
+	std::vector<DrawItem> items = {makeItem(materialA, meshA, 1), makeItem(materialA, meshA, 2),
+		makeItem(materialB, meshA, 3), makeItem(materialB, meshB, 4)};
+
+	std::vector<InstanceData> instances;
+	auto batches = batchDrawItems(items, instances);
+
+	REQUIRE(batches.size() == 3);
+	CHECK(batches[0].resolvedMaterial == materialA);
+	CHECK(batches[0].instanceCount == 2);
+	CHECK(batches[1].resolvedMaterial == materialB);
+	CHECK(batches[1].resolvedMesh == meshA);
+	CHECK(batches[2].resolvedMaterial == materialB);
+	CHECK(batches[2].resolvedMesh == meshB);
+	CHECK(instances.size() == 4);
+}

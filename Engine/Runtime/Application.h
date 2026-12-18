@@ -152,6 +152,10 @@ namespace df::runtime
 
 	private:
 		void onWindowResize(uint32_t width, uint32_t height);
+		void setLatencyMarker(df::rhi::LowLatencyMarker marker, int frameCount);
+		void waitForFrameAndPollInput(df::Timer& timer, FrameLatencySample& sample);
+		void runFixedUpdates(float& accumulator, float fixedDeltaTime);
+		void updateAndRenderLayers(float frameTime, int frameCount);
 
 		static Application* s_instance;
 

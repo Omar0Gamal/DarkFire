@@ -75,9 +75,24 @@ namespace df::editor
 		void setupImGuiStyle();
 		void resizeViewport(uint32_t width, uint32_t height);
 		void resizeGameViewport(uint32_t width, uint32_t height);
+		void handleShortcuts();
+		void applyPendingViewportResizes();
+		void renderSceneViewport(float deltaTime);
+		void renderGameViewport();
+		void unloadGameModule();
+		void mountProjectFileSystem(const std::filesystem::path& projectDir);
+		std::filesystem::path resolveGameModulePath(const std::filesystem::path& projectDir) const;
+		void loadGameModule(const std::filesystem::path& projectDir);
 
 		// UI Bars
 		void drawTopBar();
+		void drawSceneMenu();
+		void drawEditMenu();
+		void drawViewMenu();
+		void drawProjectMenu();
+		void drawWorkspaceTabs();
+		void drawPlaytestControls();
+		void drawPieMenu();
 		void drawBottomBar();
 
 		void performAutosave();

@@ -145,18 +145,6 @@ namespace df::editor
 
 	void HierarchyPanel::drawPanelContextMenu()
 	{
-		auto registerNewEntity = [&](df::Entity ent)
-		{
-			if (m_history)
-			{
-				m_history->execute(std::make_unique<CreateEntityCommand>(m_scene.get(), ent));
-			}
-			if (m_selection)
-			{
-				m_selection->select(ent, false);
-			}
-		};
-
 		if (ImGui::MenuItem("Create Empty Entity"))
 		{
 			registerNewEntity(m_scene->createEntity(generateUniqueName("Empty Entity")));
@@ -181,124 +169,146 @@ namespace df::editor
 			registerNewEntity(ent);
 		}
 
-		if (ImGui::BeginMenu("Light"))
+		drawLightMenu();
+
+		draw3DObjectMenu();
+
+		drawEnvironmentMenu();
+	}
+
+	// Records the creation for undo and selects the new entity.
+	void HierarchyPanel::registerNewEntity(df::Entity ent)
+	{
+		if (m_history)
 		{
-			if (ImGui::MenuItem("Directional Light"))
-			{
-				auto ent = m_scene->createEntity(generateUniqueName("Directional Light"));
-				ent.getComponent<df::TransformComponent>().position = df::Vector3(0.0f, 10.0f, 0.0f);
-				ent.getComponent<df::TransformComponent>().setEulerDegrees(df::Vector3(45.0f, 0.0f, 0.0f));
-				auto& l = ent.addComponent<df::LightComponent>();
-				l.type = df::LightType::Directional;
-				l.color = df::Color(1.0f, 0.95f, 0.8f, 1.0f);
-				l.intensity = 1.0f;
-				l.castShadows = true;
-				registerNewEntity(ent);
-			}
-			if (ImGui::MenuItem("Point Light"))
-			{
-				auto ent = m_scene->createEntity(generateUniqueName("Point Light"));
-				ent.getComponent<df::TransformComponent>().position = df::Vector3(0.0f, 3.0f, 0.0f);
-				auto& l = ent.addComponent<df::LightComponent>();
-				l.type = df::LightType::Point;
-				l.color = df::Color(1.0f, 1.0f, 1.0f, 1.0f);
-				l.intensity = 2.0f;
-				l.range = 10.0f;
-				registerNewEntity(ent);
-			}
-			ImGui::EndMenu();
+			m_history->execute(std::make_unique<CreateEntityCommand>(m_scene.get(), ent));
+		}
+		if (m_selection)
+		{
+			m_selection->select(ent, false);
+		}
+	}
+
+	void HierarchyPanel::drawLightMenu()
+	{
+		if (!ImGui::BeginMenu("Light")) return;
+		if (ImGui::MenuItem("Directional Light"))
+		{
+			auto ent = m_scene->createEntity(generateUniqueName("Directional Light"));
+			ent.getComponent<df::TransformComponent>().position = df::Vector3(0.0f, 10.0f, 0.0f);
+			ent.getComponent<df::TransformComponent>().setEulerDegrees(df::Vector3(45.0f, 0.0f, 0.0f));
+			auto& l = ent.addComponent<df::LightComponent>();
+			l.type = df::LightType::Directional;
+			l.color = df::Color(1.0f, 0.95f, 0.8f, 1.0f);
+			l.intensity = 1.0f;
+			l.castShadows = true;
+			registerNewEntity(ent);
+		}
+		if (ImGui::MenuItem("Point Light"))
+		{
+			auto ent = m_scene->createEntity(generateUniqueName("Point Light"));
+			ent.getComponent<df::TransformComponent>().position = df::Vector3(0.0f, 3.0f, 0.0f);
+			auto& l = ent.addComponent<df::LightComponent>();
+			l.type = df::LightType::Point;
+			l.color = df::Color(1.0f, 1.0f, 1.0f, 1.0f);
+			l.intensity = 2.0f;
+			l.range = 10.0f;
+			registerNewEntity(ent);
+		}
+		ImGui::EndMenu();
+	}
+
+	void HierarchyPanel::draw3DObjectMenu()
+	{
+		if (!ImGui::BeginMenu("3D Object")) return;
+		if (ImGui::MenuItem("Cube"))
+		{
+			auto ent = m_scene->createEntity(generateUniqueName("Cube"));
+			ent.getComponent<df::TransformComponent>().position = df::Vector3(0.0f, 0.5f, 0.0f);
+			auto& mesh = ent.addComponent<df::MeshRendererComponent>();
+			mesh.meshPath = "builtin:cube";
+			mesh.materialPath = "/engine/Content/Default.mat";
+			mesh.castShadows = true;
+			mesh.receiveShadows = true;
+			auto& col = ent.addComponent<df::ColliderComponent>();
+			col.shape = df::ColliderShape::Box;
+			col.size = df::Vector3(1.0f, 1.0f, 1.0f);
+			registerNewEntity(ent);
 		}
 
-		if (ImGui::BeginMenu("3D Object"))
+		if (ImGui::MenuItem("Sphere"))
 		{
-			if (ImGui::MenuItem("Cube"))
-			{
-				auto ent = m_scene->createEntity(generateUniqueName("Cube"));
-				ent.getComponent<df::TransformComponent>().position = df::Vector3(0.0f, 0.5f, 0.0f);
-				auto& mesh = ent.addComponent<df::MeshRendererComponent>();
-				mesh.meshPath = "builtin:cube";
-				mesh.materialPath = "/engine/Content/Default.mat";
-				mesh.castShadows = true;
-				mesh.receiveShadows = true;
-				auto& col = ent.addComponent<df::ColliderComponent>();
-				col.shape = df::ColliderShape::Box;
-				col.size = df::Vector3(1.0f, 1.0f, 1.0f);
-				registerNewEntity(ent);
-			}
-
-			if (ImGui::MenuItem("Sphere"))
-			{
-				auto ent = m_scene->createEntity(generateUniqueName("Sphere"));
-				ent.getComponent<df::TransformComponent>().position = df::Vector3(0.0f, 0.5f, 0.0f);
-				auto& mesh = ent.addComponent<df::MeshRendererComponent>();
-				mesh.meshPath = "builtin:sphere";
-				mesh.materialPath = "/engine/Content/Default.mat";
-				mesh.castShadows = true;
-				mesh.receiveShadows = true;
-				auto& col = ent.addComponent<df::ColliderComponent>();
-				col.shape = df::ColliderShape::Sphere;
-				col.radius = 0.5f;
-				registerNewEntity(ent);
-			}
-
-			if (ImGui::MenuItem("Plane"))
-			{
-				auto ent = m_scene->createEntity(generateUniqueName("Plane"));
-				ent.getComponent<df::TransformComponent>().position = df::Vector3(0.0f, 0.0f, 0.0f);
-				ent.getComponent<df::TransformComponent>().scale = df::Vector3(10.0f, 1.0f, 10.0f);
-				auto& mesh = ent.addComponent<df::MeshRendererComponent>();
-				mesh.meshPath = "builtin:plane";
-				mesh.materialPath = "/engine/Content/Default.mat";
-				mesh.castShadows = false;
-				mesh.receiveShadows = true;
-				auto& col = ent.addComponent<df::ColliderComponent>();
-				col.shape = df::ColliderShape::Box;
-				col.size = df::Vector3(10.0f, 0.1f, 10.0f);
-				registerNewEntity(ent);
-			}
-			ImGui::EndMenu();
+			auto ent = m_scene->createEntity(generateUniqueName("Sphere"));
+			ent.getComponent<df::TransformComponent>().position = df::Vector3(0.0f, 0.5f, 0.0f);
+			auto& mesh = ent.addComponent<df::MeshRendererComponent>();
+			mesh.meshPath = "builtin:sphere";
+			mesh.materialPath = "/engine/Content/Default.mat";
+			mesh.castShadows = true;
+			mesh.receiveShadows = true;
+			auto& col = ent.addComponent<df::ColliderComponent>();
+			col.shape = df::ColliderShape::Sphere;
+			col.radius = 0.5f;
+			registerNewEntity(ent);
 		}
 
-		if (ImGui::BeginMenu("Environment & Nature"))
+		if (ImGui::MenuItem("Plane"))
 		{
-			if (ImGui::MenuItem("Procedural Island Terrain"))
-			{
-				auto ent = m_scene->createEntity(generateUniqueName("Island Terrain"));
-				ent.getComponent<df::TransformComponent>().position = df::Vector3(0.0f, 0.0f, 0.0f);
-				auto& tc = ent.addComponent<df::TerrainComponent>();
-				tc.isIsland = true;
-				registerNewEntity(ent);
-			}
-
-			if (ImGui::MenuItem("Ocean / Water Body"))
-			{
-				auto ent = m_scene->createEntity(generateUniqueName("Ocean Water"));
-				ent.getComponent<df::TransformComponent>().position = df::Vector3(0.0f, 0.0f, 0.0f);
-				auto& wc = ent.addComponent<df::WaterComponent>();
-				wc.waterLevel = 0.0f;
-				registerNewEntity(ent);
-			}
-
-			if (ImGui::MenuItem("Instanced Grass Field"))
-			{
-				auto ent = m_scene->createEntity(generateUniqueName("Instanced Grass Field"));
-				ent.getComponent<df::TransformComponent>().position = df::Vector3(0.0f, 0.0f, 0.0f);
-				auto& fc = ent.addComponent<df::FoliageComponent>();
-				fc.snapToTerrain = true;
-				registerNewEntity(ent);
-			}
-
-			if (ImGui::MenuItem("3D Audio Source"))
-			{
-				auto ent = m_scene->createEntity(generateUniqueName("3D Audio Source"));
-				ent.getComponent<df::TransformComponent>().position = df::Vector3(0.0f, 1.5f, 0.0f);
-				auto& ac = ent.addComponent<df::AudioSourceComponent>();
-				ac.spatialize3D = true;
-				ac.clipPath = "builtin:ocean_waves";
-				registerNewEntity(ent);
-			}
-			ImGui::EndMenu();
+			auto ent = m_scene->createEntity(generateUniqueName("Plane"));
+			ent.getComponent<df::TransformComponent>().position = df::Vector3(0.0f, 0.0f, 0.0f);
+			ent.getComponent<df::TransformComponent>().scale = df::Vector3(10.0f, 1.0f, 10.0f);
+			auto& mesh = ent.addComponent<df::MeshRendererComponent>();
+			mesh.meshPath = "builtin:plane";
+			mesh.materialPath = "/engine/Content/Default.mat";
+			mesh.castShadows = false;
+			mesh.receiveShadows = true;
+			auto& col = ent.addComponent<df::ColliderComponent>();
+			col.shape = df::ColliderShape::Box;
+			col.size = df::Vector3(10.0f, 0.1f, 10.0f);
+			registerNewEntity(ent);
 		}
+		ImGui::EndMenu();
+	}
+
+	void HierarchyPanel::drawEnvironmentMenu()
+	{
+		if (!ImGui::BeginMenu("Environment & Nature")) return;
+		if (ImGui::MenuItem("Procedural Island Terrain"))
+		{
+			auto ent = m_scene->createEntity(generateUniqueName("Island Terrain"));
+			ent.getComponent<df::TransformComponent>().position = df::Vector3(0.0f, 0.0f, 0.0f);
+			auto& tc = ent.addComponent<df::TerrainComponent>();
+			tc.isIsland = true;
+			registerNewEntity(ent);
+		}
+
+		if (ImGui::MenuItem("Ocean / Water Body"))
+		{
+			auto ent = m_scene->createEntity(generateUniqueName("Ocean Water"));
+			ent.getComponent<df::TransformComponent>().position = df::Vector3(0.0f, 0.0f, 0.0f);
+			auto& wc = ent.addComponent<df::WaterComponent>();
+			wc.waterLevel = 0.0f;
+			registerNewEntity(ent);
+		}
+
+		if (ImGui::MenuItem("Instanced Grass Field"))
+		{
+			auto ent = m_scene->createEntity(generateUniqueName("Instanced Grass Field"));
+			ent.getComponent<df::TransformComponent>().position = df::Vector3(0.0f, 0.0f, 0.0f);
+			auto& fc = ent.addComponent<df::FoliageComponent>();
+			fc.snapToTerrain = true;
+			registerNewEntity(ent);
+		}
+
+		if (ImGui::MenuItem("3D Audio Source"))
+		{
+			auto ent = m_scene->createEntity(generateUniqueName("3D Audio Source"));
+			ent.getComponent<df::TransformComponent>().position = df::Vector3(0.0f, 1.5f, 0.0f);
+			auto& ac = ent.addComponent<df::AudioSourceComponent>();
+			ac.spatialize3D = true;
+			ac.clipPath = "builtin:ocean_waves";
+			registerNewEntity(ent);
+		}
+		ImGui::EndMenu();
 	}
 
 	void HierarchyPanel::handleEntityDragDrop(df::Entity entity)

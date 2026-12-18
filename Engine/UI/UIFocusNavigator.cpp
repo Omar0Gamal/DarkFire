@@ -29,25 +29,46 @@ namespace df::ui
 		m_focusedWidgetId = 0;
 	}
 
+	namespace
+	{
+		const FocusWidget* findWidget(const std::vector<FocusWidget>& widgets, uint64_t widgetId) noexcept
+		{
+			for (const auto& w : widgets)
+			{
+				if (w.widgetId == widgetId)
+				{
+					return &w;
+				}
+			}
+			return nullptr;
+		}
+
+		// Spatial navigation score, deltaPrimary + 2 * deltaPerpendicular, or a negative value when the offset
+		// (dx, dy) from the current widget does not point in the requested direction.
+		float directionalScore(NavDirection direction, float dx, float dy) noexcept
+		{
+			switch (direction)
+			{
+				case NavDirection::Up:
+					return dy < -0.001f ? -dy + 2.0f * std::abs(dx) : -1.0f;
+				case NavDirection::Down:
+					return dy > 0.001f ? dy + 2.0f * std::abs(dx) : -1.0f;
+				case NavDirection::Left:
+					return dx < -0.001f ? -dx + 2.0f * std::abs(dy) : -1.0f;
+				case NavDirection::Right:
+					return dx > 0.001f ? dx + 2.0f * std::abs(dy) : -1.0f;
+			}
+			return -1.0f;
+		}
+	}
+
 	bool UIFocusNavigator::navigate(NavDirection direction) noexcept
 	{
 		DF_PROFILE_SCOPE("UIFocusNavigator::navigate");
 		if (m_widgets.empty()) return false;
 
-		// 1. Locate currently focused widget
-		const FocusWidget* current = nullptr;
-		if (m_focusedWidgetId != 0)
-		{
-			for (const auto& w : m_widgets)
-			{
-				if (w.widgetId == m_focusedWidgetId)
-				{
-					current = &w;
-					break;
-				}
-			}
-		}
-
+		// 1. Locate currently focused widget; with none, focus the first focusable one.
+		const FocusWidget* current = m_focusedWidgetId != 0 ? findWidget(m_widgets, m_focusedWidgetId) : nullptr;
 		if (!current)
 		{
 			for (const auto& w : m_widgets)
@@ -76,71 +97,23 @@ namespace df::ui
 			}
 		}
 
-		// 3. Spatial navigation score: Score = deltaPrimary + 2.0f * deltaPerpendicular
+		// 3. Closest focusable widget in that direction by spatial score.
 		const float currentCenterX = current->bounds.x + current->bounds.width * 0.5f;
 		const float currentCenterY = current->bounds.y + current->bounds.height * 0.5f;
 
 		float bestScore = (std::numeric_limits<float>::max)();
 		uint64_t bestCandidateId = 0;
-
 		for (const auto& candidate : m_widgets)
 		{
 			if (candidate.widgetId == current->widgetId || !candidate.isFocusable) continue;
 
-			const float candCenterX = candidate.bounds.x + candidate.bounds.width * 0.5f;
-			const float candCenterY = candidate.bounds.y + candidate.bounds.height * 0.5f;
-
-			const float dx = candCenterX - currentCenterX;
-			const float dy = candCenterY - currentCenterY;
-
-			float deltaPrimary = 0.0f;
-			float deltaPerp = 0.0f;
-			bool inDirection = false;
-
-			switch (direction)
+			const float dx = candidate.bounds.x + candidate.bounds.width * 0.5f - currentCenterX;
+			const float dy = candidate.bounds.y + candidate.bounds.height * 0.5f - currentCenterY;
+			const float score = directionalScore(direction, dx, dy);
+			if (score >= 0.0f && score < bestScore)
 			{
-				case NavDirection::Up:
-					if (dy < -0.001f)
-					{
-						inDirection = true;
-						deltaPrimary = -dy;
-						deltaPerp = std::abs(dx);
-					}
-					break;
-				case NavDirection::Down:
-					if (dy > 0.001f)
-					{
-						inDirection = true;
-						deltaPrimary = dy;
-						deltaPerp = std::abs(dx);
-					}
-					break;
-				case NavDirection::Left:
-					if (dx < -0.001f)
-					{
-						inDirection = true;
-						deltaPrimary = -dx;
-						deltaPerp = std::abs(dy);
-					}
-					break;
-				case NavDirection::Right:
-					if (dx > 0.001f)
-					{
-						inDirection = true;
-						deltaPrimary = dx;
-						deltaPerp = std::abs(dy);
-					}
-					break;
-			}
-
-			if (inDirection)
-			{
-				const float score = deltaPrimary + 2.0f * deltaPerp;
-				if (score < bestScore)
-				{
-					bestScore = score;
-					bestCandidateId = candidate.widgetId;
-				}
+				bestScore = score;
+				bestCandidateId = candidate.widgetId;
 			}
 		}
 
@@ -149,7 +122,6 @@ namespace df::ui
 			m_focusedWidgetId = bestCandidateId;
 			return true;
 		}
-
 		return false;
 	}
 

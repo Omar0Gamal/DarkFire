@@ -84,10 +84,127 @@ namespace df::editor
 		return 0;
 	}
 
+	namespace
+	{
+		bool matchesFilter(const df::LogMessage& msg, const char* filter)
+		{
+			if (filter[0] == '\0') return true;
+			std::string lowerText = msg.text;
+			std::string lowerCat = msg.category;
+			std::string lowerFilter = filter;
+			std::transform(lowerText.begin(), lowerText.end(), lowerText.begin(), ::tolower);
+			std::transform(lowerCat.begin(), lowerCat.end(), lowerCat.begin(), ::tolower);
+			std::transform(lowerFilter.begin(), lowerFilter.end(), lowerFilter.begin(), ::tolower);
+
+			if (lowerText.find(lowerFilter) == std::string::npos && lowerCat.find(lowerFilter) == std::string::npos)
+			{
+				return false;
+			}
+			return true;
+		}
+
+		ImVec4 levelColor(df::LogLevel level)
+		{
+			switch (level)
+			{
+				case df::LogLevel::Trace:
+					return ImVec4{0.6f, 0.6f, 0.6f, 1.0f};
+				case df::LogLevel::Info:
+					return ImVec4{0.9f, 0.9f, 0.9f, 1.0f};
+				case df::LogLevel::Warn:
+					return ImVec4{1.0f, 0.85f, 0.2f, 1.0f};
+				case df::LogLevel::Error:
+					return ImVec4{0.95f, 0.25f, 0.25f, 1.0f};
+				case df::LogLevel::Fatal:
+					return ImVec4{1.0f, 0.1f, 0.5f, 1.0f};
+				default:
+					return ImVec4{1.0f, 1.0f, 1.0f, 1.0f};
+			}
+		}
+	}
+
 	void ConsolePanel::onImGuiRender(bool* p_open)
 	{
 		ImGui::Begin(ui::PanelNames::Console, p_open);
 
+		drawToolbar();
+
+		ImGui::Separator();
+
+		// Reserve height for command line input at bottom
+		const float footerHeightToReserve = ImGui::GetStyle().ItemSpacing.y + ImGui::GetFrameHeightWithSpacing();
+		ImGui::BeginChild("LogScrollingRegion", ImVec2(0, -footerHeightToReserve), false,
+			ImGuiWindowFlags_HorizontalScrollbar);
+
+		auto messages = df::Log::get().getRecentMessages(1000);
+
+		for (size_t i = 0; i < messages.size(); ++i)
+		{
+			const auto& msg = messages[i];
+
+			if (!isLevelVisible(msg.level) || !matchesFilter(msg, m_filterBuffer)) continue;
+
+			const ImVec4 color = levelColor(msg.level);
+
+			ImGui::PushID(static_cast<int>(i));
+			std::string rowLabel = "[" + msg.timestamp + "] [" + msg.category + "] " + msg.text;
+			bool selected = (m_selectedIndex == static_cast<int>(i));
+
+			ImGui::PushStyleColor(ImGuiCol_Text, color);
+			if (ImGui::Selectable(rowLabel.c_str(), selected))
+			{
+				m_selectedIndex = static_cast<int>(i);
+			}
+			ImGui::PopStyleColor();
+
+			if (ImGui::BeginPopupContextItem())
+			{
+				if (ImGui::MenuItem("Copy Entry"))
+				{
+					ImGui::SetClipboardText(rowLabel.c_str());
+				}
+				ImGui::EndPopup();
+			}
+
+			ImGui::PopID();
+		}
+
+		if (m_autoScroll && ImGui::GetScrollY() >= ImGui::GetScrollMaxY())
+		{
+			ImGui::SetScrollHereY(1.0f);
+		}
+
+		ImGui::EndChild();
+
+		ImGui::Separator();
+
+		drawCommandLine();
+
+		ImGui::End();
+	}
+
+	bool ConsolePanel::isLevelVisible(df::LogLevel level) const
+	{
+		switch (level)
+		{
+			case df::LogLevel::Trace:
+				return m_showTrace;
+			case df::LogLevel::Info:
+				return m_showInfo;
+			case df::LogLevel::Warn:
+				return m_showWarn;
+			case df::LogLevel::Error:
+				return m_showError;
+			case df::LogLevel::Fatal:
+				return m_showFatal;
+			default:
+				return true;
+		}
+	}
+
+	// Severity toggles, auto-scroll, Clear, Copy All and the text filter.
+	void ConsolePanel::drawToolbar()
+	{
 		// Filter Buttons
 		ImGui::Checkbox("Trace", &m_showTrace);
 		ImGui::SameLine();
@@ -126,98 +243,11 @@ namespace df::editor
 		ImGui::SameLine();
 		ImGui::SetNextItemWidth(160.0f);
 		ImGui::InputTextWithHint("##LogFilter", "Filter...", m_filterBuffer, sizeof(m_filterBuffer));
+	}
 
-		ImGui::Separator();
-
-		// Reserve height for command line input at bottom
-		const float footerHeightToReserve = ImGui::GetStyle().ItemSpacing.y + ImGui::GetFrameHeightWithSpacing();
-		ImGui::BeginChild("LogScrollingRegion", ImVec2(0, -footerHeightToReserve), false,
-			ImGuiWindowFlags_HorizontalScrollbar);
-
-		auto messages = df::Log::get().getRecentMessages(1000);
-
-		for (size_t i = 0; i < messages.size(); ++i)
-		{
-			const auto& msg = messages[i];
-
-			// Severity visibility
-			if (msg.level == df::LogLevel::Trace && !m_showTrace) continue;
-			if (msg.level == df::LogLevel::Info && !m_showInfo) continue;
-			if (msg.level == df::LogLevel::Warn && !m_showWarn) continue;
-			if (msg.level == df::LogLevel::Error && !m_showError) continue;
-			if (msg.level == df::LogLevel::Fatal && !m_showFatal) continue;
-
-			// Text filter
-			if (m_filterBuffer[0] != '\0')
-			{
-				std::string lowerText = msg.text;
-				std::string lowerCat = msg.category;
-				std::string lowerFilter = m_filterBuffer;
-				std::transform(lowerText.begin(), lowerText.end(), lowerText.begin(), ::tolower);
-				std::transform(lowerCat.begin(), lowerCat.end(), lowerCat.begin(), ::tolower);
-				std::transform(lowerFilter.begin(), lowerFilter.end(), lowerFilter.begin(), ::tolower);
-
-				if (lowerText.find(lowerFilter) == std::string::npos && lowerCat.find(lowerFilter) == std::string::npos)
-				{
-					continue;
-				}
-			}
-
-			// Color based on level
-			ImVec4 color{1.0f, 1.0f, 1.0f, 1.0f};
-			switch (msg.level)
-			{
-				case df::LogLevel::Trace:
-					color = ImVec4{0.6f, 0.6f, 0.6f, 1.0f};
-					break;
-				case df::LogLevel::Info:
-					color = ImVec4{0.9f, 0.9f, 0.9f, 1.0f};
-					break;
-				case df::LogLevel::Warn:
-					color = ImVec4{1.0f, 0.85f, 0.2f, 1.0f};
-					break;
-				case df::LogLevel::Error:
-					color = ImVec4{0.95f, 0.25f, 0.25f, 1.0f};
-					break;
-				case df::LogLevel::Fatal:
-					color = ImVec4{1.0f, 0.1f, 0.5f, 1.0f};
-					break;
-				default:
-					break;
-			}
-
-			ImGui::PushID(static_cast<int>(i));
-			std::string rowLabel = "[" + msg.timestamp + "] [" + msg.category + "] " + msg.text;
-			bool selected = (m_selectedIndex == static_cast<int>(i));
-
-			ImGui::PushStyleColor(ImGuiCol_Text, color);
-			if (ImGui::Selectable(rowLabel.c_str(), selected))
-			{
-				m_selectedIndex = static_cast<int>(i);
-			}
-			ImGui::PopStyleColor();
-
-			if (ImGui::BeginPopupContextItem())
-			{
-				if (ImGui::MenuItem("Copy Entry"))
-				{
-					ImGui::SetClipboardText(rowLabel.c_str());
-				}
-				ImGui::EndPopup();
-			}
-
-			ImGui::PopID();
-		}
-
-		if (m_autoScroll && ImGui::GetScrollY() >= ImGui::GetScrollMaxY())
-		{
-			ImGui::SetScrollHereY(1.0f);
-		}
-
-		ImGui::EndChild();
-
-		ImGui::Separator();
-
+	// CVar / command input; Enter runs the command and records it in the history.
+	void ConsolePanel::drawCommandLine()
+	{
 		// Interactive CVar Command Line Input
 		bool reclaimFocus = false;
 		ImGuiInputTextFlags inputFlags = ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_CallbackCompletion |
@@ -249,7 +279,5 @@ namespace df::editor
 			m_reclaimFocus = false;
 		}
 		ImGui::PopItemWidth();
-
-		ImGui::End();
 	}
 }

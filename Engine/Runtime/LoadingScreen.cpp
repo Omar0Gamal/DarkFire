@@ -202,79 +202,7 @@ namespace df::runtime
 
 		if (ImGui::Begin("##DarkFireLoadingScreen", nullptr, kCardFlags))
 		{
-			const double totalMs = std::max(1.0, getTotalElapsedMs());
-			ImGui::TextColored(ImVec4(0.95f, 0.68f, 0.25f, 1.0f), "DARKFIRE ENGINE 2.0");
-			ImGui::SameLine();
-			ImGui::TextDisabled("  |  Loading %s", m_projectName.c_str());
-
-			ImGui::SameLine(std::max(10.0f, cardWidth - 135.0f));
-			ImGui::TextDisabled("%.2f s elapsed", totalMs / 1000.0);
-
-			ImGui::Spacing();
-			char pctBuf[32];
-			std::snprintf(pctBuf, sizeof(pctBuf), "%d%%", static_cast<int>(m_progress * 100.0f + 0.5f));
-			ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ImVec4(0.26f, 0.66f, 0.96f, 1.0f));
-			ImGui::PushStyleColor(ImGuiCol_FrameBg, ImVec4(0.14f, 0.16f, 0.21f, 1.0f));
-			ImGui::ProgressBar(m_progress, ImVec2(-1.0f, 22.0f), pctBuf);
-			ImGui::PopStyleColor(2);
-
-			ImGui::Spacing();
-			ImGui::Text("%s: %s", m_currentStage.empty() ? "Initializing" : m_currentStage.c_str(),
-				m_currentDetail.empty() ? "..." : m_currentDetail.c_str());
-
-			if (!m_stages.empty())
-			{
-				ImGui::Spacing();
-				ImGui::Separator();
-				ImGui::Spacing();
-				ImGui::TextDisabled("Stage Timing Breakdown");
-
-				if (ImGui::BeginTable("##LoadBreakdown", 4, ImGuiTableFlags_SizingFixedFit))
-				{
-					ImGui::TableSetupColumn("Stage", ImGuiTableColumnFlags_WidthStretch);
-					ImGui::TableSetupColumn("Items", ImGuiTableColumnFlags_WidthFixed, 54.0f);
-					ImGui::TableSetupColumn("Time", ImGuiTableColumnFlags_WidthFixed, 78.0f);
-					ImGui::TableSetupColumn("Share", ImGuiTableColumnFlags_WidthFixed, 130.0f);
-
-					double maxStageMs = 1.0;
-					for (const auto& s : m_stages) maxStageMs = std::max(maxStageMs, s.elapsedMs);
-
-					for (const auto& st : m_stages)
-					{
-						ImGui::TableNextRow();
-						ImGui::TableNextColumn();
-						if (st.active)
-						{
-							ImGui::TextColored(ImVec4(0.95f, 0.72f, 0.28f, 1.0f), "> %s", st.name.c_str());
-						}
-						else if (st.completed)
-						{
-							ImGui::TextColored(ImVec4(0.45f, 0.85f, 0.55f, 1.0f), "  %s", st.name.c_str());
-						}
-						else
-						{
-							ImGui::TextDisabled("  %s", st.name.c_str());
-						}
-
-						ImGui::TableNextColumn();
-						ImGui::TextDisabled("%u", st.itemCount);
-
-						ImGui::TableNextColumn();
-						if (st.elapsedMs >= 1000.0) ImGui::Text("%.2f s", st.elapsedMs / 1000.0);
-						else ImGui::Text("%.0f ms", st.elapsedMs);
-
-						ImGui::TableNextColumn();
-						const float share = static_cast<float>(std::clamp(st.elapsedMs / totalMs, 0.0, 1.0));
-						const ImVec4 barCol = (st.elapsedMs >= maxStageMs * 0.99 && totalMs > 50.0)
-												  ? ImVec4(0.95f, 0.62f, 0.22f, 1.0f)
-												  : ImVec4(0.32f, 0.62f, 0.88f, 1.0f);
-						ImGui::PushStyleColor(ImGuiCol_PlotHistogram, barCol);
-						ImGui::ProgressBar(share, ImVec2(124.0f, 12.0f), "");
-						ImGui::PopStyleColor();
-					}
-					ImGui::EndTable();
-				}
-			}
+			drawLoadingCard(cardWidth);
 		}
 		ImGui::End();
 		ImGui::PopStyleColor(2);
@@ -291,5 +219,89 @@ namespace df::runtime
 		}
 
 		m_swapChain->present(false);
+	}
+
+	void LoadingScreen::drawLoadingCard(float cardWidth)
+	{
+		const double totalMs = std::max(1.0, getTotalElapsedMs());
+		ImGui::TextColored(ImVec4(0.95f, 0.68f, 0.25f, 1.0f), "DARKFIRE ENGINE 2.0");
+		ImGui::SameLine();
+		ImGui::TextDisabled("  |  Loading %s", m_projectName.c_str());
+
+		ImGui::SameLine(std::max(10.0f, cardWidth - 135.0f));
+		ImGui::TextDisabled("%.2f s elapsed", totalMs / 1000.0);
+
+		ImGui::Spacing();
+		char pctBuf[32];
+		std::snprintf(pctBuf, sizeof(pctBuf), "%d%%", static_cast<int>(m_progress * 100.0f + 0.5f));
+		ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ImVec4(0.26f, 0.66f, 0.96f, 1.0f));
+		ImGui::PushStyleColor(ImGuiCol_FrameBg, ImVec4(0.14f, 0.16f, 0.21f, 1.0f));
+		ImGui::ProgressBar(m_progress, ImVec2(-1.0f, 22.0f), pctBuf);
+		ImGui::PopStyleColor(2);
+
+		ImGui::Spacing();
+		ImGui::Text("%s: %s", m_currentStage.empty() ? "Initializing" : m_currentStage.c_str(),
+			m_currentDetail.empty() ? "..." : m_currentDetail.c_str());
+
+		if (!m_stages.empty())
+		{
+			drawStageBreakdown(totalMs);
+		}
+	}
+
+	// One row per startup stage: name (highlighted while active, green when done), item count, time, and a bar
+	// showing its share of the total; the slowest stage's bar is orange.
+	void LoadingScreen::drawStageBreakdown(double totalMs)
+	{
+		ImGui::Spacing();
+		ImGui::Separator();
+		ImGui::Spacing();
+		ImGui::TextDisabled("Stage Timing Breakdown");
+
+		if (ImGui::BeginTable("##LoadBreakdown", 4, ImGuiTableFlags_SizingFixedFit))
+		{
+			ImGui::TableSetupColumn("Stage", ImGuiTableColumnFlags_WidthStretch);
+			ImGui::TableSetupColumn("Items", ImGuiTableColumnFlags_WidthFixed, 54.0f);
+			ImGui::TableSetupColumn("Time", ImGuiTableColumnFlags_WidthFixed, 78.0f);
+			ImGui::TableSetupColumn("Share", ImGuiTableColumnFlags_WidthFixed, 130.0f);
+
+			double maxStageMs = 1.0;
+			for (const auto& s : m_stages) maxStageMs = std::max(maxStageMs, s.elapsedMs);
+
+			for (const auto& st : m_stages)
+			{
+				ImGui::TableNextRow();
+				ImGui::TableNextColumn();
+				if (st.active)
+				{
+					ImGui::TextColored(ImVec4(0.95f, 0.72f, 0.28f, 1.0f), "> %s", st.name.c_str());
+				}
+				else if (st.completed)
+				{
+					ImGui::TextColored(ImVec4(0.45f, 0.85f, 0.55f, 1.0f), "  %s", st.name.c_str());
+				}
+				else
+				{
+					ImGui::TextDisabled("  %s", st.name.c_str());
+				}
+
+				ImGui::TableNextColumn();
+				ImGui::TextDisabled("%u", st.itemCount);
+
+				ImGui::TableNextColumn();
+				if (st.elapsedMs >= 1000.0) ImGui::Text("%.2f s", st.elapsedMs / 1000.0);
+				else ImGui::Text("%.0f ms", st.elapsedMs);
+
+				ImGui::TableNextColumn();
+				const float share = static_cast<float>(std::clamp(st.elapsedMs / totalMs, 0.0, 1.0));
+				const ImVec4 barCol = (st.elapsedMs >= maxStageMs * 0.99 && totalMs > 50.0)
+										  ? ImVec4(0.95f, 0.62f, 0.22f, 1.0f)
+										  : ImVec4(0.32f, 0.62f, 0.88f, 1.0f);
+				ImGui::PushStyleColor(ImGuiCol_PlotHistogram, barCol);
+				ImGui::ProgressBar(share, ImVec2(124.0f, 12.0f), "");
+				ImGui::PopStyleColor();
+			}
+			ImGui::EndTable();
+		}
 	}
 }

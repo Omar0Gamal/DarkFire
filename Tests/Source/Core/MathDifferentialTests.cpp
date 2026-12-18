@@ -200,11 +200,10 @@ namespace
 	}
 }
 
-TEST_CASE("math::Differential - LegacyMat4x4 vs SimpleMath across 1,000+ Inputs")
+namespace
 {
-	df::Random rng(133742);
-
-	SUBCASE("1,000 Randomized Translation Matrices")
+	// 1,000 Randomized Translation Matrices
+	void checkRandomizedTranslationMatrices(df::Random& rng)
 	{
 		for (int i = 0; i < 1000; ++i)
 		{
@@ -220,7 +219,8 @@ TEST_CASE("math::Differential - LegacyMat4x4 vs SimpleMath across 1,000+ Inputs"
 		}
 	}
 
-	SUBCASE("1,000 Randomized Scale Matrices")
+	// 1,000 Randomized Scale Matrices
+	void checkRandomizedScaleMatrices(df::Random& rng)
 	{
 		for (int i = 0; i < 1000; ++i)
 		{
@@ -236,7 +236,8 @@ TEST_CASE("math::Differential - LegacyMat4x4 vs SimpleMath across 1,000+ Inputs"
 		}
 	}
 
-	SUBCASE("1,000 Randomized Rotations (X, Y, Z)")
+	// 1,000 Randomized Rotations (X, Y, Z)
+	void checkRandomizedRotationsXYZ(df::Random& rng)
 	{
 		for (int i = 0; i < 1000; ++i)
 		{
@@ -257,7 +258,8 @@ TEST_CASE("math::Differential - LegacyMat4x4 vs SimpleMath across 1,000+ Inputs"
 		}
 	}
 
-	SUBCASE("1,000 Randomized Matrix Multiplications")
+	// 1,000 Randomized Matrix Multiplications
+	void checkRandomizedMatrixMultiplications(df::Random& rng)
 	{
 		for (int i = 0; i < 1000; ++i)
 		{
@@ -282,7 +284,8 @@ TEST_CASE("math::Differential - LegacyMat4x4 vs SimpleMath across 1,000+ Inputs"
 		}
 	}
 
-	SUBCASE("1,000 Randomized Perspective Field of View LH")
+	// 1,000 Randomized Perspective Field of View LH
+	void checkRandomizedPerspectiveFieldViewLH(df::Random& rng)
 	{
 		for (int i = 0; i < 1000; ++i)
 		{
@@ -299,7 +302,8 @@ TEST_CASE("math::Differential - LegacyMat4x4 vs SimpleMath across 1,000+ Inputs"
 		}
 	}
 
-	SUBCASE("1,000 Randomized Orthographic LH")
+	// 1,000 Randomized Orthographic LH
+	void checkRandomizedOrthographicLH(df::Random& rng)
 	{
 		for (int i = 0; i < 1000; ++i)
 		{
@@ -316,7 +320,8 @@ TEST_CASE("math::Differential - LegacyMat4x4 vs SimpleMath across 1,000+ Inputs"
 		}
 	}
 
-	SUBCASE("1,000 Randomized Determinant & Inversion Checks")
+	// 1,000 Randomized Determinant & Inversion Checks
+	void checkRandomizedDeterminantInversionChecks(df::Random& rng)
 	{
 		for (int i = 0; i < 1000; ++i)
 		{
@@ -346,7 +351,8 @@ TEST_CASE("math::Differential - LegacyMat4x4 vs SimpleMath across 1,000+ Inputs"
 		}
 	}
 
-	SUBCASE("Direction Extraction Vectors")
+	// Direction Extraction Vectors
+	void checkDirectionExtractionVectors(df::Random& rng)
 	{
 		for (int i = 0; i < 100; ++i)
 		{
@@ -374,5 +380,50 @@ TEST_CASE("math::Differential - LegacyMat4x4 vs SimpleMath across 1,000+ Inputs"
 			CHECK(legRight.y == doctest::Approx(smRight.y).epsilon(1e-4f));
 			CHECK(legRight.z == doctest::Approx(smRight.z).epsilon(1e-4f));
 		}
+	}
+}
+
+TEST_CASE("math::Differential - LegacyMat4x4 vs SimpleMath across 1,000+ Inputs")
+{
+	df::Random rng(133742);
+
+	SUBCASE("1,000 Randomized Translation Matrices")
+	{
+		checkRandomizedTranslationMatrices(rng);
+	}
+
+	SUBCASE("1,000 Randomized Scale Matrices")
+	{
+		checkRandomizedScaleMatrices(rng);
+	}
+
+	SUBCASE("1,000 Randomized Rotations (X, Y, Z)")
+	{
+		checkRandomizedRotationsXYZ(rng);
+	}
+
+	SUBCASE("1,000 Randomized Matrix Multiplications")
+	{
+		checkRandomizedMatrixMultiplications(rng);
+	}
+
+	SUBCASE("1,000 Randomized Perspective Field of View LH")
+	{
+		checkRandomizedPerspectiveFieldViewLH(rng);
+	}
+
+	SUBCASE("1,000 Randomized Orthographic LH")
+	{
+		checkRandomizedOrthographicLH(rng);
+	}
+
+	SUBCASE("1,000 Randomized Determinant & Inversion Checks")
+	{
+		checkRandomizedDeterminantInversionChecks(rng);
+	}
+
+	SUBCASE("Direction Extraction Vectors")
+	{
+		checkDirectionExtractionVectors(rng);
 	}
 }

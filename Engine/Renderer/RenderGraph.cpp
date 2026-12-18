@@ -142,9 +142,40 @@ namespace df::renderer
 		}
 
 		// 1. Discover Producer->Consumer dependencies between passes
-		std::vector<std::vector<uint32_t>> adj(passCount);
-		std::vector<std::vector<uint32_t>> revAdj(passCount);
+		PassAdjacency adj(passCount);
+		PassAdjacency revAdj(passCount);
+		buildPassDependencies(adj, revAdj);
 
+		// 2. Dead-Pass Culling via backward reachability from roots
+		const std::vector<bool> isReachable = cullUnreachablePasses(revAdj);
+
+		// 3. Topological Sort of active passes using Kahn's algorithm
+		if (!scheduleActivePasses(adj, isReachable)) return false;
+
+		// 4. Compute resource lifetimes across active pass schedule
+		computeTextureLifetimes();
+
+		// 5. Allocate physical textures from TransientResourcePool
+		for (auto& tex : m_textures)
+		{
+			if (tex.isExternal)
+			{
+				tex.physicalTexture = tex.externalTexture;
+			}
+			else if (tex.firstPass != UINT32_MAX)
+			{
+				tex.physicalTexture = m_pool.acquire(tex.desc, tex.firstPass, tex.lastPass);
+			}
+		}
+
+		return true;
+	}
+
+	// RAW edges from the last writer to each reader, WAW edges between writers and WAR edges from readers to the
+	// next writer, in declaration order.
+	void RenderGraph::buildPassDependencies(PassAdjacency& adj, PassAdjacency& revAdj) const
+	{
+		const size_t passCount = m_passes.size();
 		std::vector<uint32_t> lastWriter(m_textures.size(), UINT32_MAX);
 		std::vector<std::vector<uint32_t>> readersSinceLastWrite(m_textures.size());
 
@@ -209,9 +240,13 @@ namespace df::renderer
 				}
 			}
 		}
+	}
 
-		// 2. Dead-Pass Culling via backward reachability from roots
-		// Roots: hasSideEffects == true, OR writes to an imported/external texture (backbuffer or temporal history)
+	// Roots are passes with side effects or that write an imported/external texture (backbuffer or temporal
+	// history); everything they do not depend on is culled.
+	std::vector<bool> RenderGraph::cullUnreachablePasses(const PassAdjacency& revAdj)
+	{
+		const size_t passCount = m_passes.size();
 		std::vector<bool> isRoot(passCount, false);
 		for (uint32_t i = 0; i < passCount; ++i)
 		{
@@ -271,8 +306,12 @@ namespace df::renderer
 				m_activePassCount++;
 			}
 		}
+		return isReachable;
+	}
 
-		// 3. Topological Sort of active passes using Kahn's algorithm
+	bool RenderGraph::scheduleActivePasses(const PassAdjacency& adj, const std::vector<bool>& isReachable)
+	{
+		const size_t passCount = m_passes.size();
 		std::vector<uint32_t> inDegree(passCount, 0);
 		for (uint32_t u = 0; u < passCount; ++u)
 		{
@@ -323,8 +362,11 @@ namespace df::renderer
 			DF_LOG_ERROR("RenderGraph", "Cyclic dependency detected among active passes!");
 			return false;
 		}
+		return true;
+	}
 
-		// 4. Compute resource lifetimes across active pass schedule
+	void RenderGraph::computeTextureLifetimes()
+	{
 		for (auto& tex : m_textures)
 		{
 			tex.firstPass = UINT32_MAX;
@@ -356,21 +398,6 @@ namespace df::renderer
 				updateTexLifetime(writeHandle);
 			}
 		}
-
-		// 5. Allocate physical textures from TransientResourcePool
-		for (auto& tex : m_textures)
-		{
-			if (tex.isExternal)
-			{
-				tex.physicalTexture = tex.externalTexture;
-			}
-			else if (tex.firstPass != UINT32_MAX)
-			{
-				tex.physicalTexture = m_pool.acquire(tex.desc, tex.firstPass, tex.lastPass);
-			}
-		}
-
-		return true;
 	}
 
 	void RenderGraph::execute(rhi::IDeviceContext& context)

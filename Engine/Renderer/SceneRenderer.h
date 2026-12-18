@@ -194,6 +194,10 @@ namespace df::renderer
 			uint32_t& outTotalIndexCount) const;
 		void executePasses(const RenderScene& scene, const RenderView& view);
 		void passShadows(const RenderScene& scene, const RenderView& view);
+		void renderShadowAtlas(const RenderScene& scene, const CBShadow& cbShadow, bool isMultiCascade);
+		bool renderSpotLightShadow(const RenderScene& scene, const RenderLight& l, uint32_t i, const CBShadow& cbShadow,
+			LightData& ld);
+		bool renderPointLightShadow(const RenderScene& scene, const RenderLight& l, uint32_t i, LightData& ld);
 		void renderShadowCasters(const RenderScene& scene, const math::Matrix& vp, uint32_t cascadeIdx);
 		void passDepthPrepass(const RenderScene& scene);
 		void passSSAO(const RenderScene& scene, const RenderView& view);

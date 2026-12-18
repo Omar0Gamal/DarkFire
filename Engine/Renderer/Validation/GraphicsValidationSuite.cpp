@@ -249,197 +249,202 @@ namespace df::renderer::validation
 			return true;
 		}
 
-		std::shared_ptr<rhi::IGpuTexture> createMipmappedEquirectHDR(rhi::IRHIDevice& device, uint32_t baseWidth,
-			uint32_t baseHeight, const std::vector<math::Vector3>& mip0RGB, bool isUniform = false)
+		constexpr uint32_t kEquirectMipCount = 6;
+
+		float radicalInverseVdC(uint32_t bits)
 		{
-			constexpr uint32_t kMipCount = 6;
-			std::vector<std::vector<math::Vector3>> floatMips(kMipCount);
-			floatMips[0] = mip0RGB;
+			bits = (bits << 16u) | (bits >> 16u);
+			bits = ((bits & 0x55555555u) << 1u) | ((bits & 0xAAAAAAAAu) >> 1u);
+			bits = ((bits & 0x33333333u) << 2u) | ((bits & 0xCCCCCCCCu) >> 2u);
+			bits = ((bits & 0x0F0F0F0Fu) << 4u) | ((bits & 0xF0F0F0F0u) >> 4u);
+			bits = ((bits & 0x00FF00FFu) << 8u) | ((bits & 0xFF00FF00u) >> 8u);
+			return static_cast<float>(bits) * 2.3283064365386963e-10f;
+		}
 
-			if (isUniform)
+		// Area-weighted (cos latitude) box-filtered source pyramid, used for noise-free filtered importance
+		// sampling.
+		struct EquirectPyramid
+		{
+			std::vector<std::vector<math::Vector3>> mips;
+			std::vector<uint32_t> widths;
+			std::vector<uint32_t> heights;
+
+			EquirectPyramid(const std::vector<math::Vector3>& mip0RGB, uint32_t baseWidth, uint32_t baseHeight)
+				: mips(kEquirectMipCount)
+				, widths(kEquirectMipCount)
+				, heights(kEquirectMipCount)
 			{
-				uint32_t prevW = baseWidth;
-				uint32_t prevH = baseHeight;
-				math::Vector3 uniformVal = mip0RGB.empty() ? math::Vector3(1.0f, 1.0f, 1.0f) : mip0RGB[0];
-				for (uint32_t m = 1; m < kMipCount; ++m)
-				{
-					uint32_t w = std::max(1u, prevW >> 1u);
-					uint32_t h = std::max(1u, prevH >> 1u);
-					floatMips[m].assign(static_cast<size_t>(w) * h, uniformVal);
-					prevW = w;
-					prevH = h;
-				}
+				mips[0] = mip0RGB;
+				widths[0] = baseWidth;
+				heights[0] = baseHeight;
+				for (uint32_t m = 1; m < kEquirectMipCount; ++m) downsample(m);
 			}
-			else
+
+			void downsample(uint32_t m)
 			{
-				// Build an area-weighted box-filtered source mip pyramid for noise-free Filtered Importance Sampling
-				std::vector<std::vector<math::Vector3>> srcMips(kMipCount);
-				std::vector<uint32_t> mipWidths(kMipCount);
-				std::vector<uint32_t> mipHeights(kMipCount);
-				srcMips[0] = mip0RGB;
-				mipWidths[0] = baseWidth;
-				mipHeights[0] = baseHeight;
+				uint32_t pw = widths[m - 1];
+				uint32_t ph = heights[m - 1];
+				uint32_t w = std::max(1u, pw >> 1u);
+				uint32_t h = std::max(1u, ph >> 1u);
+				widths[m] = w;
+				heights[m] = h;
+				mips[m].resize(static_cast<size_t>(w) * h);
 
-				for (uint32_t m = 1; m < kMipCount; ++m)
+				for (uint32_t y = 0; y < h; ++y)
 				{
-					uint32_t pw = mipWidths[m - 1];
-					uint32_t ph = mipHeights[m - 1];
-					uint32_t w = std::max(1u, pw >> 1u);
-					uint32_t h = std::max(1u, ph >> 1u);
-					mipWidths[m] = w;
-					mipHeights[m] = h;
-					srcMips[m].resize(static_cast<size_t>(w) * h);
+					uint32_t y0 = std::min(y * 2u, ph - 1u);
+					uint32_t y1 = std::min(y * 2u + 1u, ph - 1u);
+					float v0 = (static_cast<float>(y0) + 0.5f) / static_cast<float>(ph);
+					float v1 = (static_cast<float>(y1) + 0.5f) / static_cast<float>(ph);
+					float w0 = std::max(std::cos((0.5f - v0) * math::PI), 1e-3f);
+					float w1 = std::max(std::cos((0.5f - v1) * math::PI), 1e-3f);
+					float invSum = 0.5f / (w0 + w1);
 
-					for (uint32_t y = 0; y < h; ++y)
+					for (uint32_t x = 0; x < w; ++x)
 					{
-						uint32_t y0 = std::min(y * 2u, ph - 1u);
-						uint32_t y1 = std::min(y * 2u + 1u, ph - 1u);
-						float v0 = (static_cast<float>(y0) + 0.5f) / static_cast<float>(ph);
-						float v1 = (static_cast<float>(y1) + 0.5f) / static_cast<float>(ph);
-						float w0 = std::max(std::cos((0.5f - v0) * math::PI), 1e-3f);
-						float w1 = std::max(std::cos((0.5f - v1) * math::PI), 1e-3f);
-						float invSum = 0.5f / (w0 + w1);
-
-						for (uint32_t x = 0; x < w; ++x)
-						{
-							uint32_t x0 = (x * 2u) % pw;
-							uint32_t x1 = (x * 2u + 1u) % pw;
-							const math::Vector3& c00 = srcMips[m - 1][static_cast<size_t>(y0) * pw + x0];
-							const math::Vector3& c10 = srcMips[m - 1][static_cast<size_t>(y0) * pw + x1];
-							const math::Vector3& c01 = srcMips[m - 1][static_cast<size_t>(y1) * pw + x0];
-							const math::Vector3& c11 = srcMips[m - 1][static_cast<size_t>(y1) * pw + x1];
-							srcMips[m][static_cast<size_t>(y) * w + x] = ((c00 + c10) * w0 + (c01 + c11) * w1) * invSum;
-						}
-					}
-				}
-
-				auto sampleSrcMipBilinear = [&](uint32_t mipIdx, float u, float v) -> math::Vector3
-				{
-					uint32_t mw = mipWidths[mipIdx];
-					uint32_t mh = mipHeights[mipIdx];
-					const auto& data = srcMips[mipIdx];
-
-					float fx = u * static_cast<float>(mw) - 0.5f;
-					float fy = v * static_cast<float>(mh) - 0.5f;
-					int x0 = static_cast<int>(std::floor(fx));
-					int y0 = static_cast<int>(std::floor(fy));
-					float tx = fx - static_cast<float>(x0);
-					float ty = fy - static_cast<float>(y0);
-
-					int wInt = static_cast<int>(mw);
-					uint32_t ix0 = static_cast<uint32_t>((x0 % wInt + wInt) % wInt);
-					uint32_t ix1 = static_cast<uint32_t>(((x0 + 1) % wInt + wInt) % wInt);
-					uint32_t iy0 = static_cast<uint32_t>(std::clamp(y0, 0, static_cast<int>(mh) - 1));
-					uint32_t iy1 = static_cast<uint32_t>(std::clamp(y0 + 1, 0, static_cast<int>(mh) - 1));
-
-					const math::Vector3& c00 = data[static_cast<size_t>(iy0) * mw + ix0];
-					const math::Vector3& c10 = data[static_cast<size_t>(iy0) * mw + ix1];
-					const math::Vector3& c01 = data[static_cast<size_t>(iy1) * mw + ix0];
-					const math::Vector3& c11 = data[static_cast<size_t>(iy1) * mw + ix1];
-					math::Vector3 top = math::Vector3::Lerp(c00, c10, tx);
-					math::Vector3 bot = math::Vector3::Lerp(c01, c11, tx);
-					return math::Vector3::Lerp(top, bot, ty);
-				};
-
-				auto sampleEquirectTrilinear = [&](const math::Vector3& dir, float mipLevel) -> math::Vector3
-				{
-					float u = std::atan2(dir.z, dir.x) * (0.5f / math::PI) + 0.5f;
-					u = u - std::floor(u);
-					float v = 0.5f - std::asin(std::clamp(dir.y, -1.0f, 1.0f)) / math::PI;
-					v = std::clamp(v, 0.0005f, 0.9995f);
-
-					float clampedMip = std::clamp(mipLevel, 0.0f, static_cast<float>(kMipCount - 1));
-					uint32_t m0 = static_cast<uint32_t>(clampedMip);
-					uint32_t m1 = std::min(m0 + 1u, kMipCount - 1u);
-					float frac = clampedMip - static_cast<float>(m0);
-					math::Vector3 c0 = sampleSrcMipBilinear(m0, u, v);
-					if (frac <= 1e-4f || m0 == m1) return c0;
-					math::Vector3 c1 = sampleSrcMipBilinear(m1, u, v);
-					return math::Vector3::Lerp(c0, c1, frac);
-				};
-
-				auto radicalInverseVdC = [](uint32_t bits) -> float
-				{
-					bits = (bits << 16u) | (bits >> 16u);
-					bits = ((bits & 0x55555555u) << 1u) | ((bits & 0xAAAAAAAAu) >> 1u);
-					bits = ((bits & 0x33333333u) << 2u) | ((bits & 0xCCCCCCCCu) >> 2u);
-					bits = ((bits & 0x0F0F0F0Fu) << 4u) | ((bits & 0xF0F0F0F0u) >> 4u);
-					bits = ((bits & 0x00FF00FFu) << 8u) | ((bits & 0xFF00FF00u) >> 8u);
-					return static_cast<float>(bits) * 2.3283064365386963e-10f;
-				};
-
-				const float baseTexelArea =
-					(math::TWO_PI / static_cast<float>(baseWidth)) * (math::PI / static_cast<float>(baseHeight));
-				for (uint32_t m = 1; m < kMipCount; ++m)
-				{
-					uint32_t w = mipWidths[m];
-					uint32_t h = mipHeights[m];
-					float roughness = static_cast<float>(m) / static_cast<float>(kMipCount - 1);
-					float alpha = roughness * roughness;
-					float alphaSq = alpha * alpha;
-					const uint32_t numSamples = (m == 1u) ? 64u : ((m == 2u) ? 128u : 512u);
-
-					floatMips[m].resize(static_cast<size_t>(w) * h);
-					for (uint32_t y = 0; y < h; ++y)
-					{
-						float v = (static_cast<float>(y) + 0.5f) / static_cast<float>(h);
-						float theta = (0.5f - v) * math::PI;
-						float cosT = std::cos(theta);
-						float sinT = std::sin(theta);
-
-						for (uint32_t x = 0; x < w; ++x)
-						{
-							float u = (static_cast<float>(x) + 0.5f) / static_cast<float>(w);
-							float phi = (u - 0.5f) * math::TWO_PI;
-							math::Vector3 N(cosT * std::cos(phi), sinT, cosT * std::sin(phi));
-							N.Normalize();
-
-							math::Vector3 up = (std::abs(N.z) < 0.999f) ? math::Vector3(0.0f, 0.0f, 1.0f)
-																		: math::Vector3(1.0f, 0.0f, 0.0f);
-							math::Vector3 T = up.Cross(N);
-							T.Normalize();
-							math::Vector3 B = N.Cross(T);
-
-							math::Vector3 prefiltered(0.0f, 0.0f, 0.0f);
-							float totalW = 0.0f;
-							for (uint32_t s = 0; s < numSamples; ++s)
-							{
-								float xi1 = (static_cast<float>(s) + 0.5f) / static_cast<float>(numSamples);
-								float xi2 = radicalInverseVdC(s);
-								float sPhi = math::TWO_PI * xi1;
-								float cosH = std::sqrt(std::max(0.0f, (1.0f - xi2) / (1.0f + (alphaSq - 1.0f) * xi2)));
-								float sinH = std::sqrt(std::max(0.0f, 1.0f - cosH * cosH));
-								math::Vector3 H = T * (std::cos(sPhi) * sinH) + B * (std::sin(sPhi) * sinH) + N * cosH;
-								math::Vector3 L = H * (2.0f * N.Dot(H)) - N;
-								float NoL = N.Dot(L);
-								if (NoL > 0.0f)
-								{
-									float denom = (cosH * cosH) * (alphaSq - 1.0f) + 1.0f;
-									float D = alphaSq / std::max(math::PI * denom * denom, 1e-6f);
-									float pdf = std::max(D * 0.25f, 1e-6f);
-									float saSample = 1.0f / (static_cast<float>(numSamples) * pdf);
-									float cosLat = std::max(std::sqrt(std::max(1.0f - L.y * L.y, 0.0f)), 0.08f);
-									float saTexel = baseTexelArea * cosLat;
-									float mipLevel = std::max(0.0f,
-										0.5f * std::log2(std::max(saSample / std::max(saTexel, 1e-9f), 1.0f)));
-
-									prefiltered += sampleEquirectTrilinear(L, mipLevel) * NoL;
-									totalW += NoL;
-								}
-							}
-							floatMips[m][static_cast<size_t>(y) * w + x] =
-								(totalW > 1e-4f) ? (prefiltered / totalW)
-												 : sampleEquirectTrilinear(N, static_cast<float>(m));
-						}
+						uint32_t x0 = (x * 2u) % pw;
+						uint32_t x1 = (x * 2u + 1u) % pw;
+						const math::Vector3& c00 = mips[m - 1][static_cast<size_t>(y0) * pw + x0];
+						const math::Vector3& c10 = mips[m - 1][static_cast<size_t>(y0) * pw + x1];
+						const math::Vector3& c01 = mips[m - 1][static_cast<size_t>(y1) * pw + x0];
+						const math::Vector3& c11 = mips[m - 1][static_cast<size_t>(y1) * pw + x1];
+						mips[m][static_cast<size_t>(y) * w + x] = ((c00 + c10) * w0 + (c01 + c11) * w1) * invSum;
 					}
 				}
 			}
 
-			std::vector<std::vector<uint16_t>> halfMips(kMipCount);
-			std::vector<rhi::SubresourceData> subs(kMipCount);
+			// Wraps horizontally, clamps vertically.
+			math::Vector3 sampleBilinear(uint32_t mipIdx, float u, float v) const
+			{
+				uint32_t mw = widths[mipIdx];
+				uint32_t mh = heights[mipIdx];
+				const auto& data = mips[mipIdx];
+
+				float fx = u * static_cast<float>(mw) - 0.5f;
+				float fy = v * static_cast<float>(mh) - 0.5f;
+				int x0 = static_cast<int>(std::floor(fx));
+				int y0 = static_cast<int>(std::floor(fy));
+				float tx = fx - static_cast<float>(x0);
+				float ty = fy - static_cast<float>(y0);
+
+				int wInt = static_cast<int>(mw);
+				uint32_t ix0 = static_cast<uint32_t>((x0 % wInt + wInt) % wInt);
+				uint32_t ix1 = static_cast<uint32_t>(((x0 + 1) % wInt + wInt) % wInt);
+				uint32_t iy0 = static_cast<uint32_t>(std::clamp(y0, 0, static_cast<int>(mh) - 1));
+				uint32_t iy1 = static_cast<uint32_t>(std::clamp(y0 + 1, 0, static_cast<int>(mh) - 1));
+
+				const math::Vector3& c00 = data[static_cast<size_t>(iy0) * mw + ix0];
+				const math::Vector3& c10 = data[static_cast<size_t>(iy0) * mw + ix1];
+				const math::Vector3& c01 = data[static_cast<size_t>(iy1) * mw + ix0];
+				const math::Vector3& c11 = data[static_cast<size_t>(iy1) * mw + ix1];
+				math::Vector3 top = math::Vector3::Lerp(c00, c10, tx);
+				math::Vector3 bot = math::Vector3::Lerp(c01, c11, tx);
+				return math::Vector3::Lerp(top, bot, ty);
+			}
+
+			math::Vector3 sampleTrilinear(const math::Vector3& dir, float mipLevel) const
+			{
+				float u = std::atan2(dir.z, dir.x) * (0.5f / math::PI) + 0.5f;
+				u = u - std::floor(u);
+				float v = 0.5f - std::asin(std::clamp(dir.y, -1.0f, 1.0f)) / math::PI;
+				v = std::clamp(v, 0.0005f, 0.9995f);
+
+				float clampedMip = std::clamp(mipLevel, 0.0f, static_cast<float>(kEquirectMipCount - 1));
+				uint32_t m0 = static_cast<uint32_t>(clampedMip);
+				uint32_t m1 = std::min(m0 + 1u, kEquirectMipCount - 1u);
+				float frac = clampedMip - static_cast<float>(m0);
+				math::Vector3 c0 = sampleBilinear(m0, u, v);
+				if (frac <= 1e-4f || m0 == m1) return c0;
+				math::Vector3 c1 = sampleBilinear(m1, u, v);
+				return math::Vector3::Lerp(c0, c1, frac);
+			}
+		};
+
+		// GGX-prefiltered radiance around N, sampling the source pyramid at a mip matched to each sample's solid
+		// angle.
+		math::Vector3 prefilterGGX(const EquirectPyramid& src, const math::Vector3& N, float alphaSq,
+			uint32_t numSamples, float baseTexelArea, uint32_t mip)
+		{
+			math::Vector3 up =
+				(std::abs(N.z) < 0.999f) ? math::Vector3(0.0f, 0.0f, 1.0f) : math::Vector3(1.0f, 0.0f, 0.0f);
+			math::Vector3 T = up.Cross(N);
+			T.Normalize();
+			math::Vector3 B = N.Cross(T);
+
+			math::Vector3 prefiltered(0.0f, 0.0f, 0.0f);
+			float totalW = 0.0f;
+			for (uint32_t s = 0; s < numSamples; ++s)
+			{
+				float xi1 = (static_cast<float>(s) + 0.5f) / static_cast<float>(numSamples);
+				float xi2 = radicalInverseVdC(s);
+				float sPhi = math::TWO_PI * xi1;
+				float cosH = std::sqrt(std::max(0.0f, (1.0f - xi2) / (1.0f + (alphaSq - 1.0f) * xi2)));
+				float sinH = std::sqrt(std::max(0.0f, 1.0f - cosH * cosH));
+				math::Vector3 H = T * (std::cos(sPhi) * sinH) + B * (std::sin(sPhi) * sinH) + N * cosH;
+				math::Vector3 L = H * (2.0f * N.Dot(H)) - N;
+				float NoL = N.Dot(L);
+				if (NoL > 0.0f)
+				{
+					float denom = (cosH * cosH) * (alphaSq - 1.0f) + 1.0f;
+					float D = alphaSq / std::max(math::PI * denom * denom, 1e-6f);
+					float pdf = std::max(D * 0.25f, 1e-6f);
+					float saSample = 1.0f / (static_cast<float>(numSamples) * pdf);
+					float cosLat = std::max(std::sqrt(std::max(1.0f - L.y * L.y, 0.0f)), 0.08f);
+					float saTexel = baseTexelArea * cosLat;
+					float mipLevel =
+						std::max(0.0f, 0.5f * std::log2(std::max(saSample / std::max(saTexel, 1e-9f), 1.0f)));
+
+					prefiltered += src.sampleTrilinear(L, mipLevel) * NoL;
+					totalW += NoL;
+				}
+			}
+			return (totalW > 1e-4f) ? (prefiltered / totalW) : src.sampleTrilinear(N, static_cast<float>(mip));
+		}
+
+		// Mips 1..5 hold GGX-prefiltered radiance for roughness m / 5.
+		void prefilterEquirectMips(std::vector<std::vector<math::Vector3>>& floatMips, const EquirectPyramid& src,
+			uint32_t baseWidth, uint32_t baseHeight)
+		{
+			const float baseTexelArea =
+				(math::TWO_PI / static_cast<float>(baseWidth)) * (math::PI / static_cast<float>(baseHeight));
+			for (uint32_t m = 1; m < kEquirectMipCount; ++m)
+			{
+				uint32_t w = src.widths[m];
+				uint32_t h = src.heights[m];
+				float roughness = static_cast<float>(m) / static_cast<float>(kEquirectMipCount - 1);
+				float alpha = roughness * roughness;
+				float alphaSq = alpha * alpha;
+				const uint32_t numSamples = (m == 1u) ? 64u : ((m == 2u) ? 128u : 512u);
+
+				floatMips[m].resize(static_cast<size_t>(w) * h);
+				for (uint32_t y = 0; y < h; ++y)
+				{
+					float v = (static_cast<float>(y) + 0.5f) / static_cast<float>(h);
+					float theta = (0.5f - v) * math::PI;
+					float cosT = std::cos(theta);
+					float sinT = std::sin(theta);
+
+					for (uint32_t x = 0; x < w; ++x)
+					{
+						float u = (static_cast<float>(x) + 0.5f) / static_cast<float>(w);
+						float phi = (u - 0.5f) * math::TWO_PI;
+						math::Vector3 N(cosT * std::cos(phi), sinT, cosT * std::sin(phi));
+						N.Normalize();
+						floatMips[m][static_cast<size_t>(y) * w + x] =
+							prefilterGGX(src, N, alphaSq, numSamples, baseTexelArea, m);
+					}
+				}
+			}
+		}
+
+		std::shared_ptr<rhi::IGpuTexture> uploadHalfFloatMips(rhi::IRHIDevice& device, uint32_t baseWidth,
+			uint32_t baseHeight, const std::vector<std::vector<math::Vector3>>& floatMips)
+		{
+			std::vector<std::vector<uint16_t>> halfMips(kEquirectMipCount);
+			std::vector<rhi::SubresourceData> subs(kEquirectMipCount);
 			uint32_t mw = baseWidth;
 			uint32_t mh = baseHeight;
-			for (uint32_t m = 0; m < kMipCount; ++m)
+			for (uint32_t m = 0; m < kEquirectMipCount; ++m)
 			{
 				halfMips[m].resize(static_cast<size_t>(mw) * mh * 4);
 				for (size_t i = 0; i < static_cast<size_t>(mw) * mh; ++i)
@@ -460,7 +465,7 @@ namespace df::renderer::validation
 			rhi::GpuTextureDesc desc{};
 			desc.width = baseWidth;
 			desc.height = baseHeight;
-			desc.mipLevels = kMipCount;
+			desc.mipLevels = kEquirectMipCount;
 			desc.arraySize = 1;
 			desc.format = rhi::PixelFormat::R16G16B16A16_FLOAT;
 			desc.usage = rhi::BufferUsage::Default;
@@ -469,6 +474,34 @@ namespace df::renderer::validation
 			auto res =
 				device.createTextureSubresources(desc, std::span<const rhi::SubresourceData>(subs.data(), subs.size()));
 			return res.isOk() ? *res : nullptr;
+		}
+
+		std::shared_ptr<rhi::IGpuTexture> createMipmappedEquirectHDR(rhi::IRHIDevice& device, uint32_t baseWidth,
+			uint32_t baseHeight, const std::vector<math::Vector3>& mip0RGB, bool isUniform = false)
+		{
+			std::vector<std::vector<math::Vector3>> floatMips(kEquirectMipCount);
+			floatMips[0] = mip0RGB;
+
+			if (isUniform)
+			{
+				uint32_t prevW = baseWidth;
+				uint32_t prevH = baseHeight;
+				math::Vector3 uniformVal = mip0RGB.empty() ? math::Vector3(1.0f, 1.0f, 1.0f) : mip0RGB[0];
+				for (uint32_t m = 1; m < kEquirectMipCount; ++m)
+				{
+					uint32_t w = std::max(1u, prevW >> 1u);
+					uint32_t h = std::max(1u, prevH >> 1u);
+					floatMips[m].assign(static_cast<size_t>(w) * h, uniformVal);
+					prevW = w;
+					prevH = h;
+				}
+			}
+			else
+			{
+				const EquirectPyramid src(mip0RGB, baseWidth, baseHeight);
+				prefilterEquirectMips(floatMips, src, baseWidth, baseHeight);
+			}
+			return uploadHalfFloatMips(device, baseWidth, baseHeight, floatMips);
 		}
 
 		std::shared_ptr<rhi::IGpuTexture> createUniformWhiteHDRSky(rhi::IRHIDevice& device)
@@ -1145,6 +1178,47 @@ namespace df::renderer::validation
 			return result;
 		}
 
+		// RMS distance (px) of the sphere's luminance from its brightest pixel, inside a 41x41 window around (cx, cy).
+		float measureHighlightSpread(const CpuTexture2D& hdr, const CpuUint2D& ids, uint32_t sphereEntity, int cx,
+			int cy)
+		{
+			int peakX = cx, peakY = cy;
+			float peakL = -1.0f;
+			for (int dy = -20; dy <= 20; ++dy)
+			{
+				for (int dx = -20; dx <= 20; ++dx)
+				{
+					int px = cx + dx;
+					int py = cy + dy;
+					if (ids.at(px, py) != sphereEntity) continue;
+					float l = luminance709(hdr.at(px, py));
+					if (l > peakL)
+					{
+						peakL = l;
+						peakX = px;
+						peakY = py;
+					}
+				}
+			}
+
+			double sumW = 0.0;
+			double sumWR2 = 0.0;
+			for (int dy = -20; dy <= 20; ++dy)
+			{
+				for (int dx = -20; dx <= 20; ++dx)
+				{
+					int px = cx + dx;
+					int py = cy + dy;
+					if (ids.at(px, py) != sphereEntity) continue;
+					float l = (std::max)(luminance709(hdr.at(px, py)), 0.0f);
+					double r2 = static_cast<double>((px - peakX) * (px - peakX) + (py - peakY) * (py - peakY));
+					sumW += l;
+					sumWR2 += l * r2;
+				}
+			}
+			return (sumW > 1e-6) ? static_cast<float>(std::sqrt(sumWR2 / sumW)) : 0.0f;
+		}
+
 		ValidationTestResult runTest2PBRMatrix(SceneRenderer& renderer, const std::string& outputDir)
 		{
 			ValidationTestResult result{};
@@ -1198,41 +1272,7 @@ namespace df::renderer::validation
 							view.height, cx, cy))
 						continue;
 
-					int peakX = cx, peakY = cy;
-					float peakL = -1.0f;
-					for (int dy = -20; dy <= 20; ++dy)
-					{
-						for (int dx = -20; dx <= 20; ++dx)
-						{
-							int px = cx + dx;
-							int py = cy + dy;
-							if (ids.at(px, py) != sphereEntity) continue;
-							float l = luminance709(hdr.at(px, py));
-							if (l > peakL)
-							{
-								peakL = l;
-								peakX = px;
-								peakY = py;
-							}
-						}
-					}
-
-					double sumW = 0.0;
-					double sumWR2 = 0.0;
-					for (int dy = -20; dy <= 20; ++dy)
-					{
-						for (int dx = -20; dx <= 20; ++dx)
-						{
-							int px = cx + dx;
-							int py = cy + dy;
-							if (ids.at(px, py) != sphereEntity) continue;
-							float l = (std::max)(luminance709(hdr.at(px, py)), 0.0f);
-							double r2 = static_cast<double>((px - peakX) * (px - peakX) + (py - peakY) * (py - peakY));
-							sumW += l;
-							sumWR2 += l * r2;
-						}
-					}
-					spreadPx[ix] = (sumW > 1e-6) ? static_cast<float>(std::sqrt(sumWR2 / sumW)) : 0.0f;
+					spreadPx[ix] = measureHighlightSpread(hdr, ids, sphereEntity, cx, cy);
 				}
 			}
 
@@ -1358,6 +1398,89 @@ namespace df::renderer::validation
 			return result;
 		}
 
+		// Interior texel that border texel (lx, ly) of an 8x8 probe tile mirrors (ddgiWrapBorderTexelCoord in
+		// DDGICommon.hlsli).
+		void octahedralBorderSource(int lx, int ly, int& mx, int& my)
+		{
+			mx = lx;
+			my = ly;
+			if (lx == 0 && ly == 0)
+			{
+				mx = 6;
+				my = 6;
+			}
+			else if (lx == 7 && ly == 0)
+			{
+				mx = 1;
+				my = 6;
+			}
+			else if (lx == 0 && ly == 7)
+			{
+				mx = 6;
+				my = 1;
+			}
+			else if (lx == 7 && ly == 7)
+			{
+				mx = 1;
+				my = 1;
+			}
+			else if (lx == 0)
+			{
+				mx = 1;
+				my = 7 - ly;
+			}
+			else if (lx == 7)
+			{
+				mx = 6;
+				my = 7 - ly;
+			}
+			else if (ly == 0)
+			{
+				mx = 7 - lx;
+				my = 1;
+			}
+			else if (ly == 7)
+			{
+				mx = 7 - lx;
+				my = 6;
+			}
+		}
+
+		// Largest RGB difference between a border texel and its mirrored interior texel over the 6x5x6 probe atlas
+		// used by the Cornell scene.
+		float maxOctahedralBorderError(const CpuTexture2D& atlas)
+		{
+			const uint32_t probeCountX = 6, probeCountY = 5, probeCountZ = 6;
+			const uint32_t tileSize = 8; // 6x6 interior + 1px border
+			float maxBorderErr = 0.0f;
+			for (uint32_t iz = 0; iz < probeCountZ; ++iz)
+			{
+				for (uint32_t iy = 0; iy < probeCountY; ++iy)
+				{
+					for (uint32_t ix = 0; ix < probeCountX; ++ix)
+					{
+						const int ox = static_cast<int>((ix + iz * probeCountX) * tileSize);
+						const int oy = static_cast<int>(iy * tileSize);
+						for (int ly = 0; ly < 8; ++ly)
+						{
+							for (int lx = 0; lx < 8; ++lx)
+							{
+								if (lx >= 1 && lx <= 6 && ly >= 1 && ly <= 6) continue;
+								int mx = 0, my = 0;
+								octahedralBorderSource(lx, ly, mx, my);
+								math::Vector4 b = atlas.at(ox + lx, oy + ly);
+								math::Vector4 interior = atlas.at(ox + mx, oy + my);
+								float err = (std::max)({std::abs(b.x - interior.x), std::abs(b.y - interior.y),
+									std::abs(b.z - interior.z)});
+								maxBorderErr = (std::max)(maxBorderErr, err);
+							}
+						}
+					}
+				}
+			}
+			return maxBorderErr;
+		}
+
 		ValidationTestResult runTest4DDGICornell(SceneRenderer& renderer, const std::string& outputDir)
 		{
 			ValidationTestResult result{};
@@ -1398,86 +1521,9 @@ namespace df::renderer::validation
 				(bleedColor.x > bleedColor.y * 1.5f) && (bleedColor.x > bleedColor.z * 1.5f) && (bleedColor.x > 0.01f);
 
 			// 3. Verify octahedral 1-texel border wrap matching wrapped opposite interior texels in DDGI radiance atlas
-			bool borderMatch = true;
-			float maxBorderErr = 0.0f;
-			if (atlas.valid())
-			{
-				const uint32_t probeCountX = 6, probeCountY = 5, probeCountZ = 6;
-				const uint32_t tileSize = 8; // 6x6 interior + 1px border
-				for (uint32_t iz = 0; iz < probeCountZ; ++iz)
-				{
-					for (uint32_t iy = 0; iy < probeCountY; ++iy)
-					{
-						for (uint32_t ix = 0; ix < probeCountX; ++ix)
-						{
-							uint32_t ox = (ix + iz * probeCountX) * tileSize;
-							uint32_t oy = iy * tileSize;
-
-							// Check corners & edges against DDGICommon.hlsli ddgiWrapBorderTexelCoord(localXY, 8)
-							for (int ly = 0; ly < 8; ++ly)
-							{
-								for (int lx = 0; lx < 8; ++lx)
-								{
-									if (lx >= 1 && lx <= 6 && ly >= 1 && ly <= 6) continue;
-									int mx = lx, my = ly;
-									if (lx == 0 && ly == 0)
-									{
-										mx = 6;
-										my = 6;
-									}
-									else if (lx == 7 && ly == 0)
-									{
-										mx = 1;
-										my = 6;
-									}
-									else if (lx == 0 && ly == 7)
-									{
-										mx = 6;
-										my = 1;
-									}
-									else if (lx == 7 && ly == 7)
-									{
-										mx = 1;
-										my = 1;
-									}
-									else if (lx == 0)
-									{
-										mx = 1;
-										my = 7 - ly;
-									}
-									else if (lx == 7)
-									{
-										mx = 6;
-										my = 7 - ly;
-									}
-									else if (ly == 0)
-									{
-										mx = 7 - lx;
-										my = 1;
-									}
-									else if (ly == 7)
-									{
-										mx = 7 - lx;
-										my = 6;
-									}
-
-									math::Vector4 b = atlas.at(static_cast<int>(ox) + lx, static_cast<int>(oy) + ly);
-									math::Vector4 interior =
-										atlas.at(static_cast<int>(ox) + mx, static_cast<int>(oy) + my);
-									float err = (std::max)({std::abs(b.x - interior.x), std::abs(b.y - interior.y),
-										std::abs(b.z - interior.z)});
-									maxBorderErr = (std::max)(maxBorderErr, err);
-									if (err > 1e-3f) borderMatch = false;
-								}
-							}
-						}
-					}
-				}
-			}
-			else
-			{
-				borderMatch = false;
-			}
+			// Each probe tile's 1-texel border must repeat the wrapped opposite interior texels.
+			const float maxBorderErr = atlas.valid() ? maxOctahedralBorderError(atlas) : 0.0f;
+			const bool borderMatch = atlas.valid() && !(maxBorderErr > 1e-3f);
 
 			// Capture Phase 3 debug views on Cornell Box (View 1 clay, View 3 raw DDGI, View 4 DDGI probe spheres)
 			scene.environment.debugView = 1;
@@ -1593,6 +1639,63 @@ namespace df::renderer::validation
 			return result;
 		}
 
+		// Darkest raw SSAO in a 9x13 window centred on the floor-wall crease.
+		float minOcclusionAround(const CpuTexture2D& ssaoRaw, int creaseX, int creaseY)
+		{
+			float minCreaseSSAO = 1.0f;
+			if (ssaoRaw.valid())
+			{
+				for (int dy = -6; dy <= 6; ++dy)
+				{
+					for (int dx = -4; dx <= 4; ++dx)
+					{
+						minCreaseSSAO = (std::min)(minCreaseSSAO, ssaoRaw.at(creaseX + dx, creaseY + dy).x);
+					}
+				}
+			}
+			return minCreaseSSAO;
+		}
+
+		// Blurred SSAO on back-wall pixels (entity 601) within 3 px of the floating sphere (entity 602), above the
+		// floor-wall crease band: a dark value there is a depth-discontinuity halo.
+		void measureSilhouetteHalo(const CpuUint2D& ids, const CpuTexture2D& ssaoBlurred, const RenderScene& scene,
+			const RenderView& view, int creaseY, float& minBorderWallSSAO, int& borderSampleCount)
+		{
+			int creaseTopX = 0, creaseTopY = creaseY;
+			projectWorldToPixel(math::Vector3(1.0f, 0.25f, 2.99f), scene.camera, view.width, view.height, creaseTopX,
+				creaseTopY);
+			int spX = 0, spY = 0;
+			projectWorldToPixel(math::Vector3(-1.2f, 0.95f, 1.50f), scene.camera, view.width, view.height, spX, spY);
+			for (int y = std::max(4, spY - 90); y <= std::min(static_cast<int>(view.height) - 5, spY + 90); ++y)
+			{
+				for (int x = std::max(4, spX - 90); x <= std::min(static_cast<int>(view.width) - 5, spX + 90); ++x)
+				{
+					if (ids.at(x, y) != 601u) continue; // Back wall only
+					bool nearSphere = false;
+					for (int oy = -3; oy <= 3 && !nearSphere; ++oy)
+					{
+						for (int ox = -3; ox <= 3; ++ox)
+						{
+							if (ids.at(x + ox, y + oy) == 602u)
+							{
+								nearSphere = true;
+								break;
+							}
+						}
+					}
+					if (nearSphere)
+					{
+						// Check clear of the lower 0.25m floor-wall 90-deg corner crease band
+						if (y < creaseTopY)
+						{
+							minBorderWallSSAO = (std::min)(minBorderWallSSAO, ssaoBlurred.at(x, y).x);
+							++borderSampleCount;
+						}
+					}
+				}
+			}
+		}
+
 		ValidationTestResult runTest6SSAOHaloCrevice(SceneRenderer& renderer, const std::string& outputDir)
 		{
 			ValidationTestResult result{};
@@ -1635,17 +1738,7 @@ namespace df::renderer::validation
 			int creaseX = 0, creaseY = 0;
 			projectWorldToPixel(math::Vector3(1.0f, 0.01f, 2.99f), scene.camera, view.width, view.height, creaseX,
 				creaseY);
-			float minCreaseSSAO = 1.0f;
-			if (ssaoRaw.valid())
-			{
-				for (int dy = -6; dy <= 6; ++dy)
-				{
-					for (int dx = -4; dx <= 4; ++dx)
-					{
-						minCreaseSSAO = (std::min)(minCreaseSSAO, ssaoRaw.at(creaseX + dx, creaseY + dy).x);
-					}
-				}
-			}
+			const float minCreaseSSAO = minOcclusionAround(ssaoRaw, creaseX, creaseY);
 
 			// 3. Depth discontinuity halo check around silhouette of floating sphere (entity 602) against back wall
 			// (entity 601)
@@ -1653,40 +1746,7 @@ namespace df::renderer::validation
 			int borderSampleCount = 0;
 			if (ids.valid() && ssaoBlurred.valid())
 			{
-				int creaseTopX = 0, creaseTopY = creaseY;
-				projectWorldToPixel(math::Vector3(1.0f, 0.25f, 2.99f), scene.camera, view.width, view.height,
-					creaseTopX, creaseTopY);
-				int spX = 0, spY = 0;
-				projectWorldToPixel(math::Vector3(-1.2f, 0.95f, 1.50f), scene.camera, view.width, view.height, spX,
-					spY);
-				for (int y = std::max(4, spY - 90); y <= std::min(static_cast<int>(view.height) - 5, spY + 90); ++y)
-				{
-					for (int x = std::max(4, spX - 90); x <= std::min(static_cast<int>(view.width) - 5, spX + 90); ++x)
-					{
-						if (ids.at(x, y) != 601u) continue; // Back wall only
-						bool nearSphere = false;
-						for (int oy = -3; oy <= 3 && !nearSphere; ++oy)
-						{
-							for (int ox = -3; ox <= 3; ++ox)
-							{
-								if (ids.at(x + ox, y + oy) == 602u)
-								{
-									nearSphere = true;
-									break;
-								}
-							}
-						}
-						if (nearSphere)
-						{
-							// Check clear of the lower 0.25m floor-wall 90-deg corner crease band
-							if (y < creaseTopY)
-							{
-								minBorderWallSSAO = (std::min)(minBorderWallSSAO, ssaoBlurred.at(x, y).x);
-								++borderSampleCount;
-							}
-						}
-					}
-				}
+				measureSilhouetteHalo(ids, ssaoBlurred, scene, view, creaseY, minBorderWallSSAO, borderSampleCount);
 			}
 
 			// 4. Direct light isolation check: toggle SSAO ON vs OFF on directly sunlit open flat plane (1.2, 0.0, 1.4)

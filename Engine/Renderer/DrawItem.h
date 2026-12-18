@@ -112,7 +112,10 @@ namespace df::renderer
 			if (item.shaderVariantId == currentBatch.shaderVariantId && item.materialId == currentBatch.materialId &&
 				item.meshId == currentBatch.meshId && item.indexCount == currentBatch.indexCount &&
 				item.startIndexLocation == currentBatch.startIndexLocation &&
-				item.baseVertexLocation == currentBatch.baseVertexLocation)
+				item.baseVertexLocation == currentBatch.baseVertexLocation &&
+				// The ids are truncated pointers and can collide; only merge items that really share material and mesh.
+				item.resolvedMaterial == currentBatch.resolvedMaterial &&
+				item.resolvedMesh == currentBatch.resolvedMesh)
 			{
 				currentBatch.instanceCount++;
 				outInstances.push_back(item.instanceData);

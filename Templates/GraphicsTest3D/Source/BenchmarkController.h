@@ -24,6 +24,9 @@ namespace GraphicsTest3D
 		[[nodiscard]] const BenchmarkAllMilestones& getMilestones() const noexcept { return m_milestones; }
 
 	private:
+		void handleRenderToggleKeys();
+		void recordFrameTime(float deltaTime);
+		void updateTelemetryBanner(float deltaTime);
 		void updateFlycam(float deltaTime);
 		// Demo fly-through: P toggles playback; any flycam input (right mouse) takes over.
 		// Launch options: demo.play=1 autoplays, demo.time=<s> pins the camera at that point of the path.

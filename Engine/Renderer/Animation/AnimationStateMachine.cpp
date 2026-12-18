@@ -220,83 +220,21 @@ namespace df::renderer
 			outPalette.resize(boneCount);
 		}
 
-		// 1. Evaluate state transitions
-		if (!m_inTransition)
-		{
-			for (const auto& trans : m_transitions)
-			{
-				if (trans.fromState == m_currentStateName && trans.condition && trans.condition())
-				{
-					setState(trans.toState, trans.crossFadeDuration);
-					break;
-				}
-			}
-		}
+		evaluateTransitions();
 
-		// 2. Advance time
 		auto itCurrent = m_states.find(m_currentStateName);
-		if (itCurrent != m_states.end() && itCurrent->second.clip)
-		{
-			const float speed = itCurrent->second.playbackSpeed;
-			const float duration = itCurrent->second.clip->getDuration();
-			const float prevTime = m_stateTime;
-
-			m_stateTime += dt * speed;
-			if (itCurrent->second.looping && duration > 1e-4f)
-			{
-				m_stateTime = std::fmod(m_stateTime, duration);
-				if (m_stateTime < 0.0f) m_stateTime += duration;
-			}
-			else
-			{
-				m_stateTime = std::clamp(m_stateTime, 0.0f, duration);
-			}
-
-			// Fire animation events
-			if (duration > 1e-4f)
-			{
-				itCurrent->second.clip->fireEvents(prevTime / duration, m_stateTime / duration);
-			}
-		}
+		const AnimState* current = itCurrent != m_states.end() ? &itCurrent->second : nullptr;
+		advanceCurrentState(current, dt);
 
 		float alpha = 1.0f;
-		auto itPrev = m_states.end();
+		const AnimState* previous = nullptr;
 		if (m_inTransition)
 		{
-			itPrev = m_states.find(m_previousStateName);
-			if (itPrev != m_states.end() && itPrev->second.clip)
-			{
-				const float duration = itPrev->second.clip->getDuration();
-				m_previousStateTime += dt * itPrev->second.playbackSpeed;
-				if (itPrev->second.looping && duration > 1e-4f)
-				{
-					m_previousStateTime = std::fmod(m_previousStateTime, duration);
-					if (m_previousStateTime < 0.0f) m_previousStateTime += duration;
-				}
-			}
-
-			m_transitionTime += dt;
-			if (m_transitionTime >= m_transitionDuration)
-			{
-				m_inTransition = false;
-				m_previousStateName.clear();
-				alpha = 1.0f;
-			}
-			else
-			{
-				alpha = (m_transitionDuration > 1e-5f) ? (m_transitionTime / m_transitionDuration) : 1.0f;
-			}
+			auto itPrev = m_states.find(m_previousStateName);
+			previous = itPrev != m_states.end() ? &itPrev->second : nullptr;
+			alpha = advanceTransition(previous, dt);
 		}
-
-		if (m_additiveClip)
-		{
-			m_additiveTime += dt;
-			const float addDur = m_additiveClip->getDuration();
-			if (addDur > 1e-4f)
-			{
-				m_additiveTime = std::fmod(m_additiveTime, addDur);
-			}
-		}
+		advanceAdditive(dt);
 
 		// 3. Sample bone poses using pre-allocated scratch arrays
 		const size_t clampedBones = (std::min)(boneCount, MAX_BONES);
@@ -304,51 +242,7 @@ namespace df::renderer
 
 		for (size_t i = 0; i < clampedBones; ++i)
 		{
-			Vector3 defaultPos = Vector3::Zero;
-			Quaternion defaultRot = Quaternion::Identity;
-			Vector3 defaultScale = Vector3(1.0f, 1.0f, 1.0f);
-			math::decomposeTRS(bones[i].localBindPose, defaultPos, defaultRot, defaultScale);
-
-			Vector3 currPos = defaultPos;
-			Quaternion currRot = defaultRot;
-			Vector3 currScale = defaultScale;
-
-			if (itCurrent != m_states.end() && itCurrent->second.clip)
-			{
-				itCurrent->second.clip->sampleBoneTransform(static_cast<int32_t>(i), m_stateTime, currPos, currRot,
-					currScale);
-			}
-
-			if (m_inTransition && itPrev != m_states.end() && itPrev->second.clip)
-			{
-				Vector3 prevPos = defaultPos;
-				Quaternion prevRot = defaultRot;
-				Vector3 prevScale = defaultScale;
-
-				itPrev->second.clip->sampleBoneTransform(static_cast<int32_t>(i), m_previousStateTime, prevPos, prevRot,
-					prevScale);
-
-				currPos = Vector3::Lerp(prevPos, currPos, alpha);
-				currRot = Quaternion::Slerp(prevRot, currRot, alpha);
-				currScale = Vector3::Lerp(prevScale, currScale, alpha);
-			}
-
-			if (m_additiveClip && m_additiveWeight > 1e-4f)
-			{
-				Vector3 addPos = Vector3::Zero;
-				Quaternion addRot = Quaternion::Identity;
-				Vector3 addScale = Vector3(1.0f, 1.0f, 1.0f);
-
-				if (m_additiveClip->sampleBoneTransform(static_cast<int32_t>(i), m_additiveTime, addPos, addRot,
-						addScale))
-				{
-					currPos += addPos * m_additiveWeight;
-					currRot = Quaternion::Slerp(currRot, currRot * addRot, m_additiveWeight);
-				}
-			}
-
-			// Compute local matrix
-			const Matrix4x4 localM = math::createTransformTRS(currPos, currRot, currScale);
+			const Matrix4x4 localM = sampleLocalPose(bones[i], static_cast<int32_t>(i), current, previous, alpha);
 
 			// Compute global matrix
 			const int32_t parentIdx = bones[i].parentIndex;
@@ -364,5 +258,139 @@ namespace df::renderer
 			// Final skinning palette matrix
 			outPalette[i] = bones[i].inverseBindPose * m_scratchGlobalPose[i];
 		}
+	}
+
+	void AnimationStateMachine::evaluateTransitions()
+	{
+		// 1. Evaluate state transitions
+		if (!m_inTransition)
+		{
+			for (const auto& trans : m_transitions)
+			{
+				if (trans.fromState == m_currentStateName && trans.condition && trans.condition())
+				{
+					setState(trans.toState, trans.crossFadeDuration);
+					break;
+				}
+			}
+		}
+	}
+
+	// Advances (and wraps or clamps) the current state's time and fires the clip events it passed.
+	void AnimationStateMachine::advanceCurrentState(const AnimState* current, float dt)
+	{
+		if (current && current->clip)
+		{
+			const float speed = current->playbackSpeed;
+			const float duration = current->clip->getDuration();
+			const float prevTime = m_stateTime;
+
+			m_stateTime += dt * speed;
+			if (current->looping && duration > 1e-4f)
+			{
+				m_stateTime = std::fmod(m_stateTime, duration);
+				if (m_stateTime < 0.0f) m_stateTime += duration;
+			}
+			else
+			{
+				m_stateTime = std::clamp(m_stateTime, 0.0f, duration);
+			}
+
+			// Fire animation events
+			if (duration > 1e-4f)
+			{
+				current->clip->fireEvents(prevTime / duration, m_stateTime / duration);
+			}
+		}
+	}
+
+	// Advances the outgoing state and the cross-fade; returns the blend weight of the incoming state.
+	float AnimationStateMachine::advanceTransition(const AnimState* previous, float dt)
+	{
+		float alpha = 1.0f;
+		if (previous && previous->clip)
+		{
+			const float duration = previous->clip->getDuration();
+			m_previousStateTime += dt * previous->playbackSpeed;
+			if (previous->looping && duration > 1e-4f)
+			{
+				m_previousStateTime = std::fmod(m_previousStateTime, duration);
+				if (m_previousStateTime < 0.0f) m_previousStateTime += duration;
+			}
+		}
+
+		m_transitionTime += dt;
+		if (m_transitionTime >= m_transitionDuration)
+		{
+			m_inTransition = false;
+			m_previousStateName.clear();
+			alpha = 1.0f;
+		}
+		else
+		{
+			alpha = (m_transitionDuration > 1e-5f) ? (m_transitionTime / m_transitionDuration) : 1.0f;
+		}
+		return alpha;
+	}
+
+	void AnimationStateMachine::advanceAdditive(float dt)
+	{
+		if (m_additiveClip)
+		{
+			m_additiveTime += dt;
+			const float addDur = m_additiveClip->getDuration();
+			if (addDur > 1e-4f)
+			{
+				m_additiveTime = std::fmod(m_additiveTime, addDur);
+			}
+		}
+	}
+
+	// Bind pose, overridden by the current clip, cross-faded from the previous clip and offset by the additive
+	// layer, as a local TRS matrix.
+	Matrix4x4 AnimationStateMachine::sampleLocalPose(const BoneInfo& bone, int32_t boneIndex, const AnimState* current,
+		const AnimState* previous, float alpha) const
+	{
+		Vector3 defaultPos = Vector3::Zero;
+		Quaternion defaultRot = Quaternion::Identity;
+		Vector3 defaultScale = Vector3(1.0f, 1.0f, 1.0f);
+		math::decomposeTRS(bone.localBindPose, defaultPos, defaultRot, defaultScale);
+
+		Vector3 currPos = defaultPos;
+		Quaternion currRot = defaultRot;
+		Vector3 currScale = defaultScale;
+
+		if (current && current->clip)
+		{
+			current->clip->sampleBoneTransform(boneIndex, m_stateTime, currPos, currRot, currScale);
+		}
+
+		if (m_inTransition && previous && previous->clip)
+		{
+			Vector3 prevPos = defaultPos;
+			Quaternion prevRot = defaultRot;
+			Vector3 prevScale = defaultScale;
+
+			previous->clip->sampleBoneTransform(boneIndex, m_previousStateTime, prevPos, prevRot, prevScale);
+
+			currPos = Vector3::Lerp(prevPos, currPos, alpha);
+			currRot = Quaternion::Slerp(prevRot, currRot, alpha);
+			currScale = Vector3::Lerp(prevScale, currScale, alpha);
+		}
+
+		if (m_additiveClip && m_additiveWeight > 1e-4f)
+		{
+			Vector3 addPos = Vector3::Zero;
+			Quaternion addRot = Quaternion::Identity;
+			Vector3 addScale = Vector3(1.0f, 1.0f, 1.0f);
+
+			if (m_additiveClip->sampleBoneTransform(boneIndex, m_additiveTime, addPos, addRot, addScale))
+			{
+				currPos += addPos * m_additiveWeight;
+				currRot = Quaternion::Slerp(currRot, currRot * addRot, m_additiveWeight);
+			}
+		}
+
+		return math::createTransformTRS(currPos, currRot, currScale);
 	}
 }

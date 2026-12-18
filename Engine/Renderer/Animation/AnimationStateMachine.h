@@ -84,6 +84,13 @@ namespace df::renderer
 		[[nodiscard]] float getTransitionAlpha() const noexcept;
 
 	private:
+		void evaluateTransitions();
+		void advanceCurrentState(const AnimState* current, float dt);
+		float advanceTransition(const AnimState* previous, float dt);
+		void advanceAdditive(float dt);
+		Matrix4x4 sampleLocalPose(const BoneInfo& bone, int32_t boneIndex, const AnimState* current,
+			const AnimState* previous, float alpha) const;
+
 		std::unordered_map<std::string, AnimState> m_states;
 		std::vector<AnimTransition> m_transitions;
 

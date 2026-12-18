@@ -136,56 +136,33 @@ namespace df::physics
 		return wrench;
 	}
 
-	void solveMultiPointGroundContacts(df::Scene& scene, IPhysicsWorld& physics, df::Entity bodyEntity,
-		std::vector<GroundContactMount>& mounts, float fixedDt, uint16_t groundLayerMask)
+	namespace
 	{
-		DF_PROFILE_SCOPE("SolveMultiPointGroundContacts");
-		if (!bodyEntity.isValid())
+		Vector3 bodyAxis(const Quaternion& rotation, const Vector3& localAxis)
 		{
-			return;
+			Vector3 axis = Vector3::Transform(localAxis, rotation);
+			if (axis.LengthSquared() > 1e-5f) axis.Normalize();
+			else axis = localAxis;
+			return axis;
 		}
 
-		auto handle = bodyEntity.getHandle();
-		auto& reg = scene.getRegistry();
-		if (!reg.all_of<df::TransformComponent, df::RigidbodyComponent, df::RigidbodyRuntimeState>(handle))
-		{
-			return;
-		}
-
-		auto& trans = reg.get<df::TransformComponent>(handle);
-		auto& state = reg.get<df::RigidbodyRuntimeState>(handle);
-
-		Vector3 bodyUp = Vector3::Transform(Vector3(0.0f, 1.0f, 0.0f), trans.rotation);
-		if (bodyUp.LengthSquared() > 1e-5f) bodyUp.Normalize();
-		else bodyUp = Vector3(0.0f, 1.0f, 0.0f);
-
-		Vector3 bodyForward = Vector3::Transform(Vector3(0.0f, 0.0f, 1.0f), trans.rotation);
-		if (bodyForward.LengthSquared() > 1e-5f) bodyForward.Normalize();
-		else bodyForward = Vector3(0.0f, 0.0f, 1.0f);
-
-		Vector3 bodyRight = Vector3::Transform(Vector3(1.0f, 0.0f, 0.0f), trans.rotation);
-		if (bodyRight.LengthSquared() > 1e-5f) bodyRight.Normalize();
-		else bodyRight = Vector3(1.0f, 0.0f, 0.0f);
-
-		// Pass 1: Raycast and compute suspension compression (reusable thread-local buffer to eliminate per-frame
-		// allocations)
-		thread_local std::vector<RaycastHit> tl_mountHits;
-		tl_mountHits.reserve(16);
-
-		for (auto& mount : mounts)
+		// Casts the mount's ray down the body axis and updates its suspension length, contact and spring load.
+		void updateMountSuspension(df::Scene& scene, IPhysicsWorld& physics, df::Entity bodyEntity,
+			const df::TransformComponent& trans, const Vector3& bodyUp, GroundContactMount& mount,
+			std::vector<RaycastHit>& hits, float fixedDt, uint16_t groundLayerMask)
 		{
 			Vector3 worldMount = trans.position + Vector3::Transform(mount.localMountPoint, trans.rotation);
 			float maxRayDist = mount.suspension.maxLength + mount.wheelRadius;
 
-			tl_mountHits.clear();
-			physics.raycastAll(scene, worldMount, -bodyUp, maxRayDist, tl_mountHits, groundLayerMask,
+			hits.clear();
+			physics.raycastAll(scene, worldMount, -bodyUp, maxRayDist, hits, groundLayerMask,
 				QueryTriggerInteraction::Ignore);
 
 			bool hasHit = false;
 			RaycastHit closestHit{};
 			float closestDist = std::numeric_limits<float>::max();
 
-			for (const auto& h : tl_mountHits)
+			for (const auto& h : hits)
 			{
 				if (h.entity == bodyEntity)
 				{
@@ -223,16 +200,9 @@ namespace df::physics
 			}
 		}
 
-		// Pass 2: Anti-roll coupling and contact plane slip force accumulation
-		for (size_t i = 0; i < mounts.size(); ++i)
+		// Anti-roll bar: shifts load between this mount and its grounded partner by their compression difference.
+		void applyAntiRoll(std::vector<GroundContactMount>& mounts, GroundContactMount& mount)
 		{
-			auto& mount = mounts[i];
-			if (!mount.grounded)
-			{
-				continue;
-			}
-
-			// Anti-roll bar vertical force adjustment
 			if (mount.pairedAntiRollMountIndex >= 0 &&
 				mount.pairedAntiRollMountIndex < static_cast<int32_t>(mounts.size()))
 			{
@@ -247,29 +217,37 @@ namespace df::physics
 					mount.normalLoad = std::max(0.0f, mount.normalLoad + leftDelta);
 				}
 			}
+		}
 
-			if (mount.normalLoad <= 0.0f)
-			{
-				continue;
-			}
+		struct BodyFrame
+		{
+			Vector3 up;
+			Vector3 forward;
+			Vector3 right;
+		};
 
+		// Tyre forces at the contact patch from slip ratio and slip angle, plus the normal support force; adds the
+		// total force and its torque to the body.
+		void applyTireForces(const GroundContactMount& mount, const df::TransformComponent& trans,
+			df::RigidbodyRuntimeState& state, const BodyFrame& frame)
+		{
 			// Contact patch velocity
 			Vector3 rMount = mount.contactPoint - trans.position;
 			Vector3 patchVel = state.linearVelocity + state.angularVelocity.Cross(rMount);
 
 			// Steer orientation
-			Vector3 steerForward = bodyForward;
-			Vector3 steerRight = bodyRight;
+			Vector3 steerForward = frame.forward;
+			Vector3 steerRight = frame.right;
 			if (std::abs(mount.steerAngleRad) > 1e-5f)
 			{
-				Quaternion steerRot = Quaternion::CreateFromAxisAngle(bodyUp, mount.steerAngleRad);
+				Quaternion steerRot = Quaternion::CreateFromAxisAngle(frame.up, mount.steerAngleRad);
 				steerForward = Vector3::Transform(steerForward, steerRot);
 				steerRight = Vector3::Transform(steerRight, steerRot);
 			}
 
 			// Project forward and lateral directions onto ground contact plane
 			Vector3 n = mount.contactNormal;
-			if (n.LengthSquared() < 1e-5f) n = bodyUp;
+			if (n.LengthSquared() < 1e-5f) n = frame.up;
 			Vector3 fwdOnPlane = steerForward - n * steerForward.Dot(n);
 			if (fwdOnPlane.LengthSquared() > 1e-4f)
 			{
@@ -300,6 +278,55 @@ namespace df::physics
 			Vector3 totalForce = fNorm + fLong + fLat;
 			state.forceAccumulator += totalForce;
 			state.torqueAccumulator += rMount.Cross(totalForce);
+		}
+	}
+
+	void solveMultiPointGroundContacts(df::Scene& scene, IPhysicsWorld& physics, df::Entity bodyEntity,
+		std::vector<GroundContactMount>& mounts, float fixedDt, uint16_t groundLayerMask)
+	{
+		DF_PROFILE_SCOPE("SolveMultiPointGroundContacts");
+		if (!bodyEntity.isValid())
+		{
+			return;
+		}
+
+		auto handle = bodyEntity.getHandle();
+		auto& reg = scene.getRegistry();
+		if (!reg.all_of<df::TransformComponent, df::RigidbodyComponent, df::RigidbodyRuntimeState>(handle))
+		{
+			return;
+		}
+
+		auto& trans = reg.get<df::TransformComponent>(handle);
+		auto& state = reg.get<df::RigidbodyRuntimeState>(handle);
+
+		BodyFrame frame;
+		frame.up = bodyAxis(trans.rotation, Vector3(0.0f, 1.0f, 0.0f));
+		frame.forward = bodyAxis(trans.rotation, Vector3(0.0f, 0.0f, 1.0f));
+		frame.right = bodyAxis(trans.rotation, Vector3(1.0f, 0.0f, 0.0f));
+
+		// Pass 1: Raycast and compute suspension compression (reusable thread-local buffer to eliminate per-frame
+		// allocations)
+		thread_local std::vector<RaycastHit> tl_mountHits;
+		tl_mountHits.reserve(16);
+		for (auto& mount : mounts)
+		{
+			updateMountSuspension(scene, physics, bodyEntity, trans, frame.up, mount, tl_mountHits, fixedDt,
+				groundLayerMask);
+		}
+
+		// Pass 2: Anti-roll coupling and contact plane slip force accumulation
+		for (auto& mount : mounts)
+		{
+			if (!mount.grounded)
+			{
+				continue;
+			}
+			applyAntiRoll(mounts, mount);
+			if (!(mount.normalLoad <= 0.0f)) // same as the original "<= 0 -> skip", including NaN
+			{
+				applyTireForces(mount, trans, state, frame);
+			}
 		}
 	}
 }

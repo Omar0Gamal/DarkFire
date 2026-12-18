@@ -19,7 +19,6 @@
 1 Editor/Viewport/ViewportOverlays.cpp
 1 Engine/Audio/AudioVoiceManager.cpp
 1 Engine/Network/NetworkSecurity.cpp
-1 Engine/Physics/AdvancedSolvers.cpp
 1 Engine/Physics/BVHSerialization.cpp
 1 Engine/Physics/PhysicsWorldReplay.cpp
 1 Engine/RHI/D3D11/D3D11Device.cpp

@@ -26,8 +26,6 @@
 1 Engine/Renderer/Material.cpp
 1 Engine/Renderer/MeshLodGenerator.cpp
 1 Engine/Renderer/ObjMeshLoader.cpp
-1 Engine/Renderer/Passes/DDGIProbeRelocation.cpp
-1 Engine/Renderer/Passes/IBLProbePass.cpp
 1 Engine/Renderer/RenderGraph.cpp
 1 Engine/Renderer/SplineMeshExtruder.cpp
 4 Engine/Renderer/Validation/GraphicsValidationSuite.cpp

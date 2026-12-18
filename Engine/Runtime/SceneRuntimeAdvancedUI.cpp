@@ -267,13 +267,11 @@ namespace df::runtime
 		}
 	}
 
-	void renderAdvancedDeveloperToolsTab(std::shared_ptr<df::Scene>& scene, df::PostProcessingComponent* pp,
-		df::EnvironmentComponent* env, bool& showDDGIProbesGizmo, bool& showReflectionProbeGizmo)
+	namespace
 	{
-		ImGui::Spacing();
-		if (ImGui::Button("Reset Camera to Screenshot Pose [R]", ImVec2(-1.0f, 26.0f)))
+		void resetCameraToScreenshotPose(df::Scene& scene)
 		{
-			auto camView = scene->view<df::CameraComponent, df::TransformComponent>();
+			auto camView = scene.view<df::CameraComponent, df::TransformComponent>();
 			for (auto ce : camView)
 			{
 				auto& cc = camView.get<df::CameraComponent>(ce);
@@ -288,11 +286,11 @@ namespace df::runtime
 			}
 		}
 
-		if (pp)
+		void drawDebugViewSelector(df::PostProcessingComponent& pp)
 		{
 			ImGui::Separator();
 			ImGui::TextColored(ImVec4(0.4f, 0.9f, 1.0f, 1.0f), "Debug Validation Views [Keys 0 - 11]:");
-			int curDbg = static_cast<int>(pp->debugView);
+			int curDbg = static_cast<int>(pp.debugView);
 			if (curDbg < 0 || curDbg > 11) curDbg = 0;
 			if (ImGui::Combo("Debug Buffer", &curDbg,
 					"0: Lit (Final)\0"
@@ -308,7 +306,7 @@ namespace df::runtime
 					"10: Metal / Rough\0"
 					"11: Velocity / SSR\0\0"))
 			{
-				pp->debugView = static_cast<uint32_t>(curDbg);
+				pp.debugView = static_cast<uint32_t>(curDbg);
 			}
 
 			static const char* const s_dbgLabels[] = {"0: Lit", "1: Clay 0.8", "2: Raw SSAO", "3: DDGI Irrad",
@@ -317,33 +315,38 @@ namespace df::runtime
 			for (uint32_t i = 0; i < 12; ++i)
 			{
 				if (i % 4 != 0) ImGui::SameLine();
-				bool active = (pp->debugView == i);
+				bool active = (pp.debugView == i);
 				if (active) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.20f, 0.55f, 0.85f, 1.0f));
 				if (ImGui::Button(s_dbgLabels[i], ImVec2(92.0f, 22.0f)))
 				{
-					pp->debugView = i;
+					pp.debugView = i;
 				}
 				if (active) ImGui::PopStyleColor();
 			}
+		}
 
+		void drawGeometryControls(df::PostProcessingComponent& pp)
+		{
 			ImGui::Separator();
 			ImGui::TextColored(ImVec4(0.4f, 0.9f, 1.0f, 1.0f), "Geometry & Culling:");
-			ImGui::Combo("Mesh LOD Mode", &pp->meshLodBias,
+			ImGui::Combo("Mesh LOD Mode", &pp.meshLodBias,
 				"Auto (Distance LOD0-LOD2)\0Force LOD0 (Full Detail)\0Force LOD1 (Medium ~50%)\0Force LOD2 (Coarse "
 				"~25%)\0\0");
-			ImGui::Checkbox("Hardware Tessellation (PN-Triangles)", &pp->enableTessellation);
-			if (pp->enableTessellation)
+			ImGui::Checkbox("Hardware Tessellation (PN-Triangles)", &pp.enableTessellation);
+			if (pp.enableTessellation)
 			{
 				ImGui::Indent();
-				ImGui::SliderFloat("Tessellation Factor", &pp->tessellationFactor, 1.0f, 12.0f, "%.1f");
+				ImGui::SliderFloat("Tessellation Factor", &pp.tessellationFactor, 1.0f, 12.0f, "%.1f");
 				ImGui::Unindent();
 			}
-			ImGui::Checkbox("GPU-Driven Frustum Culling", &pp->enableGpuCulling);
-			ImGui::Checkbox("Clustered Light Culling (16x16x24)", &pp->enableClusteredLighting);
+			ImGui::Checkbox("GPU-Driven Frustum Culling", &pp.enableGpuCulling);
+			ImGui::Checkbox("Clustered Light Culling (16x16x24)", &pp.enableClusteredLighting);
+		}
 
-			ImGui::Separator();
-			ImGui::TextColored(ImVec4(0.4f, 0.9f, 1.0f, 1.0f), "Directional Sun:");
-			auto lightView = scene->view<df::LightComponent, df::TransformComponent>();
+		// Pitch/yaw and intensity of the first directional light.
+		void drawSunControls(df::Scene& scene)
+		{
+			auto lightView = scene.view<df::LightComponent, df::TransformComponent>();
 			for (auto le : lightView)
 			{
 				auto& lc = lightView.get<df::LightComponent>(le);
@@ -359,6 +362,43 @@ namespace df::runtime
 					break;
 				}
 			}
+		}
+
+		void drawEnvironmentControls(df::EnvironmentComponent& env)
+		{
+			ImGui::Separator();
+			ImGui::TextColored(ImVec4(0.4f, 0.9f, 1.0f, 1.0f), "Environment & Atmosphere:");
+			int skyMode = (env.skyType == df::SkyType::SkyboxTexture) ? 1 : 0;
+			if (ImGui::Combo("Sky Type", &skyMode, "Procedural Physical Sky\0HDRI Skybox (05-18_Day_D.hdr)\0\0"))
+			{
+				env.skyType = (skyMode == 1) ? df::SkyType::SkyboxTexture : df::SkyType::ProceduralGradient;
+				if (skyMode == 1) env.skyboxTexturePath = "Assets/Textures/05-18_Day_D.hdr";
+			}
+			ImGui::SliderFloat("Sky Intensity", &env.skyIntensity, 0.0f, 100.0f, "%.2f");
+			ImGui::SliderFloat("Sky Lighting Scale", &env.skyLightingScale, 0.0f, 2.0f, "%.2f");
+			ImGui::SliderFloat("Fog Sun Scattering", &env.fogSunScattering, 0.0f, 2.0f, "%.2f");
+			ImGui::SliderFloat("Fog Height Falloff", &env.fogHeightFalloff, 0.001f, 0.5f, "%.3f");
+		}
+	}
+
+	void renderAdvancedDeveloperToolsTab(std::shared_ptr<df::Scene>& scene, df::PostProcessingComponent* pp,
+		df::EnvironmentComponent* env, bool& showDDGIProbesGizmo, bool& showReflectionProbeGizmo)
+	{
+		ImGui::Spacing();
+		if (ImGui::Button("Reset Camera to Screenshot Pose [R]", ImVec2(-1.0f, 26.0f)))
+		{
+			resetCameraToScreenshotPose(*scene);
+		}
+
+		if (pp)
+		{
+			drawDebugViewSelector(*pp);
+
+			drawGeometryControls(*pp);
+
+			ImGui::Separator();
+			ImGui::TextColored(ImVec4(0.4f, 0.9f, 1.0f, 1.0f), "Directional Sun:");
+			drawSunControls(*scene);
 
 			ImGui::Separator();
 			ImGui::TextColored(ImVec4(0.4f, 0.9f, 1.0f, 1.0f), "SSAO & Micro-Occlusion:");
@@ -394,18 +434,7 @@ namespace df::runtime
 
 		if (env)
 		{
-			ImGui::Separator();
-			ImGui::TextColored(ImVec4(0.4f, 0.9f, 1.0f, 1.0f), "Environment & Atmosphere:");
-			int skyMode = (env->skyType == df::SkyType::SkyboxTexture) ? 1 : 0;
-			if (ImGui::Combo("Sky Type", &skyMode, "Procedural Physical Sky\0HDRI Skybox (05-18_Day_D.hdr)\0\0"))
-			{
-				env->skyType = (skyMode == 1) ? df::SkyType::SkyboxTexture : df::SkyType::ProceduralGradient;
-				if (skyMode == 1) env->skyboxTexturePath = "Assets/Textures/05-18_Day_D.hdr";
-			}
-			ImGui::SliderFloat("Sky Intensity", &env->skyIntensity, 0.0f, 100.0f, "%.2f");
-			ImGui::SliderFloat("Sky Lighting Scale", &env->skyLightingScale, 0.0f, 2.0f, "%.2f");
-			ImGui::SliderFloat("Fog Sun Scattering", &env->fogSunScattering, 0.0f, 2.0f, "%.2f");
-			ImGui::SliderFloat("Fog Height Falloff", &env->fogHeightFalloff, 0.001f, 0.5f, "%.3f");
+			drawEnvironmentControls(*env);
 		}
 
 		ImGui::EndTabItem();

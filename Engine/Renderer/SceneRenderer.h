@@ -210,12 +210,17 @@ namespace df::renderer
 			LightData& ld);
 		bool renderPointLightShadow(const RenderScene& scene, const RenderLight& l, uint32_t i, LightData& ld);
 		void renderShadowCasters(const RenderScene& scene, const math::Matrix& vp, uint32_t cascadeIdx);
+		void collectShadowDrawItems(const RenderScene& scene, const math::Matrix& vp);
+		void addShadowSubmeshItems(const RenderMeshInstance& mesh, const GpuMesh& gpuMesh,
+			const std::vector<Submesh>& lodSubmeshes, const math::Matrix& worldLightVP);
+		void drawShadowBatches();
+		void bindShadowBatchState(const BatchedDrawCall& batch);
 		void passDepthPrepass(const RenderScene& scene);
 		void drawMeshDepth(const RenderScene& scene, const RenderMeshInstance& mesh);
 		void drawSubmeshesDepth(const RenderScene& scene, const RenderMeshInstance& mesh,
 			const std::vector<Submesh>& submeshes);
 		void drawCutoutSubmeshDepth(Material* mat, const Submesh& sub);
-		void drawTerrainDepth(const RenderScene& scene);
+		void drawTerrainGeometry(const RenderScene& scene);
 		void copyDepthForContactShadows(const RenderScene& scene);
 		void passSSAO(const RenderScene& scene, const RenderView& view);
 		void passOpaque(const RenderScene& scene);
@@ -226,6 +231,8 @@ namespace df::renderer
 		void bindOpaqueEnvironmentResources(const RenderScene& scene);
 		void prepareOpaqueBatches();
 		void drawOpaqueBatches(bool useTessellation);
+		void drawBatchGeometry(const BatchedDrawCall& batch, bool useTessellation);
+		void uploadDrawCacheInstances();
 		void bindOpaqueBatchMaterial(Material* mat, bool useTessellation);
 		void unbindOpaqueResources();
 		void passGBuffer(const RenderScene& scene);
@@ -236,6 +243,9 @@ namespace df::renderer
 		void passSkybox(const RenderScene& scene);
 		void passTerrain(const RenderScene& scene);
 		void passFoliage(const RenderScene& scene);
+		void bindFoliageResources(const RenderScene& scene);
+		uint32_t uploadFoliageInstances(const RenderFoliageInstance& fi, std::vector<GrassInstanceData> instances);
+		void drawFoliagePatch(const RenderFoliageInstance& fi, uint32_t count);
 		void passWater(const RenderScene& scene);
 		void passTransparent(const RenderScene& scene);
 		void passDebugLines(const RenderScene& scene, const RenderView& view);

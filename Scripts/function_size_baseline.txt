@@ -28,10 +28,8 @@
 1 Engine/Renderer/ObjMeshLoader.cpp
 1 Engine/Renderer/Passes/DDGIProbeRelocation.cpp
 1 Engine/Renderer/Passes/IBLProbePass.cpp
-1 Engine/Renderer/Passes/NatureTerrainPass.cpp
 1 Engine/Renderer/Passes/NatureWorldPass.cpp
 1 Engine/Renderer/Passes/PostProcessPass.cpp
-1 Engine/Renderer/Passes/ShadowCache.cpp
 1 Engine/Renderer/Passes/SkyAndTransparentPass.cpp
 1 Engine/Renderer/RenderGraph.cpp
 1 Engine/Renderer/SceneRenderer.cpp

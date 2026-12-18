@@ -1,4 +1,5 @@
 #include "Engine/Renderer/SceneRenderer.h"
+#include "Engine/Renderer/ClipCulling.h"
 #include "Engine/Core/Log/Log.h"
 #include <algorithm>
 #include <cmath>
@@ -67,28 +68,7 @@ namespace df::renderer
 					{
 						if (sub.indexCount == 0) continue;
 
-						DirectX::XMFLOAT3 corners[8];
-						sub.localBounds.GetCorners(corners);
-						bool allNegX = true, allPosX = true;
-						bool allNegY = true, allPosY = true;
-						bool allNegZ = true, allPosZ = true;
-
-						for (int i = 0; i < 8; ++i)
-						{
-							math::Vector4 p(corners[i].x, corners[i].y, corners[i].z, 1.0f);
-							math::Vector4 clip = math::Vector4::Transform(p, worldViewProj);
-							if (clip.x >= -clip.w) allNegX = false;
-							if (clip.x <= clip.w) allPosX = false;
-							if (clip.y >= -clip.w) allNegY = false;
-							if (clip.y <= clip.w) allPosY = false;
-							if (clip.z >= 0.0f) allNegZ = false;
-							if (clip.z <= clip.w) allPosZ = false;
-						}
-
-						if (allNegX || allPosX || allNegY || allPosY || allNegZ || allPosZ)
-						{
-							continue;
-						}
+						if (isOutsideClipVolume(sub.localBounds, worldViewProj)) continue;
 
 						const bool hasMeshOverride = !mesh.materialPath.empty() &&
 													 mesh.materialPath != "/engine/Content/Default.mat" &&
@@ -307,22 +287,7 @@ namespace df::renderer
 		m_stats.batchCount += static_cast<uint32_t>(m_drawCache.batches.size());
 		m_stats.instanceCount += static_cast<uint32_t>(m_drawCache.instances.size());
 
-		if (!m_drawCache.instances.empty() && m_drawCache.gpuInstanceBuffer)
-		{
-			if (m_drawCache.instances.size() > m_drawCache.gpuInstanceBufferCapacity)
-			{
-				m_drawCache.gpuInstanceBufferCapacity = static_cast<uint32_t>(m_drawCache.instances.size() * 2);
-				rhi::GpuBufferDesc instBufDesc{};
-				instBufDesc.size = m_drawCache.gpuInstanceBufferCapacity * sizeof(InstanceData);
-				instBufDesc.usage = rhi::BufferUsage::Default;
-				instBufDesc.bindFlags = rhi::BufferBindFlags::ShaderResource;
-				instBufDesc.structureByteStride = sizeof(InstanceData);
-				auto instBufRes = m_device.createBuffer(instBufDesc);
-				if (instBufRes.isOk()) m_drawCache.gpuInstanceBuffer = *instBufRes;
-			}
-			m_context->updateSubresource(m_drawCache.gpuInstanceBuffer, m_drawCache.instances.data(),
-				m_drawCache.instances.size() * sizeof(InstanceData));
-		}
+		uploadDrawCacheInstances();
 	}
 
 	void SceneRenderer::drawOpaqueBatches(bool useTessellation)
@@ -350,61 +315,7 @@ namespace df::renderer
 				lastIB = gpuMesh->indexBuffer.get();
 			}
 
-			if (!useTessellation && batch.instanceCount > 1 && m_drawCache.gpuInstanceBuffer)
-			{
-				m_context->setShaderResourceBufferVS(0, m_drawCache.gpuInstanceBuffer);
-
-				CBPerObject obj{};
-				const auto& firstInst = m_drawCache.instances[batch.firstInstanceIndex];
-				obj.worldMatrix = firstInst.world;
-				obj.invWorldMatrix = firstInst.invWorld;
-				obj.entityId = firstInst.entityId;
-				obj.lodBlend = firstInst.lodBlend;
-				obj.useGpuInstanceBuffer = 1;
-				obj.firstInstanceOffset = batch.firstInstanceIndex;
-
-				auto alloc = m_uploadRing.allocate(sizeof(CBPerObject), &obj);
-				if (alloc.isValid())
-				{
-					m_context->setConstantBufferSubrangeVS(DF_SLOT_CB_PER_OBJECT, alloc.buffer, alloc.firstConstant16,
-						alloc.numConstants16);
-				}
-
-				m_context->drawIndexedInstanced(batch.indexCount, batch.instanceCount, batch.startIndexLocation,
-					batch.baseVertexLocation, 0);
-				m_stats.drawCallCount++;
-			}
-			else
-			{
-				m_context->setShaderResourceBufferVS(0, nullptr);
-				for (uint32_t i = 0; i < batch.instanceCount; ++i)
-				{
-					const auto& inst = m_drawCache.instances[batch.firstInstanceIndex + i];
-
-					CBPerObject obj{};
-					obj.worldMatrix = inst.world;
-					obj.invWorldMatrix = inst.invWorld;
-					obj.entityId = inst.entityId;
-					obj.lodBlend = inst.lodBlend;
-					obj.useGpuInstanceBuffer = 0;
-					obj.firstInstanceOffset = 0;
-
-					auto alloc = m_uploadRing.allocate(sizeof(CBPerObject), &obj);
-					if (alloc.isValid())
-					{
-						m_context->setConstantBufferSubrangeVS(DF_SLOT_CB_PER_OBJECT, alloc.buffer,
-							alloc.firstConstant16, alloc.numConstants16);
-						if (useTessellation)
-						{
-							m_context->setConstantBufferSubrangeDS(DF_SLOT_CB_PER_OBJECT, alloc.buffer,
-								alloc.firstConstant16, alloc.numConstants16);
-						}
-					}
-
-					m_context->drawIndexed(batch.indexCount, batch.startIndexLocation, batch.baseVertexLocation);
-					m_stats.drawCallCount++;
-				}
-			}
+			drawBatchGeometry(batch, useTessellation);
 		}
 	}
 
@@ -479,5 +390,87 @@ namespace df::renderer
 		m_context->setDomainShader(nullptr);
 		m_context->setPrimitiveTopology(rhi::PrimitiveTopology::TriangleList);
 		m_context->setRenderTargets({}, nullptr);
+	}
+
+	// Draws one batch: a single instanced draw reading the GPU instance buffer when possible (not with
+	// tessellation), otherwise one draw per instance with its own per-object constants.
+	void SceneRenderer::drawBatchGeometry(const BatchedDrawCall& batch, bool useTessellation)
+	{
+		if (!useTessellation && batch.instanceCount > 1 && m_drawCache.gpuInstanceBuffer)
+		{
+			m_context->setShaderResourceBufferVS(0, m_drawCache.gpuInstanceBuffer);
+
+			CBPerObject obj{};
+			const auto& firstInst = m_drawCache.instances[batch.firstInstanceIndex];
+			obj.worldMatrix = firstInst.world;
+			obj.invWorldMatrix = firstInst.invWorld;
+			obj.entityId = firstInst.entityId;
+			obj.lodBlend = firstInst.lodBlend;
+			obj.useGpuInstanceBuffer = 1;
+			obj.firstInstanceOffset = batch.firstInstanceIndex;
+
+			auto alloc = m_uploadRing.allocate(sizeof(CBPerObject), &obj);
+			if (alloc.isValid())
+			{
+				m_context->setConstantBufferSubrangeVS(DF_SLOT_CB_PER_OBJECT, alloc.buffer, alloc.firstConstant16,
+					alloc.numConstants16);
+			}
+
+			m_context->drawIndexedInstanced(batch.indexCount, batch.instanceCount, batch.startIndexLocation,
+				batch.baseVertexLocation, 0);
+			m_stats.drawCallCount++;
+		}
+		else
+		{
+			m_context->setShaderResourceBufferVS(0, nullptr);
+			for (uint32_t i = 0; i < batch.instanceCount; ++i)
+			{
+				const auto& inst = m_drawCache.instances[batch.firstInstanceIndex + i];
+
+				CBPerObject obj{};
+				obj.worldMatrix = inst.world;
+				obj.invWorldMatrix = inst.invWorld;
+				obj.entityId = inst.entityId;
+				obj.lodBlend = inst.lodBlend;
+				obj.useGpuInstanceBuffer = 0;
+				obj.firstInstanceOffset = 0;
+
+				auto alloc = m_uploadRing.allocate(sizeof(CBPerObject), &obj);
+				if (alloc.isValid())
+				{
+					m_context->setConstantBufferSubrangeVS(DF_SLOT_CB_PER_OBJECT, alloc.buffer, alloc.firstConstant16,
+						alloc.numConstants16);
+					if (useTessellation)
+					{
+						m_context->setConstantBufferSubrangeDS(DF_SLOT_CB_PER_OBJECT, alloc.buffer,
+							alloc.firstConstant16, alloc.numConstants16);
+					}
+				}
+
+				m_context->drawIndexed(batch.indexCount, batch.startIndexLocation, batch.baseVertexLocation);
+				m_stats.drawCallCount++;
+			}
+		}
+	}
+
+	// Copies the batched instances into the GPU instance buffer, growing it to twice the need when too small.
+	void SceneRenderer::uploadDrawCacheInstances()
+	{
+		if (!m_drawCache.instances.empty() && m_drawCache.gpuInstanceBuffer)
+		{
+			if (m_drawCache.instances.size() > m_drawCache.gpuInstanceBufferCapacity)
+			{
+				m_drawCache.gpuInstanceBufferCapacity = static_cast<uint32_t>(m_drawCache.instances.size() * 2);
+				rhi::GpuBufferDesc instBufDesc{};
+				instBufDesc.size = m_drawCache.gpuInstanceBufferCapacity * sizeof(InstanceData);
+				instBufDesc.usage = rhi::BufferUsage::Default;
+				instBufDesc.bindFlags = rhi::BufferBindFlags::ShaderResource;
+				instBufDesc.structureByteStride = sizeof(InstanceData);
+				auto instBufRes = m_device.createBuffer(instBufDesc);
+				if (instBufRes.isOk()) m_drawCache.gpuInstanceBuffer = *instBufRes;
+			}
+			m_context->updateSubresource(m_drawCache.gpuInstanceBuffer, m_drawCache.instances.data(),
+				m_drawCache.instances.size() * sizeof(InstanceData));
+		}
 	}
 }

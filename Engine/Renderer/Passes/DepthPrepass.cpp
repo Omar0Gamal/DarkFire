@@ -1,4 +1,5 @@
 #include "Engine/Renderer/SceneRenderer.h"
+#include "Engine/Renderer/ClipCulling.h"
 #include "Engine/Core/Log/Log.h"
 #include <algorithm>
 #include <cmath>
@@ -6,33 +7,6 @@
 
 namespace df::renderer
 {
-	namespace
-	{
-		// True when all eight corners of the box lie outside the same clip plane (cheap conservative frustum cull).
-		bool isOutsideClipVolume(const DirectX::BoundingBox& localBounds, const math::Matrix& worldViewProj)
-		{
-			DirectX::XMFLOAT3 corners[8];
-			localBounds.GetCorners(corners);
-			bool allNegX = true, allPosX = true;
-			bool allNegY = true, allPosY = true;
-			bool allNegZ = true, allPosZ = true;
-
-			for (int i = 0; i < 8; ++i)
-			{
-				math::Vector4 p(corners[i].x, corners[i].y, corners[i].z, 1.0f);
-				math::Vector4 clip = math::Vector4::Transform(p, worldViewProj);
-				if (clip.x >= -clip.w) allNegX = false;
-				if (clip.x <= clip.w) allPosX = false;
-				if (clip.y >= -clip.w) allNegY = false;
-				if (clip.y <= clip.w) allPosY = false;
-				if (clip.z >= 0.0f) allNegZ = false;
-				if (clip.z <= clip.w) allPosZ = false;
-			}
-
-			return allNegX || allPosX || allNegY || allPosY || allNegZ || allPosZ;
-		}
-	}
-
 	void SceneRenderer::passDepthPrepass(const RenderScene& scene)
 	{
 		DF_PROFILE_SCOPE("passDepthPrepass");
@@ -60,7 +34,7 @@ namespace df::renderer
 			drawMeshDepth(scene, mesh);
 		}
 
-		drawTerrainDepth(scene);
+		drawTerrainGeometry(scene);
 
 		m_context->setShaderResourcePS(DF_SLOT_TEX_ALBEDO, nullptr);
 		m_context->setPixelShader(nullptr);
@@ -190,7 +164,7 @@ namespace df::renderer
 		m_context->setRasterizerState(m_states.rsSolid);
 	}
 
-	void SceneRenderer::drawTerrainDepth(const RenderScene& scene)
+	void SceneRenderer::drawTerrainGeometry(const RenderScene& scene)
 	{
 		for (const auto& ti : scene.terrains)
 		{

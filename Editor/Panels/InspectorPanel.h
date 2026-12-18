@@ -6,6 +6,13 @@
 #include "Editor/Commands/CommandHistory.h"
 #include <memory>
 
+namespace df
+{
+	struct DF_API ComponentDesc;
+	struct DF_API PrefabComponent;
+	struct DF_API ScriptsComponent;
+}
+
 namespace df::editor
 {
 	class InspectorPanel
@@ -22,6 +29,11 @@ namespace df::editor
 		void drawEnvironmentTab();
 		void drawHistoryTab();
 		void drawPrefabHeader(df::Entity entity);
+		void drawIdentityFields(df::Entity entity);
+		void drawTransformSection(df::Entity entity, df::PrefabComponent* prefabComp, int treeNodeFlags);
+		void drawScriptsComponent(df::Entity entity);
+		void drawScriptEntry(df::Entity entity, df::ScriptsComponent& sc, size_t i, int& scriptToDelete);
+		void drawReflectedComponentFields(df::Entity entity, const df::ComponentDesc& desc);
 
 		CommandHistory* m_history = nullptr;
 		std::shared_ptr<df::Scene> m_scene;

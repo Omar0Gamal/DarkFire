@@ -171,6 +171,6 @@ soft and contact shadows were cheap. Changes:
   needs probes on the other side.
 
 Interleaved A/B with the previous shaders, same machine state: 20.2 → 18.0 ms (−11%). The laptop's GPU timing
-drifts between runs with power state (the same build measured 16.6–17.7 ms over the session), so compare
-builds with interleaved runs. In the earlier, faster state the previous shaders measured 18.0 ms, which puts
-the new frame at about 16.0 ms, inside the 16.6 ms (60 fps) budget at 1080p, but without much margin.
+drifts between runs with power state, so compare builds with interleaved runs. Measured directly, the final
+shaders ran at 16.57, 16.65 and 16.75 ms in three runs early on and 17.7–18.1 ms later: the frame is at the
+16.6 ms (60 fps) budget, not safely inside it.

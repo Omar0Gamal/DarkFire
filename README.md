@@ -37,16 +37,16 @@ The renderer ships with a graphics validation suite that renders synthetic scene
 bin\Release-windows-x86_64\Player\Player.exe --validate-gfx all --validate-out artifacts\gfx_validation
 ```
 
-Latest run (2026-12-17, Release, NVIDIA GeForce RTX 3050 Ti Laptop GPU, 1280×720): **6 / 6 pass**.
+Latest run (2026-12-18, Release, NVIDIA GeForce RTX 3050 Ti Laptop GPU, 1280×720): **6 / 6 pass**.
 
 | Test | Checks | Measured |
 | :--- | :--- | :--- |
 | White furnace | all 22 dielectric/conductor spheres stay within [0.98, 1.02] of the environment | min 0.9995, max 1.0000 |
 | Metal / roughness matrix | highlight width grows monotonically with roughness; no diffuse at metallic = 1 | RMS width 0.94 → 15.46 px; metal diffuse 0.00000 |
-| Macbeth exposure | 18 % grey lands at 0.18 HDR; grey swatches monotonic and unclipped after tonemapping | 0.1800; 0.745 → 0.098 |
-| DDGI Cornell box | indirect light reaches the ceiling; red wall bleeds onto the white box; probe borders wrap exactly | ceiling L = 0.32; R/G = 3.50; border error 0 |
-| DDGI leak test | sealed room under a 50× sun stays dark | max interior luminance 0.000033 (limit 0.001) |
-| SSAO | no grazing-angle acne, strong crease occlusion, no halos, no effect on direct light | 0.994 / 0.32 / 1.000 / 0.054 % |
+| Macbeth exposure | 18 % grey lands at 0.18 HDR; grey swatches monotonic and unclipped after tonemapping | 0.1795; 0.743 → 0.098 |
+| DDGI Cornell box | indirect light reaches the ceiling; red wall bleeds onto the white box; probe borders wrap exactly | ceiling L = 0.34; R/G = 3.54; border error 0 |
+| DDGI leak test | sealed room under a 50× sun stays dark | max interior luminance < 0.000001 (limit 0.001) |
+| SSAO | no grazing-angle acne, strong crease occlusion, no halos, no effect on direct light | 0.996 / 0.34 / 1.000 / 0.042 % |
 
 | | | |
 | :---: | :---: | :---: |
@@ -73,10 +73,10 @@ Latest run (2026-12-17, Release, NVIDIA GeForce RTX 3050 Ti Laptop GPU, 1280×72
 - RHI with a Direct3D 11 backend and a headless `NullRHI`: [`Engine/RHI/`](Engine/RHI/)
 - Clustered light culling (16×16×24 froxel grid) feeding both Forward+ and Deferred paths: [`Engine/Shaders/ClusterLightAssignCS.hlsl`](Engine/Shaders/ClusterLightAssignCS.hlsl), [`Engine/Renderer/Passes/ForwardOpaquePass.cpp`](Engine/Renderer/Passes/ForwardOpaquePass.cpp), [`Engine/Renderer/Passes/DeferredPass.cpp`](Engine/Renderer/Passes/DeferredPass.cpp)
 - PBR: Cook-Torrance GGX / Smith with multi-scatter energy compensation, Charlie sheen for cloth: [`Engine/Shaders/BRDF.hlsli`](Engine/Shaders/BRDF.hlsli), [`Engine/Shaders/Lighting.hlsli`](Engine/Shaders/Lighting.hlsli)
-- Image-based lighting with prefiltered environment maps and a split-sum BRDF LUT: [`Engine/Renderer/Passes/IBLProbePass.cpp`](Engine/Renderer/Passes/IBLProbePass.cpp)
+- Image-based lighting with prefiltered environment maps and a split-sum BRDF LUT; HDRI skies are GGX-prefiltered and cosine-convolved on the GPU before they light anything: [`Engine/Renderer/Passes/IBLProbePass.cpp`](Engine/Renderer/Passes/IBLProbePass.cpp), [`Engine/Shaders/ConvolveIBLCS.hlsl`](Engine/Shaders/ConvolveIBLCS.hlsl)
 - Cascaded directional shadow maps and a spot-light shadow atlas: [`Engine/Renderer/Passes/ShadowPass.cpp`](Engine/Renderer/Passes/ShadowPass.cpp), [`Engine/Renderer/ShadowAtlasAllocator.cpp`](Engine/Renderer/ShadowAtlasAllocator.cpp)
-- DDGI (dynamic diffuse GI) with probe relocation, tracing rays against a triangle BVH built from the scene meshes: [`Engine/Renderer/Passes/DDGIPass.cpp`](Engine/Renderer/Passes/DDGIPass.cpp), [`Engine/Renderer/Passes/DDGIBVHBuilder.cpp`](Engine/Renderer/Passes/DDGIBVHBuilder.cpp). Validated on the Cornell-box and leak tests.
-- GTAO ambient occlusion with a depth-aware blur: [`Engine/Shaders/SSAOPS.hlsl`](Engine/Shaders/SSAOPS.hlsl)
+- DDGI (dynamic diffuse GI) with probe relocation, tracing rays against a triangle BVH built from the scene meshes: [`Engine/Renderer/Passes/DDGIPass.cpp`](Engine/Renderer/Passes/DDGIPass.cpp), [`Engine/Renderer/Passes/DDGIBVHBuilder.cpp`](Engine/Renderer/Passes/DDGIBVHBuilder.cpp). Validated on the Cornell-box and leak tests, and against a path-traced irradiance reference rendered by the engine (`Player --gi-reference`, [`Engine/Shaders/IrradianceReferenceCS.hlsl`](Engine/Shaders/IrradianceReferenceCS.hlsl)): on Sponza, DDGI's total indirect light is within 1% of the reference.
+- GTAO ambient occlusion, accumulated over frames with reprojection, then a depth-aware blur: [`Engine/Shaders/SSAOPS.hlsl`](Engine/Shaders/SSAOPS.hlsl), [`Engine/Shaders/SSAOTemporalPS.hlsl`](Engine/Shaders/SSAOTemporalPS.hlsl)
 - TAA with history clamping and motion rejection: [`Engine/Shaders/TAAPS.hlsl`](Engine/Shaders/TAAPS.hlsl)
 - Post: bloom, screen-space reflections, local exposure, ACES and AgX tonemapping: [`Engine/Renderer/Passes/PostProcessPass.cpp`](Engine/Renderer/Passes/PostProcessPass.cpp), [`Engine/Shaders/TonemapPS.hlsl`](Engine/Shaders/TonemapPS.hlsl)
 - Procedural sky / atmosphere and volumetric fog: [`Engine/Shaders/SkyPS.hlsl`](Engine/Shaders/SkyPS.hlsl), [`Engine/Shaders/VolumetricFogCS.hlsl`](Engine/Shaders/VolumetricFogCS.hlsl)
@@ -105,7 +105,7 @@ The earlier version of the engine on [`archive/v1`](../../tree/archive/v1) has t
 
 - **Route `SceneRenderer` passes through the `RenderGraph`** (pass state is already grouped per pass; scheduling and resources still live in `SceneRenderer`).
 - **Per-pass tests** that extend the validation suite to individual passes.
-- **Measured performance numbers** (GPU timings per pass on reference scenes) in this README.
+- **Hold Sponza under 16.6 ms at 1080p on the reference laptop GPU.** Per-pass GPU timing is built in (`Player --profile-out`); the frame measures about 16.6–18 ms on an RTX 3050 Ti Laptop depending on the laptop's power state (forward shading ~9.2 ms, DDGI ~3.1 ms, SSAO ~1.8 ms). Progress notes: [`Docs/graphics/PROGRESS.md`](Docs/graphics/PROGRESS.md).
 - **Port the v1 TCP + UDP transport** onto the v2 networking layer.
 
 Longer-term milestone notes: [`Docs/roadmap.md`](Docs/roadmap.md).

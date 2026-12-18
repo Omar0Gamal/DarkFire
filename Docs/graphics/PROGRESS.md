@@ -174,3 +174,15 @@ Interleaved A/B with the previous shaders, same machine state: 20.2 → 18.0 ms 
 drifts between runs with power state, so compare builds with interleaved runs. Measured directly, the final
 shaders ran at 16.57, 16.65 and 16.75 ms in three runs early on and 17.7–18.1 ms later: the frame is at the
 16.6 ms (60 fps) budget, not safely inside it.
+
+## Input latency and SSAO against the path-traced reference
+
+- **Input lag:** the frame-latency waitable object did not bound the GPU queue on the hybrid-GPU laptop; 8+
+  frames were queued when input was read (~150 ms to screen) and the CPU stalled in the driver for 16 ms per
+  frame. The swap chain now fences each present (event query) and waits until the previous frame finished
+  before reading input: 1 frame in flight, 0.5 ms of real CPU work, frame time 16.5 → 17.4 ms.
+- **Would a path trace be brighter?** Slightly. The GI reference now records the screen-space AO, so it
+  compares what is shaded (DDGI × multi-bounce AO) with the path trace. With the 1.2 m SSAO radius the shaded
+  indirect light was −5.0% overall and −12.5% on the back wall: SSAO re-applied occlusion that 2 m probes
+  already capture. At 0.6 m it is −3.0% overall with the lowest per-point error (19.9%), so Sponza uses 0.6 m.
+  The shaded left wall stays about −15% dark; that part is DDGI's own (−15% with SSAO off).

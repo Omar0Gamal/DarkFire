@@ -2,12 +2,15 @@
 
 Both maps hold E/pi (average incoming radiance, linear) at the same grid of visible points. Reports the
 luminance-weighted relative error overall and per screen region, and writes false-colour images:
-reference / DDGI (same exposure) and log2(DDGI / reference).
+reference / DDGI (same exposure) and log2(DDGI / reference). When ao.pfm is present (the screen-space AO at
+each point), DDGI is compared as the lit pass shades it: DDGI x multi-bounce AO, with an assumed albedo
+(--ao-albedo, default 0.45) because the reference pass has no per-pixel albedo.
 
 Usage: python Scripts/gi_reference_compare.py <dir> [--region name:x,y,w,h ...] [--out <png prefix>]
 Regions are in reference-grid texels (screen pixels / stride).
 """
 import argparse
+import os
 import sys
 
 import numpy as np
@@ -21,6 +24,13 @@ def read_pfm(path):
         scale = float(f.readline())
         data = np.frombuffer(f.read(), dtype="<f4" if scale < 0 else ">f4")
     return np.flipud(data.reshape(height, width, 3)).astype(np.float64)
+
+
+def multi_bounce_ao(visibility, albedo):
+    """Jimenez et al. 2016 multi-bounce AO, as BRDF.hlsli multiBounceAO."""
+    a, b, c = 2.0404 * albedo - 0.3324, -4.7951 * albedo + 0.6417, 2.7552 * albedo + 0.6903
+    x = np.clip(visibility, 0.0, 1.0)
+    return np.clip(((x * a + b) * x + c) * x, x, 1.0)
 
 
 def luminance(rgb):
@@ -49,10 +59,15 @@ def main():
     ap.add_argument("dir")
     ap.add_argument("--region", action="append", default=[], help="name:x,y,w,h in grid texels")
     ap.add_argument("--out", help="write <out>_ref_ddgi.png and <out>_log2ratio.png")
+    ap.add_argument("--no-ao", action="store_true", help="compare DDGI alone even if ao.pfm exists")
+    ap.add_argument("--ao-albedo", type=float, default=0.45)
     args = ap.parse_args()
 
     ref = read_pfm(f"{args.dir}/reference.pfm")
     ddgi = read_pfm(f"{args.dir}/ddgi.pfm")
+    if not args.no_ao and os.path.exists(f"{args.dir}/ao.pfm"):
+        ddgi = ddgi * multi_bounce_ao(read_pfm(f"{args.dir}/ao.pfm")[..., :1], args.ao_albedo)
+        print(f"comparing DDGI x multi-bounce AO (albedo {args.ao_albedo})")
     valid = luminance(ref) > 0.0  # sky texels are never written
     rows = [("all", valid)]
     for spec in args.region:

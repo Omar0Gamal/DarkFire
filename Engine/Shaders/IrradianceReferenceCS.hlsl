@@ -15,7 +15,7 @@ StructuredBuffer<DDGITriangle> g_DDGITriangles : HLSL_REG_T(DF_SLOT_BUF_DDGI_TRI
 #include "DDGIHitLighting.hlsli"
 
 RWTexture2D<float4> g_RefAccum : register(u0); // rgb: sum of path estimates of E/pi, a: path count
-RWTexture2D<float4> g_RefDDGI  : register(u1); // rgb: DDGI E/pi at the same point and normal, a: DDGI weight
+RWTexture2D<float4> g_RefDDGI  : register(u1); // rgb: DDGI E/pi at the same point and normal, a: screen-space AO
 
 // b0 is the kernel's own constant buffer (ComputeKernel binds it there); this pass reads no per-frame data.
 cbuffer CBGIReference : register(b0)
@@ -126,5 +126,7 @@ void main(uint3 id : SV_DispatchThreadID)
 	float3 V = normalize(g_View.cameraPosition - P);
 	float3 ddgi = ddgiSampleVolume(g_TextureDDGIRadiance, g_TextureDDGIDepth, g_DDGIProbeOffsets, g_SamplerLinearClamp,
 		g_DDGI, P, N, V, ddgiWeight);
-	g_RefDDGI[id.xy] = float4(ddgi * max(g_DDGI.ddgiParams.z, 0.0f), ddgiWeight);
+	// The AO the lit pass multiplies DDGI by at this pixel (last frame's result; the camera is static).
+	float ao = g_TextureSSAO.Load(int3(pixel, 0)).r;
+	g_RefDDGI[id.xy] = float4(ddgi * max(g_DDGI.ddgiParams.z, 0.0f) * ddgiWeight, ao);
 }

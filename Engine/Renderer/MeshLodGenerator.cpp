@@ -6,6 +6,71 @@
 
 namespace df::renderer
 {
+	namespace
+	{
+		// Re-appends the submesh's own indices (index buffer was reserved up front, so the source stays valid).
+		void appendIndexCopy(MeshData& data, const Submesh& srcSub)
+		{
+			for (uint32_t k = 0; k < srcSub.indexCount; ++k)
+			{
+				data.indices.push_back(data.indices[srcSub.startIndexLocation + k]);
+			}
+		}
+
+		// Vertex clustering: snaps vertices to a gridRes^3 grid over the submesh bounds (split by normal octant)
+		// and drops triangles that collapse.
+		std::vector<uint32_t> clusterSimplify(const MeshData& data, const Submesh& srcSub, uint32_t gridRes)
+		{
+			math::Vector3 sMin(srcSub.localBounds.Center.x - srcSub.localBounds.Extents.x,
+				srcSub.localBounds.Center.y - srcSub.localBounds.Extents.y,
+				srcSub.localBounds.Center.z - srcSub.localBounds.Extents.z);
+			math::Vector3 sExtent(std::max(srcSub.localBounds.Extents.x * 2.0f, 0.001f),
+				std::max(srcSub.localBounds.Extents.y * 2.0f, 0.001f),
+				std::max(srcSub.localBounds.Extents.z * 2.0f, 0.001f));
+
+			std::unordered_map<uint64_t, uint32_t> cellToVertex;
+			cellToVertex.reserve(srcSub.indexCount / 2);
+
+			auto quantizeVertex = [&](uint32_t vIdx) -> uint32_t
+			{
+				const auto& v = data.vertices[vIdx];
+				uint64_t gx = static_cast<uint64_t>(std::clamp(
+					static_cast<int>((v.position.x - sMin.x) / sExtent.x * gridRes), 0, static_cast<int>(gridRes - 1)));
+				uint64_t gy = static_cast<uint64_t>(std::clamp(
+					static_cast<int>((v.position.y - sMin.y) / sExtent.y * gridRes), 0, static_cast<int>(gridRes - 1)));
+				uint64_t gz = static_cast<uint64_t>(std::clamp(
+					static_cast<int>((v.position.z - sMin.z) / sExtent.z * gridRes), 0, static_cast<int>(gridRes - 1)));
+				uint64_t nOct = (v.normal.x >= 0.0f ? 1ULL : 0ULL) | (v.normal.y >= 0.0f ? 2ULL : 0ULL) |
+								(v.normal.z >= 0.0f ? 4ULL : 0ULL);
+				uint64_t key = (gx) | (gy << 12) | (gz << 24) | (nOct << 36);
+				auto [it, inserted] = cellToVertex.emplace(key, vIdx);
+				return it->second;
+			};
+
+			std::vector<uint32_t> simplified;
+			simplified.reserve(srcSub.indexCount);
+			uint32_t triCount = srcSub.indexCount / 3;
+			for (uint32_t t = 0; t < triCount; ++t)
+			{
+				uint32_t i0 = data.indices[srcSub.startIndexLocation + t * 3 + 0];
+				uint32_t i1 = data.indices[srcSub.startIndexLocation + t * 3 + 1];
+				uint32_t i2 = data.indices[srcSub.startIndexLocation + t * 3 + 2];
+
+				uint32_t r0 = quantizeVertex(i0);
+				uint32_t r1 = quantizeVertex(i1);
+				uint32_t r2 = quantizeVertex(i2);
+
+				if (r0 != r1 && r1 != r2 && r0 != r2)
+				{
+					simplified.push_back(r0);
+					simplified.push_back(r1);
+					simplified.push_back(r2);
+				}
+			}
+			return simplified;
+		}
+	}
+
 	void generateMeshLODs(MeshData& data)
 	{
 		DF_PROFILE_SCOPE("GenerateMeshLODs");
@@ -64,71 +129,17 @@ namespace df::renderer
 				// Keep small submeshes or alpha-cutout foliage/chains intact across all LODs
 				if (srcSub.indexCount <= 192 || srcSub.isAlphaCutout)
 				{
-					for (uint32_t k = 0; k < srcSub.indexCount; ++k)
-					{
-						data.indices.push_back(data.indices[srcSub.startIndexLocation + k]);
-					}
+					appendIndexCopy(data, srcSub);
 					dstSub.indexCount = srcSub.indexCount;
 					lod.submeshes.push_back(dstSub);
 					continue;
 				}
 
-				math::Vector3 sMin(srcSub.localBounds.Center.x - srcSub.localBounds.Extents.x,
-					srcSub.localBounds.Center.y - srcSub.localBounds.Extents.y,
-					srcSub.localBounds.Center.z - srcSub.localBounds.Extents.z);
-				math::Vector3 sExtent(std::max(srcSub.localBounds.Extents.x * 2.0f, 0.001f),
-					std::max(srcSub.localBounds.Extents.y * 2.0f, 0.001f),
-					std::max(srcSub.localBounds.Extents.z * 2.0f, 0.001f));
-
-				std::unordered_map<uint64_t, uint32_t> cellToVertex;
-				cellToVertex.reserve(srcSub.indexCount / 2);
-
-				auto quantizeVertex = [&](uint32_t vIdx) -> uint32_t
-				{
-					const auto& v = data.vertices[vIdx];
-					uint64_t gx = static_cast<uint64_t>(
-						std::clamp(static_cast<int>((v.position.x - sMin.x) / sExtent.x * gridRes), 0,
-							static_cast<int>(gridRes - 1)));
-					uint64_t gy = static_cast<uint64_t>(
-						std::clamp(static_cast<int>((v.position.y - sMin.y) / sExtent.y * gridRes), 0,
-							static_cast<int>(gridRes - 1)));
-					uint64_t gz = static_cast<uint64_t>(
-						std::clamp(static_cast<int>((v.position.z - sMin.z) / sExtent.z * gridRes), 0,
-							static_cast<int>(gridRes - 1)));
-					uint64_t nOct = (v.normal.x >= 0.0f ? 1ULL : 0ULL) | (v.normal.y >= 0.0f ? 2ULL : 0ULL) |
-									(v.normal.z >= 0.0f ? 4ULL : 0ULL);
-					uint64_t key = (gx) | (gy << 12) | (gz << 24) | (nOct << 36);
-					auto [it, inserted] = cellToVertex.emplace(key, vIdx);
-					return it->second;
-				};
-
-				std::vector<uint32_t> simplified;
-				simplified.reserve(srcSub.indexCount);
-				uint32_t triCount = srcSub.indexCount / 3;
-				for (uint32_t t = 0; t < triCount; ++t)
-				{
-					uint32_t i0 = data.indices[srcSub.startIndexLocation + t * 3 + 0];
-					uint32_t i1 = data.indices[srcSub.startIndexLocation + t * 3 + 1];
-					uint32_t i2 = data.indices[srcSub.startIndexLocation + t * 3 + 2];
-
-					uint32_t r0 = quantizeVertex(i0);
-					uint32_t r1 = quantizeVertex(i1);
-					uint32_t r2 = quantizeVertex(i2);
-
-					if (r0 != r1 && r1 != r2 && r0 != r2)
-					{
-						simplified.push_back(r0);
-						simplified.push_back(r1);
-						simplified.push_back(r2);
-					}
-				}
+				const std::vector<uint32_t> simplified = clusterSimplify(data, srcSub, gridRes);
 
 				if (simplified.size() < 36)
 				{
-					for (uint32_t k = 0; k < srcSub.indexCount; ++k)
-					{
-						data.indices.push_back(data.indices[srcSub.startIndexLocation + k]);
-					}
+					appendIndexCopy(data, srcSub);
 					dstSub.indexCount = srcSub.indexCount;
 				}
 				else

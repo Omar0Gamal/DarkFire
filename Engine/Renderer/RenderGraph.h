@@ -133,6 +133,12 @@ namespace df::renderer
 		void addPassWrite(uint32_t passIndex, RGTextureHandle handle, RGResourceAccess access);
 
 	private:
+		using PassAdjacency = std::vector<std::vector<uint32_t>>;
+		void buildPassDependencies(PassAdjacency& adj, PassAdjacency& revAdj) const;
+		std::vector<bool> cullUnreachablePasses(const PassAdjacency& revAdj);
+		bool scheduleActivePasses(const PassAdjacency& adj, const std::vector<bool>& isReachable);
+		void computeTextureLifetimes();
+
 		struct TextureNode
 		{
 			std::string name;

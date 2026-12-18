@@ -52,7 +52,7 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
 | 7 | Layering: `Engine/Core` depends on nothing above it | done | `check_layers.py` in CI |
 | 8 | `SceneRenderer` passes moved onto `RenderGraph` | partly | state grouped (29 fields); graph routing not done |
 | 9 | Long functions: none over 120 lines | partly | 12 longest split; 100 → 91 over 120 lines (clang-tidy); CI ratchet blocks new ones |
-| 10 | `EngineContext` and singletons | | |
+| 10 | `EngineContext` and singletons | partly | `EditorContext` typed; singleton policy written down; no injection rewrite |
 | 11 | Ownership (`shared_ptr<Scene>`) and `const_cast` audit | | |
 | 12 | Tests organised by module | | |
 | 13 | Test gaps: VFS, ThreadPool, dfcook, Audio, RenderGraph | | |
@@ -208,3 +208,18 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
 - Finding: `sponza/lit` differs from its baseline by at most 2 levels in about 0.03% of pixels on every run, at the
   step-8 merge commit as well, and two runs of the same build differ by at most 1. Step 8's exact match was luck; the
   gate's thresholds already allow it.
+
+### Step 10: EngineContext and singletons (partly done)
+- The `void*` fields were all in `EditorContext` (the ImGui state handed to game modules). `imGuiContext` is now an
+  `ImGuiContext*`, and the allocator callbacks have named types; the `void*` left are ImGui's allocator API itself.
+- Measured the singletons by caller: inside `Engine/`, the lower layers use `EngineContext::get()` only for the frame
+  arena (physics, scene transforms), the VFS (asset path resolution, shader fallbacks) and the thread pool (terrain
+  chunks), i.e. the app-level services `EngineContext` exists to share, including with game modules across the DLL
+  boundary. `MemorySystem::get()` is required by the global `operator new` hooks; `ComponentRegistry`/`ScriptRegistry`
+  take static self-registration; `Application::get()` is used only by Runtime, Editor and one template.
+- Decision: keep these, and write the rule down instead (`Docs/conventions.md`, "Global State"): the listed
+  process-wide services keep `get()`, new code takes dependencies as parameters. Replacing them with constructor
+  injection would touch about 40 construction sites (PhysicsWorld alone has 38) and the module ABI for no behaviour
+  change; it is left out of this refactor.
+- Gate: first run failed only `validation/test2_pbr_matrix` (the known first-run flake; the change touches no
+  renderer code), second run passed (180/180, 15/15).

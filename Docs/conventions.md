@@ -34,6 +34,15 @@
   * No owning raw pointers.
   * No `std::shared_ptr` for entities or gameplay assets.
   * Per-frame scratch memory uses `df::FrameArena` (16 MB monotonic buffer).
+* **Global State:** Process-wide `get()` singletons are limited to services there is one of per process:
+  * `df::Log`.
+  * `df::MemorySystem`: the global `operator new` / `operator delete` hooks record into it.
+  * `df::ComponentRegistry` and `df::ScriptRegistry`: component and script types register themselves during static initialisation.
+  * `df::AssetManager`: the asset database of the open project.
+  * `df::EngineContext`: the core services (VFS, thread pool, frame arenas, memory system) shared with game modules across the DLL boundary.
+  * `df::runtime::Application` and the editor's `DockLayout`.
+
+  New code takes its dependencies as constructor or function parameters instead of adding another `get()`.
 * **Strings & Paths:**
   * UTF-8 `std::string` and `std::string_view` everywhere internally.
   * `std::filesystem::path` for filesystem operations. Convert to `std::wstring` only at the immediate Win32 / DirectX API boundary.

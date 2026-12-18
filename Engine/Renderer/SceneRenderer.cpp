@@ -381,18 +381,52 @@ namespace df::renderer
 #endif
 	}
 
+	bool RenderPipeline::isGraphStale() const noexcept
+	{
+		if (!m_graph || m_graphPasses.size() != m_passes.size()) return true;
+		for (size_t i = 0; i < m_passes.size(); ++i)
+		{
+			if (m_graphPasses[i] != m_passes[i].get()) return true;
+		}
+		return false;
+	}
+
+	// Every pass is a side-effect root that declares no textures, so the graph culls nothing and schedules the
+	// passes in list order (its scheduler keeps declaration order for independent passes).
+	void RenderPipeline::rebuildGraph(rhi::IRHIDevice& device)
+	{
+		if (!m_graph) m_graph = std::make_unique<RenderGraph>(device);
+		m_graph->reset();
+		m_graphPasses.clear();
+		for (const auto& passPtr : m_passes)
+		{
+			IRenderPass* pass = passPtr.get();
+			m_graphPasses.push_back(pass);
+			if (!pass) continue;
+
+			FrameArgs* args = m_frameArgs.get();
+			m_graph->addPass(std::string(pass->getName()), true, {},
+				[pass, args](RGPassContext&)
+				{
+					if (!pass->isEnabled()) return;
+					const char* passName = pass->getName().data();
+					DF_PROFILE_SCOPE_COLOR(passName, 0x33AAFF);
+					args->renderer->beginGpuPassZone(passName);
+					pass->execute(*args->renderer, *args->scene, *args->view);
+					args->renderer->endGpuPassZone();
+				});
+		}
+		m_graph->compile();
+	}
+
 	void RenderPipeline::execute(SceneRenderer& renderer, const RenderScene& scene, const RenderView& view)
 	{
-		for (auto& pass : m_passes)
-		{
-			if (pass && pass->isEnabled())
-			{
-				const char* passName = pass->getName().data();
-				DF_PROFILE_SCOPE_COLOR(passName, 0x33AAFF);
-				renderer.beginGpuPassZone(passName);
-				pass->execute(renderer, scene, view);
-				renderer.endGpuPassZone();
-			}
-		}
+		auto context = renderer.getDevice().getImmediate();
+		if (!context) return;
+		if (isGraphStale()) rebuildGraph(renderer.getDevice());
+
+		*m_frameArgs = FrameArgs{&renderer, &scene, &view};
+		m_graph->execute(*context);
+		*m_frameArgs = FrameArgs{};
 	}
 }

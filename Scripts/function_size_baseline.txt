@@ -1,6 +1,5 @@
 # Oversized functions per file, from Scripts/check_function_size.py --write-baseline.
 # Only ever lower these counts.
-1 Editor/Panels/HierarchyContextMenu.cpp
 1 Editor/Panels/HierarchyNodeModal.cpp
 1 Editor/Panels/HierarchyPanel.cpp
 1 Editor/Panels/InspectorEnvironment.cpp

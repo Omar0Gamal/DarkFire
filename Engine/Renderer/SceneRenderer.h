@@ -247,7 +247,16 @@ namespace df::renderer
 		uint32_t uploadFoliageInstances(const RenderFoliageInstance& fi, std::vector<GrassInstanceData> instances);
 		void drawFoliagePatch(const RenderFoliageInstance& fi, uint32_t count);
 		void passWater(const RenderScene& scene);
+		void copyHdrForRefraction();
+		void bindWaterPipeline(const RenderScene& scene);
+		void drawWaterSurface(const RenderWaterInstance& wi);
+		// Skybox texture, else the texture at skyboxTexturePath, else procedural IBL, else black.
+		std::shared_ptr<rhi::IGpuTexture> resolveSkyTexture(const RenderScene& scene);
 		void passTransparent(const RenderScene& scene);
+		void bindTransparentPipeline(const RenderScene& scene);
+		void drawTransparentMesh(const RenderMeshInstance& mesh);
+		void drawParticleBillboard(const RenderParticleInstance& p, const math::Vector3& camR,
+			const math::Vector3& camU, const math::Vector3& camF);
 		void passDebugLines(const RenderScene& scene, const RenderView& view);
 		void passHiZBuild();
 		void passSSR(const RenderScene& scene, const RenderView& view);
@@ -270,6 +279,16 @@ namespace df::renderer
 		void passBloom(const RenderScene& scene);
 		void passLocalExposure(const RenderScene& scene);
 		void passTonemap(const RenderScene& scene, const RenderView& view, const TexturePtr& destination);
+		struct TonemapInputFlags
+		{
+			bool useLocalExposure = false;
+			bool useGpuAutoExposure = false;
+		};
+		TonemapInputFlags bindTonemapInputs(const RenderScene& scene,
+			const std::shared_ptr<rhi::IPixelShader>& psToUse);
+		CBPostProcess makeTonemapConstants(const RenderScene& scene, const RenderView& view,
+			const TonemapInputFlags& flags);
+		void unbindTonemapInputs();
 		void passFXAA(const RenderScene& scene, const TexturePtr& source, const TexturePtr& destination);
 		void passTAA(const RenderScene& scene, const RenderView& view);
 		void passPostProcess(const RenderScene& scene, const RenderView& view);

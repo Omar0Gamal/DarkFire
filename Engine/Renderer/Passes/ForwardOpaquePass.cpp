@@ -211,16 +211,7 @@ namespace df::renderer
 	void SceneRenderer::bindOpaqueEnvironmentResources(const RenderScene& scene)
 	{
 		// Bind Sky (slot 12), Specular IBL (slot 17), and Irradiance IBL (slot 18)
-		std::shared_ptr<rhi::IGpuTexture> skyTex = scene.environment.skyboxTexture;
-		if (!skyTex && !scene.environment.skyboxTexturePath.empty())
-		{
-			skyTex = getOrCreateTexture(scene.environment.skyboxTexturePath);
-		}
-		if (!skyTex)
-		{
-			skyTex =
-				m_environment.proceduralEnvIBLTexture ? m_environment.proceduralEnvIBLTexture : m_defaults.blackTexture;
-		}
+		std::shared_ptr<rhi::IGpuTexture> skyTex = resolveSkyTexture(scene);
 		if (skyTex)
 		{
 			m_context->setShaderResourcePS(DF_SLOT_TEX_SKY_EQUIRECT, skyTex);

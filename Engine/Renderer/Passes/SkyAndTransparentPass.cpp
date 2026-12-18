@@ -32,16 +32,7 @@ namespace df::renderer
 
 		if (scene.environment.skyType == SkyType::SkyboxTexture)
 		{
-			std::shared_ptr<rhi::IGpuTexture> skyTex = scene.environment.skyboxTexture;
-			if (!skyTex && !scene.environment.skyboxTexturePath.empty())
-			{
-				skyTex = getOrCreateTexture(scene.environment.skyboxTexturePath);
-			}
-			if (!skyTex)
-			{
-				skyTex = m_environment.proceduralEnvIBLTexture ? m_environment.proceduralEnvIBLTexture
-															   : m_defaults.blackTexture;
-			}
+			std::shared_ptr<rhi::IGpuTexture> skyTex = resolveSkyTexture(scene);
 			if (skyTex)
 			{
 				m_context->setShaderResourcePS(DF_SLOT_TEX_SKY_EQUIRECT, skyTex);
@@ -108,6 +99,47 @@ namespace df::renderer
 			[](const RenderMeshInstance* a, const RenderMeshInstance* b)
 			{ return a->distanceToCamera > b->distanceToCamera; });
 
+		bindTransparentPipeline(scene);
+
+		for (const auto* pMesh : m_drawCache.transparentMeshes)
+		{
+			drawTransparentMesh(*pMesh);
+		}
+
+		// Render Camera-Facing Billboard Particles
+		if (!scene.particles.empty() && m_defaults.billboardQuadMesh.vertexBuffer)
+		{
+			math::Vector3 camR(scene.camera.invViewMatrix._11, scene.camera.invViewMatrix._12,
+				scene.camera.invViewMatrix._13);
+			math::Vector3 camU(scene.camera.invViewMatrix._21, scene.camera.invViewMatrix._22,
+				scene.camera.invViewMatrix._23);
+			math::Vector3 camF(scene.camera.invViewMatrix._31, scene.camera.invViewMatrix._32,
+				scene.camera.invViewMatrix._33);
+			if (camR.LengthSquared() > 1e-6f) camR.Normalize();
+			if (camU.LengthSquared() > 1e-6f) camU.Normalize();
+			if (camF.LengthSquared() > 1e-6f) camF.Normalize();
+
+			m_context->setVertexBuffer(0, m_defaults.billboardQuadMesh.vertexBuffer, sizeof(VertexMesh), 0);
+			m_context->setIndexBuffer(m_defaults.billboardQuadMesh.indexBuffer, rhi::PixelFormat::R32_UINT, 0);
+
+			for (const auto& p : scene.particles)
+			{
+				drawParticleBillboard(p, camR, camU, camF);
+			}
+		}
+
+		m_context->setBlendState(nullptr);
+		m_context->setShaderResourcePS(DF_SLOT_TEX_SKY_EQUIRECT, nullptr);
+		m_context->setShaderResourcePS(DF_SLOT_TEX_BRDF_LUT, nullptr);
+		m_context->setShaderResourcePS(DF_SLOT_TEX_SHADOW_MAP, nullptr);
+		m_context->setShaderResourceBufferPS(DF_SLOT_BUF_LIGHTS, nullptr);
+		m_context->setRenderTargets({}, nullptr);
+	}
+
+	// Forward pipeline for blended geometry: HDR + entity-id targets with read-only depth, samplers, sky/BRDF LUT,
+	// default material textures, lights and the shadow map.
+	void SceneRenderer::bindTransparentPipeline(const RenderScene& scene)
+	{
 		std::shared_ptr<rhi::IGpuTexture> rtvs[] = {m_targets.hdrTexture, m_targets.entityIdTexture};
 		m_context->setRenderTargets(std::span(rtvs), m_targets.depthTexture);
 
@@ -126,16 +158,7 @@ namespace df::renderer
 		if (m_states.samplerShadow) m_context->setSamplerPS(DF_SLOT_SMP_SHADOW, m_states.samplerShadow);
 
 		// Bind Sky / Specular IBL Texture (slot 12)
-		std::shared_ptr<rhi::IGpuTexture> skyTex = scene.environment.skyboxTexture;
-		if (!skyTex && !scene.environment.skyboxTexturePath.empty())
-		{
-			skyTex = getOrCreateTexture(scene.environment.skyboxTexturePath);
-		}
-		if (!skyTex)
-		{
-			skyTex =
-				m_environment.proceduralEnvIBLTexture ? m_environment.proceduralEnvIBLTexture : m_defaults.blackTexture;
-		}
+		std::shared_ptr<rhi::IGpuTexture> skyTex = resolveSkyTexture(scene);
 		if (skyTex)
 		{
 			m_context->setShaderResourcePS(DF_SLOT_TEX_SKY_EQUIRECT, skyTex);
@@ -164,151 +187,128 @@ namespace df::renderer
 		if (m_cb.shadow) m_context->setConstantBufferPS(DF_SLOT_CB_SHADOW, m_cb.shadow);
 		if (m_targets.shadowMapTexture)
 			m_context->setShaderResourcePS(DF_SLOT_TEX_SHADOW_MAP, m_targets.shadowMapTexture);
+	}
 
-		for (const auto* pMesh : m_drawCache.transparentMeshes)
+	void SceneRenderer::drawTransparentMesh(const RenderMeshInstance& mesh)
+	{
+		const GpuMesh& gpuMesh = getOrCreateMesh(mesh.meshPath);
+		if (!gpuMesh.vertexBuffer || !gpuMesh.indexBuffer || gpuMesh.indexCount == 0) return;
+
+		const auto mat = mesh.material ? mesh.material : getOrCreateMaterial(mesh.materialPath);
+		if (mat)
 		{
-			const auto& mesh = *pMesh;
-			const GpuMesh& gpuMesh = getOrCreateMesh(mesh.meshPath);
-			if (!gpuMesh.vertexBuffer || !gpuMesh.indexBuffer || gpuMesh.indexCount == 0) continue;
-
-			const auto mat = mesh.material ? mesh.material : getOrCreateMaterial(mesh.materialPath);
-			if (mat)
+			if (mat->getBlendMode() == BlendMode::Additive)
 			{
-				if (mat->getBlendMode() == BlendMode::Additive)
-				{
-					m_context->setBlendState(m_states.bsAdditive);
-				}
-				else
-				{
-					m_context->setBlendState(m_states.bsAlphaBlend);
-				}
-
-				if (m_cb.material)
-				{
-					CBPerMaterial matData = mat->getBufferData();
-					m_context->updateSubresource(m_cb.material, &matData, sizeof(CBPerMaterial));
-					m_context->setConstantBufferPS(DF_SLOT_CB_PER_MATERIAL, m_cb.material);
-					m_context->setConstantBufferVS(DF_SLOT_CB_PER_MATERIAL, m_cb.material);
-				}
-
-				auto albedoTex = mat->getAlbedoTexture() ? mat->getAlbedoTexture() : m_defaults.whiteTexture;
-				auto normalTex = mat->getNormalTexture() ? mat->getNormalTexture() : m_defaults.flatNormalTexture;
-				auto mrTex = mat->getMetallicRoughnessTexture() ? mat->getMetallicRoughnessTexture()
-																: m_defaults.defaultMRTexture;
-				auto emissiveTex = mat->getEmissiveTexture() ? mat->getEmissiveTexture() : m_defaults.blackTexture;
-				auto occlusionTex = mat->getOcclusionTexture() ? mat->getOcclusionTexture() : m_defaults.whiteTexture;
-				auto detailTex = mat->getDetailTexture() ? mat->getDetailTexture() : m_defaults.flatNormalTexture;
-
-				if (albedoTex) m_context->setShaderResourcePS(DF_SLOT_TEX_ALBEDO, albedoTex);
-				if (normalTex) m_context->setShaderResourcePS(DF_SLOT_TEX_NORMAL, normalTex);
-				if (mrTex) m_context->setShaderResourcePS(DF_SLOT_TEX_METALLIC_ROUGHNESS, mrTex);
-				if (emissiveTex) m_context->setShaderResourcePS(DF_SLOT_TEX_EMISSIVE, emissiveTex);
-				if (occlusionTex) m_context->setShaderResourcePS(DF_SLOT_TEX_OCCLUSION, occlusionTex);
-				if (detailTex) m_context->setShaderResourcePS(DF_SLOT_TEX_DETAIL, detailTex);
+				m_context->setBlendState(m_states.bsAdditive);
 			}
 			else
 			{
 				m_context->setBlendState(m_states.bsAlphaBlend);
 			}
 
-			m_context->setVertexBuffer(0, gpuMesh.vertexBuffer, sizeof(VertexMesh), 0);
-			m_context->setIndexBuffer(gpuMesh.indexBuffer, rhi::PixelFormat::R32_UINT, 0);
-
-			CBPerObject obj{};
-			obj.worldMatrix = mesh.world;
-			obj.invWorldMatrix = mesh.world.Invert();
-			obj.entityId = mesh.entityId;
-
-			auto alloc = m_uploadRing.allocate(sizeof(CBPerObject), &obj);
-			if (alloc.isValid())
+			if (m_cb.material)
 			{
-				m_context->setConstantBufferSubrangeVS(DF_SLOT_CB_PER_OBJECT, alloc.buffer, alloc.firstConstant16,
-					alloc.numConstants16);
+				CBPerMaterial matData = mat->getBufferData();
+				m_context->updateSubresource(m_cb.material, &matData, sizeof(CBPerMaterial));
+				m_context->setConstantBufferPS(DF_SLOT_CB_PER_MATERIAL, m_cb.material);
+				m_context->setConstantBufferVS(DF_SLOT_CB_PER_MATERIAL, m_cb.material);
 			}
 
-			m_context->drawIndexed(gpuMesh.indexCount, 0, 0);
-			m_stats.drawCallCount++;
-		}
+			auto albedoTex = mat->getAlbedoTexture() ? mat->getAlbedoTexture() : m_defaults.whiteTexture;
+			auto normalTex = mat->getNormalTexture() ? mat->getNormalTexture() : m_defaults.flatNormalTexture;
+			auto mrTex =
+				mat->getMetallicRoughnessTexture() ? mat->getMetallicRoughnessTexture() : m_defaults.defaultMRTexture;
+			auto emissiveTex = mat->getEmissiveTexture() ? mat->getEmissiveTexture() : m_defaults.blackTexture;
+			auto occlusionTex = mat->getOcclusionTexture() ? mat->getOcclusionTexture() : m_defaults.whiteTexture;
+			auto detailTex = mat->getDetailTexture() ? mat->getDetailTexture() : m_defaults.flatNormalTexture;
 
-		// Render Camera-Facing Billboard Particles
-		if (!scene.particles.empty() && m_defaults.billboardQuadMesh.vertexBuffer)
+			if (albedoTex) m_context->setShaderResourcePS(DF_SLOT_TEX_ALBEDO, albedoTex);
+			if (normalTex) m_context->setShaderResourcePS(DF_SLOT_TEX_NORMAL, normalTex);
+			if (mrTex) m_context->setShaderResourcePS(DF_SLOT_TEX_METALLIC_ROUGHNESS, mrTex);
+			if (emissiveTex) m_context->setShaderResourcePS(DF_SLOT_TEX_EMISSIVE, emissiveTex);
+			if (occlusionTex) m_context->setShaderResourcePS(DF_SLOT_TEX_OCCLUSION, occlusionTex);
+			if (detailTex) m_context->setShaderResourcePS(DF_SLOT_TEX_DETAIL, detailTex);
+		}
+		else
 		{
-			math::Vector3 camR(scene.camera.invViewMatrix._11, scene.camera.invViewMatrix._12,
-				scene.camera.invViewMatrix._13);
-			math::Vector3 camU(scene.camera.invViewMatrix._21, scene.camera.invViewMatrix._22,
-				scene.camera.invViewMatrix._23);
-			math::Vector3 camF(scene.camera.invViewMatrix._31, scene.camera.invViewMatrix._32,
-				scene.camera.invViewMatrix._33);
-			if (camR.LengthSquared() > 1e-6f) camR.Normalize();
-			if (camU.LengthSquared() > 1e-6f) camU.Normalize();
-			if (camF.LengthSquared() > 1e-6f) camF.Normalize();
-
-			m_context->setVertexBuffer(0, m_defaults.billboardQuadMesh.vertexBuffer, sizeof(VertexMesh), 0);
-			m_context->setIndexBuffer(m_defaults.billboardQuadMesh.indexBuffer, rhi::PixelFormat::R32_UINT, 0);
-
-			for (const auto& p : scene.particles)
-			{
-				if (p.blendMode == BlendMode::Additive)
-				{
-					m_context->setBlendState(m_states.bsAdditive);
-				}
-				else
-				{
-					m_context->setBlendState(m_states.bsAlphaBlend);
-				}
-
-				auto tex = p.texturePath.empty() ? m_defaults.whiteTexture : getOrCreateTexture(p.texturePath, true);
-				m_context->setShaderResourcePS(DF_SLOT_TEX_ALBEDO, tex ? tex : m_defaults.whiteTexture);
-
-				CBPerMaterial pMat{};
-				pMat.baseColorFactor = p.color;
-				pMat.roughnessFactor = 1.0f;
-				pMat.metallicFactor = 0.0f;
-				pMat.tilingOffset = math::Vector4(1.0f, 1.0f, 0.0f, 0.0f);
-				pMat.emissiveFactor = math::Vector4(p.color.x * 2.0f, p.color.y * 2.0f, p.color.z * 2.0f, 0.0f);
-				if (m_cb.material)
-				{
-					m_context->updateSubresource(m_cb.material, &pMat, sizeof(pMat));
-					m_context->setConstantBufferPS(DF_SLOT_CB_PER_MATERIAL, m_cb.material);
-					m_context->setConstantBufferVS(DF_SLOT_CB_PER_MATERIAL, m_cb.material);
-				}
-
-				math::Matrix world = math::Matrix::Identity;
-				world._11 = camR.x * p.size;
-				world._12 = camR.y * p.size;
-				world._13 = camR.z * p.size;
-				world._21 = camU.x * p.size;
-				world._22 = camU.y * p.size;
-				world._23 = camU.z * p.size;
-				world._31 = camF.x * p.size;
-				world._32 = camF.y * p.size;
-				world._33 = camF.z * p.size;
-				world._41 = p.position.x;
-				world._42 = p.position.y;
-				world._43 = p.position.z;
-
-				CBPerObject obj{};
-				obj.worldMatrix = world;
-				obj.invWorldMatrix = world.Invert();
-				obj.entityId = 0;
-
-				auto alloc = m_uploadRing.allocate(sizeof(CBPerObject), &obj);
-				if (alloc.isValid())
-				{
-					m_context->setConstantBufferSubrangeVS(DF_SLOT_CB_PER_OBJECT, alloc.buffer, alloc.firstConstant16,
-						alloc.numConstants16);
-				}
-
-				m_context->drawIndexed(m_defaults.billboardQuadMesh.indexCount, 0, 0);
-				m_stats.drawCallCount++;
-			}
+			m_context->setBlendState(m_states.bsAlphaBlend);
 		}
 
-		m_context->setBlendState(nullptr);
-		m_context->setShaderResourcePS(DF_SLOT_TEX_SKY_EQUIRECT, nullptr);
-		m_context->setShaderResourcePS(DF_SLOT_TEX_BRDF_LUT, nullptr);
-		m_context->setShaderResourcePS(DF_SLOT_TEX_SHADOW_MAP, nullptr);
-		m_context->setShaderResourceBufferPS(DF_SLOT_BUF_LIGHTS, nullptr);
-		m_context->setRenderTargets({}, nullptr);
+		m_context->setVertexBuffer(0, gpuMesh.vertexBuffer, sizeof(VertexMesh), 0);
+		m_context->setIndexBuffer(gpuMesh.indexBuffer, rhi::PixelFormat::R32_UINT, 0);
+
+		CBPerObject obj{};
+		obj.worldMatrix = mesh.world;
+		obj.invWorldMatrix = mesh.world.Invert();
+		obj.entityId = mesh.entityId;
+
+		auto alloc = m_uploadRing.allocate(sizeof(CBPerObject), &obj);
+		if (alloc.isValid())
+		{
+			m_context->setConstantBufferSubrangeVS(DF_SLOT_CB_PER_OBJECT, alloc.buffer, alloc.firstConstant16,
+				alloc.numConstants16);
+		}
+
+		m_context->drawIndexed(gpuMesh.indexCount, 0, 0);
+		m_stats.drawCallCount++;
+	}
+
+	// A camera-facing quad scaled by the particle size, using the particle colour as albedo and (x2) emissive.
+	void SceneRenderer::drawParticleBillboard(const RenderParticleInstance& p, const math::Vector3& camR,
+		const math::Vector3& camU, const math::Vector3& camF)
+	{
+		if (p.blendMode == BlendMode::Additive)
+		{
+			m_context->setBlendState(m_states.bsAdditive);
+		}
+		else
+		{
+			m_context->setBlendState(m_states.bsAlphaBlend);
+		}
+
+		auto tex = p.texturePath.empty() ? m_defaults.whiteTexture : getOrCreateTexture(p.texturePath, true);
+		m_context->setShaderResourcePS(DF_SLOT_TEX_ALBEDO, tex ? tex : m_defaults.whiteTexture);
+
+		CBPerMaterial pMat{};
+		pMat.baseColorFactor = p.color;
+		pMat.roughnessFactor = 1.0f;
+		pMat.metallicFactor = 0.0f;
+		pMat.tilingOffset = math::Vector4(1.0f, 1.0f, 0.0f, 0.0f);
+		pMat.emissiveFactor = math::Vector4(p.color.x * 2.0f, p.color.y * 2.0f, p.color.z * 2.0f, 0.0f);
+		if (m_cb.material)
+		{
+			m_context->updateSubresource(m_cb.material, &pMat, sizeof(pMat));
+			m_context->setConstantBufferPS(DF_SLOT_CB_PER_MATERIAL, m_cb.material);
+			m_context->setConstantBufferVS(DF_SLOT_CB_PER_MATERIAL, m_cb.material);
+		}
+
+		math::Matrix world = math::Matrix::Identity;
+		world._11 = camR.x * p.size;
+		world._12 = camR.y * p.size;
+		world._13 = camR.z * p.size;
+		world._21 = camU.x * p.size;
+		world._22 = camU.y * p.size;
+		world._23 = camU.z * p.size;
+		world._31 = camF.x * p.size;
+		world._32 = camF.y * p.size;
+		world._33 = camF.z * p.size;
+		world._41 = p.position.x;
+		world._42 = p.position.y;
+		world._43 = p.position.z;
+
+		CBPerObject obj{};
+		obj.worldMatrix = world;
+		obj.invWorldMatrix = world.Invert();
+		obj.entityId = 0;
+
+		auto alloc = m_uploadRing.allocate(sizeof(CBPerObject), &obj);
+		if (alloc.isValid())
+		{
+			m_context->setConstantBufferSubrangeVS(DF_SLOT_CB_PER_OBJECT, alloc.buffer, alloc.firstConstant16,
+				alloc.numConstants16);
+		}
+
+		m_context->drawIndexed(m_defaults.billboardQuadMesh.indexCount, 0, 0);
+		m_stats.drawCallCount++;
 	}
 }

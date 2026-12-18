@@ -87,9 +87,9 @@ def main() -> int:
     namespaces = collections.Counter(m.group(1).split("::")[0] for t in files.values()
                                      for m in re.finditer(r"^namespace\s+([\w:]+)", t, re.M))
     singletons = collections.Counter(m.group(1) for p, t in files.items() if not p.startswith("Templates/")
-                                     for m in re.finditer(r"(\w+)::Get\(\)", t))
+                                     for m in re.finditer(r"(\w+)::[Gg]et\(\)", t))
     long_lines = sum(1 for t in files.values() for line in t.split("\n") if len(line.expandtabs(4)) > 120)
-    engine_ctx = read("Engine/Runtime/EngineContext.h")
+    engine_ctx = read("Engine/Core/EngineContext.h")
 
     print(f"first-party code files      {len(paths)}")
     print(f"functions > 120 lines       {sum(1 for f in funcs if f[0] > 120)}")

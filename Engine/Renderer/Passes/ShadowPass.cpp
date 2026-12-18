@@ -9,7 +9,7 @@ namespace df::renderer
 	void SceneRenderer::passShadows(const RenderScene& scene, const RenderView& view)
 	{
 		DF_PROFILE_SCOPE("passShadows");
-		if (!m_shadowMapTexture || !m_vsShadow || !m_dssShadow)
+		if (!m_targets.shadowMapTexture || !m_shaders.vsShadow || !m_states.dssShadow)
 		{
 			return;
 		}
@@ -183,34 +183,34 @@ namespace df::renderer
 			cbShadow.shadowExtra = math::Vector4(1.0f, ssaoDirectInfluence, shadowLight ? 1.0f : 0.0f, 1.0f);
 		}
 
-		if (m_cbShadow)
+		if (m_cb.shadow)
 		{
-			m_context->updateSubresource(m_cbShadow, &cbShadow, sizeof(cbShadow));
+			m_context->updateSubresource(m_cb.shadow, &cbShadow, sizeof(cbShadow));
 		}
 
 		if (!shadowLight)
 		{
-			m_context->clearDepthStencil(m_shadowMapTexture, 1.0f, 0);
+			m_context->clearDepthStencil(m_targets.shadowMapTexture, 1.0f, 0);
 			return;
 		}
 
 		// Clear shadow map
-		m_context->clearDepthStencil(m_shadowMapTexture, 1.0f, 0);
-		m_context->setRenderTargets({}, m_shadowMapTexture);
+		m_context->clearDepthStencil(m_targets.shadowMapTexture, 1.0f, 0);
+		m_context->setRenderTargets({}, m_targets.shadowMapTexture);
 
 		m_context->setPrimitiveTopology(rhi::PrimitiveTopology::TriangleList);
-		if (m_inputLayoutShadow) m_context->setInputLayout(m_inputLayoutShadow);
-		else if (m_inputLayout) m_context->setInputLayout(m_inputLayout);
+		if (m_shaders.inputLayoutShadow) m_context->setInputLayout(m_shaders.inputLayoutShadow);
+		else if (m_shaders.inputLayout) m_context->setInputLayout(m_shaders.inputLayout);
 
-		m_context->setVertexShader(m_vsShadow);
+		m_context->setVertexShader(m_shaders.vsShadow);
 		m_context->setPixelShader(nullptr);
-		if (m_rsSolid) m_context->setRasterizerState(m_rsSolid);
-		if (m_dssShadow) m_context->setDepthStencilState(m_dssShadow, 0);
+		if (m_states.rsSolid) m_context->setRasterizerState(m_states.rsSolid);
+		if (m_states.dssShadow) m_context->setDepthStencilState(m_states.dssShadow, 0);
 		m_context->setBlendState(nullptr);
-		if (m_samplerLinearWrap) m_context->setSamplerPS(DF_SLOT_SMP_LINEAR_WRAP, m_samplerLinearWrap);
-		if (m_samplerAnisoWrap) m_context->setSamplerPS(DF_SLOT_SMP_ANISO_WRAP, m_samplerAnisoWrap);
+		if (m_states.samplerLinearWrap) m_context->setSamplerPS(DF_SLOT_SMP_LINEAR_WRAP, m_states.samplerLinearWrap);
+		if (m_states.samplerAnisoWrap) m_context->setSamplerPS(DF_SLOT_SMP_ANISO_WRAP, m_states.samplerAnisoWrap);
 
-		m_context->setConstantBufferVS(DF_SLOT_CB_SHADOW, m_cbShadow);
+		m_context->setConstantBufferVS(DF_SLOT_CB_SHADOW, m_cb.shadow);
 
 		if (isMultiCascade)
 		{
@@ -225,12 +225,12 @@ namespace df::renderer
 
 				CBShadow cbPass = cbShadow;
 				cbPass.lightViewProj = cascadeMatrices[c];
-				m_context->updateSubresource(m_cbShadow, &cbPass, sizeof(cbPass));
+				m_context->updateSubresource(m_cb.shadow, &cbPass, sizeof(cbPass));
 
 				renderShadowCasters(scene, cascadeMatrices[c], c);
 			}
 			// Restore full multi-cascade buffer
-			m_context->updateSubresource(m_cbShadow, &cbShadow, sizeof(cbShadow));
+			m_context->updateSubresource(m_cb.shadow, &cbShadow, sizeof(cbShadow));
 		}
 		else if (shadowLight && shadowLight->type == 0)
 		{
@@ -290,10 +290,10 @@ namespace df::renderer
 
 						CBShadow cbSpot = cbShadow;
 						cbSpot.lightViewProj = sViewProj;
-						m_context->updateSubresource(m_cbShadow, &cbSpot, sizeof(cbSpot));
+						m_context->updateSubresource(m_cb.shadow, &cbSpot, sizeof(cbSpot));
 
-						m_context->setVertexShader(m_vsShadow);
-						if (m_inputLayoutShadow) m_context->setInputLayout(m_inputLayoutShadow);
+						m_context->setVertexShader(m_shaders.vsShadow);
+						if (m_shaders.inputLayoutShadow) m_context->setInputLayout(m_shaders.inputLayoutShadow);
 						renderShadowCasters(scene, sViewProj, 0);
 
 						ld.spotAnglesPad.z = 1.0f; // has shadow
@@ -304,7 +304,7 @@ namespace df::renderer
 				}
 				else if (l.type == 1) // Point Light Dual-Paraboloid
 				{
-					if (m_vsShadowParaboloid &&
+					if (m_shaders.vsShadowParaboloid &&
 						(m_shadowAtlasAllocator.allocate(i, 512, outX, outY, outSize, outUV) ||
 							m_shadowAtlasAllocator.allocate(i, 256, outX, outY, outSize, outUV)))
 					{
@@ -326,14 +326,15 @@ namespace df::renderer
 						cbPara.lightViewMatrix = pView;
 						cbPara.paraboloidParams = math::Vector4(pNear, pFar, 1.0f, 0.0f);
 						cbPara.atlasViewport = math::Vector4(0.0f, 0.0f, 1.0f, 1.0f);
-						if (m_cbParaboloidShadow)
+						if (m_cb.paraboloidShadow)
 						{
-							m_context->updateSubresource(m_cbParaboloidShadow, &cbPara, sizeof(cbPara));
-							m_context->setConstantBufferVS(0, m_cbParaboloidShadow);
+							m_context->updateSubresource(m_cb.paraboloidShadow, &cbPara, sizeof(cbPara));
+							m_context->setConstantBufferVS(0, m_cb.paraboloidShadow);
 						}
 
-						m_context->setVertexShader(m_vsShadowParaboloid);
-						if (m_inputLayoutShadowParaboloid) m_context->setInputLayout(m_inputLayoutShadowParaboloid);
+						m_context->setVertexShader(m_shaders.vsShadowParaboloid);
+						if (m_shaders.inputLayoutShadowParaboloid)
+							m_context->setInputLayout(m_shaders.inputLayoutShadowParaboloid);
 						renderShadowCasters(scene, pView, 0);
 
 						// Render Back Hemisphere (zSign = -1.0)
@@ -342,9 +343,9 @@ namespace df::renderer
 						m_context->setViewport(backVp);
 
 						cbPara.paraboloidParams.z = -1.0f;
-						if (m_cbParaboloidShadow)
+						if (m_cb.paraboloidShadow)
 						{
-							m_context->updateSubresource(m_cbParaboloidShadow, &cbPara, sizeof(cbPara));
+							m_context->updateSubresource(m_cb.paraboloidShadow, &cbPara, sizeof(cbPara));
 						}
 						renderShadowCasters(scene, pView, 0);
 
@@ -362,19 +363,19 @@ namespace df::renderer
 
 		if (lightsUpdated)
 		{
-			if (m_cbShadow)
+			if (m_cb.shadow)
 			{
-				m_context->updateSubresource(m_cbShadow, &cbShadow, sizeof(cbShadow));
+				m_context->updateSubresource(m_cb.shadow, &cbShadow, sizeof(cbShadow));
 			}
-			if (m_bufLights)
+			if (m_lighting.lights)
 			{
-				m_context->updateSubresource(m_bufLights, lightArray.data(), sizeof(LightData) * 64);
+				m_context->updateSubresource(m_lighting.lights, lightArray.data(), sizeof(LightData) * 64);
 			}
 		}
 
 		m_context->setShaderResourcePS(DF_SLOT_TEX_ALBEDO, nullptr);
 		m_context->setPixelShader(nullptr);
-		m_context->setRasterizerState(m_rsSolid);
+		m_context->setRasterizerState(m_states.rsSolid);
 
 		// Unbind DSV so shadow map can be read as SRV in passOpaque
 		m_context->setRenderTargets({}, nullptr);

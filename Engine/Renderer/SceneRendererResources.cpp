@@ -119,8 +119,8 @@ namespace df::renderer
 
 	const GpuMesh& SceneRenderer::getOrCreateMesh(const std::string& meshPath)
 	{
-		auto it = m_meshCache.find(meshPath);
-		if (it != m_meshCache.end())
+		auto it = m_resources.meshes.find(meshPath);
+		if (it != m_resources.meshes.end())
 		{
 			return it->second;
 		}
@@ -131,7 +131,7 @@ namespace df::renderer
 		{
 			buildGpuMeshDDGIBVH(meshData, gpu);
 		}
-		auto [insertedIt, inserted] = m_meshCache.emplace(meshPath, std::move(gpu));
+		auto [insertedIt, inserted] = m_resources.meshes.emplace(meshPath, std::move(gpu));
 		return insertedIt->second;
 	}
 
@@ -143,8 +143,8 @@ namespace df::renderer
 			return s_defaultMat;
 		}
 
-		auto it = m_materialCache.find(materialPath);
-		if (it != m_materialCache.end())
+		auto it = m_resources.materials.find(materialPath);
+		if (it != m_resources.materials.end())
 		{
 			return it->second;
 		}
@@ -323,7 +323,7 @@ namespace df::renderer
 				}
 			}
 
-			m_materialCache[materialPath] = mat;
+			m_resources.materials[materialPath] = mat;
 			return mat;
 		}
 
@@ -363,7 +363,7 @@ namespace df::renderer
 			mat->setDetailTexture(getOrCreateTexture(mat->getDetailTexturePath(), false));
 		}
 
-		m_materialCache[materialPath] = mat;
+		m_resources.materials[materialPath] = mat;
 		return mat;
 	}
 
@@ -434,7 +434,7 @@ namespace df::renderer
 		for (const auto& mp : meshPaths)
 		{
 			const std::string fname = std::filesystem::path(mp).filename().string();
-			if (m_meshCache.find(mp) != m_meshCache.end())
+			if (m_resources.meshes.find(mp) != m_resources.meshes.end())
 			{
 				completed += 3;
 				continue;
@@ -453,7 +453,7 @@ namespace df::renderer
 				report("DDGI BVH Build", fname);
 				buildGpuMeshDDGIBVH(meshData, gpu);
 			}
-			m_meshCache.emplace(mp, std::move(gpu));
+			m_resources.meshes.emplace(mp, std::move(gpu));
 			++completed;
 		}
 

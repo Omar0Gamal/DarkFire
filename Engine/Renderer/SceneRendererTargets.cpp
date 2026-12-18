@@ -23,12 +23,12 @@ namespace df::renderer
 		hdrDesc.format = rhi::PixelFormat::R16G16B16A16_FLOAT;
 		hdrDesc.bindFlags = rhi::BufferBindFlags::RenderTarget | rhi::BufferBindFlags::ShaderResource;
 		auto hdrRes = m_device.createTexture(hdrDesc);
-		if (hdrRes.isOk()) m_hdrTexture = *hdrRes;
+		if (hdrRes.isOk()) m_targets.hdrTexture = *hdrRes;
 
 		rhi::GpuTextureDesc prevHdrDesc = hdrDesc;
 		prevHdrDesc.bindFlags = rhi::BufferBindFlags::ShaderResource;
 		auto prevHdrRes = m_device.createTexture(prevHdrDesc);
-		if (prevHdrRes.isOk()) m_prevHdrTexture = *prevHdrRes;
+		if (prevHdrRes.isOk()) m_targets.prevHdrTexture = *prevHdrRes;
 
 		// 2. Depth Stencil Target (D32_FLOAT Reversed-Z / R32_TYPELESS)
 		rhi::GpuTextureDesc depthDesc{};
@@ -37,7 +37,7 @@ namespace df::renderer
 		depthDesc.format = rhi::PixelFormat::D32_FLOAT;
 		depthDesc.bindFlags = rhi::BufferBindFlags::DepthStencil | rhi::BufferBindFlags::ShaderResource;
 		auto depthRes = m_device.createTexture(depthDesc);
-		if (depthRes.isOk()) m_depthTexture = *depthRes;
+		if (depthRes.isOk()) m_targets.depthTexture = *depthRes;
 
 		// 3. Entity-ID Target (R32_UINT)
 		rhi::GpuTextureDesc idDesc{};
@@ -46,7 +46,7 @@ namespace df::renderer
 		idDesc.format = rhi::PixelFormat::R32_UINT;
 		idDesc.bindFlags = rhi::BufferBindFlags::RenderTarget | rhi::BufferBindFlags::ShaderResource;
 		auto idRes = m_device.createTexture(idDesc);
-		if (idRes.isOk()) m_entityIdTexture = *idRes;
+		if (idRes.isOk()) m_targets.entityIdTexture = *idRes;
 
 		// 4. Final LDR Target (R8G8B8A8_UNORM)
 		rhi::GpuTextureDesc ldrDesc{};
@@ -55,12 +55,12 @@ namespace df::renderer
 		ldrDesc.format = rhi::PixelFormat::R8G8B8A8_UNORM;
 		ldrDesc.bindFlags = rhi::BufferBindFlags::RenderTarget | rhi::BufferBindFlags::ShaderResource;
 		auto ldrRes = m_device.createTexture(ldrDesc);
-		if (ldrRes.isOk()) m_finalLdrTexture = *ldrRes;
+		if (ldrRes.isOk()) m_targets.finalLdrTexture = *ldrRes;
 
 		// 5. Intermediate LDR Target for Post-Processing & FXAA
 		rhi::GpuTextureDesc ldrIntermDesc = ldrDesc;
 		auto ldrIntermRes = m_device.createTexture(ldrIntermDesc);
-		if (ldrIntermRes.isOk()) m_ldrIntermediateTexture = *ldrIntermRes;
+		if (ldrIntermRes.isOk()) m_targets.ldrIntermediateTexture = *ldrIntermRes;
 
 		// 6. SSAO Full-Resolution Targets (R8_UNORM)
 		rhi::GpuTextureDesc ssaoDesc{};
@@ -70,10 +70,10 @@ namespace df::renderer
 		ssaoDesc.bindFlags = rhi::BufferBindFlags::RenderTarget | rhi::BufferBindFlags::ShaderResource;
 
 		auto ssaoRawRes = m_device.createTexture(ssaoDesc);
-		if (ssaoRawRes.isOk()) m_ssaoRawTexture = *ssaoRawRes;
+		if (ssaoRawRes.isOk()) m_targets.ssaoRawTexture = *ssaoRawRes;
 
 		auto ssaoBlurRes = m_device.createTexture(ssaoDesc);
-		if (ssaoBlurRes.isOk()) m_ssaoBlurredTexture = *ssaoBlurRes;
+		if (ssaoBlurRes.isOk()) m_targets.ssaoBlurredTexture = *ssaoBlurRes;
 
 		// 7. Bloom Pyramid Targets (5 levels down and up, R16G16B16A16_FLOAT)
 		uint32_t halfW = std::max((width + 1) / 2, 1u);
@@ -89,10 +89,10 @@ namespace df::renderer
 			bloomDesc.bindFlags = rhi::BufferBindFlags::RenderTarget | rhi::BufferBindFlags::ShaderResource;
 
 			auto downRes = m_device.createTexture(bloomDesc);
-			if (downRes.isOk()) m_bloomDown[i] = *downRes;
+			if (downRes.isOk()) m_targets.bloomDown[i] = *downRes;
 
 			auto upRes = m_device.createTexture(bloomDesc);
-			if (upRes.isOk()) m_bloomUp[i] = *upRes;
+			if (upRes.isOk()) m_targets.bloomUp[i] = *upRes;
 
 			bw = std::max(bw / 2, 1u);
 			bh = std::max(bh / 2, 1u);
@@ -101,7 +101,7 @@ namespace df::renderer
 		// 7b. Local exposure log2-luminance pyramid (1/4, 1/8, 1/16, 1/32, 1/64 resolution)
 		uint32_t lw = std::max((width + 3) / 4, 1u);
 		uint32_t lh = std::max((height + 3) / 4, 1u);
-		for (auto& level : m_localExposureChain)
+		for (auto& level : m_targets.localExposureChain)
 		{
 			rhi::GpuTextureDesc leDesc{};
 			leDesc.width = lw;
@@ -121,7 +121,7 @@ namespace df::renderer
 		nrDesc.format = rhi::PixelFormat::R16G16B16A16_FLOAT;
 		nrDesc.bindFlags = rhi::BufferBindFlags::RenderTarget | rhi::BufferBindFlags::ShaderResource;
 		auto nrRes = m_device.createTexture(nrDesc);
-		if (nrRes.isOk()) m_normalRoughnessTexture = *nrRes;
+		if (nrRes.isOk()) m_targets.normalRoughnessTexture = *nrRes;
 
 		rhi::GpuTextureDesc amDesc{};
 		amDesc.width = width;
@@ -129,7 +129,7 @@ namespace df::renderer
 		amDesc.format = rhi::PixelFormat::R8G8B8A8_UNORM;
 		amDesc.bindFlags = rhi::BufferBindFlags::RenderTarget | rhi::BufferBindFlags::ShaderResource;
 		auto amRes = m_device.createTexture(amDesc);
-		if (amRes.isOk()) m_albedoMetallicTexture = *amRes;
+		if (amRes.isOk()) m_targets.albedoMetallicTexture = *amRes;
 
 		// 9. G-Buffer Emissive + MaterialAO Target (R16G16B16A16_FLOAT, full-res)
 		rhi::GpuTextureDesc emAoDesc{};
@@ -138,7 +138,7 @@ namespace df::renderer
 		emAoDesc.format = rhi::PixelFormat::R16G16B16A16_FLOAT;
 		emAoDesc.bindFlags = rhi::BufferBindFlags::RenderTarget | rhi::BufferBindFlags::ShaderResource;
 		auto emAoRes = m_device.createTexture(emAoDesc);
-		if (emAoRes.isOk()) m_gbufferEmissiveAOTexture = *emAoRes;
+		if (emAoRes.isOk()) m_targets.gbufferEmissiveAOTexture = *emAoRes;
 
 		// 10. Depth SRV Copy Target for Forward+ Contact Shadows (D32_FLOAT full-res)
 		rhi::GpuTextureDesc depthCopyDesc{};
@@ -147,7 +147,7 @@ namespace df::renderer
 		depthCopyDesc.format = rhi::PixelFormat::D32_FLOAT;
 		depthCopyDesc.bindFlags = rhi::BufferBindFlags::ShaderResource;
 		auto depthCopyRes = m_device.createTexture(depthCopyDesc);
-		if (depthCopyRes.isOk()) m_depthCopyTexture = *depthCopyRes;
+		if (depthCopyRes.isOk()) m_targets.depthCopyTexture = *depthCopyRes;
 
 		// 11. Refraction HDR Copy Target (R16G16B16A16_FLOAT full-res)
 		rhi::GpuTextureDesc refrDesc{};
@@ -156,7 +156,7 @@ namespace df::renderer
 		refrDesc.format = rhi::PixelFormat::R16G16B16A16_FLOAT;
 		refrDesc.bindFlags = rhi::BufferBindFlags::ShaderResource;
 		auto refrRes = m_device.createTexture(refrDesc);
-		if (refrRes.isOk()) m_refractionHdrCopyTexture = *refrRes;
+		if (refrRes.isOk()) m_targets.refractionHdrCopyTexture = *refrRes;
 
 		// 12. Velocity Target (R16G16_FLOAT full-res)
 		rhi::GpuTextureDesc velDesc{};
@@ -165,7 +165,7 @@ namespace df::renderer
 		velDesc.format = rhi::PixelFormat::R16G16_FLOAT;
 		velDesc.bindFlags = rhi::BufferBindFlags::RenderTarget | rhi::BufferBindFlags::ShaderResource;
 		auto velRes = m_device.createTexture(velDesc);
-		if (velRes.isOk()) m_velocityTexture = *velRes;
+		if (velRes.isOk()) m_targets.velocityTexture = *velRes;
 
 		// 13. TAA History Ping-Pong Targets (R16G16B16A16_FLOAT full-res)
 		rhi::GpuTextureDesc taaDesc{};
@@ -174,10 +174,10 @@ namespace df::renderer
 		taaDesc.format = rhi::PixelFormat::R16G16B16A16_FLOAT;
 		taaDesc.bindFlags = rhi::BufferBindFlags::RenderTarget | rhi::BufferBindFlags::ShaderResource;
 		auto taaHist0Res = m_device.createTexture(taaDesc);
-		if (taaHist0Res.isOk()) m_taaHistory[0] = *taaHist0Res;
+		if (taaHist0Res.isOk()) m_targets.taaHistory[0] = *taaHist0Res;
 		auto taaHist1Res = m_device.createTexture(taaDesc);
-		if (taaHist1Res.isOk()) m_taaHistory[1] = *taaHist1Res;
-		m_taaHistoryIndex = 0;
+		if (taaHist1Res.isOk()) m_targets.taaHistory[1] = *taaHist1Res;
+		m_targets.taaHistoryIndex = 0;
 
 		// 14. SSR Target (R16G16B16A16_FLOAT full-res)
 		rhi::GpuTextureDesc ssrDesc{};
@@ -186,12 +186,12 @@ namespace df::renderer
 		ssrDesc.format = rhi::PixelFormat::R16G16B16A16_FLOAT;
 		ssrDesc.bindFlags = rhi::BufferBindFlags::RenderTarget | rhi::BufferBindFlags::ShaderResource;
 		auto ssrRes = m_device.createTexture(ssrDesc);
-		if (ssrRes.isOk()) m_ssrTexture = *ssrRes;
+		if (ssrRes.isOk()) m_targets.ssrTexture = *ssrRes;
 
 		// 15. SSS Intermediate Target (R16G16B16A16_FLOAT full-res)
 		rhi::GpuTextureDesc sssDesc = ssrDesc;
 		auto sssRes = m_device.createTexture(sssDesc);
-		if (sssRes.isOk()) m_sssIntermediateTexture = *sssRes;
+		if (sssRes.isOk()) m_targets.sssIntermediateTexture = *sssRes;
 
 		// 16. Hi-Z Reversed-Z Depth Pyramid (R32_FLOAT half-res)
 		rhi::GpuTextureDesc hiZDesc{};
@@ -200,7 +200,7 @@ namespace df::renderer
 		hiZDesc.format = rhi::PixelFormat::R32_FLOAT;
 		hiZDesc.bindFlags = rhi::BufferBindFlags::ShaderResource | rhi::BufferBindFlags::UnorderedAccess;
 		auto hiZRes = m_device.createTexture(hiZDesc);
-		if (hiZRes.isOk()) m_hiZTexture = *hiZRes;
+		if (hiZRes.isOk()) m_targets.hiZTexture = *hiZRes;
 
 		// 17. Motion Blur Velocity TileMax & NeighborMax (1/20th resolution)
 		uint32_t tileW = std::max((width + 19) / 20, 1u);
@@ -211,10 +211,10 @@ namespace df::renderer
 		tileDesc.format = rhi::PixelFormat::R16G16_FLOAT;
 		tileDesc.bindFlags = rhi::BufferBindFlags::ShaderResource | rhi::BufferBindFlags::UnorderedAccess;
 		auto tileMaxRes = m_device.createTexture(tileDesc);
-		if (tileMaxRes.isOk()) m_tileMaxTexture = *tileMaxRes;
+		if (tileMaxRes.isOk()) m_targets.tileMaxTexture = *tileMaxRes;
 
 		auto neighMaxRes = m_device.createTexture(tileDesc);
-		if (neighMaxRes.isOk()) m_neighborMaxTexture = *neighMaxRes;
+		if (neighMaxRes.isOk()) m_targets.neighborMaxTexture = *neighMaxRes;
 
 		// 18. Motion Blur Fullscreen Target (R16G16B16A16_FLOAT)
 		rhi::GpuTextureDesc mbDesc{};
@@ -223,9 +223,9 @@ namespace df::renderer
 		mbDesc.format = rhi::PixelFormat::R16G16B16A16_FLOAT;
 		mbDesc.bindFlags = rhi::BufferBindFlags::RenderTarget | rhi::BufferBindFlags::ShaderResource;
 		auto mbRes = m_device.createTexture(mbDesc);
-		if (mbRes.isOk()) m_motionBlurTexture = *mbRes;
+		if (mbRes.isOk()) m_targets.motionBlurTexture = *mbRes;
 
-		m_clustersBuilt = false;
+		m_lighting.clustersBuilt = false;
 	}
 
 	namespace
@@ -326,7 +326,7 @@ namespace df::renderer
 			auto bakedLut = getOrCreateTexture("Content/Baked/BrdfLut.dds", false);
 			if (bakedLut)
 			{
-				m_brdfLutTexture = bakedLut;
+				m_environment.brdfLutTexture = bakedLut;
 				DF_LOG_INFO("Renderer", "Loaded pre-baked BRDF LUT from Content/Baked/BrdfLut.dds (< 1 ms)");
 				return;
 			}
@@ -391,14 +391,14 @@ namespace df::renderer
 		auto res = m_device.createTexture(desc, lutData.data());
 		if (res.isOk())
 		{
-			m_brdfLutTexture = *res;
+			m_environment.brdfLutTexture = *res;
 			DF_LOG_INFO("Renderer", "Generated 2D Split-Sum BRDF LUT (256x256 R16G16B16A16_FLOAT)");
 		}
 	}
 
 	void SceneRenderer::generateColorLUT()
 	{
-		if (m_colorLutTexture) return;
+		if (m_environment.colorLutTexture) return;
 
 		// 1. Try loading prebaked 3D LUT
 		if (df::AssetPathResolver::readBinary("Content/Baked/ColorLut.dds").isOk())
@@ -406,7 +406,7 @@ namespace df::renderer
 			auto bakedLut = getOrCreateTexture("Content/Baked/ColorLut.dds", false);
 			if (bakedLut)
 			{
-				m_colorLutTexture = bakedLut;
+				m_environment.colorLutTexture = bakedLut;
 				return;
 			}
 		}
@@ -449,7 +449,7 @@ namespace df::renderer
 		auto res = m_device.createTextureSubresources(desc, std::span<const rhi::SubresourceData>(&sub, 1));
 		if (res.isOk())
 		{
-			m_colorLutTexture = *res;
+			m_environment.colorLutTexture = *res;
 			DF_LOG_INFO("Renderer", "Generated Neutral 32x32x32 3D Color LUT");
 		}
 	}

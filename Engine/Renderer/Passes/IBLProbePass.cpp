@@ -38,11 +38,11 @@ namespace df::renderer
 		const std::string& bakedPath = scene.environment.bakedProbeCubemapPath;
 		if (!bakedPath.empty())
 		{
-			if (m_cachedBakedProbePath != bakedPath)
+			if (m_environment.cachedBakedProbePath != bakedPath)
 			{
-				m_cachedBakedProbePath = bakedPath;
-				m_specularIBLTexture = nullptr;
-				m_irradianceIBLTexture = nullptr;
+				m_environment.cachedBakedProbePath = bakedPath;
+				m_environment.specularIBLTexture = nullptr;
+				m_environment.irradianceIBLTexture = nullptr;
 
 				std::string ddsPath = bakedPath;
 				size_t dotPos = ddsPath.rfind('.');
@@ -60,7 +60,7 @@ namespace df::renderer
 					auto bakedTex = getOrCreateTexture(ddsPath, false);
 					if (bakedTex)
 					{
-						m_specularIBLTexture = bakedTex;
+						m_environment.specularIBLTexture = bakedTex;
 					}
 				}
 				else if (df::AssetPathResolver::readBinary(bakedPath).isOk())
@@ -68,7 +68,7 @@ namespace df::renderer
 					auto bakedTex = getOrCreateTexture(bakedPath, false);
 					if (bakedTex)
 					{
-						m_specularIBLTexture = bakedTex;
+						m_environment.specularIBLTexture = bakedTex;
 					}
 				}
 
@@ -82,17 +82,17 @@ namespace df::renderer
 					auto irradTex = getOrCreateTexture(irradPath, false);
 					if (irradTex)
 					{
-						m_irradianceIBLTexture = irradTex;
+						m_environment.irradianceIBLTexture = irradTex;
 					}
 				}
 
-				if (m_specularIBLTexture && !m_irradianceIBLTexture)
+				if (m_environment.specularIBLTexture && !m_environment.irradianceIBLTexture)
 				{
-					m_irradianceIBLTexture = m_specularIBLTexture;
+					m_environment.irradianceIBLTexture = m_environment.specularIBLTexture;
 				}
 			}
 
-			if (m_specularIBLTexture)
+			if (m_environment.specularIBLTexture)
 			{
 				return;
 			}
@@ -100,12 +100,13 @@ namespace df::renderer
 		else
 		{
 			// Probe disabled or empty - immediately clear local probe slots so scene reverts to outdoor sky
-			if (!m_cachedBakedProbePath.empty())
+			if (!m_environment.cachedBakedProbePath.empty())
 			{
-				m_cachedBakedProbePath.clear();
-				m_specularIBLTexture = nullptr;
-				m_irradianceIBLTexture = nullptr;
-				m_cachedEnvSkyZenith = math::Vector4(-1.0f, -1.0f, -1.0f, -1.0f); // Force regenerate procedural sky
+				m_environment.cachedBakedProbePath.clear();
+				m_environment.specularIBLTexture = nullptr;
+				m_environment.irradianceIBLTexture = nullptr;
+				m_environment.cachedSkyZenith =
+					math::Vector4(-1.0f, -1.0f, -1.0f, -1.0f); // Force regenerate procedural sky
 			}
 		}
 
@@ -114,8 +115,8 @@ namespace df::renderer
 		if (scene.environment.skyType == SkyType::SkyboxTexture &&
 			(scene.environment.skyboxTexture || !scene.environment.skyboxTexturePath.empty()))
 		{
-			m_specularIBLTexture = scene.environment.skyboxTexture;
-			m_irradianceIBLTexture = scene.environment.skyboxTexture;
+			m_environment.specularIBLTexture = scene.environment.skyboxTexture;
+			m_environment.irradianceIBLTexture = scene.environment.skyboxTexture;
 			return;
 		}
 
@@ -140,18 +141,20 @@ namespace df::renderer
 		auto vecDiff = [](const math::Vector4& a, const math::Vector4& b) -> float
 		{ return std::abs(a.x - b.x) + std::abs(a.y - b.y) + std::abs(a.z - b.z) + std::abs(a.w - b.w); };
 
-		if (m_proceduralEnvIBLTexture && vecDiff(skyZenith, m_cachedEnvSkyZenith) < 1e-3f &&
-			vecDiff(skyHorizon, m_cachedEnvSkyHorizon) < 1e-3f && vecDiff(skyGround, m_cachedEnvSkyGround) < 1e-3f &&
-			vecDiff(sunDir, m_cachedEnvSunDir) < 1e-3f && vecDiff(sunColor, m_cachedEnvSunColor) < 1e-3f)
+		if (m_environment.proceduralEnvIBLTexture && vecDiff(skyZenith, m_environment.cachedSkyZenith) < 1e-3f &&
+			vecDiff(skyHorizon, m_environment.cachedSkyHorizon) < 1e-3f &&
+			vecDiff(skyGround, m_environment.cachedSkyGround) < 1e-3f &&
+			vecDiff(sunDir, m_environment.cachedSunDir) < 1e-3f &&
+			vecDiff(sunColor, m_environment.cachedSunColor) < 1e-3f)
 		{
 			return;
 		}
 
-		m_cachedEnvSkyZenith = skyZenith;
-		m_cachedEnvSkyHorizon = skyHorizon;
-		m_cachedEnvSkyGround = skyGround;
-		m_cachedEnvSunDir = sunDir;
-		m_cachedEnvSunColor = sunColor;
+		m_environment.cachedSkyZenith = skyZenith;
+		m_environment.cachedSkyHorizon = skyHorizon;
+		m_environment.cachedSkyGround = skyGround;
+		m_environment.cachedSunDir = sunDir;
+		m_environment.cachedSunColor = sunColor;
 
 		constexpr uint32_t kBaseW = 256;
 		constexpr uint32_t kBaseH = 128;
@@ -242,9 +245,11 @@ namespace df::renderer
 		auto texRes = m_device.createTextureSubresources(desc, subresources);
 		if (texRes.isOk())
 		{
-			m_proceduralEnvIBLTexture = *texRes;
-			if (!m_specularIBLTexture) m_specularIBLTexture = m_proceduralEnvIBLTexture;
-			if (!m_irradianceIBLTexture) m_irradianceIBLTexture = m_proceduralEnvIBLTexture;
+			m_environment.proceduralEnvIBLTexture = *texRes;
+			if (!m_environment.specularIBLTexture)
+				m_environment.specularIBLTexture = m_environment.proceduralEnvIBLTexture;
+			if (!m_environment.irradianceIBLTexture)
+				m_environment.irradianceIBLTexture = m_environment.proceduralEnvIBLTexture;
 		}
 	}
 }

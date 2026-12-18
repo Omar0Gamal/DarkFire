@@ -14,15 +14,18 @@ namespace df::renderer
 		{
 			ssaoEnabled = view.overrides.enableSSAO;
 		}
-		if (!ssaoEnabled || !m_psSSAO || !m_psSSAOBlur || !m_depthTexture || !m_ssaoRawTexture || !m_ssaoBlurredTexture)
+		if (!ssaoEnabled || !m_shaders.psSSAO || !m_shaders.psSSAOBlur || !m_targets.depthTexture ||
+			!m_targets.ssaoRawTexture || !m_targets.ssaoBlurredTexture)
 		{
-			if (m_ssaoRawTexture) m_context->clearRenderTarget(m_ssaoRawTexture, Color(1.0f, 1.0f, 1.0f, 1.0f));
-			if (m_ssaoBlurredTexture) m_context->clearRenderTarget(m_ssaoBlurredTexture, Color(1.0f, 1.0f, 1.0f, 1.0f));
+			if (m_targets.ssaoRawTexture)
+				m_context->clearRenderTarget(m_targets.ssaoRawTexture, Color(1.0f, 1.0f, 1.0f, 1.0f));
+			if (m_targets.ssaoBlurredTexture)
+				m_context->clearRenderTarget(m_targets.ssaoBlurredTexture, Color(1.0f, 1.0f, 1.0f, 1.0f));
 			return;
 		}
 
-		uint32_t fullW = m_ssaoRawTexture->getDesc().width;
-		uint32_t fullH = m_ssaoRawTexture->getDesc().height;
+		uint32_t fullW = m_targets.ssaoRawTexture->getDesc().width;
+		uint32_t fullH = m_targets.ssaoRawTexture->getDesc().height;
 
 		rhi::Viewport vp{};
 		vp.x = 0.0f;
@@ -34,20 +37,22 @@ namespace df::renderer
 		m_context->setViewport(vp);
 
 		// Step A: Generate raw SSAO
-		m_context->setRenderTargets({m_ssaoRawTexture}, nullptr);
+		m_context->setRenderTargets({m_targets.ssaoRawTexture}, nullptr);
 
 		m_context->setPrimitiveTopology(rhi::PrimitiveTopology::TriangleList);
 		m_context->setInputLayout(nullptr);
-		m_context->setVertexShader(m_vsFullscreen);
-		m_context->setPixelShader(m_psSSAO);
-		if (m_rsSolid) m_context->setRasterizerState(m_rsSolid);
+		m_context->setVertexShader(m_shaders.vsFullscreen);
+		m_context->setPixelShader(m_shaders.psSSAO);
+		if (m_states.rsSolid) m_context->setRasterizerState(m_states.rsSolid);
 		m_context->setDepthStencilState(nullptr, 0);
 		m_context->setBlendState(nullptr);
 
-		m_context->setShaderResourcePS(DF_SLOT_TEX_DEPTH, m_depthTexture);
+		m_context->setShaderResourcePS(DF_SLOT_TEX_DEPTH, m_targets.depthTexture);
 		m_context->setShaderResourcePS(DF_SLOT_TEX_NORMAL_ROUGHNESS,
-			(scene.environment.renderPipeline == 1 && m_normalRoughnessTexture) ? m_normalRoughnessTexture : nullptr);
-		if (m_samplerPointClamp) m_context->setSamplerPS(DF_SLOT_SMP_POINT_CLAMP, m_samplerPointClamp);
+			(scene.environment.renderPipeline == 1 && m_targets.normalRoughnessTexture)
+				? m_targets.normalRoughnessTexture
+				: nullptr);
+		if (m_states.samplerPointClamp) m_context->setSamplerPS(DF_SLOT_SMP_POINT_CLAMP, m_states.samplerPointClamp);
 
 		CBSSAO cbSSAO{};
 		cbSSAO.radius = scene.environment.ssaoRadius > 0.001f ? scene.environment.ssaoRadius : 0.50f;
@@ -57,40 +62,40 @@ namespace df::renderer
 		cbSSAO.sampleCount = 16; // GTAO: 2 slices x 4 steps x 2 directions (kernel[] is unused)
 		cbSSAO.invResolution = math::Vector2(1.0f / fullW, 1.0f / fullH);
 
-		if (m_cbSSAO)
+		if (m_cb.ssao)
 		{
-			m_context->updateSubresource(m_cbSSAO, &cbSSAO, sizeof(cbSSAO));
-			m_context->setConstantBufferPS(DF_SLOT_CB_POST_PROCESS, m_cbSSAO);
+			m_context->updateSubresource(m_cb.ssao, &cbSSAO, sizeof(cbSSAO));
+			m_context->setConstantBufferPS(DF_SLOT_CB_POST_PROCESS, m_cb.ssao);
 		}
 
 		m_context->draw(3, 0);
-		m_drawCallCount++;
+		m_stats.drawCallCount++;
 		m_context->setShaderResourcePS(DF_SLOT_TEX_DEPTH, nullptr);
 		m_context->setShaderResourcePS(DF_SLOT_TEX_NORMAL_ROUGHNESS, nullptr);
 
 		// Step B: Bilateral Blur
-		m_context->setRenderTargets({m_ssaoBlurredTexture}, nullptr);
-		m_context->setPixelShader(m_psSSAOBlur);
-		m_context->setShaderResourcePS(0, m_ssaoRawTexture);
-		m_context->setShaderResourcePS(DF_SLOT_TEX_DEPTH, m_depthTexture);
-		if (m_normalRoughnessTexture)
-			m_context->setShaderResourcePS(DF_SLOT_TEX_NORMAL_ROUGHNESS, m_normalRoughnessTexture);
-		if (m_samplerLinearClamp) m_context->setSamplerPS(DF_SLOT_SMP_LINEAR_CLAMP, m_samplerLinearClamp);
-		if (m_samplerPointClamp) m_context->setSamplerPS(DF_SLOT_SMP_POINT_CLAMP, m_samplerPointClamp);
+		m_context->setRenderTargets({m_targets.ssaoBlurredTexture}, nullptr);
+		m_context->setPixelShader(m_shaders.psSSAOBlur);
+		m_context->setShaderResourcePS(0, m_targets.ssaoRawTexture);
+		m_context->setShaderResourcePS(DF_SLOT_TEX_DEPTH, m_targets.depthTexture);
+		if (m_targets.normalRoughnessTexture)
+			m_context->setShaderResourcePS(DF_SLOT_TEX_NORMAL_ROUGHNESS, m_targets.normalRoughnessTexture);
+		if (m_states.samplerLinearClamp) m_context->setSamplerPS(DF_SLOT_SMP_LINEAR_CLAMP, m_states.samplerLinearClamp);
+		if (m_states.samplerPointClamp) m_context->setSamplerPS(DF_SLOT_SMP_POINT_CLAMP, m_states.samplerPointClamp);
 
 		struct
 		{
 			math::Vector2 texelSize;
 			math::Vector2 pad;
 		} cbBlur{math::Vector2(1.0f / fullW, 1.0f / fullH), math::Vector2(0.0f, 0.0f)};
-		if (m_cbSSAOBlur)
+		if (m_cb.ssaoBlur)
 		{
-			m_context->updateSubresource(m_cbSSAOBlur, &cbBlur, sizeof(cbBlur));
-			m_context->setConstantBufferPS(DF_SLOT_CB_POST_PROCESS, m_cbSSAOBlur);
+			m_context->updateSubresource(m_cb.ssaoBlur, &cbBlur, sizeof(cbBlur));
+			m_context->setConstantBufferPS(DF_SLOT_CB_POST_PROCESS, m_cb.ssaoBlur);
 		}
 
 		m_context->draw(3, 0);
-		m_drawCallCount++;
+		m_stats.drawCallCount++;
 
 		m_context->setShaderResourcePS(0, nullptr);
 		m_context->setShaderResourcePS(DF_SLOT_TEX_DEPTH, nullptr);
@@ -111,10 +116,10 @@ namespace df::renderer
 	void SceneRenderer::passBloom(const RenderScene& scene)
 	{
 		DF_PROFILE_SCOPE("passBloom");
-		if (!scene.environment.enableBloom || !m_psBloomPrefilter || !m_psBloomDownsample || !m_psBloomUpsample ||
-			!m_bloomDown[0])
+		if (!scene.environment.enableBloom || !m_shaders.psBloomPrefilter || !m_shaders.psBloomDownsample ||
+			!m_shaders.psBloomUpsample || !m_targets.bloomDown[0])
 		{
-			if (m_bloomUp[0]) m_context->clearRenderTarget(m_bloomUp[0], Color(0.0f, 0.0f, 0.0f, 0.0f));
+			if (m_targets.bloomUp[0]) m_context->clearRenderTarget(m_targets.bloomUp[0], Color(0.0f, 0.0f, 0.0f, 0.0f));
 			return;
 		}
 
@@ -122,11 +127,11 @@ namespace df::renderer
 
 		m_context->setPrimitiveTopology(rhi::PrimitiveTopology::TriangleList);
 		m_context->setInputLayout(nullptr);
-		m_context->setVertexShader(m_vsFullscreen);
-		if (m_rsSolid) m_context->setRasterizerState(m_rsSolid);
+		m_context->setVertexShader(m_shaders.vsFullscreen);
+		if (m_states.rsSolid) m_context->setRasterizerState(m_states.rsSolid);
 		m_context->setDepthStencilState(nullptr, 0);
 		m_context->setBlendState(nullptr);
-		if (m_samplerLinearClamp) m_context->setSamplerPS(DF_SLOT_SMP_LINEAR_CLAMP, m_samplerLinearClamp);
+		if (m_states.samplerLinearClamp) m_context->setSamplerPS(DF_SLOT_SMP_LINEAR_CLAMP, m_states.samplerLinearClamp);
 
 		CBBloom cbBloom{};
 		cbBloom.threshold = scene.environment.bloomThreshold > 0.001f ? scene.environment.bloomThreshold : 1.0f;
@@ -137,79 +142,79 @@ namespace df::renderer
 
 		// Step A: Prefilter & Downsample Mip 0 from HDR Texture
 		{
-			uint32_t w = m_bloomDown[0]->getDesc().width;
-			uint32_t h = m_bloomDown[0]->getDesc().height;
+			uint32_t w = m_targets.bloomDown[0]->getDesc().width;
+			uint32_t h = m_targets.bloomDown[0]->getDesc().height;
 			rhi::Viewport vp{0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h), 0.0f, 1.0f};
 			m_context->setViewport(vp);
 
-			m_context->setRenderTargets({m_bloomDown[0]}, nullptr);
-			m_context->setPixelShader(m_psBloomPrefilter);
-			m_context->setShaderResourcePS(0, m_hdrTexture);
+			m_context->setRenderTargets({m_targets.bloomDown[0]}, nullptr);
+			m_context->setPixelShader(m_shaders.psBloomPrefilter);
+			m_context->setShaderResourcePS(0, m_targets.hdrTexture);
 
 			cbBloom.texelSize = math::Vector2(1.0f / w, 1.0f / h);
 			cbBloom.mipLevel = 0.0f;
-			if (m_cbBloom)
+			if (m_cb.bloom)
 			{
-				m_context->updateSubresource(m_cbBloom, &cbBloom, sizeof(cbBloom));
-				m_context->setConstantBufferPS(DF_SLOT_CB_POST_PROCESS, m_cbBloom);
+				m_context->updateSubresource(m_cb.bloom, &cbBloom, sizeof(cbBloom));
+				m_context->setConstantBufferPS(DF_SLOT_CB_POST_PROCESS, m_cb.bloom);
 			}
 
 			m_context->draw(3, 0);
-			m_drawCallCount++;
+			m_stats.drawCallCount++;
 			m_context->setShaderResourcePS(0, nullptr);
 		}
 
 		// Step B: Downsample Pyramid Mips 1..4
 		for (uint32_t i = 1; i < 5; ++i)
 		{
-			uint32_t w = m_bloomDown[i]->getDesc().width;
-			uint32_t h = m_bloomDown[i]->getDesc().height;
+			uint32_t w = m_targets.bloomDown[i]->getDesc().width;
+			uint32_t h = m_targets.bloomDown[i]->getDesc().height;
 			rhi::Viewport vp{0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h), 0.0f, 1.0f};
 			m_context->setViewport(vp);
 
-			m_context->setRenderTargets({m_bloomDown[i]}, nullptr);
-			m_context->setPixelShader(m_psBloomDownsample);
-			m_context->setShaderResourcePS(0, m_bloomDown[i - 1]);
+			m_context->setRenderTargets({m_targets.bloomDown[i]}, nullptr);
+			m_context->setPixelShader(m_shaders.psBloomDownsample);
+			m_context->setShaderResourcePS(0, m_targets.bloomDown[i - 1]);
 
 			cbBloom.texelSize = math::Vector2(1.0f / w, 1.0f / h);
 			cbBloom.mipLevel = static_cast<float>(i);
-			if (m_cbBloom)
+			if (m_cb.bloom)
 			{
-				m_context->updateSubresource(m_cbBloom, &cbBloom, sizeof(cbBloom));
-				m_context->setConstantBufferPS(DF_SLOT_CB_POST_PROCESS, m_cbBloom);
+				m_context->updateSubresource(m_cb.bloom, &cbBloom, sizeof(cbBloom));
+				m_context->setConstantBufferPS(DF_SLOT_CB_POST_PROCESS, m_cb.bloom);
 			}
 
 			m_context->draw(3, 0);
-			m_drawCallCount++;
+			m_stats.drawCallCount++;
 			m_context->setShaderResourcePS(0, nullptr);
 		}
 
 		// Step C: Upsample Pyramid Mips 3..0
 		for (int32_t i = 3; i >= 0; --i)
 		{
-			uint32_t w = m_bloomUp[i]->getDesc().width;
-			uint32_t h = m_bloomUp[i]->getDesc().height;
+			uint32_t w = m_targets.bloomUp[i]->getDesc().width;
+			uint32_t h = m_targets.bloomUp[i]->getDesc().height;
 			rhi::Viewport vp{0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h), 0.0f, 1.0f};
 			m_context->setViewport(vp);
 
-			m_context->setRenderTargets({m_bloomUp[i]}, nullptr);
-			m_context->setPixelShader(m_psBloomUpsample);
+			m_context->setRenderTargets({m_targets.bloomUp[i]}, nullptr);
+			m_context->setPixelShader(m_shaders.psBloomUpsample);
 
-			auto lowerMip = (i == 3) ? m_bloomDown[4] : m_bloomUp[i + 1];
-			auto currentMip = m_bloomDown[i];
+			auto lowerMip = (i == 3) ? m_targets.bloomDown[4] : m_targets.bloomUp[i + 1];
+			auto currentMip = m_targets.bloomDown[i];
 			m_context->setShaderResourcePS(0, lowerMip);
 			m_context->setShaderResourcePS(1, currentMip);
 
 			cbBloom.texelSize = math::Vector2(1.0f / w, 1.0f / h);
 			cbBloom.mipLevel = static_cast<float>(i);
-			if (m_cbBloom)
+			if (m_cb.bloom)
 			{
-				m_context->updateSubresource(m_cbBloom, &cbBloom, sizeof(cbBloom));
-				m_context->setConstantBufferPS(DF_SLOT_CB_POST_PROCESS, m_cbBloom);
+				m_context->updateSubresource(m_cb.bloom, &cbBloom, sizeof(cbBloom));
+				m_context->setConstantBufferPS(DF_SLOT_CB_POST_PROCESS, m_cb.bloom);
 			}
 
 			m_context->draw(3, 0);
-			m_drawCallCount++;
+			m_stats.drawCallCount++;
 			m_context->setShaderResourcePS(0, nullptr);
 			m_context->setShaderResourcePS(1, nullptr);
 		}

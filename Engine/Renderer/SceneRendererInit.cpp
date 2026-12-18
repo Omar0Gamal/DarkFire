@@ -22,7 +22,7 @@ namespace df::renderer
 		auto* nativeCtx = static_cast<ID3D11DeviceContext*>(device.getNativeContext());
 		if (nativeDev && nativeCtx)
 		{
-			m_tracyD3D11Ctx = TracyD3D11Context(nativeDev, nativeCtx);
+			m_gpuZones.tracyContext = TracyD3D11Context(nativeDev, nativeCtx);
 		}
 #endif
 		m_orderedLights.reserve(64);
@@ -41,15 +41,15 @@ namespace df::renderer
 	SceneRenderer::~SceneRenderer()
 	{
 #if defined(TRACY_ENABLE)
-		while (m_gpuZoneDepth > 0)
+		while (m_gpuZones.depth > 0)
 		{
 			endGpuPassZone();
 		}
-		if (m_tracyD3D11Ctx)
+		if (m_gpuZones.tracyContext)
 		{
-			auto* d3d11Ctx = static_cast<tracy::D3D11Ctx*>(m_tracyD3D11Ctx);
+			auto* d3d11Ctx = static_cast<tracy::D3D11Ctx*>(m_gpuZones.tracyContext);
 			TracyD3D11Destroy(d3d11Ctx);
-			m_tracyD3D11Ctx = nullptr;
+			m_gpuZones.tracyContext = nullptr;
 		}
 #endif
 		if (m_stagingEntityId)
@@ -85,29 +85,37 @@ namespace df::renderer
 			void* targetPtr;
 		};
 
-		const ShaderEntry shaderTable[] = {{ShaderStage::VS, "StandardVS.hlsl", &m_vsStandard},
-			{ShaderStage::PS, "StandardPS.hlsl", &m_psStandard}, {ShaderStage::VS, "ShadowVS.hlsl", &m_vsShadow},
-			{ShaderStage::VS, "FullscreenVS.hlsl", &m_vsFullscreen}, {ShaderStage::PS, "SkyPS.hlsl", &m_psSky},
-			{ShaderStage::PS, "SSAOPS.hlsl", &m_psSSAO}, {ShaderStage::PS, "SSAOBlurPS.hlsl", &m_psSSAOBlur},
-			{ShaderStage::PS, "BloomPrefilterPS.hlsl", &m_psBloomPrefilter},
-			{ShaderStage::PS, "BloomDownsamplePS.hlsl", &m_psBloomDownsample},
-			{ShaderStage::PS, "BloomUpsamplePS.hlsl", &m_psBloomUpsample},
-			{ShaderStage::PS, "TonemapPS.hlsl", &m_psTonemap},
-			{ShaderStage::PS, "LocalExposureLumaPS.hlsl", &m_psLocalExposureLuma},
-			{ShaderStage::PS, "LocalExposureDownPS.hlsl", &m_psLocalExposureDown},
-			{ShaderStage::PS, "FXAAPS.hlsl", &m_psFXAA}, {ShaderStage::PS, "DepthCutoutPS.hlsl", &m_psDepthCutout},
-			{ShaderStage::PS, "ShadowCutoutPS.hlsl", &m_psShadowCutout},
-			{ShaderStage::PS, "GBufferPS.hlsl", &m_psGBuffer},
-			{ShaderStage::PS, "DeferredLightingPS.hlsl", &m_psDeferredLighting},
-			{ShaderStage::VS, "DecalVS.hlsl", &m_vsDecal}, {ShaderStage::PS, "DecalPS.hlsl", &m_psDecal},
-			{ShaderStage::HS, "StandardHS.hlsl", &m_hsStandard}, {ShaderStage::DS, "StandardDS.hlsl", &m_dsStandard},
-			{ShaderStage::VS, "TerrainVS.hlsl", &m_vsTerrain}, {ShaderStage::PS, "TerrainPS.hlsl", &m_psTerrain},
-			{ShaderStage::VS, "GrassVS.hlsl", &m_vsGrass}, {ShaderStage::PS, "GrassPS.hlsl", &m_psGrass},
-			{ShaderStage::VS, "WaterVS.hlsl", &m_vsWater}, {ShaderStage::PS, "WaterPS.hlsl", &m_psWater},
-			{ShaderStage::PS, "TAAPS.hlsl", &m_psTAA}, {ShaderStage::PS, "SSRPS.hlsl", &m_psSSR},
-			{ShaderStage::PS, "SubsurfacePS.hlsl", &m_psSubsurface},
-			{ShaderStage::PS, "MotionBlurPS.hlsl", &m_psMotionBlur},
-			{ShaderStage::VS, "ShadowParaboloidVS.hlsl", &m_vsShadowParaboloid}};
+		const ShaderEntry shaderTable[] = {{ShaderStage::VS, "StandardVS.hlsl", &m_shaders.vsStandard},
+			{ShaderStage::PS, "StandardPS.hlsl", &m_shaders.psStandard},
+			{ShaderStage::VS, "ShadowVS.hlsl", &m_shaders.vsShadow},
+			{ShaderStage::VS, "FullscreenVS.hlsl", &m_shaders.vsFullscreen},
+			{ShaderStage::PS, "SkyPS.hlsl", &m_shaders.psSky}, {ShaderStage::PS, "SSAOPS.hlsl", &m_shaders.psSSAO},
+			{ShaderStage::PS, "SSAOBlurPS.hlsl", &m_shaders.psSSAOBlur},
+			{ShaderStage::PS, "BloomPrefilterPS.hlsl", &m_shaders.psBloomPrefilter},
+			{ShaderStage::PS, "BloomDownsamplePS.hlsl", &m_shaders.psBloomDownsample},
+			{ShaderStage::PS, "BloomUpsamplePS.hlsl", &m_shaders.psBloomUpsample},
+			{ShaderStage::PS, "TonemapPS.hlsl", &m_shaders.psTonemap},
+			{ShaderStage::PS, "LocalExposureLumaPS.hlsl", &m_shaders.psLocalExposureLuma},
+			{ShaderStage::PS, "LocalExposureDownPS.hlsl", &m_shaders.psLocalExposureDown},
+			{ShaderStage::PS, "FXAAPS.hlsl", &m_shaders.psFXAA},
+			{ShaderStage::PS, "DepthCutoutPS.hlsl", &m_shaders.psDepthCutout},
+			{ShaderStage::PS, "ShadowCutoutPS.hlsl", &m_shaders.psShadowCutout},
+			{ShaderStage::PS, "GBufferPS.hlsl", &m_shaders.psGBuffer},
+			{ShaderStage::PS, "DeferredLightingPS.hlsl", &m_shaders.psDeferredLighting},
+			{ShaderStage::VS, "DecalVS.hlsl", &m_shaders.vsDecal},
+			{ShaderStage::PS, "DecalPS.hlsl", &m_shaders.psDecal},
+			{ShaderStage::HS, "StandardHS.hlsl", &m_shaders.hsStandard},
+			{ShaderStage::DS, "StandardDS.hlsl", &m_shaders.dsStandard},
+			{ShaderStage::VS, "TerrainVS.hlsl", &m_shaders.vsTerrain},
+			{ShaderStage::PS, "TerrainPS.hlsl", &m_shaders.psTerrain},
+			{ShaderStage::VS, "GrassVS.hlsl", &m_shaders.vsGrass},
+			{ShaderStage::PS, "GrassPS.hlsl", &m_shaders.psGrass},
+			{ShaderStage::VS, "WaterVS.hlsl", &m_shaders.vsWater},
+			{ShaderStage::PS, "WaterPS.hlsl", &m_shaders.psWater}, {ShaderStage::PS, "TAAPS.hlsl", &m_shaders.psTAA},
+			{ShaderStage::PS, "SSRPS.hlsl", &m_shaders.psSSR},
+			{ShaderStage::PS, "SubsurfacePS.hlsl", &m_shaders.psSubsurface},
+			{ShaderStage::PS, "MotionBlurPS.hlsl", &m_shaders.psMotionBlur},
+			{ShaderStage::VS, "ShadowParaboloidVS.hlsl", &m_shaders.vsShadowParaboloid}};
 
 		constexpr size_t shaderCount = std::size(shaderTable);
 		for (size_t i = 0; i < shaderCount; ++i)
@@ -135,20 +143,20 @@ namespace df::renderer
 			}
 		}
 
-		if (m_vsStandard)
+		if (m_shaders.vsStandard)
 		{
-			auto layoutRes = m_device.createInputLayout(inputElements, m_vsStandard->getBytecode());
-			if (layoutRes.isOk()) m_inputLayout = *layoutRes;
+			auto layoutRes = m_device.createInputLayout(inputElements, m_shaders.vsStandard->getBytecode());
+			if (layoutRes.isOk()) m_shaders.inputLayout = *layoutRes;
 		}
-		if (m_vsShadow)
+		if (m_shaders.vsShadow)
 		{
-			auto shadowLayoutRes = m_device.createInputLayout(inputElements, m_vsShadow->getBytecode());
-			if (shadowLayoutRes.isOk()) m_inputLayoutShadow = *shadowLayoutRes;
+			auto shadowLayoutRes = m_device.createInputLayout(inputElements, m_shaders.vsShadow->getBytecode());
+			if (shadowLayoutRes.isOk()) m_shaders.inputLayoutShadow = *shadowLayoutRes;
 		}
-		if (m_vsShadowParaboloid)
+		if (m_shaders.vsShadowParaboloid)
 		{
-			auto paraLayoutRes = m_device.createInputLayout(inputElements, m_vsShadowParaboloid->getBytecode());
-			if (paraLayoutRes.isOk()) m_inputLayoutShadowParaboloid = *paraLayoutRes;
+			auto paraLayoutRes = m_device.createInputLayout(inputElements, m_shaders.vsShadowParaboloid->getBytecode());
+			if (paraLayoutRes.isOk()) m_shaders.inputLayoutShadowParaboloid = *paraLayoutRes;
 		}
 
 		// Milestone 2: 3D Froxel Volumetric Fog Textures (160x90x64 R16G16B16A16_FLOAT)
@@ -159,13 +167,13 @@ namespace df::renderer
 		froxelDesc.format = rhi::PixelFormat::R16G16B16A16_FLOAT;
 		froxelDesc.bindFlags = rhi::BufferBindFlags::ShaderResource | rhi::BufferBindFlags::UnorderedAccess;
 		auto fRawRes = m_device.createTexture(froxelDesc);
-		if (fRawRes.isOk()) m_volumetricFogRaw = *fRawRes;
+		if (fRawRes.isOk()) m_targets.volumetricFogRaw = *fRawRes;
 		auto fHist0Res = m_device.createTexture(froxelDesc);
-		if (fHist0Res.isOk()) m_volumetricFogHistory[0] = *fHist0Res;
+		if (fHist0Res.isOk()) m_targets.volumetricFogHistory[0] = *fHist0Res;
 		auto fHist1Res = m_device.createTexture(froxelDesc);
-		if (fHist1Res.isOk()) m_volumetricFogHistory[1] = *fHist1Res;
+		if (fHist1Res.isOk()) m_targets.volumetricFogHistory[1] = *fHist1Res;
 		auto fIntRes = m_device.createTexture(froxelDesc);
-		if (fIntRes.isOk()) m_volumetricFogIntegrated = *fIntRes;
+		if (fIntRes.isOk()) m_targets.volumetricFogIntegrated = *fIntRes;
 
 		// Milestone 1 (Tier 2/3): DDGI Radiance & Depth Atlases
 		rhi::GpuTextureDesc ddgiRadDesc{};
@@ -174,12 +182,12 @@ namespace df::renderer
 		ddgiRadDesc.format = rhi::PixelFormat::R16G16B16A16_FLOAT;
 		ddgiRadDesc.bindFlags = rhi::BufferBindFlags::ShaderResource | rhi::BufferBindFlags::UnorderedAccess;
 		auto ddgiRadRes = m_device.createTexture(ddgiRadDesc);
-		if (ddgiRadRes.isOk()) m_ddgiRadianceAtlas = *ddgiRadRes;
+		if (ddgiRadRes.isOk()) m_ddgi.radianceAtlas = *ddgiRadRes;
 
 		rhi::GpuTextureDesc ddgiRadHistDesc = ddgiRadDesc;
 		ddgiRadHistDesc.bindFlags = rhi::BufferBindFlags::ShaderResource;
 		auto ddgiRadHistRes = m_device.createTexture(ddgiRadHistDesc);
-		if (ddgiRadHistRes.isOk()) m_ddgiRadianceHistory = *ddgiRadHistRes;
+		if (ddgiRadHistRes.isOk()) m_ddgi.radianceHistory = *ddgiRadHistRes;
 
 		rhi::GpuTextureDesc ddgiDepthDesc{};
 		ddgiDepthDesc.width = 512;
@@ -187,50 +195,50 @@ namespace df::renderer
 		ddgiDepthDesc.format = rhi::PixelFormat::R16G16_FLOAT;
 		ddgiDepthDesc.bindFlags = rhi::BufferBindFlags::ShaderResource | rhi::BufferBindFlags::UnorderedAccess;
 		auto ddgiDepthRes = m_device.createTexture(ddgiDepthDesc);
-		if (ddgiDepthRes.isOk()) m_ddgiDepthAtlas = *ddgiDepthRes;
+		if (ddgiDepthRes.isOk()) m_ddgi.depthAtlas = *ddgiDepthRes;
 
 		rhi::GpuTextureDesc ddgiDepthHistDesc = ddgiDepthDesc;
 		ddgiDepthHistDesc.bindFlags = rhi::BufferBindFlags::ShaderResource;
 		auto ddgiDepthHistRes = m_device.createTexture(ddgiDepthHistDesc);
-		if (ddgiDepthHistRes.isOk()) m_ddgiDepthHistory = *ddgiDepthHistRes;
-		m_ddgiHistoryValid = false;
+		if (ddgiDepthHistRes.isOk()) m_ddgi.depthHistory = *ddgiDepthHistRes;
+		m_ddgi.historyValid = false;
 
 		// Debug Line Shaders & Dynamic Vertex Buffer (Phase 8)
 		auto vsDebugLineRes = m_shaderLibrary.getOrCreateVertexShader("DebugLineVS.hlsl");
 		if (vsDebugLineRes.isOk())
 		{
-			m_vsDebugLine = *vsDebugLineRes;
+			m_shaders.vsDebugLine = *vsDebugLineRes;
 			const std::vector<rhi::InputElementDesc> debugLineElements = {
 				{"POSITION", 0, rhi::PixelFormat::R32G32B32_FLOAT, 0, 0, false},
 				{"COLOR", 0, rhi::PixelFormat::R32G32B32A32_FLOAT, 0, 12, false}};
-			auto dlLayoutRes = m_device.createInputLayout(debugLineElements, m_vsDebugLine->getBytecode());
-			if (dlLayoutRes.isOk()) m_inputLayoutDebugLine = *dlLayoutRes;
+			auto dlLayoutRes = m_device.createInputLayout(debugLineElements, m_shaders.vsDebugLine->getBytecode());
+			if (dlLayoutRes.isOk()) m_shaders.inputLayoutDebugLine = *dlLayoutRes;
 		}
 		auto psDebugLineRes = m_shaderLibrary.getOrCreatePixelShader("DebugLinePS.hlsl");
-		if (psDebugLineRes.isOk()) m_psDebugLine = *psDebugLineRes;
+		if (psDebugLineRes.isOk()) m_shaders.psDebugLine = *psDebugLineRes;
 
-		m_vbDebugLinesCapacity = 4096;
+		m_drawCache.debugLinesVertexCapacity = 4096;
 		rhi::GpuBufferDesc vbDebugDesc{};
-		vbDebugDesc.size = m_vbDebugLinesCapacity * sizeof(DebugVertex);
+		vbDebugDesc.size = m_drawCache.debugLinesVertexCapacity * sizeof(DebugVertex);
 		vbDebugDesc.usage = rhi::BufferUsage::Dynamic;
 		vbDebugDesc.bindFlags = rhi::BufferBindFlags::VertexBuffer;
 		auto vbDebugRes = m_device.createBuffer(vbDebugDesc);
-		if (vbDebugRes.isOk()) m_vbDebugLines = *vbDebugRes;
+		if (vbDebugRes.isOk()) m_drawCache.debugLinesVertexBuffer = *vbDebugRes;
 
-		m_cachedBatches.reserve(256);
-		m_cachedInstances.reserve(16384);
-		m_cachedDrawItems.reserve(16384);
-		m_cachedTransparentMeshes.reserve(256);
-		m_gpuInstanceBufferCapacity = 16384;
+		m_drawCache.batches.reserve(256);
+		m_drawCache.instances.reserve(16384);
+		m_drawCache.drawItems.reserve(16384);
+		m_drawCache.transparentMeshes.reserve(256);
+		m_drawCache.gpuInstanceBufferCapacity = 16384;
 		rhi::GpuBufferDesc instBufDesc{};
-		instBufDesc.size = m_gpuInstanceBufferCapacity * sizeof(InstanceData);
+		instBufDesc.size = m_drawCache.gpuInstanceBufferCapacity * sizeof(InstanceData);
 		instBufDesc.usage = rhi::BufferUsage::Default;
 		instBufDesc.bindFlags = rhi::BufferBindFlags::ShaderResource;
 		instBufDesc.structureByteStride = sizeof(InstanceData);
 		auto instBufRes = m_device.createBuffer(instBufDesc);
-		if (instBufRes.isOk()) m_gpuInstanceBuffer = *instBufRes;
+		if (instBufRes.isOk()) m_drawCache.gpuInstanceBuffer = *instBufRes;
 
-		m_grassBladeMesh = createGpuMesh(createGrassBladeMesh(5));
+		m_resources.grassBladeMesh = createGpuMesh(createGrassBladeMesh(5));
 
 		// 10. Default 1x1 Textures (Fix B4: defaultMRPix has R=1, G=1, B=1 so untextured factors scale cleanly)
 		rhi::GpuTextureDesc tex1x1{};
@@ -241,19 +249,19 @@ namespace df::renderer
 
 		const uint32_t whitePix = 0xFFFFFFFF;
 		auto wTex = m_device.createTexture(tex1x1, &whitePix);
-		if (wTex.isOk()) m_whiteTexture = *wTex;
+		if (wTex.isOk()) m_defaults.whiteTexture = *wTex;
 
 		const uint32_t flatNormPix = 0xFFFF8080; // RGBA = 128, 128, 255, 255
 		auto nTex = m_device.createTexture(tex1x1, &flatNormPix);
-		if (nTex.isOk()) m_flatNormalTexture = *nTex;
+		if (nTex.isOk()) m_defaults.flatNormalTexture = *nTex;
 
 		const uint32_t defaultMRPix = 0xFFFFFFFF; // RGBA = 255, 255, 255, 255 (AO=1, Rough=1, Metal=1)
 		auto mrTex = m_device.createTexture(tex1x1, &defaultMRPix);
-		if (mrTex.isOk()) m_defaultMRTexture = *mrTex;
+		if (mrTex.isOk()) m_defaults.defaultMRTexture = *mrTex;
 
 		const uint32_t blackPix = 0xFF000000;
 		auto bTex = m_device.createTexture(tex1x1, &blackPix);
-		if (bTex.isOk()) m_blackTexture = *bTex;
+		if (bTex.isOk()) m_defaults.blackTexture = *bTex;
 
 		// 10b. Generate 2D Split-Sum GGX BRDF LUT
 		reportInitProgress(0.84f, "Renderer Targets", "Content/Baked/BrdfLut.dds");
@@ -266,34 +274,34 @@ namespace df::renderer
 		shadowDesc.format = rhi::PixelFormat::D32_FLOAT;
 		shadowDesc.bindFlags = rhi::BufferBindFlags::DepthStencil | rhi::BufferBindFlags::ShaderResource;
 		auto shadowRes = m_device.createTexture(shadowDesc);
-		if (shadowRes.isOk()) m_shadowMapTexture = *shadowRes;
+		if (shadowRes.isOk()) m_targets.shadowMapTexture = *shadowRes;
 		m_shadowAtlasAllocator.initialize(kShadowMapResolution, kShadowMapResolution);
 
 		// 12. Seed Builtin Meshes
 		auto cubeData = createCubeMesh(1.0f);
 		auto cubeGpu = createGpuMesh(cubeData);
-		m_meshCache[""] = cubeGpu;
-		m_meshCache["Cube"] = cubeGpu;
-		m_meshCache["cube"] = cubeGpu;
-		m_meshCache["cube.obj"] = cubeGpu;
-		m_meshCache["builtin:cube"] = cubeGpu;
-		m_meshCache["/engine/Content/cube.obj"] = cubeGpu;
+		m_resources.meshes[""] = cubeGpu;
+		m_resources.meshes["Cube"] = cubeGpu;
+		m_resources.meshes["cube"] = cubeGpu;
+		m_resources.meshes["cube.obj"] = cubeGpu;
+		m_resources.meshes["builtin:cube"] = cubeGpu;
+		m_resources.meshes["/engine/Content/cube.obj"] = cubeGpu;
 
 		auto sphereData = createSphereMesh(0.5f, 16, 32);
 		auto sphereGpu = createGpuMesh(sphereData);
-		m_meshCache["Sphere"] = sphereGpu;
-		m_meshCache["sphere"] = sphereGpu;
-		m_meshCache["sphere.obj"] = sphereGpu;
-		m_meshCache["builtin:sphere"] = sphereGpu;
-		m_meshCache["/engine/Content/sphere.obj"] = sphereGpu;
+		m_resources.meshes["Sphere"] = sphereGpu;
+		m_resources.meshes["sphere"] = sphereGpu;
+		m_resources.meshes["sphere.obj"] = sphereGpu;
+		m_resources.meshes["builtin:sphere"] = sphereGpu;
+		m_resources.meshes["/engine/Content/sphere.obj"] = sphereGpu;
 
 		auto planeData = createPlaneMesh(1.0f, 1.0f);
 		auto planeGpu = createGpuMesh(planeData);
-		m_meshCache["Plane"] = planeGpu;
-		m_meshCache["plane"] = planeGpu;
-		m_meshCache["plane.obj"] = planeGpu;
-		m_meshCache["builtin:plane"] = planeGpu;
-		m_meshCache["/engine/Content/plane.obj"] = planeGpu;
+		m_resources.meshes["Plane"] = planeGpu;
+		m_resources.meshes["plane"] = planeGpu;
+		m_resources.meshes["plane.obj"] = planeGpu;
+		m_resources.meshes["builtin:plane"] = planeGpu;
+		m_resources.meshes["/engine/Content/plane.obj"] = planeGpu;
 
 		// Unit billboard quad for particles: XY [-0.5, 0.5] facing -Z
 		MeshData quadData;
@@ -303,7 +311,7 @@ namespace df::renderer
 		quadData.vertices.push_back({{0.5f, 0.5f, 0.0f}, {0.0f, 0.0f, -1.0f}, {1.0f, 0.0f}, {1.0f, 0.0f, 0.0f, 1.0f}});
 		quadData.vertices.push_back({{-0.5f, 0.5f, 0.0f}, {0.0f, 0.0f, -1.0f}, {0.0f, 0.0f}, {1.0f, 0.0f, 0.0f, 1.0f}});
 		quadData.indices = {0, 1, 2, 0, 2, 3};
-		m_billboardQuadMesh = createGpuMesh(quadData);
+		m_defaults.billboardQuadMesh = createGpuMesh(quadData);
 
 		reportInitProgress(0.95f, "Renderer Targets", "Render pipelines & framebuffers");
 		buildDefaultPipelines();

@@ -9,8 +9,8 @@ namespace df::renderer
 	void SceneRenderer::passGBuffer(const RenderScene& scene)
 	{
 		DF_PROFILE_SCOPE("passGBuffer");
-		if (!m_depthTexture || !m_albedoMetallicTexture || !m_normalRoughnessTexture || !m_gbufferEmissiveAOTexture ||
-			!m_entityIdTexture || !m_psGBuffer)
+		if (!m_targets.depthTexture || !m_targets.albedoMetallicTexture || !m_targets.normalRoughnessTexture ||
+			!m_targets.gbufferEmissiveAOTexture || !m_targets.entityIdTexture || !m_shaders.psGBuffer)
 		{
 			return;
 		}
@@ -19,31 +19,32 @@ namespace df::renderer
 			scene.environment.ambientColor.y * scene.environment.skyIntensity * 0.38f,
 			scene.environment.ambientColor.z * scene.environment.skyIntensity * 0.44f, 1.0f);
 
-		m_context->clearDepthStencil(m_depthTexture, 0.0f, 0);
-		if (m_hdrTexture) m_context->clearRenderTarget(m_hdrTexture, envClearColor);
-		m_context->clearRenderTarget(m_entityIdTexture, Color(0.0f, 0.0f, 0.0f, 0.0f));
-		m_context->clearRenderTarget(m_albedoMetallicTexture, Color(0.0f, 0.0f, 0.0f, 0.0f));
-		m_context->clearRenderTarget(m_normalRoughnessTexture, Color(0.5f, 0.5f, 1.0f, 0.0f));
-		m_context->clearRenderTarget(m_gbufferEmissiveAOTexture, Color(0.0f, 0.0f, 0.0f, 1.0f));
-		if (m_velocityTexture) m_context->clearRenderTarget(m_velocityTexture, Color(0.0f, 0.0f, 0.0f, 0.0f));
+		m_context->clearDepthStencil(m_targets.depthTexture, 0.0f, 0);
+		if (m_targets.hdrTexture) m_context->clearRenderTarget(m_targets.hdrTexture, envClearColor);
+		m_context->clearRenderTarget(m_targets.entityIdTexture, Color(0.0f, 0.0f, 0.0f, 0.0f));
+		m_context->clearRenderTarget(m_targets.albedoMetallicTexture, Color(0.0f, 0.0f, 0.0f, 0.0f));
+		m_context->clearRenderTarget(m_targets.normalRoughnessTexture, Color(0.5f, 0.5f, 1.0f, 0.0f));
+		m_context->clearRenderTarget(m_targets.gbufferEmissiveAOTexture, Color(0.0f, 0.0f, 0.0f, 1.0f));
+		if (m_targets.velocityTexture)
+			m_context->clearRenderTarget(m_targets.velocityTexture, Color(0.0f, 0.0f, 0.0f, 0.0f));
 
-		std::shared_ptr<rhi::IGpuTexture> rtvs[] = {m_albedoMetallicTexture, m_normalRoughnessTexture,
-			m_gbufferEmissiveAOTexture, m_entityIdTexture, m_velocityTexture};
-		m_context->setRenderTargets(std::span(rtvs), m_depthTexture);
+		std::shared_ptr<rhi::IGpuTexture> rtvs[] = {m_targets.albedoMetallicTexture, m_targets.normalRoughnessTexture,
+			m_targets.gbufferEmissiveAOTexture, m_targets.entityIdTexture, m_targets.velocityTexture};
+		m_context->setRenderTargets(std::span(rtvs), m_targets.depthTexture);
 
 		rhi::Viewport fullVp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
 		m_context->setViewport(fullVp);
 
-		bool useTessellation = scene.environment.enableTessellation && m_hsStandard && m_dsStandard;
+		bool useTessellation = scene.environment.enableTessellation && m_shaders.hsStandard && m_shaders.dsStandard;
 		m_context->setPrimitiveTopology(
 			useTessellation ? rhi::PrimitiveTopology::PatchList3ControlPoints : rhi::PrimitiveTopology::TriangleList);
-		if (m_inputLayout) m_context->setInputLayout(m_inputLayout);
-		if (m_vsStandard) m_context->setVertexShader(m_vsStandard);
-		m_context->setPixelShader(m_psGBuffer);
+		if (m_shaders.inputLayout) m_context->setInputLayout(m_shaders.inputLayout);
+		if (m_shaders.vsStandard) m_context->setVertexShader(m_shaders.vsStandard);
+		m_context->setPixelShader(m_shaders.psGBuffer);
 		if (useTessellation)
 		{
-			m_context->setHullShader(m_hsStandard);
-			m_context->setDomainShader(m_dsStandard);
+			m_context->setHullShader(m_shaders.hsStandard);
+			m_context->setDomainShader(m_shaders.dsStandard);
 		}
 		else
 		{
@@ -51,29 +52,30 @@ namespace df::renderer
 			m_context->setDomainShader(nullptr);
 		}
 
-		if (m_rsSolid) m_context->setRasterizerState(m_rsSolid);
-		if (m_dssOpaque) m_context->setDepthStencilState(m_dssOpaque, 0);
+		if (m_states.rsSolid) m_context->setRasterizerState(m_states.rsSolid);
+		if (m_states.dssOpaque) m_context->setDepthStencilState(m_states.dssOpaque, 0);
 		m_context->setBlendState(nullptr);
 
-		if (m_samplerLinearWrap) m_context->setSamplerPS(DF_SLOT_SMP_LINEAR_WRAP, m_samplerLinearWrap);
-		if (m_samplerAnisoWrap) m_context->setSamplerPS(DF_SLOT_SMP_ANISO_WRAP, m_samplerAnisoWrap);
-		if (m_samplerLinearClamp) m_context->setSamplerPS(DF_SLOT_SMP_LINEAR_CLAMP, m_samplerLinearClamp);
-		if (m_samplerPointClamp) m_context->setSamplerPS(DF_SLOT_SMP_POINT_CLAMP, m_samplerPointClamp);
+		if (m_states.samplerLinearWrap) m_context->setSamplerPS(DF_SLOT_SMP_LINEAR_WRAP, m_states.samplerLinearWrap);
+		if (m_states.samplerAnisoWrap) m_context->setSamplerPS(DF_SLOT_SMP_ANISO_WRAP, m_states.samplerAnisoWrap);
+		if (m_states.samplerLinearClamp) m_context->setSamplerPS(DF_SLOT_SMP_LINEAR_CLAMP, m_states.samplerLinearClamp);
+		if (m_states.samplerPointClamp) m_context->setSamplerPS(DF_SLOT_SMP_POINT_CLAMP, m_states.samplerPointClamp);
 
-		if (m_whiteTexture)
+		if (m_defaults.whiteTexture)
 		{
-			m_context->setShaderResourcePS(DF_SLOT_TEX_ALBEDO, m_whiteTexture);
-			m_context->setShaderResourcePS(DF_SLOT_TEX_OCCLUSION, m_whiteTexture);
+			m_context->setShaderResourcePS(DF_SLOT_TEX_ALBEDO, m_defaults.whiteTexture);
+			m_context->setShaderResourcePS(DF_SLOT_TEX_OCCLUSION, m_defaults.whiteTexture);
 		}
-		if (m_flatNormalTexture)
+		if (m_defaults.flatNormalTexture)
 		{
-			m_context->setShaderResourcePS(DF_SLOT_TEX_NORMAL, m_flatNormalTexture);
-			m_context->setShaderResourcePS(DF_SLOT_TEX_DETAIL, m_flatNormalTexture);
+			m_context->setShaderResourcePS(DF_SLOT_TEX_NORMAL, m_defaults.flatNormalTexture);
+			m_context->setShaderResourcePS(DF_SLOT_TEX_DETAIL, m_defaults.flatNormalTexture);
 		}
-		if (m_defaultMRTexture) m_context->setShaderResourcePS(DF_SLOT_TEX_METALLIC_ROUGHNESS, m_defaultMRTexture);
-		if (m_blackTexture) m_context->setShaderResourcePS(DF_SLOT_TEX_EMISSIVE, m_blackTexture);
+		if (m_defaults.defaultMRTexture)
+			m_context->setShaderResourcePS(DF_SLOT_TEX_METALLIC_ROUGHNESS, m_defaults.defaultMRTexture);
+		if (m_defaults.blackTexture) m_context->setShaderResourcePS(DF_SLOT_TEX_EMISSIVE, m_defaults.blackTexture);
 
-		m_cachedDrawItems.clear();
+		m_drawCache.drawItems.clear();
 
 		for (const auto& mesh : scene.meshes)
 		{
@@ -144,7 +146,7 @@ namespace df::renderer
 						item.sortKey = DrawItem::makeSortKey(subLayer, item.shaderVariantId, item.materialId,
 							item.meshId, mesh.distanceToCamera);
 
-						m_cachedDrawItems.push_back(item);
+						m_drawCache.drawItems.push_back(item);
 					}
 				}
 				else
@@ -169,41 +171,41 @@ namespace df::renderer
 					item.sortKey = DrawItem::makeSortKey(mesh.layer, item.shaderVariantId, item.materialId, item.meshId,
 						mesh.distanceToCamera);
 
-					m_cachedDrawItems.push_back(item);
+					m_drawCache.drawItems.push_back(item);
 				}
 			}
 		}
 
-		if (!m_cachedDrawItems.empty())
+		if (!m_drawCache.drawItems.empty())
 		{
 			// Sort and batch directly in-place with zero per-frame allocations
-			std::sort(m_cachedDrawItems.begin(), m_cachedDrawItems.end());
+			std::sort(m_drawCache.drawItems.begin(), m_drawCache.drawItems.end());
 
-			batchDrawItems(m_cachedDrawItems, m_cachedInstances, m_cachedBatches);
-			m_batchCount += static_cast<uint32_t>(m_cachedBatches.size());
-			m_instanceCount += static_cast<uint32_t>(m_cachedInstances.size());
+			batchDrawItems(m_drawCache.drawItems, m_drawCache.instances, m_drawCache.batches);
+			m_stats.batchCount += static_cast<uint32_t>(m_drawCache.batches.size());
+			m_stats.instanceCount += static_cast<uint32_t>(m_drawCache.instances.size());
 
-			if (!m_cachedInstances.empty() && m_gpuInstanceBuffer)
+			if (!m_drawCache.instances.empty() && m_drawCache.gpuInstanceBuffer)
 			{
-				if (m_cachedInstances.size() > m_gpuInstanceBufferCapacity)
+				if (m_drawCache.instances.size() > m_drawCache.gpuInstanceBufferCapacity)
 				{
-					m_gpuInstanceBufferCapacity = static_cast<uint32_t>(m_cachedInstances.size() * 2);
+					m_drawCache.gpuInstanceBufferCapacity = static_cast<uint32_t>(m_drawCache.instances.size() * 2);
 					rhi::GpuBufferDesc instBufDesc{};
-					instBufDesc.size = m_gpuInstanceBufferCapacity * sizeof(InstanceData);
+					instBufDesc.size = m_drawCache.gpuInstanceBufferCapacity * sizeof(InstanceData);
 					instBufDesc.usage = rhi::BufferUsage::Default;
 					instBufDesc.bindFlags = rhi::BufferBindFlags::ShaderResource;
 					instBufDesc.structureByteStride = sizeof(InstanceData);
 					auto instBufRes = m_device.createBuffer(instBufDesc);
-					if (instBufRes.isOk()) m_gpuInstanceBuffer = *instBufRes;
+					if (instBufRes.isOk()) m_drawCache.gpuInstanceBuffer = *instBufRes;
 				}
-				m_context->updateSubresource(m_gpuInstanceBuffer, m_cachedInstances.data(),
-					m_cachedInstances.size() * sizeof(InstanceData));
+				m_context->updateSubresource(m_drawCache.gpuInstanceBuffer, m_drawCache.instances.data(),
+					m_drawCache.instances.size() * sizeof(InstanceData));
 			}
 
 			const rhi::IGpuBuffer* lastVB = nullptr;
 			const rhi::IGpuBuffer* lastIB = nullptr;
 
-			for (const auto& batch : m_cachedBatches)
+			for (const auto& batch : m_drawCache.batches)
 			{
 				const GpuMesh* gpuMesh = batch.resolvedMesh;
 				if (!gpuMesh || !gpuMesh->vertexBuffer || !gpuMesh->indexBuffer || batch.indexCount == 0) continue;
@@ -213,32 +215,33 @@ namespace df::renderer
 				{
 					if (mat->isTwoSided() || mat->getCullMode() == rhi::CullMode::None)
 					{
-						m_context->setRasterizerState(m_rsCullNone);
+						m_context->setRasterizerState(m_states.rsCullNone);
 					}
 					else
 					{
-						m_context->setRasterizerState(m_rsSolid);
+						m_context->setRasterizerState(m_states.rsSolid);
 					}
 
-					if (m_cbMaterial)
+					if (m_cb.material)
 					{
 						CBPerMaterial matData = mat->getBufferData();
-						m_context->updateSubresource(m_cbMaterial, &matData, sizeof(CBPerMaterial));
-						m_context->setConstantBufferPS(DF_SLOT_CB_PER_MATERIAL, m_cbMaterial);
-						m_context->setConstantBufferVS(DF_SLOT_CB_PER_MATERIAL, m_cbMaterial);
+						m_context->updateSubresource(m_cb.material, &matData, sizeof(CBPerMaterial));
+						m_context->setConstantBufferPS(DF_SLOT_CB_PER_MATERIAL, m_cb.material);
+						m_context->setConstantBufferVS(DF_SLOT_CB_PER_MATERIAL, m_cb.material);
 						if (useTessellation)
 						{
-							m_context->setConstantBufferDS(DF_SLOT_CB_PER_MATERIAL, m_cbMaterial);
+							m_context->setConstantBufferDS(DF_SLOT_CB_PER_MATERIAL, m_cb.material);
 						}
 					}
 
-					auto albedoTex = mat->getAlbedoTexture() ? mat->getAlbedoTexture() : m_whiteTexture;
-					auto normalTex = mat->getNormalTexture() ? mat->getNormalTexture() : m_flatNormalTexture;
-					auto mrTex =
-						mat->getMetallicRoughnessTexture() ? mat->getMetallicRoughnessTexture() : m_defaultMRTexture;
-					auto emissiveTex = mat->getEmissiveTexture() ? mat->getEmissiveTexture() : m_blackTexture;
-					auto occlusionTex = mat->getOcclusionTexture() ? mat->getOcclusionTexture() : m_whiteTexture;
-					auto detailTex = mat->getDetailTexture() ? mat->getDetailTexture() : m_flatNormalTexture;
+					auto albedoTex = mat->getAlbedoTexture() ? mat->getAlbedoTexture() : m_defaults.whiteTexture;
+					auto normalTex = mat->getNormalTexture() ? mat->getNormalTexture() : m_defaults.flatNormalTexture;
+					auto mrTex = mat->getMetallicRoughnessTexture() ? mat->getMetallicRoughnessTexture()
+																	: m_defaults.defaultMRTexture;
+					auto emissiveTex = mat->getEmissiveTexture() ? mat->getEmissiveTexture() : m_defaults.blackTexture;
+					auto occlusionTex =
+						mat->getOcclusionTexture() ? mat->getOcclusionTexture() : m_defaults.whiteTexture;
+					auto detailTex = mat->getDetailTexture() ? mat->getDetailTexture() : m_defaults.flatNormalTexture;
 
 					if (albedoTex) m_context->setShaderResourcePS(DF_SLOT_TEX_ALBEDO, albedoTex);
 					if (normalTex) m_context->setShaderResourcePS(DF_SLOT_TEX_NORMAL, normalTex);
@@ -249,7 +252,7 @@ namespace df::renderer
 				}
 				else
 				{
-					m_context->setRasterizerState(m_rsSolid);
+					m_context->setRasterizerState(m_states.rsSolid);
 				}
 
 				if (gpuMesh->vertexBuffer.get() != lastVB)
@@ -263,12 +266,12 @@ namespace df::renderer
 					lastIB = gpuMesh->indexBuffer.get();
 				}
 
-				if (!useTessellation && batch.instanceCount > 1 && m_gpuInstanceBuffer)
+				if (!useTessellation && batch.instanceCount > 1 && m_drawCache.gpuInstanceBuffer)
 				{
-					m_context->setShaderResourceBufferVS(0, m_gpuInstanceBuffer);
+					m_context->setShaderResourceBufferVS(0, m_drawCache.gpuInstanceBuffer);
 
 					CBPerObject obj{};
-					const auto& firstInst = m_cachedInstances[batch.firstInstanceIndex];
+					const auto& firstInst = m_drawCache.instances[batch.firstInstanceIndex];
 					obj.worldMatrix = firstInst.world;
 					obj.invWorldMatrix = firstInst.invWorld;
 					obj.entityId = firstInst.entityId;
@@ -285,14 +288,14 @@ namespace df::renderer
 
 					m_context->drawIndexedInstanced(batch.indexCount, batch.instanceCount, batch.startIndexLocation,
 						batch.baseVertexLocation, 0);
-					m_drawCallCount++;
+					m_stats.drawCallCount++;
 				}
 				else
 				{
 					m_context->setShaderResourceBufferVS(0, nullptr);
 					for (uint32_t i = 0; i < batch.instanceCount; ++i)
 					{
-						const auto& inst = m_cachedInstances[batch.firstInstanceIndex + i];
+						const auto& inst = m_drawCache.instances[batch.firstInstanceIndex + i];
 
 						CBPerObject obj{};
 						obj.worldMatrix = inst.world;
@@ -315,7 +318,7 @@ namespace df::renderer
 						}
 
 						m_context->drawIndexed(batch.indexCount, batch.startIndexLocation, batch.baseVertexLocation);
-						m_drawCallCount++;
+						m_stats.drawCallCount++;
 					}
 				}
 			}
@@ -327,13 +330,13 @@ namespace df::renderer
 		m_context->setPrimitiveTopology(rhi::PrimitiveTopology::TriangleList);
 		m_context->setRenderTargets({}, nullptr);
 
-		if (scene.environment.enableContactShadows && m_depthCopyTexture && m_depthTexture)
+		if (scene.environment.enableContactShadows && m_targets.depthCopyTexture && m_targets.depthTexture)
 		{
 			auto* nativeCtx = static_cast<ID3D11DeviceContext*>(m_device.getNativeContext());
 			if (nativeCtx)
 			{
-				auto* dstRes = static_cast<ID3D11Resource*>(m_depthCopyTexture->getNativeHandle());
-				auto* srcRes = static_cast<ID3D11Resource*>(m_depthTexture->getNativeHandle());
+				auto* dstRes = static_cast<ID3D11Resource*>(m_targets.depthCopyTexture->getNativeHandle());
+				auto* srcRes = static_cast<ID3D11Resource*>(m_targets.depthTexture->getNativeHandle());
 				if (dstRes && srcRes)
 				{
 					nativeCtx->CopyResource(dstRes, srcRes);
@@ -345,47 +348,49 @@ namespace df::renderer
 	void SceneRenderer::passDeferredLighting(const RenderScene& scene)
 	{
 		DF_PROFILE_SCOPE("passDeferredLighting");
-		if (!m_hdrTexture || !m_vsFullscreen || !m_psDeferredLighting)
+		if (!m_targets.hdrTexture || !m_shaders.vsFullscreen || !m_shaders.psDeferredLighting)
 		{
 			return;
 		}
 
-		m_context->setRenderTargets({m_hdrTexture}, nullptr);
+		m_context->setRenderTargets({m_targets.hdrTexture}, nullptr);
 
 		rhi::Viewport fullVp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
 		m_context->setViewport(fullVp);
 
 		m_context->setPrimitiveTopology(rhi::PrimitiveTopology::TriangleList);
 		m_context->setInputLayout(nullptr);
-		m_context->setVertexShader(m_vsFullscreen);
-		m_context->setPixelShader(m_psDeferredLighting);
-		if (m_rsSolid) m_context->setRasterizerState(m_rsSolid);
+		m_context->setVertexShader(m_shaders.vsFullscreen);
+		m_context->setPixelShader(m_shaders.psDeferredLighting);
+		if (m_states.rsSolid) m_context->setRasterizerState(m_states.rsSolid);
 		m_context->setDepthStencilState(nullptr, 0);
 		m_context->setBlendState(nullptr);
 
-		if (m_samplerLinearWrap) m_context->setSamplerPS(DF_SLOT_SMP_LINEAR_WRAP, m_samplerLinearWrap);
-		if (m_samplerAnisoWrap) m_context->setSamplerPS(DF_SLOT_SMP_ANISO_WRAP, m_samplerAnisoWrap);
-		if (m_samplerLinearClamp) m_context->setSamplerPS(DF_SLOT_SMP_LINEAR_CLAMP, m_samplerLinearClamp);
-		if (m_samplerPointClamp) m_context->setSamplerPS(DF_SLOT_SMP_POINT_CLAMP, m_samplerPointClamp);
-		if (m_samplerShadow) m_context->setSamplerPS(DF_SLOT_SMP_SHADOW, m_samplerShadow);
+		if (m_states.samplerLinearWrap) m_context->setSamplerPS(DF_SLOT_SMP_LINEAR_WRAP, m_states.samplerLinearWrap);
+		if (m_states.samplerAnisoWrap) m_context->setSamplerPS(DF_SLOT_SMP_ANISO_WRAP, m_states.samplerAnisoWrap);
+		if (m_states.samplerLinearClamp) m_context->setSamplerPS(DF_SLOT_SMP_LINEAR_CLAMP, m_states.samplerLinearClamp);
+		if (m_states.samplerPointClamp) m_context->setSamplerPS(DF_SLOT_SMP_POINT_CLAMP, m_states.samplerPointClamp);
+		if (m_states.samplerShadow) m_context->setSamplerPS(DF_SLOT_SMP_SHADOW, m_states.samplerShadow);
 
-		if (m_depthTexture) m_context->setShaderResourcePS(DF_SLOT_TEX_DEPTH, m_depthTexture);
-		if (m_albedoMetallicTexture)
-			m_context->setShaderResourcePS(DF_SLOT_TEX_ALBEDO_METALLIC, m_albedoMetallicTexture);
-		if (m_normalRoughnessTexture)
-			m_context->setShaderResourcePS(DF_SLOT_TEX_NORMAL_ROUGHNESS, m_normalRoughnessTexture);
-		if (m_gbufferEmissiveAOTexture)
-			m_context->setShaderResourcePS(DF_SLOT_TEX_GBUFFER_EMISSIVE_AO, m_gbufferEmissiveAOTexture);
+		if (m_targets.depthTexture) m_context->setShaderResourcePS(DF_SLOT_TEX_DEPTH, m_targets.depthTexture);
+		if (m_targets.albedoMetallicTexture)
+			m_context->setShaderResourcePS(DF_SLOT_TEX_ALBEDO_METALLIC, m_targets.albedoMetallicTexture);
+		if (m_targets.normalRoughnessTexture)
+			m_context->setShaderResourcePS(DF_SLOT_TEX_NORMAL_ROUGHNESS, m_targets.normalRoughnessTexture);
+		if (m_targets.gbufferEmissiveAOTexture)
+			m_context->setShaderResourcePS(DF_SLOT_TEX_GBUFFER_EMISSIVE_AO, m_targets.gbufferEmissiveAOTexture);
 
-		bool ssaoActive = scene.environment.enableSSAO && m_ssaoBlurredTexture;
-		auto ssaoTex = ssaoActive ? m_ssaoBlurredTexture : m_whiteTexture;
+		bool ssaoActive = scene.environment.enableSSAO && m_targets.ssaoBlurredTexture;
+		auto ssaoTex = ssaoActive ? m_targets.ssaoBlurredTexture : m_defaults.whiteTexture;
 		if (ssaoTex) m_context->setShaderResourcePS(DF_SLOT_TEX_SSAO, ssaoTex);
 
-		if (m_shadowMapTexture) m_context->setShaderResourcePS(DF_SLOT_TEX_SHADOW_MAP, m_shadowMapTexture);
-		if (m_bufLights) m_context->setShaderResourceBufferPS(DF_SLOT_BUF_LIGHTS, m_bufLights);
-		if (m_bufClusterGrid) m_context->setShaderResourceBufferPS(DF_SLOT_BUF_CLUSTER_GRID, m_bufClusterGrid);
-		if (m_bufClusterLightIndices)
-			m_context->setShaderResourceBufferPS(DF_SLOT_BUF_CLUSTER_INDICES, m_bufClusterLightIndices);
+		if (m_targets.shadowMapTexture)
+			m_context->setShaderResourcePS(DF_SLOT_TEX_SHADOW_MAP, m_targets.shadowMapTexture);
+		if (m_lighting.lights) m_context->setShaderResourceBufferPS(DF_SLOT_BUF_LIGHTS, m_lighting.lights);
+		if (m_lighting.clusterGrid)
+			m_context->setShaderResourceBufferPS(DF_SLOT_BUF_CLUSTER_GRID, m_lighting.clusterGrid);
+		if (m_lighting.clusterLightIndices)
+			m_context->setShaderResourceBufferPS(DF_SLOT_BUF_CLUSTER_INDICES, m_lighting.clusterLightIndices);
 
 		std::shared_ptr<rhi::IGpuTexture> skyTex = scene.environment.skyboxTexture;
 		if (!skyTex && !scene.environment.skyboxTexturePath.empty())
@@ -394,45 +399,50 @@ namespace df::renderer
 		}
 		if (!skyTex)
 		{
-			skyTex = m_proceduralEnvIBLTexture ? m_proceduralEnvIBLTexture : m_blackTexture;
+			skyTex =
+				m_environment.proceduralEnvIBLTexture ? m_environment.proceduralEnvIBLTexture : m_defaults.blackTexture;
 		}
 		if (skyTex) m_context->setShaderResourcePS(DF_SLOT_TEX_SKY_EQUIRECT, skyTex);
 
-		const bool useExplicitSkyboxIBL = m_cachedBakedProbePath.empty() &&
-										  scene.environment.skyType == SkyType::SkyboxTexture &&
-										  skyTex != m_proceduralEnvIBLTexture && skyTex != m_blackTexture;
+		const bool useExplicitSkyboxIBL =
+			m_environment.cachedBakedProbePath.empty() && scene.environment.skyType == SkyType::SkyboxTexture &&
+			skyTex != m_environment.proceduralEnvIBLTexture && skyTex != m_defaults.blackTexture;
 
 		auto specProbe =
 			useExplicitSkyboxIBL
 				? skyTex
-				: (m_specularIBLTexture ? m_specularIBLTexture
-										: (m_proceduralEnvIBLTexture ? m_proceduralEnvIBLTexture : skyTex));
+				: (m_environment.specularIBLTexture
+						  ? m_environment.specularIBLTexture
+						  : (m_environment.proceduralEnvIBLTexture ? m_environment.proceduralEnvIBLTexture : skyTex));
 		if (specProbe) m_context->setShaderResourcePS(DF_SLOT_TEX_SPECULAR_IBL, specProbe);
 
-		auto irradProbe = useExplicitSkyboxIBL ? skyTex : (m_irradianceIBLTexture ? m_irradianceIBLTexture : specProbe);
+		auto irradProbe = useExplicitSkyboxIBL
+							  ? skyTex
+							  : (m_environment.irradianceIBLTexture ? m_environment.irradianceIBLTexture : specProbe);
 		if (irradProbe) m_context->setShaderResourcePS(DF_SLOT_TEX_IRRADIANCE_IBL, irradProbe);
 
-		if (m_brdfLutTexture) m_context->setShaderResourcePS(DF_SLOT_TEX_BRDF_LUT, m_brdfLutTexture);
+		if (m_environment.brdfLutTexture)
+			m_context->setShaderResourcePS(DF_SLOT_TEX_BRDF_LUT, m_environment.brdfLutTexture);
 
 		// Bind SSR Texture (slot 24) and CBSSR (slot 7)
-		if (m_ssrTexture) m_context->setShaderResourcePS(DF_SLOT_TEX_SSR, m_ssrTexture);
-		if (m_cbSSR) m_context->setConstantBufferPS(DF_SLOT_CB_SSR, m_cbSSR);
+		if (m_targets.ssrTexture) m_context->setShaderResourcePS(DF_SLOT_TEX_SSR, m_targets.ssrTexture);
+		if (m_cb.ssr) m_context->setConstantBufferPS(DF_SLOT_CB_SSR, m_cb.ssr);
 
 		// Bind DDGI Irradiance & Depth Atlases (slots 26, 27) and CBDDGI (slot 8)
-		if (m_ddgiRadianceAtlas) m_context->setShaderResourcePS(DF_SLOT_TEX_DDGI_IRRADIANCE, m_ddgiRadianceAtlas);
-		if (m_ddgiDepthAtlas) m_context->setShaderResourcePS(DF_SLOT_TEX_DDGI_DEPTH, m_ddgiDepthAtlas);
-		if (m_bufDDGIProbeOffsets)
-			m_context->setShaderResourceBufferPS(DF_SLOT_BUF_DDGI_OFFSETS, m_bufDDGIProbeOffsets);
-		if (m_cbDDGI) m_context->setConstantBufferPS(DF_SLOT_CB_DDGI, m_cbDDGI);
+		if (m_ddgi.radianceAtlas) m_context->setShaderResourcePS(DF_SLOT_TEX_DDGI_IRRADIANCE, m_ddgi.radianceAtlas);
+		if (m_ddgi.depthAtlas) m_context->setShaderResourcePS(DF_SLOT_TEX_DDGI_DEPTH, m_ddgi.depthAtlas);
+		if (m_ddgi.probeOffsetsBuffer)
+			m_context->setShaderResourceBufferPS(DF_SLOT_BUF_DDGI_OFFSETS, m_ddgi.probeOffsetsBuffer);
+		if (m_cb.ddgi) m_context->setConstantBufferPS(DF_SLOT_CB_DDGI, m_cb.ddgi);
 
-		if (m_cbShadow) m_context->setConstantBufferPS(DF_SLOT_CB_SHADOW, m_cbShadow);
+		if (m_cb.shadow) m_context->setConstantBufferPS(DF_SLOT_CB_SHADOW, m_cb.shadow);
 
-		if (m_volumetricFogIntegrated)
-			m_context->setShaderResourcePS(DF_SLOT_TEX_VOLUMETRIC_FOG, m_volumetricFogIntegrated);
+		if (m_targets.volumetricFogIntegrated)
+			m_context->setShaderResourcePS(DF_SLOT_TEX_VOLUMETRIC_FOG, m_targets.volumetricFogIntegrated);
 		m_context->draw(3, 0);
-		m_drawCallCount++;
+		m_stats.drawCallCount++;
 
-		if (m_volumetricFogIntegrated) m_context->setShaderResourcePS(DF_SLOT_TEX_VOLUMETRIC_FOG, nullptr);
+		if (m_targets.volumetricFogIntegrated) m_context->setShaderResourcePS(DF_SLOT_TEX_VOLUMETRIC_FOG, nullptr);
 		m_context->setShaderResourcePS(DF_SLOT_TEX_DEPTH, nullptr);
 		m_context->setShaderResourcePS(DF_SLOT_TEX_ALBEDO_METALLIC, nullptr);
 		m_context->setShaderResourcePS(DF_SLOT_TEX_NORMAL_ROUGHNESS, nullptr);

@@ -21,6 +21,12 @@
 #include <vector>
 #include <functional>
 
+namespace DirectX
+{
+	class ScratchImage;
+	struct TexMetadata;
+}
+
 namespace df::renderer::detail
 {
 	struct DDGIBVHSourceMesh;
@@ -264,6 +270,9 @@ namespace df::renderer
 	private:
 		GpuMesh createGpuMesh(const MeshData& meshData);
 		void cacheTextureAverageAlbedo(const std::string& texturePath, const void* scratchImage, bool sRGB);
+		TexturePtr uploadCompressedTexture(const std::string& texturePath, const std::string& cacheKey,
+			const DirectX::ScratchImage& scratchImage, const DirectX::TexMetadata& metadata, rhi::PixelFormat format,
+			bool sRGB);
 		[[nodiscard]] math::Vector3 getTextureAverageAlbedo(const std::string& texturePath) const;
 		void buildGpuMeshDDGIBVH(const MeshData& meshData, GpuMesh& gpu);
 	};

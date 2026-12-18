@@ -49,7 +49,6 @@
 1 Engine/Renderer/SceneRendererInit.cpp
 1 Engine/Renderer/SceneRendererResources.cpp
 1 Engine/Renderer/SceneRendererTargets.cpp
-1 Engine/Renderer/SceneRendererTextureLoader.cpp
 1 Engine/Renderer/SplineMeshExtruder.cpp
 1 Engine/Renderer/TextureMips.cpp
 4 Engine/Renderer/Validation/GraphicsValidationSuite.cpp

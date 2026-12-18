@@ -42,21 +42,54 @@ The Player shows no long-term darkening: the fixed-camera regions settle within 
 same demo pose matches across loops to within 0.7/255 in every 120-pixel block. The darkening reported in the
 Editor is not reproduced here yet.
 
-### GPU time (1080p, average of 135 frames after 120 warm-up)
+### GPU time (1080p, profile-only run: 600 frames, average after 120 warm-up)
+
+Profile runs must not capture screenshots at the same time: readback stalls let the laptop GPU clock down
+and inflated the first measurement (DDGI 5.64 ms, frame 20.83 ms). Profile-only runs repeat within about 1%.
 
 | Pass | ms |
 |:--|--:|
-| ForwardOpaquePass | 10.63 |
-| DDGIPass | 5.64 |
-| SSAOPass | 1.99 |
-| ShadowPass | 0.60 |
-| SSRPass | 0.61 |
-| TAAPass | 0.47 |
+| ForwardOpaquePass | 10.62 |
+| DDGIPass | 4.81 |
+| SSAOPass | 2.09 |
+| ShadowPass | 0.63 |
+| SSRPass | 0.62 |
+| TAAPass | 0.48 |
 | PostProcessPass | 0.37 |
-| DepthPrepass | 0.29 |
+| DepthPrepass | 0.27 |
 | BloomPass | 0.19 |
 | Other passes | < 0.05 each |
-| **Frame** | **20.83** |
+| **Frame** | **20.13** |
 
-The 16.6 ms (60 fps) budget is already exceeded before any quality work, so the later phases also have to
-recover time, mainly in DDGIPass and ForwardOpaquePass.
+The 16.6 ms (60 fps) budget is already exceeded before any quality work. ForwardOpaquePass is half the frame,
+so the later phases have to recover time there as well as in DDGIPass.
+
+## Phase 1: debug views without the TAA jitter
+
+Debug views now render without the projection jitter (the lit view still uses it for TAA).
+
+| View | flicker before | after | Gate limit |
+|:--|--:|--:|--:|
+| Lit | 0.162 | 0.162 (unchanged) | 0.17 |
+| 2: raw SSAO | 2.493 | 0.0001 | 0.01 |
+| 3: DDGI irradiance | 1.318 | 0.049 | 0.055 |
+| 8, 9, 10: normals, albedo, metal/rough | n/a | 0.0 | n/a |
+
+## Phase 2: DDGI stability, convergence and cost
+
+- Probe on/off state now comes only from the CPU relocation pass. The GPU no longer re-tests each probe with
+  that frame's random rays (which flipped probes near walls and wiped their history).
+- Depth moments use fixed rays, so they are gathered once after a reset instead of every frame.
+- After a reset the probes average all frames so far (hysteresis 1 - 1/(n+1)) before the steady 0.97 applies.
+
+| Measure | Before | After |
+|:--|--:|--:|
+| DDGI view flicker | 0.049 | 0.047 (Gate limit 0.05) |
+| Arch underside, frames to reach 95% of final brightness after load | ~141 | ~51 |
+| Lit archway drift, frames 600 to 3600 (recess / soffit) | -0.38% / +0.18% | -0.39% / +0.18% |
+| DDGIPass GPU time | 4.81 ms | 3.28 ms |
+| Frame GPU time | 20.13 ms | 18.48 ms |
+
+The lit view's remaining flicker sits on geometric edges, the gold emblems and foliage (TAA residue on fine
+detail), not in DDGI. DDGIPass is still above the 2.5 ms target: about 1.1 ms of it is the shadow ray traced
+for every probe ray hit.

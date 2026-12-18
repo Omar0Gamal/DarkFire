@@ -14,7 +14,6 @@ StructuredBuffer<DDGITriangle> g_DDGITriangles : HLSL_REG_T(DF_SLOT_BUF_DDGI_TRI
 groupshared float4 s_RadianceTile[8][8];
 groupshared float3 s_RawRayDir[6][6];
 groupshared float3 s_RawRayRad[6][6];
-groupshared uint   s_RadTrappedFlags[64];
 
 float3 evalHitDirectLighting(
 	float3 hitPos,
@@ -172,8 +171,6 @@ void main(uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Group
 	uint primCount = g_DDGI.ddgiPrimitiveCounts.x;
 	uint bvhNodeCount = g_DDGI.ddgiPrimitiveCounts.z;
 	float energyPreservation = clamp(g_DDGI.ddgiParams.x, 0.1f, 1.5f);
-	uint trappedLocal = 0u;
-	uint localBackfaceHits = 0u;
 	float3 gatheredRadiance = float3(0.0f, 0.0f, 0.0f);
 
 	if (isInterior)
@@ -196,12 +193,8 @@ void main(uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Group
 					float3 rayDir = mul(ddgiOctDecode(subUV), rayRot);
 
 					DDGIRayHit hit = ddgiTraceSceneGeometry(g_DDGIPrimitives, primCount, g_DDGIBVHNodes, bvhNodeCount, g_DDGITriangles, probeWorldPos, rayDir, maxTraceDist);
-					if (hit.insideSolid) trappedLocal |= 2u;
-
 					if (hit.hit)
 					{
-						if (hit.hitBackface) localBackfaceHits++;
-
 						// Unity-style albedo boost applies to all bounced light (direct-at-hit and multi-bounce).
 						float3 bounceAlbedo = pow(saturate(hit.albedo), 1.0f / max(g_DDGI.bounceParams.x, 1.0f));
 						float3 hitDirect = evalHitDirectLighting(hit.worldPos, hit.worldNormal, bounceAlbedo, hit.flags, primCount, bvhNodeCount);
@@ -292,7 +285,6 @@ void main(uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Group
 		s_RawRayRad[iy][ix] = gatheredRadiance;
 	}
 
-	s_RadTrappedFlags[groupIndex] = trappedLocal | (localBackfaceHits << 2u);
 	GroupMemoryBarrierWithGroupSync();
 
 	// Cosine-weighted hemisphere convolution over interior texels (Majercik 2019 DDGI irradiance blending)
@@ -323,18 +315,10 @@ void main(uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Group
 	}
 	GroupMemoryBarrierWithGroupSync();
 
+	// Probe state comes from the CPU relocation pass (offsetData.w), decided once per geometry change with a
+	// fixed ray set. Re-testing here with this frame's randomly rotated rays flipped probes near walls on
+	// and off, and each flip discarded the probe's history (pop-in).
 	bool isProbeTrapped = (offsetData.w < 0.5f);
-	uint backfaceHits = 0u;
-	for (uint i = 0u; i < 64u; ++i)
-	{
-		uint flg = s_RadTrappedFlags[i];
-		if ((flg & 2u) != 0u) { isProbeTrapped = true; break; }
-		backfaceHits += (flg >> 2u);
-	}
-	if (backfaceHits > 36u)
-	{
-		isProbeTrapped = true;
-	}
 
 	float4 finalRadiance = isInterior ? s_RadianceTile[texel.y][texel.x] : float4(0.0f, 0.0f, 0.0f, 1.0f);
 	if (!isInterior)
@@ -354,7 +338,8 @@ void main(uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Group
 		return;
 	}
 
-	float hysteresis = (g_DDGI.ddgiParams.y > 0.001f) ? clamp(max(g_DDGI.ddgiParams.y, 0.965f), 0.0f, 0.985f) : 0.0f;
+	// The CPU clamps the steady-state value to [0.965, 0.985] and lowers it during warm-up after a reset.
+	float hysteresis = clamp(g_DDGI.ddgiParams.y, 0.0f, 0.985f);
 	if (hysteresis > 0.001f)
 	{
 		float4 prevSample = g_PrevRadianceAtlas[globalAtlasCoord];

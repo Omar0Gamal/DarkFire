@@ -12,7 +12,6 @@ StructuredBuffer<DDGITriangle> g_DDGITriangles : HLSL_REG_T(DF_SLOT_BUF_DDGI_TRI
 groupshared float2 s_DepthTile[16][16];
 groupshared float3 s_DepthRayDir[14][14];
 groupshared float2 s_DepthRayDist[14][14];
-groupshared uint   s_TrappedFlags[256];
 
 [numthreads(16, 16, 1)]
 void main(uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID, uint groupIndex : SV_GroupIndex)
@@ -37,7 +36,6 @@ void main(uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Group
 
 	uint primCount = g_DDGI.ddgiPrimitiveCounts.x;
 	uint bvhNodeCount = g_DDGI.ddgiPrimitiveCounts.z;
-	uint trappedLocal = 0u;
 	float2 newDepth = float2(spacing * 1.5f, spacing * spacing * 2.25f);
 
 	if (isInterior)
@@ -53,13 +51,8 @@ void main(uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Group
 		if (primCount > 0u || bvhNodeCount > 0u)
 		{
 			DDGIRayHit hit = ddgiTraceSceneGeometry(g_DDGIPrimitives, primCount, g_DDGIBVHNodes, bvhNodeCount, g_DDGITriangles, probeWorldPos, rayDir, maxTraceDist);
-			if (hit.insideSolid)
-			{
-				trappedLocal |= 2u;
-			}
 			if (hit.hit)
 			{
-				if (hit.hitBackface) trappedLocal |= 1u;
 				hitDist = hit.t;
 			}
 			else
@@ -75,7 +68,6 @@ void main(uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Group
 		s_DepthRayDist[iy][ix] = newDepth;
 	}
 
-	s_TrappedFlags[groupIndex] = trappedLocal;
 	GroupMemoryBarrierWithGroupSync();
 
 	// Sharp cosine-power convolution over interior 14x14 depth moments before border wrap
@@ -104,19 +96,8 @@ void main(uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Group
 	}
 	GroupMemoryBarrierWithGroupSync();
 
-	// Determine if probe is trapped inside solid wall/object geometry (>25% backface hits or inside solid)
+	// Probe state comes from the CPU relocation pass (offsetData.w), the same decision the radiance gather uses.
 	bool isProbeTrapped = (offsetData.w < 0.5f);
-	uint backfaceRayCount = 0u;
-	for (uint i = 0u; i < 256u; ++i)
-	{
-		uint flg = s_TrappedFlags[i];
-		if ((flg & 2u) != 0u) { isProbeTrapped = true; break; }
-		if ((flg & 1u) != 0u) { backfaceRayCount++; }
-	}
-	if (backfaceRayCount * 4u > 196u)
-	{
-		isProbeTrapped = true;
-	}
 
 	// Copy wrapped opposite edges into 1-texel border
 	float2 finalDepth = isInterior ? s_DepthTile[texel.y][texel.x] : float2(0.0f, 0.0f);

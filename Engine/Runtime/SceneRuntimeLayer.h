@@ -7,6 +7,12 @@
 #include <memory>
 #include <filesystem>
 
+namespace df
+{
+	struct DF_API EnvironmentComponent;
+	struct DF_API PostProcessingComponent;
+}
+
 namespace df::audio
 {
 	class AudioSystem;
@@ -34,6 +40,13 @@ namespace df::runtime
 		void startPendingScripts();
 		void stopActiveScripts();
 		bool loadSceneImmediate(const std::filesystem::path& scenePath);
+		void drawQualityPresetButtons(df::PostProcessingComponent* pp, df::EnvironmentComponent* env);
+		void drawGameSettingsControls(df::PostProcessingComponent* pp, df::EnvironmentComponent* env);
+		void handleDebugHotkeys();
+		void drawHudTelemetry();
+		void drawGraphicsOptionsWindow();
+		void drawValidationOverlay();
+		void drawScreenshotToast();
 
 		std::shared_ptr<df::Scene> m_scene;
 		df::renderer::RenderScene m_renderScene;

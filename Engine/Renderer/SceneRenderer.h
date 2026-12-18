@@ -185,6 +185,7 @@ namespace df::renderer
 		void reportInitProgress(float fraction, const char* stage, const char* detail);
 		void initializeResources();
 		void initializeConstantBuffersAndStates();
+		void initializeComputeKernels();
 		void buildDefaultPipelines();
 		void generateBRDFLUT();
 		void generateColorLUT();

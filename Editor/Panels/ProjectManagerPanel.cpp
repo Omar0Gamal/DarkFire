@@ -88,6 +88,32 @@ namespace df::editor
 								 ImGuiWindowFlags_NoSavedSettings;
 		ImGui::Begin("##ProjectManagerScreen", nullptr, flags);
 
+		drawHeaderAndActions();
+
+		ImGui::Separator();
+
+		// Two Column Layout: Project List (75%) vs Actions (25%)
+		float contentHeight = viewport->Size.y - 140.0f;
+		ImGui::Columns(2, "PMColumns", true);
+		ImGui::SetColumnWidth(0, viewport->Size.x * 0.75f);
+
+		// Column 0: Project List
+		drawProjectList(contentHeight);
+
+		// Column 1: Action Sidebar
+		ImGui::NextColumn();
+		drawSelectedProjectActions(contentHeight);
+		ImGui::Columns(1);
+
+		drawNewProjectModal();
+
+		ImGui::End();
+		ImGui::PopStyleVar(2);
+	}
+
+	// Title banner, then New / Import / Refresh buttons and the project filter.
+	void ProjectManagerPanel::drawHeaderAndActions()
+	{
 		// Header Banner
 		ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.10f, 0.11f, 0.13f, 1.0f));
 		ImGui::BeginChild("##PMHeader", ImVec2(0, 70.0f), false);
@@ -128,15 +154,11 @@ namespace df::editor
 		ImGui::SetNextItemWidth(300.0f);
 		ImGui::InputTextWithHint("##ProjFilter", "Filter projects...", m_projectSearchFilter,
 			sizeof(m_projectSearchFilter));
+	}
 
-		ImGui::Separator();
-
-		// Two Column Layout: Project List (75%) vs Actions (25%)
-		float contentHeight = viewport->Size.y - 140.0f;
-		ImGui::Columns(2, "PMColumns", true);
-		ImGui::SetColumnWidth(0, viewport->Size.x * 0.75f);
-
-		// Column 0: Project List
+	// Filterable list of discovered projects; click selects, double-click opens.
+	void ProjectManagerPanel::drawProjectList(float contentHeight)
+	{
 		ImGui::BeginChild("##ProjectListChild", ImVec2(0, contentHeight), true);
 		std::string filterStr = m_projectSearchFilter;
 		std::transform(filterStr.begin(), filterStr.end(), filterStr.begin(), ::tolower);
@@ -193,9 +215,11 @@ namespace df::editor
 			ImGui::PopID();
 		}
 		ImGui::EndChild();
+	}
 
-		// Column 1: Action Sidebar
-		ImGui::NextColumn();
+	// Edit, run, show in Explorer and remove-from-list for the selected project.
+	void ProjectManagerPanel::drawSelectedProjectActions(float contentHeight)
+	{
 		ImGui::BeginChild("##PMActionsChild", ImVec2(0, contentHeight), false);
 
 		if (!m_discoveredProjects.empty() && m_selectedProjectIndex >= 0 &&
@@ -251,9 +275,10 @@ namespace df::editor
 		}
 
 		ImGui::EndChild();
-		ImGui::Columns(1);
+	}
 
-		// New Project Modal Wizard
+	void ProjectManagerPanel::drawNewProjectModal()
+	{
 		if (m_showNewProjectModal)
 		{
 			ImGui::OpenPopup("Create New DarkFire Project");
@@ -298,44 +323,7 @@ namespace df::editor
 
 			if (ImGui::Button("Create & Edit", ImVec2(130, 0)))
 			{
-				std::filesystem::path destDir = m_newProjectPath;
-				std::filesystem::create_directories(destDir / "Scenes");
-				std::filesystem::create_directories(destDir / "Assets");
-				std::filesystem::create_directories(destDir / "Source");
-
-				std::filesystem::path dfproj = destDir / "Project.dfproj";
-				{
-					std::ofstream f(dfproj);
-					if (f.is_open())
-					{
-						std::string tmplName = (m_newProjectTemplate == 2)
-												   ? "GraphicsTest3D"
-												   : ((m_newProjectTemplate == 0) ? "Playground3D" : "Empty3D");
-						std::string startScene =
-							(m_newProjectTemplate == 2) ? "Scenes/SponzaAtrium.scene" : "Scenes/Start.scene";
-						f << "{\n"
-						  << "  \"project_version\": 2,\n"
-						  << "  \"name\": \"" << m_newProjectName << "\",\n"
-						  << "  \"start_scene\": \"" << startScene << "\",\n"
-						  << "  \"module_path\": \"bin/%CONFIG%-windows-x86_64/Templates/" << tmplName << "/"
-						  << tmplName << ".dll\"\n"
-						  << "}\n";
-						f.flush();
-						f.close();
-					}
-				}
-
-				m_showNewProjectModal = false;
-				ImGui::CloseCurrentPopup();
-
-				std::filesystem::path defPath = FileDialogs::getDefaultProjectsDirectory() / m_newProjectName;
-				strncpy_s(m_newProjectPath, defPath.string().c_str(), sizeof(m_newProjectPath) - 1);
-				discoverProjects();
-
-				if (m_onOpenProject)
-				{
-					m_onOpenProject(dfproj);
-				}
+				createAndOpenNewProject();
 			}
 
 			ImGui::SameLine();
@@ -347,8 +335,48 @@ namespace df::editor
 
 			ImGui::EndPopup();
 		}
+	}
 
-		ImGui::End();
-		ImGui::PopStyleVar(2);
+	// Creates the project folders and Project.dfproj for the chosen template, closes the modal and opens the project.
+	void ProjectManagerPanel::createAndOpenNewProject()
+	{
+		std::filesystem::path destDir = m_newProjectPath;
+		std::filesystem::create_directories(destDir / "Scenes");
+		std::filesystem::create_directories(destDir / "Assets");
+		std::filesystem::create_directories(destDir / "Source");
+
+		std::filesystem::path dfproj = destDir / "Project.dfproj";
+		{
+			std::ofstream f(dfproj);
+			if (f.is_open())
+			{
+				std::string tmplName = (m_newProjectTemplate == 2)
+										   ? "GraphicsTest3D"
+										   : ((m_newProjectTemplate == 0) ? "Playground3D" : "Empty3D");
+				std::string startScene =
+					(m_newProjectTemplate == 2) ? "Scenes/SponzaAtrium.scene" : "Scenes/Start.scene";
+				f << "{\n"
+				  << "  \"project_version\": 2,\n"
+				  << "  \"name\": \"" << m_newProjectName << "\",\n"
+				  << "  \"start_scene\": \"" << startScene << "\",\n"
+				  << "  \"module_path\": \"bin/%CONFIG%-windows-x86_64/Templates/" << tmplName << "/" << tmplName
+				  << ".dll\"\n"
+				  << "}\n";
+				f.flush();
+				f.close();
+			}
+		}
+
+		m_showNewProjectModal = false;
+		ImGui::CloseCurrentPopup();
+
+		std::filesystem::path defPath = FileDialogs::getDefaultProjectsDirectory() / m_newProjectName;
+		strncpy_s(m_newProjectPath, defPath.string().c_str(), sizeof(m_newProjectPath) - 1);
+		discoverProjects();
+
+		if (m_onOpenProject)
+		{
+			m_onOpenProject(dfproj);
+		}
 	}
 }

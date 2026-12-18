@@ -297,6 +297,14 @@ namespace df::renderer
 
 	public:
 		static float halton(uint32_t index, uint32_t base);
+		std::shared_ptr<rhi::IGpuTexture> uploadOrmTexture(const std::string& cacheKey,
+			const DirectX::ScratchImage& finalScratch);
+		void loadGraphicsShaders();
+		void createVolumeAndProbeTextures();
+		void createDebugAndInstanceBuffers();
+		void createDefaultTextures();
+		void seedBuiltinMeshes();
+		void createBloomAndExposureChains(uint32_t width, uint32_t height);
 		void bindFrameSamplers();
 		void updateFrameConstants();
 		math::Matrix updateViewConstants(const RenderScene& scene, const RenderView& view);

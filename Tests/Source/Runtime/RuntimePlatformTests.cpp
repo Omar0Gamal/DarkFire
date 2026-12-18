@@ -1,4 +1,4 @@
-// Runtime platform tests: input, layer stack and project config (same suite as RuntimePhysicsTests.cpp).
+// Runtime platform tests: input, layer stack and project config (same suite as Runtime/RuntimePhysicsTests.cpp).
 #include <doctest/doctest.h>
 #include "Engine/Platform/Input.h"
 #include "Engine/Platform/KeyCodes.h"

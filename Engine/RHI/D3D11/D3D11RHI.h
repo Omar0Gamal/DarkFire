@@ -14,6 +14,7 @@
 #include <unordered_map>
 #include <span>
 #include <memory>
+#include <array>
 
 namespace df::rhi
 {
@@ -39,6 +40,17 @@ namespace df::rhi
 		uint32_t getMaximumFrameLatency() const noexcept override { return m_maxFrameLatency; }
 
 	private:
+		void signalFrameFence();
+		void waitForGpuFrames(uint32_t timeoutMs);
+
+		// GPU frame fences (event queries) issued at each present. The frame-latency waitable object alone does
+		// not bound the GPU queue on every system (on hybrid-GPU laptops a present can retire before the render
+		// GPU finishes), so waitForNextFrame also waits until no more than m_maxFrameLatency frames are in flight.
+		static constexpr uint32_t kFrameFenceCount = 8;
+		ComPtr<ID3D11DeviceContext> m_fenceContext;
+		std::array<ComPtr<ID3D11Query>, kFrameFenceCount> m_frameFences;
+		uint64_t m_presentCount = 0;
+
 		ComPtr<IDXGISwapChain1> m_swapChain;
 		ComPtr<IDXGISwapChain2> m_swapChain2;
 		std::shared_ptr<D3D11Texture> m_backBuffer;

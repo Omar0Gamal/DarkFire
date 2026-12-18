@@ -2,7 +2,7 @@
 #include "ReflectionJsonHelpers.h"
 #include "Engine/Core/Scene/Scene.h"
 #include "Engine/Core/Scene/Components.h"
-#include "Engine/Core/Scripting/ScriptableEntity.h"
+#include "Engine/Core/Scene/ScriptableEntityBase.h"
 #include <nlohmann/json.hpp>
 
 namespace df

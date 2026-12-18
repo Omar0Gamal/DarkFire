@@ -6,7 +6,7 @@
 #include "Engine/RHI/Null/NullRHI.h"
 #include "Engine/Renderer/RenderScene.h"
 #include "Engine/Renderer/SceneRenderer.h"
-#include "Engine/Core/Scripting/ScriptableEntity.h"
+#include "Engine/Scripting/ScriptableEntity.h"
 #include "Engine/Core/Scene/Systems/ParticleSystem.h"
 #include "Engine/Renderer/DrawItem.h"
 

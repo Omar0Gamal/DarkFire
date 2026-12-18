@@ -12,12 +12,12 @@ namespace df
 	// Scripting Component
 	// ==========================================
 
-	class ScriptableEntity;
+	class ScriptableEntityBase;
 
 	struct DF_API ScriptInstance
 	{
 		std::string scriptName;
-		std::shared_ptr<ScriptableEntity> instance = nullptr;
+		std::shared_ptr<ScriptableEntityBase> instance = nullptr;
 		bool isEnabled = true;
 		bool isStarted = false;
 		std::string serializedFieldsJson = "{}";
@@ -52,7 +52,7 @@ namespace df
 			return nullptr;
 		}
 
-		void addScript(const std::string& name, std::shared_ptr<ScriptableEntity> inst = nullptr)
+		void addScript(const std::string& name, std::shared_ptr<ScriptableEntityBase> inst = nullptr)
 		{
 			scripts.push_back(ScriptInstance{name, std::move(inst), true, false});
 		}

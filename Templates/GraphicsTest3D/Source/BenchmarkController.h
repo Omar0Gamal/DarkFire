@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Engine/Core/Scripting/ScriptableEntity.h"
+#include "Engine/Scripting/ScriptableEntity.h"
 #include "Templates/GraphicsTest3D/Source/BenchmarkAllMilestones.h"
 #include "Templates/GraphicsTest3D/Source/DemoCameraPath.h"
 #include <array>

@@ -1,6 +1,6 @@
 #include "Engine/Runtime/Module.h"
-#include "Engine/Core/Scripting/ScriptableEntity.h"
-#include "Engine/Core/Scripting/ScriptRegistry.h"
+#include "Engine/Scripting/ScriptableEntity.h"
+#include "Engine/Scripting/ScriptRegistry.h"
 #include "Engine/Core/Scene/Components.h"
 #include "Engine/Core/Log/Log.h"
 #include "Templates/GraphicsTest3D/Source/BenchmarkController.h"

@@ -7,8 +7,8 @@
 #include "Editor/PlaySession.h"
 #include "Engine/Runtime/Application.h"
 #include "Engine/Core/Scene/Components.h"
-#include "Engine/Core/Scripting/ScriptableEntity.h"
-#include "Engine/Core/Scripting/ScriptRegistry.h"
+#include "Engine/Scripting/ScriptableEntity.h"
+#include "Engine/Scripting/ScriptRegistry.h"
 #include "Engine/Core/Log/Log.h"
 #include "Engine/Audio/AudioSystem.h"
 

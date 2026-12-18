@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Engine/Core/Defines.h"
-#include "Engine/Core/Scripting/ScriptableEntity.h"
+#include "Engine/Scripting/ScriptableEntity.h"
 #include <string>
 #include <memory>
 #include <functional>

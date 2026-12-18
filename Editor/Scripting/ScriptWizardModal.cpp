@@ -66,7 +66,7 @@ namespace df::editor
 					if (out.is_open())
 					{
 						out << "#pragma once\n\n";
-						out << "#include \"Engine/Core/Scripting/ScriptableEntity.h\"\n";
+						out << "#include \"Engine/Scripting/ScriptableEntity.h\"\n";
 						out << "#include \"Engine/Core/Log/Log.h\"\n\n";
 						out << "namespace Playground\n{\n";
 						out << "\tclass " << className << " : public df::ScriptableEntity\n\t{\n\tpublic:\n";

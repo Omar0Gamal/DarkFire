@@ -3,7 +3,7 @@
 #include "Engine/Renderer/Validation/GraphicsValidationSuite.h"
 #include "Engine/Renderer/SceneExtraction.h"
 #include "Engine/Core/Serialization/SceneSerializer.h"
-#include "Engine/Core/Scripting/ScriptableEntity.h"
+#include "Engine/Scripting/ScriptableEntity.h"
 #include "Engine/Core/Log/Log.h"
 #include "Engine/Core/Math/Math.h"
 #include "Engine/Core/Scene/Systems/ParticleSystem.h"

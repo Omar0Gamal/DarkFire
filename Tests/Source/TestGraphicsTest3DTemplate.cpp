@@ -5,7 +5,7 @@
 #include "Engine/Renderer/SceneExtraction.h"
 #include "Engine/Core/Serialization/SceneSerializer.h"
 #include "Engine/Runtime/Module.h"
-#include "Engine/Core/Scripting/ScriptRegistry.h"
+#include "Engine/Scripting/ScriptRegistry.h"
 #include "Engine/Core/Memory/MemoryTracker.h"
 #include "Engine/Core/Profiling/Profiler.h"
 #include "Engine/RHI/Null/NullRHI.h"

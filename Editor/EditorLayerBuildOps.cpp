@@ -1,8 +1,8 @@
 #include "Editor/EditorLayer.h"
 #include "Engine/Runtime/Application.h"
 #include "Engine/Core/EngineContext.h"
-#include "Engine/Core/Scripting/ScriptRegistry.h"
-#include "Engine/Core/Scripting/ScriptableEntity.h"
+#include "Engine/Scripting/ScriptRegistry.h"
+#include "Engine/Scripting/ScriptableEntity.h"
 #include "Engine/Core/Log/Log.h"
 #include <filesystem>
 #include <cstdlib>

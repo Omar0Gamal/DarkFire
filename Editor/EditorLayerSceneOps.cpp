@@ -48,29 +48,64 @@ namespace df::editor
 		std::filesystem::path projectDir = projPath.parent_path();
 
 		// 1. Unload old GameModule DLL safely
-		if (m_gameModule && m_gameModule->isLoaded())
+		unloadGameModule();
+
+		// 2. Mount VFS
+		mountProjectFileSystem(projectDir);
+
+		// 3. Initialize AssetManager & ContentBrowser
+		df::AssetManager::get().init(projectDir);
+		m_contentBrowserPanel.setRootDirectory(projectDir);
+
+		// 4. Load Game Module DLL
+		loadGameModule(projectDir);
+
+		// 5. Open StartScene
+		std::filesystem::path startScenePath = projectDir / m_projectConfig.startScene;
+		if (std::filesystem::exists(startScenePath))
 		{
-			if (m_activeScene)
+			openScene(startScenePath);
+		}
+		else
+		{
+			newScene();
+		}
+
+		m_inProjectManager = false;
+		m_playSession.setMode(EditorMode::Edit);
+		m_focusFileSystemOnOpen = true;
+		ui::DockLayout::get().setProjectDirectory(projectDir);
+		updateWindowTitle();
+
+		return true;
+	}
+
+	// Stops every started script, then unloads the project's game module DLL.
+	void EditorLayer::unloadGameModule()
+	{
+		if (!m_gameModule || !m_gameModule->isLoaded()) return;
+		if (m_activeScene)
+		{
+			auto view = m_activeScene->view<df::ScriptsComponent>();
+			for (auto e : view)
 			{
-				auto view = m_activeScene->view<df::ScriptsComponent>();
-				for (auto e : view)
+				auto& sc = view.get<df::ScriptsComponent>(e);
+				for (auto& s : sc.scripts)
 				{
-					auto& sc = view.get<df::ScriptsComponent>(e);
-					for (auto& s : sc.scripts)
+					if (s.instance && s.isStarted)
 					{
-						if (s.instance && s.isStarted)
-						{
-							s.instance->onDestroy();
-							s.instance.reset();
-						}
+						s.instance->onDestroy();
+						s.instance.reset();
 					}
 				}
 			}
-			m_gameModule->unload();
-			m_gameModule.reset();
 		}
+		m_gameModule->unload();
+		m_gameModule.reset();
+	}
 
-		// 2. Mount VFS
+	void EditorLayer::mountProjectFileSystem(const std::filesystem::path& projectDir)
+	{
 		auto& ctx = df::EngineContext::get();
 		if (std::filesystem::exists("Engine/Content"))
 		{
@@ -81,12 +116,12 @@ namespace df::editor
 			ctx.vfs.mount("/engine", "Engine");
 		}
 		ctx.vfs.mount("", projectDir);
+	}
 
-		// 3. Initialize AssetManager & ContentBrowser
-		df::AssetManager::get().init(projectDir);
-		m_contentBrowserPanel.setRootDirectory(projectDir);
-
-		// 4. Load Game Module DLL
+	// The module path from the project file with %CONFIG% replaced; falls back to the dev-tree bin/ locations
+	// when that path is not a file.
+	std::filesystem::path EditorLayer::resolveGameModulePath(const std::filesystem::path& projectDir) const
+	{
 		std::string configName = "Debug";
 #if defined(DF_RELEASE)
 		configName = "Release";
@@ -116,7 +151,13 @@ namespace df::editor
 			modPath =
 				"bin/" + configName + "-windows-x86_64/" + m_projectConfig.name + "/" + m_projectConfig.name + ".dll";
 		}
+		return modPath;
+	}
 
+	void EditorLayer::loadGameModule(const std::filesystem::path& projectDir)
+	{
+		auto& ctx = df::EngineContext::get();
+		const std::filesystem::path modPath = resolveGameModulePath(projectDir);
 		if (std::filesystem::exists(modPath) && !std::filesystem::is_directory(modPath))
 		{
 			df::Log::get().info("Editor", "Loading project Game Module DLL: {}", modPath.string());
@@ -132,25 +173,6 @@ namespace df::editor
 				df::Log::get().warn("Editor", "Could not load Game Module: {}", modRes.error());
 			}
 		}
-
-		// 5. Open StartScene
-		std::filesystem::path startScenePath = projectDir / m_projectConfig.startScene;
-		if (std::filesystem::exists(startScenePath))
-		{
-			openScene(startScenePath);
-		}
-		else
-		{
-			newScene();
-		}
-
-		m_inProjectManager = false;
-		m_playSession.setMode(EditorMode::Edit);
-		m_focusFileSystemOnOpen = true;
-		ui::DockLayout::get().setProjectDirectory(projectDir);
-		updateWindowTitle();
-
-		return true;
 	}
 
 	void EditorLayer::closeProject()

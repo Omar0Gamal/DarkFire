@@ -27,7 +27,7 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
 | `SceneRenderer` `m_` fields | 226 | 228 |
 | Header function names PascalCase / camelCase (heuristic, includes constructors) | 535 / 2061 | 546 / 2085 |
 | Top-level namespaces | Core, Editor, Physics, Runtime, Platform, dfcook, Audio | `df` (+ game templates) |
-| `try` / `throw` / `catch(...)` | 28 / 5 / 22 | 13 / 2 / 0 (the 2 throws are `std::bad_alloc` in the global `operator new`) |
+| `try` / `throw` / `catch(...)` | 28 / 5 / 22 | 17 / 2 / 0 (the 2 throws are `std::bad_alloc` in the global `operator new`) |
 | Upward includes from `Engine/Core` | 9 in 7 files | 9 in 7 files |
 | `Engine/Runtime` files including ImGui | 4 | 4 |
 | `EngineContext` users / `void*` in `EngineContext.h` | 29 / 6 | 29 / 6 |

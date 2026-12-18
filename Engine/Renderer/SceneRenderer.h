@@ -145,6 +145,10 @@ namespace df::renderer
 		static constexpr uint32_t kMaxDDGIPrimitives = 1024;
 
 		void resetDDGIHistory() noexcept { m_ddgi.historyValid = false; }
+
+		// Per-pass GPU timing (D3D11 timestamp queries). Off until enabled; returns false on the null RHI.
+		bool enableGpuPassTimer(uint32_t skipFrames);
+		[[nodiscard]] GpuPassTimer& getGpuPassTimer() noexcept { return m_gpuZones.timer; }
 		[[nodiscard]] const std::vector<DDGIScenePrimitive>& getCachedDDGIPrimitives() const noexcept
 		{
 			return m_ddgi.cachedPrimitives;

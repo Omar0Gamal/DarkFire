@@ -56,6 +56,13 @@ for %%V in (2 3) do (
     if errorlevel 1 (echo [Gate] FAIL: Sponza view %%V capture & popd & exit /b 1)
 )
 
+rem Temporal stability: 16 consecutive frames with a fixed camera. The flicker limits (mean absolute luma
+rem change between frames, 0-255) only ever go down; see Docs\graphics\PROGRESS.md.
+echo [Gate] Temporal stability...
+call :stability lit "" 0.17 || (popd & exit /b 1)
+call :stability view2 "--debug-view 2" 2.62 || (popd & exit /b 1)
+call :stability view3 "--debug-view 3" 1.39 || (popd & exit /b 1)
+
 if "%REBASELINE%"=="1" (
     echo [Gate] Rebaselining Tests\Baselines from this run...
     if exist "%BASE%" rmdir /s /q "%BASE%"
@@ -69,4 +76,11 @@ python Scripts\image_diff.py "%BASE%" "%OUT%" || (echo [Gate] FAIL: captures dif
 
 echo [Gate] PASS
 popd
+exit /b 0
+
+:stability
+"%PLAYER%" --project %PROJECT% --scene %SCENE% %~2 --sequence-dir %OUT%\stability\%~1 --sequence-start 240 --sequence-count 16 > %OUT%\stability_log_%~1.txt 2>&1
+if errorlevel 1 (echo [Gate] FAIL: %~1 sequence capture & exit /b 1)
+python Scripts\temporal_metrics.py %OUT%\stability\%~1 --json %OUT%\stability\%~1.json --max-flicker %~3
+if errorlevel 1 (echo [Gate] FAIL: %~1 flicker above limit & exit /b 1)
 exit /b 0

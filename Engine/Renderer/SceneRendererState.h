@@ -12,6 +12,7 @@
 #include "Engine/Renderer/MeshPrimitives.h"
 #include "Engine/Renderer/RenderPipeline.h"
 #include "Engine/Renderer/ComputeKernel.h"
+#include "Engine/Renderer/GpuPassTimer.h"
 #include "Engine/Shaders/Shared/Bindings.h"
 #include "Engine/Renderer/ShadowAtlasAllocator.h"
 #include "Engine/Renderer/SceneRendererTypes.h"
@@ -300,11 +301,12 @@ namespace df::renderer
 		uint32_t instanceCount = 0;
 	};
 
-	// Tracy GPU zone context and the stack of open zones.
+	// Tracy GPU zone context and the stack of open zones, plus the optional built-in pass timer.
 	struct GpuProfilerZones
 	{
 		void* tracyContext = nullptr;
 		uint32_t depth = 0;
 		uint64_t storage[64] = {};
+		GpuPassTimer timer;
 	};
 }

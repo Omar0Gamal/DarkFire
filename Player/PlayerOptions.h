@@ -24,6 +24,17 @@ struct PlayerOptions
 	// --demo is shorthand for --launch demo.play=1.
 	std::vector<std::pair<std::string, std::string>> launchOptions;
 
+	// --sequence-dir <dir>: capture frames start, start+step, ... (count of them) as frame_NNNNN.png for the
+	// temporal stability / drift metrics in Scripts/temporal_metrics.py.
+	std::string sequenceDir;
+	int sequenceStart = 240; // --sequence-start
+	int sequenceCount = 16;  // --sequence-count
+	int sequenceStep = 1;    // --sequence-step
+
+	// --profile-out <json>: per-pass GPU milliseconds averaged after --profile-skip frames (default 120).
+	std::string profileOutPath;
+	int profileSkipFrames = 120;
+
 	int maxFrames = -1;
 	bool isServerMode = false;
 	int instanceId = -1;

@@ -24,7 +24,7 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
 | :--- | ---: | ---: |
 | Functions > 120 lines (heuristic) | 78 | 97 (line wrapping in step 3) |
 | Functions > 60 lines (heuristic) | 218 | 251 (line wrapping in step 3) |
-| `SceneRenderer` `m_` fields | 226 | 228 |
+| `SceneRenderer` `m_` fields | 226 | 29 (shared state grouped into 15 structs) |
 | Header function names PascalCase / camelCase (heuristic, includes constructors) | 535 / 2061 | 546 / 2085 |
 | Top-level namespaces | Core, Editor, Physics, Runtime, Platform, dfcook, Audio | `df` (+ game templates) |
 | `try` / `throw` / `catch(...)` | 28 / 5 / 22 | 17 / 2 / 0 (the 2 throws are `std::bad_alloc` in the global `operator new`) |
@@ -50,7 +50,7 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
 | 5 | Namespaces: everything under `df::` | done | one root, `df` |
 | 6 | Errors: no `catch(...)` / `throw` in first-party code | done | 0 `catch (...)`, enforced in CI |
 | 7 | Layering: `Engine/Core` depends on nothing above it | done | `check_layers.py` in CI |
-| 8 | `SceneRenderer` passes moved onto `RenderGraph` | | |
+| 8 | `SceneRenderer` passes moved onto `RenderGraph` | partly | state grouped (29 fields); graph routing not done |
 | 9 | Long functions: none over 120 lines | | |
 | 10 | `EngineContext` and singletons | | |
 | 11 | Ownership (`shared_ptr<Scene>`) and `const_cast` audit | | |

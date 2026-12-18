@@ -63,3 +63,6 @@ artifacts/
 
 # clangd index cache
 /.cache/
+
+# Python bytecode from importing Scripts/ modules
+__pycache__/

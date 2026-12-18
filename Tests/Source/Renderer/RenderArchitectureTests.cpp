@@ -17,6 +17,196 @@ using namespace df::renderer;
 
 TEST_SUITE("Phase D — Milestone 7: Profile-Driven Render Architecture, Specialization, and Visibility")
 {
+	namespace
+	{
+		struct FrameTextures
+		{
+			RGTextureHandle hShadow;
+			RGTextureHandle hAlbedo;
+			RGTextureHandle hNormal;
+			RGTextureHandle hDepth;
+			RGTextureHandle hDebug;
+			RGTextureHandle hSSAO;
+			RGTextureHandle hHDR;
+			RGTextureHandle hTAAResolved;
+			RGTextureHandle hTAAHistory;
+			RGTextureHandle hBackBuffer;
+			std::shared_ptr<IGpuTexture> taaHistoryTex;
+		};
+
+		// Eight transient targets of a deferred frame plus imported TAA history and back buffer. TAAResolved has the
+		// same desc as GBufferNormal so the pool can alias them.
+		FrameTextures declareFrameTextures(RenderGraph& graph, NullRHIDevice& device)
+		{
+			FrameTextures h;
+			// 1. Declare transient texture descriptors
+			GpuTextureDesc shadowDesc{};
+			shadowDesc.width = 2048;
+			shadowDesc.height = 2048;
+			shadowDesc.format = PixelFormat::D32_FLOAT;
+			shadowDesc.bindFlags = BufferBindFlags::DepthStencil | BufferBindFlags::ShaderResource;
+			h.hShadow = graph.declareTransientTexture("ShadowMap", shadowDesc);
+
+			GpuTextureDesc gbufferDesc{};
+			gbufferDesc.width = 1920;
+			gbufferDesc.height = 1080;
+			gbufferDesc.format = PixelFormat::R8G8B8A8_UNORM;
+			gbufferDesc.bindFlags = BufferBindFlags::RenderTarget | BufferBindFlags::ShaderResource;
+			h.hAlbedo = graph.declareTransientTexture("GBufferAlbedo", gbufferDesc);
+
+			GpuTextureDesc normalDesc{};
+			normalDesc.width = 1920;
+			normalDesc.height = 1080;
+			normalDesc.format = PixelFormat::R16G16B16A16_FLOAT;
+			normalDesc.bindFlags = BufferBindFlags::RenderTarget | BufferBindFlags::ShaderResource;
+			h.hNormal = graph.declareTransientTexture("GBufferNormal", normalDesc);
+
+			GpuTextureDesc depthDesc{};
+			depthDesc.width = 1920;
+			depthDesc.height = 1080;
+			depthDesc.format = PixelFormat::D32_FLOAT;
+			depthDesc.bindFlags = BufferBindFlags::DepthStencil | BufferBindFlags::ShaderResource;
+			h.hDepth = graph.declareTransientTexture("GBufferDepth", depthDesc);
+
+			GpuTextureDesc debugDesc = gbufferDesc;
+			h.hDebug = graph.declareTransientTexture("DebugTexture", debugDesc);
+
+			GpuTextureDesc ssaoDesc{};
+			ssaoDesc.width = 960;
+			ssaoDesc.height = 540;
+			ssaoDesc.format = PixelFormat::R8_UNORM;
+			ssaoDesc.bindFlags = BufferBindFlags::RenderTarget | BufferBindFlags::ShaderResource;
+			h.hSSAO = graph.declareTransientTexture("SSAOTexture", ssaoDesc);
+
+			GpuTextureDesc hdrDesc{};
+			hdrDesc.width = 1920;
+			hdrDesc.height = 1080;
+			hdrDesc.format = PixelFormat::R16G16B16A16_FLOAT;
+			hdrDesc.bindFlags = BufferBindFlags::RenderTarget | BufferBindFlags::ShaderResource;
+			h.hHDR = graph.declareTransientTexture("HDRTarget", hdrDesc);
+
+			// Notice hTAAResolved has identical desc to hNormal (1920x1080 R16G16B16A16_FLOAT)
+			GpuTextureDesc taaResDesc = hdrDesc;
+			h.hTAAResolved = graph.declareTransientTexture("TAAResolved", taaResDesc);
+
+			// Import external textures: TAA history (temporal history = true) and BackBuffer (swapchain target)
+			h.taaHistoryTex = *device.createTexture(hdrDesc);
+			h.hTAAHistory = graph.importExternalTexture("TAAHistory", h.taaHistoryTex, true);
+
+			auto backBufferTex = *device.createTexture(gbufferDesc);
+			h.hBackBuffer = graph.importExternalTexture("BackBuffer", backBufferTex, false);
+			return h;
+		}
+
+		void addFramePasses(RenderGraph& graph, const FrameTextures& h)
+		{
+			// 2. Add Passes: ShadowPass -> GBufferPass -> UnusedDebugPass -> SSAOPass -> DeferredLightingPass ->
+			// TAAPass -> TonemapPass
+			graph.addPass(
+				"ShadowPass", false, [&h](RGPassBuilder& builder)
+				{ builder.writeTexture(h.hShadow, RGResourceAccess::DSV); }, [](RGPassContext&) {});
+
+			graph.addPass(
+				"GBufferPass", false,
+				[&h](RGPassBuilder& builder)
+				{
+					builder.writeTexture(h.hAlbedo, RGResourceAccess::RTV);
+					builder.writeTexture(h.hNormal, RGResourceAccess::RTV);
+					builder.writeTexture(h.hDepth, RGResourceAccess::DSV);
+				},
+				[](RGPassContext&) {});
+
+			// UnusedDebugPass: writes to DebugTexture, which is never read by downstream passes
+			graph.addPass(
+				"UnusedDebugPass", false,
+				[&h](RGPassBuilder& builder)
+				{
+					builder.readTexture(h.hAlbedo);
+					builder.writeTexture(h.hDebug, RGResourceAccess::RTV);
+				},
+				[](RGPassContext&) {});
+
+			graph.addPass(
+				"SSAOPass", false,
+				[&h](RGPassBuilder& builder)
+				{
+					builder.readTexture(h.hDepth);
+					builder.readTexture(h.hNormal);
+					builder.writeTexture(h.hSSAO, RGResourceAccess::RTV);
+				},
+				[](RGPassContext&) {});
+
+			graph.addPass(
+				"DeferredLightingPass", false,
+				[&h](RGPassBuilder& builder)
+				{
+					builder.readTexture(h.hAlbedo);
+					builder.readTexture(h.hNormal);
+					builder.readTexture(h.hDepth);
+					builder.readTexture(h.hShadow);
+					builder.readTexture(h.hSSAO);
+					builder.writeTexture(h.hHDR, RGResourceAccess::RTV);
+				},
+				[](RGPassContext&) {});
+
+			graph.addPass(
+				"TAAPass", false,
+				[&h](RGPassBuilder& builder)
+				{
+					builder.readTexture(h.hHDR);
+					builder.readTexture(h.hTAAHistory);
+					builder.writeTexture(h.hTAAResolved, RGResourceAccess::RTV);
+				},
+				[](RGPassContext&) {});
+
+			graph.addPass(
+				"TonemapPass", false,
+				[&h](RGPassBuilder& builder)
+				{
+					builder.readTexture(h.hTAAResolved);
+					builder.writeTexture(h.hBackBuffer, RGResourceAccess::RTV);
+				},
+				[](RGPassContext&) {});
+		}
+
+		void checkPassOrder(const RenderGraph& graph)
+		{
+			// Verify topological execution schedule
+			const auto& order = graph.getCompiledPassOrder();
+			REQUIRE(order.size() == 6);
+
+			auto getPassIndex = [&](const std::string& name) -> int
+			{
+				for (size_t i = 0; i < order.size(); ++i)
+				{
+					if (order[i] == name) return static_cast<int>(i);
+				}
+				return -1;
+			};
+
+			const int idxShadow = getPassIndex("ShadowPass");
+			const int idxGBuffer = getPassIndex("GBufferPass");
+			const int idxSSAO = getPassIndex("SSAOPass");
+			const int idxDeferred = getPassIndex("DeferredLightingPass");
+			const int idxTAA = getPassIndex("TAAPass");
+			const int idxTonemap = getPassIndex("TonemapPass");
+
+			CHECK(idxShadow != -1);
+			CHECK(idxGBuffer != -1);
+			CHECK(idxSSAO != -1);
+			CHECK(idxDeferred != -1);
+			CHECK(idxTAA != -1);
+			CHECK(idxTonemap != -1);
+
+			CHECK(idxShadow < idxDeferred);
+			CHECK(idxGBuffer < idxSSAO);
+			CHECK(idxGBuffer < idxDeferred);
+			CHECK(idxSSAO < idxDeferred);
+			CHECK(idxDeferred < idxTAA);
+			CHECK(idxTAA < idxTonemap);
+		}
+	}
+
 	TEST_CASE("Milestone 7.1: RenderGraph DAG Scheduling, Dead-Pass Culling & Transient Resource Pooling")
 	{
 		NullRHIDevice device;
@@ -24,132 +214,10 @@ TEST_SUITE("Phase D — Milestone 7: Profile-Driven Render Architecture, Special
 		auto context = device.getImmediate();
 		REQUIRE(context.get() != nullptr);
 
-		// 1. Declare transient texture descriptors
-		GpuTextureDesc shadowDesc{};
-		shadowDesc.width = 2048;
-		shadowDesc.height = 2048;
-		shadowDesc.format = PixelFormat::D32_FLOAT;
-		shadowDesc.bindFlags = BufferBindFlags::DepthStencil | BufferBindFlags::ShaderResource;
-		auto hShadow = graph.declareTransientTexture("ShadowMap", shadowDesc);
-
-		GpuTextureDesc gbufferDesc{};
-		gbufferDesc.width = 1920;
-		gbufferDesc.height = 1080;
-		gbufferDesc.format = PixelFormat::R8G8B8A8_UNORM;
-		gbufferDesc.bindFlags = BufferBindFlags::RenderTarget | BufferBindFlags::ShaderResource;
-		auto hAlbedo = graph.declareTransientTexture("GBufferAlbedo", gbufferDesc);
-
-		GpuTextureDesc normalDesc{};
-		normalDesc.width = 1920;
-		normalDesc.height = 1080;
-		normalDesc.format = PixelFormat::R16G16B16A16_FLOAT;
-		normalDesc.bindFlags = BufferBindFlags::RenderTarget | BufferBindFlags::ShaderResource;
-		auto hNormal = graph.declareTransientTexture("GBufferNormal", normalDesc);
-
-		GpuTextureDesc depthDesc{};
-		depthDesc.width = 1920;
-		depthDesc.height = 1080;
-		depthDesc.format = PixelFormat::D32_FLOAT;
-		depthDesc.bindFlags = BufferBindFlags::DepthStencil | BufferBindFlags::ShaderResource;
-		auto hDepth = graph.declareTransientTexture("GBufferDepth", depthDesc);
-
-		GpuTextureDesc debugDesc = gbufferDesc;
-		auto hDebug = graph.declareTransientTexture("DebugTexture", debugDesc);
-
-		GpuTextureDesc ssaoDesc{};
-		ssaoDesc.width = 960;
-		ssaoDesc.height = 540;
-		ssaoDesc.format = PixelFormat::R8_UNORM;
-		ssaoDesc.bindFlags = BufferBindFlags::RenderTarget | BufferBindFlags::ShaderResource;
-		auto hSSAO = graph.declareTransientTexture("SSAOTexture", ssaoDesc);
-
-		GpuTextureDesc hdrDesc{};
-		hdrDesc.width = 1920;
-		hdrDesc.height = 1080;
-		hdrDesc.format = PixelFormat::R16G16B16A16_FLOAT;
-		hdrDesc.bindFlags = BufferBindFlags::RenderTarget | BufferBindFlags::ShaderResource;
-		auto hHDR = graph.declareTransientTexture("HDRTarget", hdrDesc);
-
-		// Notice hTAAResolved has identical desc to hNormal (1920x1080 R16G16B16A16_FLOAT)
-		GpuTextureDesc taaResDesc = hdrDesc;
-		auto hTAAResolved = graph.declareTransientTexture("TAAResolved", taaResDesc);
-
-		// Import external textures: TAA history (temporal history = true) and BackBuffer (swapchain target)
-		auto taaHistoryTex = *device.createTexture(hdrDesc);
-		auto hTAAHistory = graph.importExternalTexture("TAAHistory", taaHistoryTex, true);
-
-		auto backBufferTex = *device.createTexture(gbufferDesc);
-		auto hBackBuffer = graph.importExternalTexture("BackBuffer", backBufferTex, false);
-
+		const FrameTextures h = declareFrameTextures(graph, device);
 		CHECK(graph.getTransientTextureCount() == 8);
 
-		// 2. Add Passes: ShadowPass -> GBufferPass -> UnusedDebugPass -> SSAOPass -> DeferredLightingPass -> TAAPass ->
-		// TonemapPass
-		graph.addPass(
-			"ShadowPass", false, [&](RGPassBuilder& builder) { builder.writeTexture(hShadow, RGResourceAccess::DSV); },
-			[](RGPassContext&) {});
-
-		graph.addPass(
-			"GBufferPass", false,
-			[&](RGPassBuilder& builder)
-			{
-				builder.writeTexture(hAlbedo, RGResourceAccess::RTV);
-				builder.writeTexture(hNormal, RGResourceAccess::RTV);
-				builder.writeTexture(hDepth, RGResourceAccess::DSV);
-			},
-			[](RGPassContext&) {});
-
-		// UnusedDebugPass: writes to DebugTexture, which is never read by downstream passes
-		graph.addPass(
-			"UnusedDebugPass", false,
-			[&](RGPassBuilder& builder)
-			{
-				builder.readTexture(hAlbedo);
-				builder.writeTexture(hDebug, RGResourceAccess::RTV);
-			},
-			[](RGPassContext&) {});
-
-		graph.addPass(
-			"SSAOPass", false,
-			[&](RGPassBuilder& builder)
-			{
-				builder.readTexture(hDepth);
-				builder.readTexture(hNormal);
-				builder.writeTexture(hSSAO, RGResourceAccess::RTV);
-			},
-			[](RGPassContext&) {});
-
-		graph.addPass(
-			"DeferredLightingPass", false,
-			[&](RGPassBuilder& builder)
-			{
-				builder.readTexture(hAlbedo);
-				builder.readTexture(hNormal);
-				builder.readTexture(hDepth);
-				builder.readTexture(hShadow);
-				builder.readTexture(hSSAO);
-				builder.writeTexture(hHDR, RGResourceAccess::RTV);
-			},
-			[](RGPassContext&) {});
-
-		graph.addPass(
-			"TAAPass", false,
-			[&](RGPassBuilder& builder)
-			{
-				builder.readTexture(hHDR);
-				builder.readTexture(hTAAHistory);
-				builder.writeTexture(hTAAResolved, RGResourceAccess::RTV);
-			},
-			[](RGPassContext&) {});
-
-		graph.addPass(
-			"TonemapPass", false,
-			[&](RGPassBuilder& builder)
-			{
-				builder.readTexture(hTAAResolved);
-				builder.writeTexture(hBackBuffer, RGResourceAccess::RTV);
-			},
-			[](RGPassContext&) {});
+		addFramePasses(graph, h);
 
 		// 3. Compile DAG
 		const bool compileOk = graph.compile();
@@ -159,45 +227,13 @@ TEST_SUITE("Phase D — Milestone 7: Profile-Driven Render Architecture, Special
 		CHECK(graph.getCulledPassCount() == 1);
 		CHECK(graph.getActivePassCount() == 6);
 
-		// Verify topological execution schedule
-		const auto& order = graph.getCompiledPassOrder();
-		REQUIRE(order.size() == 6);
-
-		auto getPassIndex = [&](const std::string& name) -> int
-		{
-			for (size_t i = 0; i < order.size(); ++i)
-			{
-				if (order[i] == name) return static_cast<int>(i);
-			}
-			return -1;
-		};
-
-		const int idxShadow = getPassIndex("ShadowPass");
-		const int idxGBuffer = getPassIndex("GBufferPass");
-		const int idxSSAO = getPassIndex("SSAOPass");
-		const int idxDeferred = getPassIndex("DeferredLightingPass");
-		const int idxTAA = getPassIndex("TAAPass");
-		const int idxTonemap = getPassIndex("TonemapPass");
-
-		CHECK(idxShadow != -1);
-		CHECK(idxGBuffer != -1);
-		CHECK(idxSSAO != -1);
-		CHECK(idxDeferred != -1);
-		CHECK(idxTAA != -1);
-		CHECK(idxTonemap != -1);
-
-		CHECK(idxShadow < idxDeferred);
-		CHECK(idxGBuffer < idxSSAO);
-		CHECK(idxGBuffer < idxDeferred);
-		CHECK(idxSSAO < idxDeferred);
-		CHECK(idxDeferred < idxTAA);
-		CHECK(idxTAA < idxTonemap);
+		checkPassOrder(graph);
 
 		// 4. Verify Transient Resource Pooling:
-		// hNormal lifetime is [1, 3], hTAAResolved lifetime is [4, 5] -> non-overlapping with identical desc!
+		// h.hNormal lifetime is [1, 3], h.hTAAResolved lifetime is [4, 5] -> non-overlapping with identical desc!
 		// They share the same physical IGpuTexture allocation!
-		auto physicalNormal = graph.getPhysicalTexture(hNormal);
-		auto physicalTAAResolved = graph.getPhysicalTexture(hTAAResolved);
+		auto physicalNormal = graph.getPhysicalTexture(h.hNormal);
+		auto physicalTAAResolved = graph.getPhysicalTexture(h.hTAAResolved);
 		REQUIRE(physicalNormal != nullptr);
 		REQUIRE(physicalTAAResolved != nullptr);
 		CHECK(physicalNormal.get() == physicalTAAResolved.get());
@@ -206,15 +242,15 @@ TEST_SUITE("Phase D — Milestone 7: Profile-Driven Render Architecture, Special
 		CHECK(graph.getPhysicalAllocatedTextureCount() < graph.getTransientTextureCount());
 
 		// 5. Strict Temporal History Protection:
-		// hTAAHistory (isTemporalHistory = true) is NEVER pooled or aliased!
-		auto physicalHistory = graph.getPhysicalTexture(hTAAHistory);
-		CHECK(physicalHistory.get() == taaHistoryTex.get());
+		// h.hTAAHistory (isTemporalHistory = true) is NEVER pooled or aliased!
+		auto physicalHistory = graph.getPhysicalTexture(h.hTAAHistory);
+		CHECK(physicalHistory.get() == h.taaHistoryTex.get());
 		CHECK(physicalHistory.get() != physicalNormal.get());
-		CHECK(physicalHistory.get() != graph.getPhysicalTexture(hHDR).get());
-		CHECK(physicalHistory.get() != graph.getPhysicalTexture(hAlbedo).get());
+		CHECK(physicalHistory.get() != graph.getPhysicalTexture(h.hHDR).get());
+		CHECK(physicalHistory.get() != graph.getPhysicalTexture(h.hAlbedo).get());
 
 		// 6. Execute and verify SRV/RTV hazard resolution:
-		// GBufferPass writes hNormal as RTV; SSAOPass & DeferredLightingPass read hNormal as SRV.
+		// GBufferPass writes h.hNormal as RTV; SSAOPass & DeferredLightingPass read h.hNormal as SRV.
 		graph.execute(*context);
 		CHECK(graph.getResolvedHazardCount() > 0);
 	}

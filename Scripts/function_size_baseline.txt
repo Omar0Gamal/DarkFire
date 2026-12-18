@@ -1,5 +1,2 @@
 # Oversized functions per file, from Scripts/check_function_size.py --write-baseline.
 # Only ever lower these counts.
-1 Tests/Source/Editor/CommandHistoryTests.cpp
-2 Tests/Source/Repository/RepositoryAuditTests.cpp
-1 Tests/Source/Renderer/RenderArchitectureTests.cpp

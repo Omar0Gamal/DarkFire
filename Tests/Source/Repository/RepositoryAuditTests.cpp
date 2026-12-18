@@ -158,88 +158,92 @@ TEST_SUITE("Milestone 12 - Efficiency and Repository Audit")
 		CHECK(content.find("/imgui.ini") != std::string::npos);
 	}
 
-	TEST_CASE("M12.3: Zero Steady-State Allocations")
+	// Every per-frame system the zero-allocation audit covers, built once on a null device.
+	struct SteadyStateRig
 	{
+		struct FrameResult
+		{
+			bool jumpPressed;
+			float moveAxis;
+			df::ui::ComputedRect solved;
+		};
+
 		df::rhi::NullRHIDevice nullDevice;
-		df::renderer::ShaderLibrary shaderLib(nullDevice);
-
-		// 1. Input Action Map
+		df::renderer::ShaderLibrary shaderLib{nullDevice};
 		df::platform::InputActionMap inputMap;
-		df::platform::ActionBindingDesc jumpBinding{};
-		jumpBinding.key = df::platform::KeyCode::Space;
-		inputMap.addAction("Jump", jumpBinding);
-		df::platform::AxisBindingDesc moveBinding{};
-		moveBinding.positiveKey = df::platform::KeyCode::W;
-		moveBinding.negativeKey = df::platform::KeyCode::S;
-		inputMap.addAxis("MoveForward", moveBinding);
-
-		// 2. Texture Streamer
-		df::renderer::TextureStreamer streamer(nullDevice, 4 * 1024 * 1024);
-		streamer.requestMipResidency("Textures/Audit.dds", 1, 5.0f, df::Vector3(0.0f, 0.0f, 5.0f), 1024);
-
-		// 3. Animation State Machine & Skeleton
+		df::renderer::TextureStreamer streamer{nullDevice, 4 * 1024 * 1024};
 		df::renderer::Skeleton skeleton;
-		skeleton.addBone("Root", -1, df::Matrix4x4::Identity);
-		auto clip = std::make_shared<df::renderer::AnimationClip>("Idle", 1.0f);
-		clip->addPositionKey(0, 0.0f, df::Vector3::Zero);
-		clip->addPositionKey(0, 1.0f, df::Vector3::Zero);
 		df::renderer::AnimationStateMachine animSm;
-		animSm.addState({"Idle", clip, true, 1.0f});
-		animSm.setState("Idle", 0.0f);
-		std::vector<df::Matrix4x4> palette(skeleton.getBoneCount());
-
-		// 4. Kinematic Character Controller & Scene
+		std::vector<df::Matrix4x4> palette;
 		df::physics::PhysicsWorld physics;
-		physics.init(df::Vector3(0.0f, -9.81f, 0.0f), 1.0f / 60.0f);
 		df::Scene scene;
-		auto charEntity = scene.createEntity("KCC_ZeroAlloc");
-		auto& trans = charEntity.getComponent<df::TransformComponent>();
-		trans.position = df::Vector3(0.0f, 1.0f, 0.0f);
-		df::physics::CharacterControllerParams kccParams;
-		df::physics::KinematicCharacterController kcc(kccParams);
-
-		// 5. GPU Particle Simulator (CPU reference simulation)
-		df::renderer::GpuParticleSimulator particles(nullDevice, shaderLib, 512);
+		df::Entity charEntity;
+		df::physics::KinematicCharacterController kcc{df::physics::CharacterControllerParams{}};
+		df::renderer::GpuParticleSimulator particles{nullDevice, shaderLib, 512};
 		df::renderer::GpuParticleParams partParams{};
-		partParams.emissionRate = 50.0f;
-		partParams.lifetime = 1.0f;
-
-		// 6. UI Canvas
 		df::ui::UICanvas canvas;
 		df::ui::RectTransform rectTransform{};
-		rectTransform.anchorMin = df::Vector2(0.5f, 0.5f);
-		rectTransform.anchorMax = df::Vector2(0.5f, 0.5f);
-		rectTransform.sizeDelta = df::Vector2(100.0f, 50.0f);
 		const df::ui::ComputedRect parentRect{0.0f, 0.0f, 1920.0f, 1080.0f};
-
-		// 7. UI Batcher
-		df::ui::UIBatcher batcher(nullDevice, shaderLib);
-		df::rhi::GpuTextureDesc texDesc{};
-		texDesc.width = 64;
-		texDesc.height = 64;
-		texDesc.format = df::rhi::PixelFormat::R8G8B8A8_UNORM;
-		texDesc.bindFlags = df::rhi::BufferBindFlags::ShaderResource;
-		auto dummyTex = *nullDevice.createTexture(texDesc);
+		df::ui::UIBatcher batcher{nullDevice, shaderLib};
+		std::shared_ptr<df::rhi::IGpuTexture> dummyTex;
 		const df::ui::NineSliceBorder border{4.0f, 4.0f, 4.0f, 4.0f};
-
-		// 8. UI Focus Navigator
 		df::ui::UIFocusNavigator focusNav;
-		df::ui::FocusWidget w1{1, df::ui::ComputedRect{0.0f, 0.0f, 50.0f, 50.0f}, true, {}};
-		df::ui::FocusWidget w2{2, df::ui::ComputedRect{0.0f, 60.0f, 50.0f, 50.0f}, true, {}};
-		focusNav.registerWidget(w1);
-		focusNav.registerWidget(w2);
-		focusNav.setFocusedWidget(1);
 
-		// Warm-up iterations (initialize state, queues, palettes, and buffers)
-		for (int i = 0; i < 5; ++i)
+		SteadyStateRig()
 		{
-			(void)inputMap.isActionPressed("Jump");
-			(void)inputMap.getAxis("MoveForward");
+			df::platform::ActionBindingDesc jumpBinding{};
+			jumpBinding.key = df::platform::KeyCode::Space;
+			inputMap.addAction("Jump", jumpBinding);
+			df::platform::AxisBindingDesc moveBinding{};
+			moveBinding.positiveKey = df::platform::KeyCode::W;
+			moveBinding.negativeKey = df::platform::KeyCode::S;
+			inputMap.addAxis("MoveForward", moveBinding);
+
+			streamer.requestMipResidency("Textures/Audit.dds", 1, 5.0f, df::Vector3(0.0f, 0.0f, 5.0f), 1024);
+
+			skeleton.addBone("Root", -1, df::Matrix4x4::Identity);
+			auto clip = std::make_shared<df::renderer::AnimationClip>("Idle", 1.0f);
+			clip->addPositionKey(0, 0.0f, df::Vector3::Zero);
+			clip->addPositionKey(0, 1.0f, df::Vector3::Zero);
+			animSm.addState({"Idle", clip, true, 1.0f});
+			animSm.setState("Idle", 0.0f);
+			palette.resize(skeleton.getBoneCount());
+
+			physics.init(df::Vector3(0.0f, -9.81f, 0.0f), 1.0f / 60.0f);
+			charEntity = scene.createEntity("KCC_ZeroAlloc");
+			charEntity.getComponent<df::TransformComponent>().position = df::Vector3(0.0f, 1.0f, 0.0f);
+
+			partParams.emissionRate = 50.0f;
+			partParams.lifetime = 1.0f;
+
+			rectTransform.anchorMin = df::Vector2(0.5f, 0.5f);
+			rectTransform.anchorMax = df::Vector2(0.5f, 0.5f);
+			rectTransform.sizeDelta = df::Vector2(100.0f, 50.0f);
+
+			df::rhi::GpuTextureDesc texDesc{};
+			texDesc.width = 64;
+			texDesc.height = 64;
+			texDesc.format = df::rhi::PixelFormat::R8G8B8A8_UNORM;
+			texDesc.bindFlags = df::rhi::BufferBindFlags::ShaderResource;
+			dummyTex = *nullDevice.createTexture(texDesc);
+
+			df::ui::FocusWidget w1{1, df::ui::ComputedRect{0.0f, 0.0f, 50.0f, 50.0f}, true, {}};
+			df::ui::FocusWidget w2{2, df::ui::ComputedRect{0.0f, 60.0f, 50.0f, 50.0f}, true, {}};
+			focusNav.registerWidget(w1);
+			focusNav.registerWidget(w2);
+			focusNav.setFocusedWidget(1);
+		}
+
+		FrameResult step()
+		{
+			FrameResult r{};
+			r.jumpPressed = inputMap.isActionPressed("Jump");
+			r.moveAxis = inputMap.getAxis("MoveForward");
 			streamer.update(df::Vector3::Zero, 0.016f);
 			animSm.update(0.016f, palette, skeleton);
 			kcc.move(scene, physics, charEntity, df::Vector3(0.01f, 0.0f, 0.0f), 1.0f / 60.0f);
 			particles.simulateStepCPU(0.016f, partParams);
-			(void)canvas.solveRect(rectTransform, parentRect);
+			r.solved = canvas.solveRect(rectTransform, parentRect);
 			batcher.begin(1920, 1080);
 			batcher.drawSprite(df::ui::ComputedRect{0.0f, 0.0f, 100.0f, 100.0f}, dummyTex);
 			batcher.pushClipRect(df::ui::ComputedRect{10.0f, 10.0f, 80.0f, 80.0f});
@@ -247,6 +251,18 @@ TEST_SUITE("Milestone 12 - Efficiency and Repository Audit")
 			batcher.popClipRect();
 			focusNav.navigate(df::ui::NavDirection::Down);
 			focusNav.navigate(df::ui::NavDirection::Up);
+			return r;
+		}
+	};
+
+	TEST_CASE("M12.3: Zero Steady-State Allocations")
+	{
+		SteadyStateRig rig;
+
+		// Warm-up iterations (initialize state, queues, palettes, and buffers)
+		for (int i = 0; i < 5; ++i)
+		{
+			(void)rig.step();
 		}
 
 		// 10-consecutive-frame steady-state loop guarded by ScopedZeroHeapScope
@@ -257,25 +273,10 @@ TEST_SUITE("Milestone 12 - Efficiency and Repository Audit")
 			{
 				df::ScopedZeroHeapScope frameZeroHeap(false);
 
-				CHECK_FALSE(inputMap.isActionPressed("Jump"));
-				CHECK(inputMap.getAxis("MoveForward") == doctest::Approx(0.0f));
-
-				streamer.update(df::Vector3::Zero, 0.016f);
-				animSm.update(0.016f, palette, skeleton);
-				kcc.move(scene, physics, charEntity, df::Vector3(0.01f, 0.0f, 0.0f), 1.0f / 60.0f);
-				particles.simulateStepCPU(0.016f, partParams);
-
-				const df::ui::ComputedRect solved = canvas.solveRect(rectTransform, parentRect);
-				CHECK(solved.width == doctest::Approx(100.0f));
-
-				batcher.begin(1920, 1080);
-				batcher.drawSprite(df::ui::ComputedRect{0.0f, 0.0f, 100.0f, 100.0f}, dummyTex);
-				batcher.pushClipRect(df::ui::ComputedRect{10.0f, 10.0f, 80.0f, 80.0f});
-				batcher.drawNineSlice(df::ui::ComputedRect{15.0f, 15.0f, 50.0f, 50.0f}, dummyTex, border);
-				batcher.popClipRect();
-
-				focusNav.navigate(df::ui::NavDirection::Down);
-				focusNav.navigate(df::ui::NavDirection::Up);
+				const SteadyStateRig::FrameResult r = rig.step();
+				CHECK_FALSE(r.jumpPressed);
+				CHECK(r.moveAxis == doctest::Approx(0.0f));
+				CHECK(r.solved.width == doctest::Approx(100.0f));
 
 				CHECK_MESSAGE(frameZeroHeap.getAllocationDelta() == 0, "Per-frame heap allocation detected");
 				CHECK_MESSAGE(frameZeroHeap.getByteDelta() == 0, "Per-frame bytes allocated");
@@ -285,6 +286,126 @@ TEST_SUITE("Milestone 12 - Efficiency and Repository Audit")
 			CHECK_MESSAGE(totalZeroLoop.getAllocationDelta() == 0, "Allocations across 10-frame steady-state loop");
 			CHECK_MESSAGE(totalZeroLoop.getByteDelta() == 0, "Bytes across 10-frame steady-state loop");
 			CHECK_FALSE(totalZeroLoop.hasAllocations());
+		}
+	}
+
+	// Creates, uses and destroys every subsystem the leak audit covers, each in its own scope.
+	static void exerciseSubsystemLifecycles()
+	{
+		df::rhi::NullRHIDevice device;
+		df::renderer::ShaderLibrary shaderLib(device);
+
+		// 1. NestedPrefabSystem
+		{
+			df::AssetGuid pA(5001);
+			df::AssetGuid pB(5002);
+			df::NestedPrefabSystem::registerPrefabTemplate(pA, std::string("{}"));
+			df::NestedPrefabSystem::registerPrefabTemplate(pB, std::string("{}"));
+			df::NestedPrefabSystem::registerNestedDependency(pA, pB);
+			CHECK_FALSE(df::NestedPrefabSystem::wouldCreateCycle(pA, pB));
+			CHECK(df::NestedPrefabSystem::wouldCreateCycle(pB, pA));
+			df::NestedPrefabSystem::clearDependencies();
+			df::NestedPrefabSystem::clearPrefabTemplates();
+		}
+
+		// 2. InputActionMap
+		{
+			df::platform::InputActionMap inputMap;
+			df::platform::ActionBindingDesc act{};
+			act.key = df::platform::KeyCode::E;
+			inputMap.addAction("Interact", act);
+			CHECK_FALSE(inputMap.isActionPressed("Interact"));
+			inputMap.clear();
+		}
+
+		// 3. TextureStreamer
+		{
+			df::renderer::TextureStreamer streamer(device);
+			streamer.requestMipResidency("Textures/AuditLeak.dds", 0, 1.0f);
+			streamer.update(df::Vector3::Zero, 0.016f);
+			streamer.cancelPendingRequests();
+		}
+
+		// 4. Skeleton, AnimationClip, AnimationStateMachine
+		{
+			df::renderer::Skeleton skeleton;
+			skeleton.addBone("Hips", -1, df::Matrix4x4::Identity);
+			skeleton.computeGlobalBindPoses();
+
+			auto clip = std::make_shared<df::renderer::AnimationClip>("Run", 1.0f);
+			clip->addPositionKey(0, 0.0f, df::Vector3(0.0f, 0.0f, 0.0f));
+			clip->addPositionKey(0, 1.0f, df::Vector3(0.0f, 0.0f, 1.0f));
+
+			df::renderer::AnimationStateMachine animSm;
+			animSm.addState({"Run", clip, true, 1.0f});
+			animSm.setState("Run", 0.0f);
+			std::vector<df::Matrix4x4> palette(skeleton.getBoneCount());
+			animSm.update(0.016f, palette, skeleton);
+		}
+
+		// 5. KinematicCharacterController & Physics
+		{
+			df::physics::PhysicsWorld physics;
+			physics.init(df::Vector3(0.0f, -9.81f, 0.0f), 1.0f / 60.0f);
+			df::Scene scene;
+			auto entity = scene.createEntity("KCC_Audit");
+			df::physics::KinematicCharacterController kcc;
+			kcc.move(scene, physics, entity, df::Vector3(0.05f, 0.0f, 0.0f), 1.0f / 60.0f);
+		}
+
+		// 6. GpuParticleSimulator
+		{
+			df::renderer::GpuParticleSimulator particles(device, shaderLib, 64);
+			df::renderer::GpuParticleParams pParams{};
+			pParams.emissionRate = 20.0f;
+			pParams.lifetime = 1.0f;
+			particles.simulateStepCPU(0.016f, pParams);
+		}
+
+		// 7. UICanvas
+		{
+			df::ui::UICanvas canvas;
+			canvas.setReferenceResolution(1920, 1080);
+			df::ui::RectTransform rt{};
+			df::ui::ComputedRect pr{0.0f, 0.0f, 1920.0f, 1080.0f};
+			(void)canvas.solveRect(rt, pr);
+		}
+
+		// 8. UIBatcher
+		{
+			df::ui::UIBatcher batcher(device, shaderLib);
+			batcher.begin(1920, 1080);
+			auto ctx = device.getImmediate();
+			if (ctx)
+			{
+				batcher.end(*ctx);
+			}
+		}
+
+		// 9. MsdfFont
+		{
+			auto font = std::make_shared<df::ui::MsdfFont>();
+			df::ui::GlyphMetric gm{};
+			gm.codepoint = 65;
+			font->registerGlyph(gm);
+			CHECK(font->getGlyph(65) != nullptr);
+		}
+
+		// 10. LocalizationTable
+		{
+			df::ui::LocalizationTable loc;
+			loc.setEntry("en-US", "Title", "DarkFire Engine");
+			CHECK(loc.getString("Title") == "DarkFire Engine");
+			loc.clear();
+		}
+
+		// 11. UIFocusNavigator
+		{
+			df::ui::UIFocusNavigator nav;
+			df::ui::FocusWidget fw{1, df::ui::ComputedRect{0.0f, 0.0f, 10.0f, 10.0f}, true, {}};
+			nav.registerWidget(fw);
+			(void)nav.navigate(df::ui::NavDirection::Down);
+			nav.clearWidgets();
 		}
 	}
 
@@ -303,123 +424,7 @@ TEST_SUITE("Milestone 12 - Efficiency and Repository Audit")
 		const size_t startAllocs = df::MemoryTracker::getActiveAllocationCount();
 		const size_t startBytes = df::MemoryTracker::getActiveBytes();
 
-		{
-			df::rhi::NullRHIDevice device;
-			df::renderer::ShaderLibrary shaderLib(device);
-
-			// 1. NestedPrefabSystem
-			{
-				df::AssetGuid pA(5001);
-				df::AssetGuid pB(5002);
-				df::NestedPrefabSystem::registerPrefabTemplate(pA, std::string("{}"));
-				df::NestedPrefabSystem::registerPrefabTemplate(pB, std::string("{}"));
-				df::NestedPrefabSystem::registerNestedDependency(pA, pB);
-				CHECK_FALSE(df::NestedPrefabSystem::wouldCreateCycle(pA, pB));
-				CHECK(df::NestedPrefabSystem::wouldCreateCycle(pB, pA));
-				df::NestedPrefabSystem::clearDependencies();
-				df::NestedPrefabSystem::clearPrefabTemplates();
-			}
-
-			// 2. InputActionMap
-			{
-				df::platform::InputActionMap inputMap;
-				df::platform::ActionBindingDesc act{};
-				act.key = df::platform::KeyCode::E;
-				inputMap.addAction("Interact", act);
-				CHECK_FALSE(inputMap.isActionPressed("Interact"));
-				inputMap.clear();
-			}
-
-			// 3. TextureStreamer
-			{
-				df::renderer::TextureStreamer streamer(device);
-				streamer.requestMipResidency("Textures/AuditLeak.dds", 0, 1.0f);
-				streamer.update(df::Vector3::Zero, 0.016f);
-				streamer.cancelPendingRequests();
-			}
-
-			// 4. Skeleton, AnimationClip, AnimationStateMachine
-			{
-				df::renderer::Skeleton skeleton;
-				skeleton.addBone("Hips", -1, df::Matrix4x4::Identity);
-				skeleton.computeGlobalBindPoses();
-
-				auto clip = std::make_shared<df::renderer::AnimationClip>("Run", 1.0f);
-				clip->addPositionKey(0, 0.0f, df::Vector3(0.0f, 0.0f, 0.0f));
-				clip->addPositionKey(0, 1.0f, df::Vector3(0.0f, 0.0f, 1.0f));
-
-				df::renderer::AnimationStateMachine animSm;
-				animSm.addState({"Run", clip, true, 1.0f});
-				animSm.setState("Run", 0.0f);
-				std::vector<df::Matrix4x4> palette(skeleton.getBoneCount());
-				animSm.update(0.016f, palette, skeleton);
-			}
-
-			// 5. KinematicCharacterController & Physics
-			{
-				df::physics::PhysicsWorld physics;
-				physics.init(df::Vector3(0.0f, -9.81f, 0.0f), 1.0f / 60.0f);
-				df::Scene scene;
-				auto entity = scene.createEntity("KCC_Audit");
-				df::physics::KinematicCharacterController kcc;
-				kcc.move(scene, physics, entity, df::Vector3(0.05f, 0.0f, 0.0f), 1.0f / 60.0f);
-			}
-
-			// 6. GpuParticleSimulator
-			{
-				df::renderer::GpuParticleSimulator particles(device, shaderLib, 64);
-				df::renderer::GpuParticleParams pParams{};
-				pParams.emissionRate = 20.0f;
-				pParams.lifetime = 1.0f;
-				particles.simulateStepCPU(0.016f, pParams);
-			}
-
-			// 7. UICanvas
-			{
-				df::ui::UICanvas canvas;
-				canvas.setReferenceResolution(1920, 1080);
-				df::ui::RectTransform rt{};
-				df::ui::ComputedRect pr{0.0f, 0.0f, 1920.0f, 1080.0f};
-				(void)canvas.solveRect(rt, pr);
-			}
-
-			// 8. UIBatcher
-			{
-				df::ui::UIBatcher batcher(device, shaderLib);
-				batcher.begin(1920, 1080);
-				auto ctx = device.getImmediate();
-				if (ctx)
-				{
-					batcher.end(*ctx);
-				}
-			}
-
-			// 9. MsdfFont
-			{
-				auto font = std::make_shared<df::ui::MsdfFont>();
-				df::ui::GlyphMetric gm{};
-				gm.codepoint = 65;
-				font->registerGlyph(gm);
-				CHECK(font->getGlyph(65) != nullptr);
-			}
-
-			// 10. LocalizationTable
-			{
-				df::ui::LocalizationTable loc;
-				loc.setEntry("en-US", "Title", "DarkFire Engine");
-				CHECK(loc.getString("Title") == "DarkFire Engine");
-				loc.clear();
-			}
-
-			// 11. UIFocusNavigator
-			{
-				df::ui::UIFocusNavigator nav;
-				df::ui::FocusWidget fw{1, df::ui::ComputedRect{0.0f, 0.0f, 10.0f, 10.0f}, true, {}};
-				nav.registerWidget(fw);
-				(void)nav.navigate(df::ui::NavDirection::Down);
-				nav.clearWidgets();
-			}
-		}
+		exerciseSubsystemLifecycles();
 
 		const size_t endAllocs = df::MemoryTracker::getActiveAllocationCount();
 		const size_t endBytes = df::MemoryTracker::getActiveBytes();

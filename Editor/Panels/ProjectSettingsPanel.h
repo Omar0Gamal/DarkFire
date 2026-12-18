@@ -20,6 +20,12 @@ namespace df::editor
 		bool saveToFile(const std::filesystem::path& path);
 
 	private:
+		void drawGeneralTab();
+		void drawRenderingTab();
+		void drawPhysicsTab();
+		void drawCollisionMatrix();
+		void drawNetworkingTab();
+		void drawAudioTab();
 		bool m_isOpen = false;
 		std::filesystem::path m_projectPath;
 

@@ -158,140 +158,11 @@ namespace df::editor
 		{
 			if (ImGui::BeginTabBar("##ProjectSettingsTabs"))
 			{
-				// 1. General Tab
-				if (ImGui::BeginTabItem("General"))
-				{
-					char nameBuf[128]{};
-					strncpy_s(nameBuf, m_projectName.c_str(), sizeof(nameBuf) - 1);
-					if (ImGui::InputText("Project Name", nameBuf, sizeof(nameBuf)))
-					{
-						m_projectName = nameBuf;
-					}
-
-					char verBuf[32]{};
-					strncpy_s(verBuf, m_version.c_str(), sizeof(verBuf) - 1);
-					if (ImGui::InputText("Project Version", verBuf, sizeof(verBuf)))
-					{
-						m_version = verBuf;
-					}
-
-					char sceneBuf[256]{};
-					strncpy_s(sceneBuf, m_startScene.c_str(), sizeof(sceneBuf) - 1);
-					if (ImGui::InputText("Start Scene", sceneBuf, sizeof(sceneBuf)))
-					{
-						m_startScene = sceneBuf;
-					}
-
-					char assetBuf[128]{};
-					strncpy_s(assetBuf, m_assetDir.c_str(), sizeof(assetBuf) - 1);
-					if (ImGui::InputText("Asset Directory", assetBuf, sizeof(assetBuf)))
-					{
-						m_assetDir = assetBuf;
-					}
-
-					char modBuf[256]{};
-					strncpy_s(modBuf, m_modulePath.c_str(), sizeof(modBuf) - 1);
-					if (ImGui::InputText("Game Module DLL", modBuf, sizeof(modBuf)))
-					{
-						m_modulePath = modBuf;
-					}
-
-					ImGui::EndTabItem();
-				}
-
-				// 2. Rendering Tab
-				if (ImGui::BeginTabItem("Rendering"))
-				{
-					ImGui::InputInt("Default Width", &m_windowWidth);
-					ImGui::InputInt("Default Height", &m_windowHeight);
-					ImGui::Checkbox("VSync Enabled", &m_vsync);
-					ImGui::Checkbox("Fullscreen on Launch", &m_fullscreen);
-
-					ImGui::Separator();
-					ImGui::TextDisabled("Direct3D 11 FL 11_1 Target: Reversed-Z 32-bit Floating Point Depth");
-
-					ImGui::EndTabItem();
-				}
-
-				// 3. Physics Tab
-				if (ImGui::BeginTabItem("Physics"))
-				{
-					ImGui::DragFloat3("Gravity (m/s^2)", m_gravity, 0.1f, -50.0f, 50.0f);
-					ImGui::DragFloat("Fixed Timestep (s)", &m_fixedTimeStep, 0.001f, 0.001f, 0.1f,
-						"%.4f (60 Hz = 0.0167s)");
-
-					ImGui::Separator();
-					ImGui::Text("Collision Matrix (16x16 Layers):");
-					if (ImGui::BeginTable("##CollisionMatrixTable", 17,
-							ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingFixedFit))
-					{
-						ImGui::TableNextRow();
-						ImGui::TableSetColumnIndex(0);
-						ImGui::Text("L");
-						for (int col = 0; col < 16; ++col)
-						{
-							ImGui::TableSetColumnIndex(col + 1);
-							ImGui::Text("%d", col);
-						}
-
-						for (int row = 0; row < 16; ++row)
-						{
-							ImGui::TableNextRow();
-							ImGui::TableSetColumnIndex(0);
-							ImGui::Text("%d", row);
-
-							for (int col = 0; col < 16; ++col)
-							{
-								ImGui::TableSetColumnIndex(col + 1);
-								bool enabled = (m_collisionMatrix[row] & (1 << col)) != 0;
-								ImGui::PushID(row * 16 + col);
-								if (ImGui::Checkbox("##col", &enabled))
-								{
-									if (enabled)
-									{
-										m_collisionMatrix[row] |= (1 << col);
-										m_collisionMatrix[col] |= (1 << row);
-									}
-									else
-									{
-										m_collisionMatrix[row] &= ~(1 << col);
-										m_collisionMatrix[col] &= ~(1 << row);
-									}
-								}
-								ImGui::PopID();
-							}
-						}
-						ImGui::EndTable();
-					}
-
-					ImGui::EndTabItem();
-				}
-
-				// 4. Networking Tab
-				if (ImGui::BeginTabItem("Networking"))
-				{
-					ImGui::SliderInt("Server Simulation Rate (Hz)", &m_tickRate, 10, 120);
-					ImGui::SliderInt("Client Send Rate (Hz)", &m_broadcastRate, 10, 60);
-
-					ImGui::Separator();
-					ImGui::Text("Network Simulation (Testing):");
-					ImGui::SliderFloat("Simulated Latency (ms)", &m_simulatedLatency, 0.0f, 500.0f, "%.0f ms");
-					ImGui::SliderFloat("Simulated Packet Loss (%)", &m_simulatedLoss, 0.0f, 50.0f, "%.1f %%");
-
-					ImGui::EndTabItem();
-				}
-
-				// 5. Audio Tab
-				if (ImGui::BeginTabItem("Audio"))
-				{
-					ImGui::SliderFloat("Master Bus Volume", &m_masterVolume, 0.0f, 1.0f);
-					ImGui::SliderFloat("SFX Bus Volume", &m_sfxVolume, 0.0f, 1.0f);
-					ImGui::SliderFloat("Music Bus Volume", &m_musicVolume, 0.0f, 1.0f);
-					ImGui::SliderFloat("Global Doppler Scale", &m_dopplerFactor, 0.0f, 3.0f);
-
-					ImGui::EndTabItem();
-				}
-
+				drawGeneralTab();
+				drawRenderingTab();
+				drawPhysicsTab();
+				drawNetworkingTab();
+				drawAudioTab();
 				ImGui::EndTabBar();
 			}
 
@@ -312,5 +183,144 @@ namespace df::editor
 		ImGui::End();
 
 		if (p_open) *p_open = m_isOpen;
+	}
+
+	void ProjectSettingsPanel::drawGeneralTab()
+	{
+		if (!ImGui::BeginTabItem("General")) return;
+		char nameBuf[128]{};
+		strncpy_s(nameBuf, m_projectName.c_str(), sizeof(nameBuf) - 1);
+		if (ImGui::InputText("Project Name", nameBuf, sizeof(nameBuf)))
+		{
+			m_projectName = nameBuf;
+		}
+
+		char verBuf[32]{};
+		strncpy_s(verBuf, m_version.c_str(), sizeof(verBuf) - 1);
+		if (ImGui::InputText("Project Version", verBuf, sizeof(verBuf)))
+		{
+			m_version = verBuf;
+		}
+
+		char sceneBuf[256]{};
+		strncpy_s(sceneBuf, m_startScene.c_str(), sizeof(sceneBuf) - 1);
+		if (ImGui::InputText("Start Scene", sceneBuf, sizeof(sceneBuf)))
+		{
+			m_startScene = sceneBuf;
+		}
+
+		char assetBuf[128]{};
+		strncpy_s(assetBuf, m_assetDir.c_str(), sizeof(assetBuf) - 1);
+		if (ImGui::InputText("Asset Directory", assetBuf, sizeof(assetBuf)))
+		{
+			m_assetDir = assetBuf;
+		}
+
+		char modBuf[256]{};
+		strncpy_s(modBuf, m_modulePath.c_str(), sizeof(modBuf) - 1);
+		if (ImGui::InputText("Game Module DLL", modBuf, sizeof(modBuf)))
+		{
+			m_modulePath = modBuf;
+		}
+
+		ImGui::EndTabItem();
+	}
+
+	void ProjectSettingsPanel::drawRenderingTab()
+	{
+		if (!ImGui::BeginTabItem("Rendering")) return;
+		ImGui::InputInt("Default Width", &m_windowWidth);
+		ImGui::InputInt("Default Height", &m_windowHeight);
+		ImGui::Checkbox("VSync Enabled", &m_vsync);
+		ImGui::Checkbox("Fullscreen on Launch", &m_fullscreen);
+
+		ImGui::Separator();
+		ImGui::TextDisabled("Direct3D 11 FL 11_1 Target: Reversed-Z 32-bit Floating Point Depth");
+
+		ImGui::EndTabItem();
+	}
+
+	void ProjectSettingsPanel::drawPhysicsTab()
+	{
+		if (!ImGui::BeginTabItem("Physics")) return;
+		ImGui::DragFloat3("Gravity (m/s^2)", m_gravity, 0.1f, -50.0f, 50.0f);
+		ImGui::DragFloat("Fixed Timestep (s)", &m_fixedTimeStep, 0.001f, 0.001f, 0.1f, "%.4f (60 Hz = 0.0167s)");
+
+		ImGui::Separator();
+		ImGui::Text("Collision Matrix (16x16 Layers):");
+		drawCollisionMatrix();
+
+		ImGui::EndTabItem();
+	}
+
+	void ProjectSettingsPanel::drawNetworkingTab()
+	{
+		if (!ImGui::BeginTabItem("Networking")) return;
+		ImGui::SliderInt("Server Simulation Rate (Hz)", &m_tickRate, 10, 120);
+		ImGui::SliderInt("Client Send Rate (Hz)", &m_broadcastRate, 10, 60);
+
+		ImGui::Separator();
+		ImGui::Text("Network Simulation (Testing):");
+		ImGui::SliderFloat("Simulated Latency (ms)", &m_simulatedLatency, 0.0f, 500.0f, "%.0f ms");
+		ImGui::SliderFloat("Simulated Packet Loss (%)", &m_simulatedLoss, 0.0f, 50.0f, "%.1f %%");
+
+		ImGui::EndTabItem();
+	}
+
+	void ProjectSettingsPanel::drawAudioTab()
+	{
+		if (!ImGui::BeginTabItem("Audio")) return;
+		ImGui::SliderFloat("Master Bus Volume", &m_masterVolume, 0.0f, 1.0f);
+		ImGui::SliderFloat("SFX Bus Volume", &m_sfxVolume, 0.0f, 1.0f);
+		ImGui::SliderFloat("Music Bus Volume", &m_musicVolume, 0.0f, 1.0f);
+		ImGui::SliderFloat("Global Doppler Scale", &m_dopplerFactor, 0.0f, 3.0f);
+
+		ImGui::EndTabItem();
+	}
+
+	// Symmetric 16x16 layer matrix: toggling (row, col) also toggles (col, row).
+	void ProjectSettingsPanel::drawCollisionMatrix()
+	{
+		if (ImGui::BeginTable("##CollisionMatrixTable", 17,
+				ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingFixedFit))
+		{
+			ImGui::TableNextRow();
+			ImGui::TableSetColumnIndex(0);
+			ImGui::Text("L");
+			for (int col = 0; col < 16; ++col)
+			{
+				ImGui::TableSetColumnIndex(col + 1);
+				ImGui::Text("%d", col);
+			}
+
+			for (int row = 0; row < 16; ++row)
+			{
+				ImGui::TableNextRow();
+				ImGui::TableSetColumnIndex(0);
+				ImGui::Text("%d", row);
+
+				for (int col = 0; col < 16; ++col)
+				{
+					ImGui::TableSetColumnIndex(col + 1);
+					bool enabled = (m_collisionMatrix[row] & (1 << col)) != 0;
+					ImGui::PushID(row * 16 + col);
+					if (ImGui::Checkbox("##col", &enabled))
+					{
+						if (enabled)
+						{
+							m_collisionMatrix[row] |= (1 << col);
+							m_collisionMatrix[col] |= (1 << row);
+						}
+						else
+						{
+							m_collisionMatrix[row] &= ~(1 << col);
+							m_collisionMatrix[col] &= ~(1 << row);
+						}
+					}
+					ImGui::PopID();
+				}
+			}
+			ImGui::EndTable();
+		}
 	}
 }

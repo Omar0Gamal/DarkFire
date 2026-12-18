@@ -55,7 +55,7 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
 | 10 | `EngineContext` and singletons | partly | `EditorContext` typed; singleton policy written down; no injection rewrite |
 | 11 | Ownership (`shared_ptr<Scene>`) and `const_cast` audit | done | audited; 1 `const_cast` removed, the rest are API boundaries; `shared_ptr<Scene>` kept (shared editor ownership) |
 | 12 | Tests organised by module | done | 43 files moved into 12 module folders; same 180 cases |
-| 13 | Test gaps: VFS, ThreadPool, dfcook, Audio, RenderGraph | | |
+| 13 | Test gaps: VFS, ThreadPool, dfcook, Audio, RenderGraph | done | 20 new test cases (180 → 200); audio bus routing was already covered |
 | 14 | Feature: work-stealing ThreadPool | | |
 | 15 | Feature: zstd-compressed PAKs (`DFPK` v2) | | |
 | 16 | Docs: README, conventions, roadmap | | |
@@ -246,3 +246,23 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
 - Moves only: no test case, suite name or assertion changed (two header comments name the moved sibling file).
   The premake glob `Tests/Source/**.cpp` was already recursive, so `premake5.lua` needed no change.
 - Gate: PASS, 180/180, 15/15 images.
+
+### Step 13: test gaps
+- 20 new test cases, 180 → 200; all pass in Release and Debug-ASan.
+- `Core/ThreadPoolTests.cpp` (5): every index visited exactly once for counts around the worker count and chunk size,
+  a single-worker pool, `parallelFor` from inside a task and from inside another `parallelFor`, enqueueing from four
+  threads at once, and destruction running the tasks already queued. These pin the behaviour step 14 must keep.
+- `Core/VirtualFileSystemTests.cpp` (8): path hashing, longest-prefix mounts, unmount, a PAK entry shadowing a loose
+  file, empty entries, `createPakArchive` round-trip, damaged archives (missing, bad magic, unknown version,
+  truncated table, header only) rejected at mount, and an entry pointing past the end failing to read. The v1
+  archives are written byte by byte from the documented layout, so step 15 can prove v1 stays readable.
+- `Tools/CookPakTests.cpp` (3): a PAK written by dfcook (a separate writer from the engine's) mounts and reads back
+  in the engine VFS with matching manifest hashes; vertex-cache optimisation keeps every triangle and its winding;
+  QEM simplification returns fewer triangles over existing vertices.
+- `Renderer/RenderGraphAliasingTests.cpp` (4): textures alive at the same time never share memory, textures with
+  different descriptions never alias, rebuilding the graph after `reset()` reuses the pooled textures, and
+  `execute()` runs the compiled order and skips culled passes. Dependency cycles are not tested: edges always run
+  from an earlier pass to a later one, so `compile()` cannot see a cycle.
+- Audio: bus routing on the null device was already covered by five cases in `Audio/AudioTests.cpp` (routing,
+  cyclic-route rejection, solo/mute, JSON persistence, stress); the audit's file count undercounted it.
+- Gate: PASS, 200/200, 15/15 images.

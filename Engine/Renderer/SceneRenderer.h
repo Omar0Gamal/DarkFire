@@ -297,6 +297,7 @@ namespace df::renderer
 
 	public:
 		static float halton(uint32_t index, uint32_t base);
+		void loadBakedProbe(const std::string& bakedPath);
 		std::shared_ptr<rhi::IGpuTexture> uploadOrmTexture(const std::string& cacheKey,
 			const DirectX::ScratchImage& finalScratch);
 		void loadGraphicsShaders();

@@ -28,6 +28,107 @@ namespace df::renderer
 		}
 	}
 
+	namespace
+	{
+		float vecDiff(const math::Vector4& a, const math::Vector4& b)
+		{
+			return std::abs(a.x - b.x) + std::abs(a.y - b.y) + std::abs(a.z - b.z) + std::abs(a.w - b.w);
+		}
+
+		// Sky gradient colours and the first directional light (w = 1 when one exists).
+		struct ProceduralSkyInputs
+		{
+			math::Vector4 zenith;
+			math::Vector4 horizon;
+			math::Vector4 ground;
+			math::Vector4 sunDir{0.577f, 0.577f, -0.577f, 0.0f};
+			math::Vector4 sunColor{1.0f, 0.95f, 0.85f, 0.0f};
+		};
+
+		ProceduralSkyInputs gatherProceduralSkyInputs(const RenderScene& scene)
+		{
+			ProceduralSkyInputs sky;
+			sky.zenith = scene.environment.skyColor;
+			sky.horizon = scene.environment.horizonColor;
+			sky.ground = scene.environment.groundColor;
+			for (const auto& l : scene.lights)
+			{
+				if (l.type == 0)
+				{
+					math::Vector3 d = -l.direction;
+					if (d.LengthSquared() > 1e-4f) d.Normalize();
+					sky.sunDir = math::Vector4(d.x, d.y, d.z, 1.0f);
+					sky.sunColor = math::Vector4(l.color.x, l.color.y, l.color.z, l.intensity);
+					break;
+				}
+			}
+			return sky;
+		}
+
+		// One equirect mip of the procedural sky as RGBA16F. Higher roughness blends the sharp gradient toward an
+		// analytic hemisphere average and widens the sun lobe.
+		void fillProceduralSkyMip(std::vector<uint16_t>& buf, uint32_t w, uint32_t h, float roughness,
+			const ProceduralSkyInputs& sky)
+		{
+			const math::Vector3 zenithRGB(sky.zenith.x, sky.zenith.y, sky.zenith.z);
+			const math::Vector3 horizonRGB(sky.horizon.x, sky.horizon.y, sky.horizon.z);
+			const math::Vector3 groundRGB(sky.ground.x, sky.ground.y, sky.ground.z);
+			const math::Vector4 sunDir = sky.sunDir;
+			const math::Vector3 sunDirVec(sunDir.x, sunDir.y, sunDir.z);
+			const math::Vector3 sunColRGB = math::Vector3(sky.sunColor.x, sky.sunColor.y, sky.sunColor.z) *
+											std::clamp(sky.sunColor.w * 0.25f, 0.0f, 1.5f);
+
+			// Analytical hemisphere average for rough diffuse convergence at Mip 5
+			const math::Vector3 hemiAvgUpper = zenithRGB * 0.55f + horizonRGB * 0.45f + sunColRGB * 0.08f;
+			const math::Vector3 hemiAvgLower = groundRGB * 0.65f + horizonRGB * 0.35f;
+
+			buf.resize(static_cast<size_t>(w) * h * 4);
+			const float sunExp = std::lerp(96.0f, 2.0f, roughness * roughness);
+			const float sunWeight = std::lerp(0.65f, 0.06f, roughness);
+
+			for (uint32_t y = 0; y < h; ++y)
+			{
+				float v = (static_cast<float>(y) + 0.5f) / static_cast<float>(h);
+				float theta = (0.5f - v) * 3.14159265359f; // [+pi/2 .. -pi/2]
+				float sinTheta = std::sin(theta);
+				float cosTheta = std::cos(theta);
+
+				for (uint32_t x = 0; x < w; ++x)
+				{
+					float u = (static_cast<float>(x) + 0.5f) / static_cast<float>(w);
+					float phi = (u - 0.5f) * 2.0f * 3.14159265359f;
+					math::Vector3 dir(cosTheta * std::cos(phi), sinTheta, cosTheta * std::sin(phi));
+
+					// Sharp sky gradient for low mips, smoothly convolving toward cosine hemisphere integral at high
+					// mips
+					float upFactor = std::clamp(dir.y, 0.0f, 1.0f);
+					float downFactor = std::clamp(-dir.y, 0.0f, 1.0f);
+					math::Vector3 sharpSky =
+						(dir.y >= 0.0f) ? math::Vector3::Lerp(horizonRGB, zenithRGB, std::pow(upFactor, 0.65f))
+										: math::Vector3::Lerp(horizonRGB, groundRGB, std::pow(downFactor, 0.75f));
+
+					float smoothWeight = std::clamp(dir.y * 0.5f + 0.5f, 0.0f, 1.0f);
+					math::Vector3 convolvedHemi = math::Vector3::Lerp(hemiAvgLower, hemiAvgUpper, smoothWeight);
+
+					math::Vector3 envColor = math::Vector3::Lerp(sharpSky, convolvedHemi, roughness * roughness);
+
+					if (sunDir.w > 0.5f)
+					{
+						float sunDot = std::max(dir.Dot(sunDirVec), 0.0f);
+						float sunLobe = std::pow(sunDot, sunExp) * sunWeight;
+						envColor += sunColRGB * sunLobe;
+					}
+
+					size_t idx = (static_cast<size_t>(y) * w + x) * 4;
+					buf[idx + 0] = floatToHalf(envColor.x);
+					buf[idx + 1] = floatToHalf(envColor.y);
+					buf[idx + 2] = floatToHalf(envColor.z);
+					buf[idx + 3] = floatToHalf(1.0f);
+				}
+			}
+		}
+	}
+
 	void SceneRenderer::updateProceduralEnvIBL(const RenderScene& scene)
 	{
 		DF_PROFILE_SCOPE("SceneRenderer::UpdateEnvIBL");
@@ -40,56 +141,7 @@ namespace df::renderer
 		{
 			if (m_environment.cachedBakedProbePath != bakedPath)
 			{
-				m_environment.cachedBakedProbePath = bakedPath;
-				m_environment.specularIBLTexture = nullptr;
-				m_environment.irradianceIBLTexture = nullptr;
-
-				std::string ddsPath = bakedPath;
-				size_t dotPos = ddsPath.rfind('.');
-				if (dotPos != std::string::npos)
-				{
-					ddsPath = ddsPath.substr(0, dotPos) + ".dds";
-				}
-				else
-				{
-					ddsPath += ".dds";
-				}
-
-				if (df::AssetPathResolver::readBinary(ddsPath).isOk())
-				{
-					auto bakedTex = getOrCreateTexture(ddsPath, false);
-					if (bakedTex)
-					{
-						m_environment.specularIBLTexture = bakedTex;
-					}
-				}
-				else if (df::AssetPathResolver::readBinary(bakedPath).isOk())
-				{
-					auto bakedTex = getOrCreateTexture(bakedPath, false);
-					if (bakedTex)
-					{
-						m_environment.specularIBLTexture = bakedTex;
-					}
-				}
-
-				std::string irradPath = bakedPath;
-				if (dotPos != std::string::npos)
-				{
-					irradPath = bakedPath.substr(0, dotPos) + "_Irradiance.dds";
-				}
-				if (df::AssetPathResolver::readBinary(irradPath).isOk())
-				{
-					auto irradTex = getOrCreateTexture(irradPath, false);
-					if (irradTex)
-					{
-						m_environment.irradianceIBLTexture = irradTex;
-					}
-				}
-
-				if (m_environment.specularIBLTexture && !m_environment.irradianceIBLTexture)
-				{
-					m_environment.irradianceIBLTexture = m_environment.specularIBLTexture;
-				}
+				loadBakedProbe(bakedPath);
 			}
 
 			if (m_environment.specularIBLTexture)
@@ -120,41 +172,21 @@ namespace df::renderer
 			return;
 		}
 
-		math::Vector4 skyZenith = scene.environment.skyColor;
-		math::Vector4 skyHorizon = scene.environment.horizonColor;
-		math::Vector4 skyGround = scene.environment.groundColor;
-
-		math::Vector4 sunDir(0.577f, 0.577f, -0.577f, 0.0f);
-		math::Vector4 sunColor(1.0f, 0.95f, 0.85f, 0.0f);
-		for (const auto& l : scene.lights)
-		{
-			if (l.type == 0)
-			{
-				math::Vector3 d = -l.direction;
-				if (d.LengthSquared() > 1e-4f) d.Normalize();
-				sunDir = math::Vector4(d.x, d.y, d.z, 1.0f);
-				sunColor = math::Vector4(l.color.x, l.color.y, l.color.z, l.intensity);
-				break;
-			}
-		}
-
-		auto vecDiff = [](const math::Vector4& a, const math::Vector4& b) -> float
-		{ return std::abs(a.x - b.x) + std::abs(a.y - b.y) + std::abs(a.z - b.z) + std::abs(a.w - b.w); };
-
-		if (m_environment.proceduralEnvIBLTexture && vecDiff(skyZenith, m_environment.cachedSkyZenith) < 1e-3f &&
-			vecDiff(skyHorizon, m_environment.cachedSkyHorizon) < 1e-3f &&
-			vecDiff(skyGround, m_environment.cachedSkyGround) < 1e-3f &&
-			vecDiff(sunDir, m_environment.cachedSunDir) < 1e-3f &&
-			vecDiff(sunColor, m_environment.cachedSunColor) < 1e-3f)
+		const ProceduralSkyInputs sky = gatherProceduralSkyInputs(scene);
+		if (m_environment.proceduralEnvIBLTexture && vecDiff(sky.zenith, m_environment.cachedSkyZenith) < 1e-3f &&
+			vecDiff(sky.horizon, m_environment.cachedSkyHorizon) < 1e-3f &&
+			vecDiff(sky.ground, m_environment.cachedSkyGround) < 1e-3f &&
+			vecDiff(sky.sunDir, m_environment.cachedSunDir) < 1e-3f &&
+			vecDiff(sky.sunColor, m_environment.cachedSunColor) < 1e-3f)
 		{
 			return;
 		}
 
-		m_environment.cachedSkyZenith = skyZenith;
-		m_environment.cachedSkyHorizon = skyHorizon;
-		m_environment.cachedSkyGround = skyGround;
-		m_environment.cachedSunDir = sunDir;
-		m_environment.cachedSunColor = sunColor;
+		m_environment.cachedSkyZenith = sky.zenith;
+		m_environment.cachedSkyHorizon = sky.horizon;
+		m_environment.cachedSkyGround = sky.ground;
+		m_environment.cachedSunDir = sky.sunDir;
+		m_environment.cachedSunColor = sky.sunColor;
 
 		constexpr uint32_t kBaseW = 256;
 		constexpr uint32_t kBaseH = 128;
@@ -162,18 +194,6 @@ namespace df::renderer
 
 		std::vector<std::vector<uint16_t>> mipBuffers(kMipCount);
 		std::vector<rhi::SubresourceData> subresources(kMipCount);
-
-		math::Vector3 zenithRGB(skyZenith.x, skyZenith.y, skyZenith.z);
-		math::Vector3 horizonRGB(skyHorizon.x, skyHorizon.y, skyHorizon.z);
-		math::Vector3 groundRGB(skyGround.x, skyGround.y, skyGround.z);
-		math::Vector3 sunDirVec(sunDir.x, sunDir.y, sunDir.z);
-		math::Vector3 sunColRGB =
-			math::Vector3(sunColor.x, sunColor.y, sunColor.z) * std::clamp(sunColor.w * 0.25f, 0.0f, 1.5f);
-
-		// Analytical hemisphere average for rough diffuse convergence at Mip 5
-		math::Vector3 hemiAvgUpper = zenithRGB * 0.55f + horizonRGB * 0.45f + sunColRGB * 0.08f;
-		math::Vector3 hemiAvgLower = groundRGB * 0.65f + horizonRGB * 0.35f;
-
 		for (uint32_t mip = 0; mip < kMipCount; ++mip)
 		{
 			uint32_t w = std::max(1u, kBaseW >> mip);
@@ -181,52 +201,7 @@ namespace df::renderer
 			float roughness = static_cast<float>(mip) / static_cast<float>(kMipCount - 1);
 
 			auto& buf = mipBuffers[mip];
-			buf.resize(static_cast<size_t>(w) * h * 4);
-
-			float sunExp = std::lerp(96.0f, 2.0f, roughness * roughness);
-			float sunWeight = std::lerp(0.65f, 0.06f, roughness);
-
-			for (uint32_t y = 0; y < h; ++y)
-			{
-				float v = (static_cast<float>(y) + 0.5f) / static_cast<float>(h);
-				float theta = (0.5f - v) * 3.14159265359f; // [+pi/2 .. -pi/2]
-				float sinTheta = std::sin(theta);
-				float cosTheta = std::cos(theta);
-
-				for (uint32_t x = 0; x < w; ++x)
-				{
-					float u = (static_cast<float>(x) + 0.5f) / static_cast<float>(w);
-					float phi = (u - 0.5f) * 2.0f * 3.14159265359f;
-
-					math::Vector3 dir(cosTheta * std::cos(phi), sinTheta, cosTheta * std::sin(phi));
-
-					// Sharp sky gradient for low mips, smoothly convolving toward cosine hemisphere integral at high
-					// mips
-					float upFactor = std::clamp(dir.y, 0.0f, 1.0f);
-					float downFactor = std::clamp(-dir.y, 0.0f, 1.0f);
-					math::Vector3 sharpSky =
-						(dir.y >= 0.0f) ? math::Vector3::Lerp(horizonRGB, zenithRGB, std::pow(upFactor, 0.65f))
-										: math::Vector3::Lerp(horizonRGB, groundRGB, std::pow(downFactor, 0.75f));
-
-					float smoothWeight = std::clamp(dir.y * 0.5f + 0.5f, 0.0f, 1.0f);
-					math::Vector3 convolvedHemi = math::Vector3::Lerp(hemiAvgLower, hemiAvgUpper, smoothWeight);
-
-					math::Vector3 envColor = math::Vector3::Lerp(sharpSky, convolvedHemi, roughness * roughness);
-
-					if (sunDir.w > 0.5f)
-					{
-						float sunDot = std::max(dir.Dot(sunDirVec), 0.0f);
-						float sunLobe = std::pow(sunDot, sunExp) * sunWeight;
-						envColor += sunColRGB * sunLobe;
-					}
-
-					size_t idx = (static_cast<size_t>(y) * w + x) * 4;
-					buf[idx + 0] = floatToHalf(envColor.x);
-					buf[idx + 1] = floatToHalf(envColor.y);
-					buf[idx + 2] = floatToHalf(envColor.z);
-					buf[idx + 3] = floatToHalf(1.0f);
-				}
-			}
+			fillProceduralSkyMip(buf, w, h, roughness, sky);
 
 			subresources[mip].data = buf.data();
 			subresources[mip].rowPitch = w * 4 * sizeof(uint16_t);
@@ -250,6 +225,62 @@ namespace df::renderer
 				m_environment.specularIBLTexture = m_environment.proceduralEnvIBLTexture;
 			if (!m_environment.irradianceIBLTexture)
 				m_environment.irradianceIBLTexture = m_environment.proceduralEnvIBLTexture;
+		}
+	}
+
+	// Loads "<probe>.dds" (else the path as given) as the specular probe and "<probe>_Irradiance.dds" as the
+	// irradiance probe, falling back to the specular one.
+	void SceneRenderer::loadBakedProbe(const std::string& bakedPath)
+	{
+		m_environment.cachedBakedProbePath = bakedPath;
+		m_environment.specularIBLTexture = nullptr;
+		m_environment.irradianceIBLTexture = nullptr;
+
+		std::string ddsPath = bakedPath;
+		size_t dotPos = ddsPath.rfind('.');
+		if (dotPos != std::string::npos)
+		{
+			ddsPath = ddsPath.substr(0, dotPos) + ".dds";
+		}
+		else
+		{
+			ddsPath += ".dds";
+		}
+
+		if (df::AssetPathResolver::readBinary(ddsPath).isOk())
+		{
+			auto bakedTex = getOrCreateTexture(ddsPath, false);
+			if (bakedTex)
+			{
+				m_environment.specularIBLTexture = bakedTex;
+			}
+		}
+		else if (df::AssetPathResolver::readBinary(bakedPath).isOk())
+		{
+			auto bakedTex = getOrCreateTexture(bakedPath, false);
+			if (bakedTex)
+			{
+				m_environment.specularIBLTexture = bakedTex;
+			}
+		}
+
+		std::string irradPath = bakedPath;
+		if (dotPos != std::string::npos)
+		{
+			irradPath = bakedPath.substr(0, dotPos) + "_Irradiance.dds";
+		}
+		if (df::AssetPathResolver::readBinary(irradPath).isOk())
+		{
+			auto irradTex = getOrCreateTexture(irradPath, false);
+			if (irradTex)
+			{
+				m_environment.irradianceIBLTexture = irradTex;
+			}
+		}
+
+		if (m_environment.specularIBLTexture && !m_environment.irradianceIBLTexture)
+		{
+			m_environment.irradianceIBLTexture = m_environment.specularIBLTexture;
 		}
 	}
 }

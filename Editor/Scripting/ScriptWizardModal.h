@@ -19,6 +19,7 @@ namespace df::editor
 		void onImGuiRender(const std::filesystem::path& projectDir);
 
 	private:
+		void createScriptFile(const std::filesystem::path& projectDir);
 		bool m_isOpen = false;
 		char m_scriptName[128]{};
 		int m_selectedTemplate = 0;

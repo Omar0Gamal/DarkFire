@@ -241,6 +241,39 @@ namespace df::editor
 		}
 	}
 
+	namespace
+	{
+		bool matchesSearch(const std::string& filename, const char* filter)
+		{
+			if (filter[0] == '\0') return true;
+			std::string lowerName = filename;
+			std::string lowerFilter = filter;
+			std::transform(lowerName.begin(), lowerName.end(), lowerName.begin(), ::tolower);
+			std::transform(lowerFilter.begin(), lowerFilter.end(), lowerFilter.begin(), ::tolower);
+			return lowerName.find(lowerFilter) != std::string::npos;
+		}
+
+		const char* assetBadge(bool isDir, df::AssetType assetType)
+		{
+			if (isDir) return "[DIR]";
+			switch (assetType)
+			{
+				case df::AssetType::Texture:
+					return "[TEX]";
+				case df::AssetType::Mesh:
+					return "[MESH]";
+				case df::AssetType::Material:
+					return "[MAT]";
+				case df::AssetType::Scene:
+					return "[SCENE]";
+				case df::AssetType::Prefab:
+					return "[PREFAB]";
+				default:
+					return "[FILE]";
+			}
+		}
+	}
+
 	void ContentBrowserPanel::drawFileGrid()
 	{
 		// Context menu on empty space
@@ -275,134 +308,134 @@ namespace df::editor
 				continue;
 			}
 
-			// Filter check
-			if (m_searchFilter[0] != '\0')
-			{
-				std::string lowerName = filename;
-				std::string lowerFilter = m_searchFilter;
-				std::transform(lowerName.begin(), lowerName.end(), lowerName.begin(), ::tolower);
-				std::transform(lowerFilter.begin(), lowerFilter.end(), lowerFilter.begin(), ::tolower);
-				if (lowerName.find(lowerFilter) == std::string::npos)
-				{
-					continue;
-				}
-			}
+			if (!matchesSearch(filename, m_searchFilter)) continue;
 
 			ImGui::PushID(id++);
 
-			bool isDir = entry.is_directory();
-			df::AssetType assetType = isDir ? df::AssetType::Unknown : df::detectAssetTypeFromExtension(path);
-
-			// Render icon button
-			ImVec4 color = isDir ? ImVec4(0.95f, 0.80f, 0.30f, 1.0f) : getAssetColor(assetType);
-			ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(color.x * 0.35f, color.y * 0.35f, color.z * 0.35f, 0.6f));
-			ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(color.x * 0.5f, color.y * 0.5f, color.z * 0.5f, 0.8f));
-			ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(color.x * 0.7f, color.y * 0.7f, color.z * 0.7f, 1.0f));
-
-			const char* iconBadge =
-				isDir ? "[DIR]"
-					  : (assetType == df::AssetType::Texture
-								? "[TEX]"
-								: (assetType == df::AssetType::Mesh
-										  ? "[MESH]"
-										  : (assetType == df::AssetType::Material
-													? "[MAT]"
-													: (assetType == df::AssetType::Scene
-															  ? "[SCENE]"
-															  : (assetType == df::AssetType::Prefab ? "[PREFAB]"
-																									: "[FILE]")))));
-
-			ImGui::Button(iconBadge, ImVec2(m_thumbnailSize, m_thumbnailSize));
-			ImGui::PopStyleColor(3);
-
-			// Drag & Drop Source
-			if (!isDir && ImGui::BeginDragDropSource())
-			{
-				std::string pathStr = path.generic_string();
-				ImGui::SetDragDropPayload("DARKFIRE_ASSET_PATH", pathStr.c_str(), pathStr.size() + 1);
-				ImGui::Text("%s", filename.c_str());
-				ImGui::EndDragDropSource();
-			}
-
-			// Double-click navigation / open
-			if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(0))
-			{
-				if (isDir)
-				{
-					m_currentDirectory = path;
-					m_history.erase(m_history.begin() + (m_historyIndex + 1), m_history.end());
-					m_history.push_back(m_currentDirectory);
-					m_historyIndex = static_cast<int>(m_history.size()) - 1;
-				}
-				else if (path.extension() == ".scene")
-				{
-					if (m_openSceneCallback)
-					{
-						m_openSceneCallback(path);
-					}
-				}
-			}
-
-			// Context menu on item
-			if (ImGui::BeginPopupContextItem())
-			{
-				if (ImGui::MenuItem("Rename"))
-				{
-					m_renamingPath = path;
-					strncpy_s(m_renameBuffer, filename.c_str(), sizeof(m_renameBuffer) - 1);
-				}
-				if (ImGui::MenuItem("Delete"))
-				{
-					if (isDir)
-					{
-						std::filesystem::remove_all(path);
-					}
-					else
-					{
-						df::AssetManager::get().deleteAsset(path);
-					}
-				}
-				ImGui::Separator();
-				if (ImGui::MenuItem("Show in Explorer"))
-				{
-					ShellExecuteA(nullptr, "explore", m_currentDirectory.string().c_str(), nullptr, nullptr, SW_SHOW);
-				}
-				ImGui::EndPopup();
-			}
-
-			// File label or inline rename input
-			if (m_renamingPath == path)
-			{
-				ImGui::SetNextItemWidth(m_thumbnailSize);
-				if (ImGui::InputText("##RenameInput", m_renameBuffer, sizeof(m_renameBuffer),
-						ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll))
-				{
-					std::filesystem::path newPath = path.parent_path() / m_renameBuffer;
-					if (isDir)
-					{
-						std::filesystem::rename(path, newPath);
-					}
-					else
-					{
-						df::AssetManager::get().renameAsset(path, newPath);
-					}
-					m_renamingPath.clear();
-				}
-				if (!ImGui::IsItemActive() && ImGui::IsMouseClicked(0))
-				{
-					m_renamingPath.clear();
-				}
-			}
-			else
-			{
-				ImGui::TextWrapped("%s", filename.c_str());
-			}
+			drawGridItem(path, filename, entry.is_directory());
 
 			ImGui::NextColumn();
 			ImGui::PopID();
 		}
 
 		ImGui::Columns(1);
+	}
+
+	// Icon button (drag source for files), double-click handling, context menu and label for one entry.
+	void ContentBrowserPanel::drawGridItem(const std::filesystem::path& path, const std::string& filename, bool isDir)
+	{
+		df::AssetType assetType = isDir ? df::AssetType::Unknown : df::detectAssetTypeFromExtension(path);
+
+		// Render icon button
+		ImVec4 color = isDir ? ImVec4(0.95f, 0.80f, 0.30f, 1.0f) : getAssetColor(assetType);
+		ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(color.x * 0.35f, color.y * 0.35f, color.z * 0.35f, 0.6f));
+		ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(color.x * 0.5f, color.y * 0.5f, color.z * 0.5f, 0.8f));
+		ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(color.x * 0.7f, color.y * 0.7f, color.z * 0.7f, 1.0f));
+
+		const char* iconBadge = assetBadge(isDir, assetType);
+
+		ImGui::Button(iconBadge, ImVec2(m_thumbnailSize, m_thumbnailSize));
+		ImGui::PopStyleColor(3);
+
+		// Drag & Drop Source
+		if (!isDir && ImGui::BeginDragDropSource())
+		{
+			std::string pathStr = path.generic_string();
+			ImGui::SetDragDropPayload("DARKFIRE_ASSET_PATH", pathStr.c_str(), pathStr.size() + 1);
+			ImGui::Text("%s", filename.c_str());
+			ImGui::EndDragDropSource();
+		}
+
+		// Double-click navigation / open
+		if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(0))
+		{
+			openGridItem(path, isDir);
+		}
+
+		// Context menu on item
+		drawGridItemContextMenu(path, filename, isDir);
+
+		// File label or inline rename input
+		drawGridItemLabel(path, filename, isDir);
+	}
+
+	// Directories are entered (and pushed on the history); scenes are opened.
+	void ContentBrowserPanel::openGridItem(const std::filesystem::path& path, bool isDir)
+	{
+		if (isDir)
+		{
+			m_currentDirectory = path;
+			m_history.erase(m_history.begin() + (m_historyIndex + 1), m_history.end());
+			m_history.push_back(m_currentDirectory);
+			m_historyIndex = static_cast<int>(m_history.size()) - 1;
+		}
+		else if (path.extension() == ".scene")
+		{
+			if (m_openSceneCallback)
+			{
+				m_openSceneCallback(path);
+			}
+		}
+	}
+
+	void ContentBrowserPanel::drawGridItemContextMenu(const std::filesystem::path& path, const std::string& filename,
+		bool isDir)
+	{
+		if (!ImGui::BeginPopupContextItem()) return;
+		if (ImGui::MenuItem("Rename"))
+		{
+			m_renamingPath = path;
+			strncpy_s(m_renameBuffer, filename.c_str(), sizeof(m_renameBuffer) - 1);
+		}
+		if (ImGui::MenuItem("Delete"))
+		{
+			if (isDir)
+			{
+				std::filesystem::remove_all(path);
+			}
+			else
+			{
+				df::AssetManager::get().deleteAsset(path);
+			}
+		}
+		ImGui::Separator();
+		if (ImGui::MenuItem("Show in Explorer"))
+		{
+			ShellExecuteA(nullptr, "explore", m_currentDirectory.string().c_str(), nullptr, nullptr, SW_SHOW);
+		}
+		ImGui::EndPopup();
+	}
+
+	// The file name, or the inline rename box while this entry is being renamed.
+	void ContentBrowserPanel::drawGridItemLabel(const std::filesystem::path& path, const std::string& filename,
+		bool isDir)
+	{
+		if (m_renamingPath == path)
+		{
+			ImGui::SetNextItemWidth(m_thumbnailSize);
+			if (ImGui::InputText("##RenameInput", m_renameBuffer, sizeof(m_renameBuffer),
+					ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll))
+			{
+				std::filesystem::path newPath = path.parent_path() / m_renameBuffer;
+				if (isDir)
+				{
+					std::filesystem::rename(path, newPath);
+				}
+				else
+				{
+					df::AssetManager::get().renameAsset(path, newPath);
+				}
+				m_renamingPath.clear();
+			}
+			if (!ImGui::IsItemActive() && ImGui::IsMouseClicked(0))
+			{
+				m_renamingPath.clear();
+			}
+		}
+		else
+		{
+			ImGui::TextWrapped("%s", filename.c_str());
+		}
 	}
 
 	void ContentBrowserPanel::drawContextMenu()

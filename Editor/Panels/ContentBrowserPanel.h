@@ -26,6 +26,10 @@ namespace df::editor
 		void drawDirectoryTree(const std::filesystem::path& directory);
 		void drawBreadcrumbs();
 		void drawFileGrid();
+		void drawGridItem(const std::filesystem::path& path, const std::string& filename, bool isDir);
+		void openGridItem(const std::filesystem::path& path, bool isDir);
+		void drawGridItemContextMenu(const std::filesystem::path& path, const std::string& filename, bool isDir);
+		void drawGridItemLabel(const std::filesystem::path& path, const std::string& filename, bool isDir);
 		void drawContextMenu();
 
 		std::filesystem::path m_rootDirectory;

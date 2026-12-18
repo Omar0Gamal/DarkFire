@@ -25,7 +25,6 @@
 1 Engine/Physics/Narrowphase/BoxCollision.cpp
 1 Engine/Physics/Narrowphase/ConvexSATCollision.cpp
 1 Engine/Physics/Narrowphase/RaycastQueries.cpp
-1 Engine/Physics/PhysicsCollisionNarrowphase.cpp
 1 Engine/Physics/PhysicsWorldReplay.cpp
 1 Engine/RHI/D3D11/D3D11Device.cpp
 1 Engine/RHI/D3D11/D3D11Resources.cpp

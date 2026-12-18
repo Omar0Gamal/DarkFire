@@ -1,6 +1,7 @@
 #include "PlayerOptions.h"
 #include "Engine/Core/EngineContext.h"
 #include "Engine/Renderer/Validation/ImageMetrics.h"
+#include <algorithm>
 #include <fstream>
 
 PlayerOptions parsePlayerOptions(int argc, char** argv)
@@ -20,6 +21,12 @@ PlayerOptions parsePlayerOptions(int argc, char** argv)
 		else if (arg == "--compare-ref" && hasValue) o.compareRefPath = argv[++i];
 		else if (arg == "--metrics-out" && hasValue) o.metricsOutPath = argv[++i];
 		else if (arg == "--gate") o.gateOnMetrics = true;
+		else if (arg == "--sequence-dir" && hasValue) o.sequenceDir = argv[++i];
+		else if (arg == "--sequence-start" && hasValue) o.sequenceStart = std::stoi(argv[++i]);
+		else if (arg == "--sequence-count" && hasValue) o.sequenceCount = std::stoi(argv[++i]);
+		else if (arg == "--sequence-step" && hasValue) o.sequenceStep = std::stoi(argv[++i]);
+		else if (arg == "--profile-out" && hasValue) o.profileOutPath = argv[++i];
+		else if (arg == "--profile-skip" && hasValue) o.profileSkipFrames = std::stoi(argv[++i]);
 		else if (arg == "--demo") o.launchOptions.emplace_back("demo.play", "1");
 		else if (arg == "--launch" && hasValue)
 		{
@@ -35,6 +42,13 @@ PlayerOptions parsePlayerOptions(int argc, char** argv)
 	if (!o.compareRefPath.empty() && o.metricsOutPath.empty() && !o.screenshotPath.empty())
 	{
 		o.metricsOutPath = std::filesystem::path(o.screenshotPath).replace_extension(".metrics.json").string();
+	}
+	if (!o.sequenceDir.empty())
+	{
+		o.sequenceCount = std::max(o.sequenceCount, 1);
+		o.sequenceStep = std::max(o.sequenceStep, 1);
+		const int lastFrame = o.sequenceStart + (o.sequenceCount - 1) * o.sequenceStep;
+		o.maxFrames = std::max(o.maxFrames, lastFrame);
 	}
 	return o;
 }

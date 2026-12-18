@@ -27,6 +27,7 @@ namespace df::renderer
 		m_uploadRing.reset();
 
 		if (!m_context) return;
+		m_gpuZones.timer.beginFrame();
 
 		bindFrameSamplers();
 		updateFrameConstants();
@@ -45,6 +46,7 @@ namespace df::renderer
 		m_temporal.prevViewProjMatrix = viewProj;
 
 		recordFrameStats();
+		m_gpuZones.timer.endFrame();
 	}
 
 	void SceneRenderer::bindFrameSamplers()
@@ -352,8 +354,15 @@ namespace df::renderer
 		m_context->setShaderResourceBufferPS(DF_SLOT_BUF_CLUSTER_INDICES, m_lighting.clusterLightIndices);
 	}
 
+	bool SceneRenderer::enableGpuPassTimer(uint32_t skipFrames)
+	{
+		m_gpuZones.timer.setSkipFrames(skipFrames);
+		return m_gpuZones.timer.enable(m_device.getNativeDevice(), m_device.getNativeContext());
+	}
+
 	void SceneRenderer::beginGpuPassZone(const char* passName)
 	{
+		m_gpuZones.timer.beginPass(passName);
 #if defined(TRACY_ENABLE)
 		if (m_gpuZones.tracyContext && passName && m_gpuZones.depth < 16)
 		{
@@ -371,6 +380,7 @@ namespace df::renderer
 
 	void SceneRenderer::endGpuPassZone()
 	{
+		m_gpuZones.timer.endPass();
 #if defined(TRACY_ENABLE)
 		if (m_gpuZones.depth > 0)
 		{

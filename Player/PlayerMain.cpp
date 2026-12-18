@@ -8,6 +8,7 @@
 #include "Engine/Renderer/Validation/GraphicsValidationSuite.h"
 #include "Engine/Core/Assets/AssetManager.h"
 #include "Engine/Platform/CrashHandler.h"
+#include "PlayerCapture.h"
 #include "PlayerOptions.h"
 #include "PlayerProject.h"
 #include <iostream>
@@ -197,7 +198,10 @@ static int runFrames(df::EngineContext& ctx, df::runtime::Application& app, cons
 				opts.screenshotPath, [&screenshotOk](bool ok, const std::string&) { screenshotOk = ok; },
 				opts.maxFrames);
 		}
+		PlayerCaptureState captures;
+		beginPlayerCaptures(app, opts, captures);
 		app.run(opts.maxFrames);
+		if (!finishPlayerCaptures(app, opts, captures)) exitCode = 1;
 		if (!screenshotOk)
 		{
 			ctx.log.error("Player", "Failed to capture screenshot '{}'.", opts.screenshotPath);

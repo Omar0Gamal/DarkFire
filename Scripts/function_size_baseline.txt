@@ -33,7 +33,6 @@
 1 Engine/Physics/PhysicsWorld.cpp
 2 Engine/Physics/PhysicsWorldRaycasts.cpp
 1 Engine/Physics/PhysicsWorldReplay.cpp
-1 Engine/Physics/PhysicsWorldSolver.cpp
 2 Engine/Physics/PhysicsWorldSweeps.cpp
 1 Engine/RHI/D3D11/D3D11Device.cpp
 1 Engine/RHI/D3D11/D3D11Resources.cpp

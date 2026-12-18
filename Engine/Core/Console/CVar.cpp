@@ -1,5 +1,6 @@
 #include "Engine/Core/Console/CVar.h"
 #include "Engine/Core/Log/Log.h"
+#include "Engine/Core/StringParse.h"
 #include "Engine/Core/Memory/MemorySystem.h"
 #include "Engine/Core/Profiling/MemoryBenchmark.h"
 #include "Engine/Runtime/EngineContext.h"
@@ -17,14 +18,7 @@ namespace df
 		if (std::holds_alternative<bool>(value)) return std::get<bool>(value) ? 1 : 0;
 		if (std::holds_alternative<std::string>(value))
 		{
-			try
-			{
-				return std::stoi(std::get<std::string>(value));
-			}
-			catch (...)
-			{
-				return 0;
-			}
+			return parseInt(std::get<std::string>(value)).value_or(0);
 		}
 		return 0;
 	}
@@ -36,14 +30,7 @@ namespace df
 		if (std::holds_alternative<bool>(value)) return std::get<bool>(value) ? 1.0f : 0.0f;
 		if (std::holds_alternative<std::string>(value))
 		{
-			try
-			{
-				return std::stof(std::get<std::string>(value));
-			}
-			catch (...)
-			{
-				return 0.0f;
-			}
+			return parseFloat(std::get<std::string>(value)).value_or(0.0f);
 		}
 		return 0.0f;
 	}
@@ -92,23 +79,11 @@ namespace df
 	{
 		if (std::holds_alternative<int32_t>(value))
 		{
-			try
-			{
-				value = std::stoi(std::string(val));
-			}
-			catch (...)
-			{
-			}
+			if (const auto parsed = parseInt(val)) value = *parsed;
 		}
 		else if (std::holds_alternative<float>(value))
 		{
-			try
-			{
-				value = std::stof(std::string(val));
-			}
-			catch (...)
-			{
-			}
+			if (const auto parsed = parseFloat(val)) value = *parsed;
 		}
 		else if (std::holds_alternative<bool>(value))
 		{

@@ -449,9 +449,4 @@ int main(int argc, char** argv)
 		ctx.log.fatal("Player", "Unhandled exception caught: {}", e.what());
 		return 1;
 	}
-	catch (...)
-	{
-		ctx.log.fatal("Player", "Unknown unhandled exception caught.");
-		return 1;
-	}
 }

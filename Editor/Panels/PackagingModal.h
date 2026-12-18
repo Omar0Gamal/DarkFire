@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Engine/Core/Defines.h"
+#include "Engine/Core/Result.h"
 #include <string>
 #include <filesystem>
 #include <vector>
@@ -17,6 +18,9 @@ namespace df::editor
 		bool isOpen() const noexcept { return m_isOpen; }
 
 	private:
+		// Runs dfcook to cook, pack and stage the project. Called on the packaging thread.
+		Result<void, std::string> cookAndStage(const std::filesystem::path& stagingDir, const std::string& configName);
+
 		void executePackaging();
 
 		bool m_isOpen = false;

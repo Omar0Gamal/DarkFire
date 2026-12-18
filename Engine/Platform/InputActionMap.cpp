@@ -5,6 +5,7 @@
 #include <fstream>
 #include <cmath>
 #include <algorithm>
+#include "Engine/Core/Log/Log.h"
 
 namespace df::platform
 {
@@ -329,13 +330,10 @@ namespace df::platform
 		std::ifstream in(path);
 		if (!in.is_open()) return false;
 
-		nlohmann::json root;
-		try
+		nlohmann::json root = nlohmann::json::parse(in, nullptr, false);
+		if (root.is_discarded())
 		{
-			in >> root;
-		}
-		catch (...)
-		{
+			DF_LOG_ERROR("Input", "Input action map is not valid JSON: {}", path.string());
 			return false;
 		}
 

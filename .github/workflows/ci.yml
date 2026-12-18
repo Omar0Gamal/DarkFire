@@ -23,6 +23,9 @@ jobs:
           pip install clang-format==21.1.8
           python Scripts/check_format.py
 
+      - name: Check Exception Rules
+        run: python Scripts/check_exceptions.py
+
       - name: Setup Visual Studio MSBuild
         uses: microsoft/setup-msbuild@v2
 

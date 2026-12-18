@@ -1,6 +1,7 @@
 #include "Engine/UI/MsdfFont.h"
 #include <fstream>
 #include <nlohmann/json.hpp>
+#include "Engine/Core/Log/Log.h"
 
 namespace df::ui
 {
@@ -43,8 +44,9 @@ namespace df::ui
 						}
 					}
 				}
-				catch (...)
+				catch (const nlohmann::json::exception& e)
 				{
+					DF_LOG_WARN("UI", "Invalid MSDF font metrics: {}", e.what());
 					// Ignore parse errors, return font with whatever was parsed
 				}
 			}

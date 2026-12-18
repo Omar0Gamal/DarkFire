@@ -307,7 +307,7 @@ namespace df::renderer
 		float intensity;
 		float power;
 		uint sampleCount;
-		float pad0;
+		uint frameIndex; // rotates the GTAO noise every frame for temporal accumulation
 		float2 invResolution;
 		float4 kernel[16];
 	};

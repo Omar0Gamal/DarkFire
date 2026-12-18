@@ -104,8 +104,11 @@ float4 main(FullscreenVSOutput input) : SV_Target
 
 	uint stepCount = clamp(g_SSAO.sampleCount / 4u, 2u, 8u);
 	const uint sliceCount = 2u;
-	float noiseSlice = InterleavedGradientNoise(input.positionCS.xy);
-	float noiseStep = InterleavedGradientNoise(input.positionCS.yx + 17.0f);
+	// The noise is offset by a different irrational step each frame (R2 sequence), so SSAOTemporalPS averages
+	// new slice angles and step offsets every frame instead of re-sampling the same ones.
+	float frame = float(g_SSAO.frameIndex % 1024u);
+	float noiseSlice = frac(InterleavedGradientNoise(input.positionCS.xy) + frame * 0.7548776662f);
+	float noiseStep = frac(InterleavedGradientNoise(input.positionCS.yx + 17.0f) + frame * 0.5698402910f);
 
 	float visible = 0.0f;
 	float unoccluded = 0.0f;

@@ -56,6 +56,9 @@ namespace df::renderer
 		createTarget(m_device, m_targets.ldrIntermediateTexture, full(PixelFormat::R8G8B8A8_UNORM, rtSrv));
 		createTarget(m_device, m_targets.ssaoRawTexture, full(PixelFormat::R8_UNORM, rtSrv));
 		createTarget(m_device, m_targets.ssaoBlurredTexture, full(PixelFormat::R8_UNORM, rtSrv));
+		createTarget(m_device, m_targets.ssaoHistory[0], full(PixelFormat::R16G16B16A16_FLOAT, rtSrv));
+		createTarget(m_device, m_targets.ssaoHistory[1], full(PixelFormat::R16G16B16A16_FLOAT, rtSrv));
+		m_targets.ssaoHistoryValid = false;
 
 		createBloomAndExposureChains(width, height);
 

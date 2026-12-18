@@ -33,31 +33,19 @@ namespace df::renderer
 		return cs;
 	}
 
-	MeshData SplineMeshExtruder::extrude(const std::vector<Vector3>& splinePoints,
-		const SplineCrossSection& crossSection, bool isClosedLoop, uint32_t segmentsPerCurve, float textureVScale)
+	namespace
 	{
-		MeshData mesh;
-		if (splinePoints.size() < 2 || crossSection.points.size() < 2)
+		struct RingFrame
 		{
-			return mesh;
-		}
+			Vector3 normal{0.0f, 1.0f, 0.0f};
+			Vector3 binormal{1.0f, 0.0f, 0.0f};
+		};
 
-		const uint32_t curveSegments =
-			isClosedLoop ? static_cast<uint32_t>(splinePoints.size()) : static_cast<uint32_t>(splinePoints.size() - 1);
-		const uint32_t subsegs = (std::max)(1u, segmentsPerCurve);
-		const uint32_t totalRings = isClosedLoop ? (curveSegments * subsegs) : (curveSegments * subsegs + 1);
-		const size_t contourSize = crossSection.points.size();
-
-		mesh.vertices.reserve(totalRings * (contourSize + (crossSection.isClosed ? 1 : 0)));
-		mesh.indices.reserve(totalRings * contourSize * 6);
-
-		Vector3 prevNormal(0.0f, 1.0f, 0.0f);
-		Vector3 prevBinormal(1.0f, 0.0f, 0.0f);
-		Vector3 prevSplinePos = df::math::evaluateSplinePosition(splinePoints, isClosedLoop, 0.0f);
-		float accumulatedArcLength = 0.0f;
-
-		// Initialize initial coordinate frame
+		RingFrame initialFrame(const std::vector<Vector3>& splinePoints, bool isClosedLoop)
 		{
+			RingFrame frame;
+			Vector3& prevNormal = frame.normal;
+			Vector3& prevBinormal = frame.binormal;
 			Vector3 initialTangent = df::math::evaluateSplineTangent(splinePoints, isClosedLoop, 0.0f);
 			if (initialTangent.LengthSquared() < 1e-6f) initialTangent = Vector3(0.0f, 0.0f, 1.0f);
 			else initialTangent.Normalize();
@@ -72,51 +60,46 @@ namespace df::renderer
 			prevNormal.Normalize();
 			prevBinormal = initialTangent.Cross(prevNormal);
 			prevBinormal.Normalize();
+			return frame;
 		}
 
-		const size_t effectiveContourSize = crossSection.isClosed ? (contourSize + 1) : contourSize;
-
-		for (uint32_t ring = 0; ring < totalRings; ++ring)
+		// Rotation-minimizing frame: parallel-transports the previous frame onto the new tangent.
+		void transportFrame(RingFrame& frame, const Vector3& tangent)
 		{
-			const float normalizedT = static_cast<float>(ring) / static_cast<float>(curveSegments * subsegs);
-			const Vector3 splinePos = df::math::evaluateSplinePosition(splinePoints, isClosedLoop, normalizedT);
-			Vector3 tangent = df::math::evaluateSplineTangent(splinePoints, isClosedLoop, normalizedT);
-
-			if (tangent.LengthSquared() < 1e-6f) tangent = Vector3(0.0f, 0.0f, 1.0f);
-			else tangent.Normalize();
-
-			if (ring > 0)
+			Vector3& prevNormal = frame.normal;
+			Vector3& prevBinormal = frame.binormal;
+			// Rotation Minimizing Frame (parallel transport)
+			Vector3 normal = prevNormal - tangent * tangent.Dot(prevNormal);
+			if (normal.LengthSquared() > 1e-6f)
 			{
-				accumulatedArcLength += Vector3::Distance(prevSplinePos, splinePos);
-				prevSplinePos = splinePos;
-
-				// Rotation Minimizing Frame (parallel transport)
-				Vector3 normal = prevNormal - tangent * tangent.Dot(prevNormal);
-				if (normal.LengthSquared() > 1e-6f)
-				{
-					normal.Normalize();
-				}
-				else
-				{
-					normal = prevNormal;
-				}
-
-				Vector3 binormal = tangent.Cross(normal);
-				if (binormal.LengthSquared() > 1e-6f)
-				{
-					binormal.Normalize();
-				}
-				else
-				{
-					binormal = prevBinormal;
-				}
-
-				prevNormal = normal;
-				prevBinormal = binormal;
+				normal.Normalize();
+			}
+			else
+			{
+				normal = prevNormal;
 			}
 
-			const float vCoord = accumulatedArcLength * textureVScale;
+			Vector3 binormal = tangent.Cross(normal);
+			if (binormal.LengthSquared() > 1e-6f)
+			{
+				binormal.Normalize();
+			}
+			else
+			{
+				binormal = prevBinormal;
+			}
 
+			prevNormal = normal;
+			prevBinormal = binormal;
+		}
+
+		void appendRing(MeshData& mesh, const SplineCrossSection& crossSection, const RingFrame& frame,
+			const Vector3& splinePos, const Vector3& tangent, float vCoord)
+		{
+			const Vector3& prevNormal = frame.normal;
+			const Vector3& prevBinormal = frame.binormal;
+			const size_t contourSize = crossSection.points.size();
+			const size_t effectiveContourSize = crossSection.isClosed ? (contourSize + 1) : contourSize;
 			for (size_t c = 0; c < effectiveContourSize; ++c)
 			{
 				const size_t ptIdx = c % contourSize;
@@ -146,31 +129,80 @@ namespace df::renderer
 			}
 		}
 
-		// Connect rings with triangle indices
-		const uint32_t numRingsToConnect = isClosedLoop ? totalRings : (totalRings - 1);
-
-		for (uint32_t ring = 0; ring < numRingsToConnect; ++ring)
+		// Two triangles per quad between consecutive rings; a closed loop also joins the last ring to the first.
+		void connectRings(MeshData& mesh, uint32_t totalRings, size_t effectiveContourSize, bool isClosedLoop)
 		{
-			const uint32_t nextRing = (ring + 1) % totalRings;
-			const uint32_t ringOffsetA = ring * static_cast<uint32_t>(effectiveContourSize);
-			const uint32_t ringOffsetB = nextRing * static_cast<uint32_t>(effectiveContourSize);
+			// Connect rings with triangle indices
+			const uint32_t numRingsToConnect = isClosedLoop ? totalRings : (totalRings - 1);
 
-			for (size_t c = 0; c + 1 < effectiveContourSize; ++c)
+			for (uint32_t ring = 0; ring < numRingsToConnect; ++ring)
 			{
-				const uint32_t i0 = ringOffsetA + static_cast<uint32_t>(c);
-				const uint32_t i1 = ringOffsetA + static_cast<uint32_t>(c + 1);
-				const uint32_t i2 = ringOffsetB + static_cast<uint32_t>(c);
-				const uint32_t i3 = ringOffsetB + static_cast<uint32_t>(c + 1);
+				const uint32_t nextRing = (ring + 1) % totalRings;
+				const uint32_t ringOffsetA = ring * static_cast<uint32_t>(effectiveContourSize);
+				const uint32_t ringOffsetB = nextRing * static_cast<uint32_t>(effectiveContourSize);
 
-				mesh.indices.push_back(i0);
-				mesh.indices.push_back(i2);
-				mesh.indices.push_back(i1);
+				for (size_t c = 0; c + 1 < effectiveContourSize; ++c)
+				{
+					const uint32_t i0 = ringOffsetA + static_cast<uint32_t>(c);
+					const uint32_t i1 = ringOffsetA + static_cast<uint32_t>(c + 1);
+					const uint32_t i2 = ringOffsetB + static_cast<uint32_t>(c);
+					const uint32_t i3 = ringOffsetB + static_cast<uint32_t>(c + 1);
 
-				mesh.indices.push_back(i1);
-				mesh.indices.push_back(i2);
-				mesh.indices.push_back(i3);
+					mesh.indices.push_back(i0);
+					mesh.indices.push_back(i2);
+					mesh.indices.push_back(i1);
+
+					mesh.indices.push_back(i1);
+					mesh.indices.push_back(i2);
+					mesh.indices.push_back(i3);
+				}
 			}
 		}
+	}
+
+	MeshData SplineMeshExtruder::extrude(const std::vector<Vector3>& splinePoints,
+		const SplineCrossSection& crossSection, bool isClosedLoop, uint32_t segmentsPerCurve, float textureVScale)
+	{
+		MeshData mesh;
+		if (splinePoints.size() < 2 || crossSection.points.size() < 2)
+		{
+			return mesh;
+		}
+
+		const uint32_t curveSegments =
+			isClosedLoop ? static_cast<uint32_t>(splinePoints.size()) : static_cast<uint32_t>(splinePoints.size() - 1);
+		const uint32_t subsegs = (std::max)(1u, segmentsPerCurve);
+		const uint32_t totalRings = isClosedLoop ? (curveSegments * subsegs) : (curveSegments * subsegs + 1);
+		const size_t contourSize = crossSection.points.size();
+
+		mesh.vertices.reserve(totalRings * (contourSize + (crossSection.isClosed ? 1 : 0)));
+		mesh.indices.reserve(totalRings * contourSize * 6);
+
+		Vector3 prevSplinePos = df::math::evaluateSplinePosition(splinePoints, isClosedLoop, 0.0f);
+		float accumulatedArcLength = 0.0f;
+		RingFrame frame = initialFrame(splinePoints, isClosedLoop);
+
+		const size_t effectiveContourSize = crossSection.isClosed ? (contourSize + 1) : contourSize;
+		for (uint32_t ring = 0; ring < totalRings; ++ring)
+		{
+			const float normalizedT = static_cast<float>(ring) / static_cast<float>(curveSegments * subsegs);
+			const Vector3 splinePos = df::math::evaluateSplinePosition(splinePoints, isClosedLoop, normalizedT);
+			Vector3 tangent = df::math::evaluateSplineTangent(splinePoints, isClosedLoop, normalizedT);
+
+			if (tangent.LengthSquared() < 1e-6f) tangent = Vector3(0.0f, 0.0f, 1.0f);
+			else tangent.Normalize();
+
+			if (ring > 0)
+			{
+				accumulatedArcLength += Vector3::Distance(prevSplinePos, splinePos);
+				prevSplinePos = splinePos;
+				transportFrame(frame, tangent);
+			}
+
+			appendRing(mesh, crossSection, frame, splinePos, tangent, accumulatedArcLength * textureVScale);
+		}
+
+		connectRings(mesh, totalRings, effectiveContourSize, isClosedLoop);
 
 		Submesh submesh{};
 		submesh.startIndexLocation = 0;

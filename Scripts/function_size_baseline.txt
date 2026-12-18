@@ -17,7 +17,6 @@
 1 Editor/Scripting/ScriptWizardModal.cpp
 1 Editor/Viewport/SceneViewportPanel.cpp
 1 Editor/Viewport/ViewportOverlays.cpp
-1 Engine/Runtime/LoadingScreen.cpp
 1 Engine/Runtime/SceneRuntimeAdvancedUI.cpp
 1 Engine/UI/UIFocusNavigator.cpp
 1 Templates/GraphicsTest3D/Source/BenchmarkController.cpp

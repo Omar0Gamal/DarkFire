@@ -58,7 +58,7 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
 | 13 | Test gaps: VFS, ThreadPool, dfcook, Audio, RenderGraph | done | 20 new test cases (180 → 200); audio bus routing was already covered |
 | 14 | Feature: work-stealing ThreadPool | done | per-worker deques + injection queue; fork tree 3.4x faster, nested parallelFor ~15% faster |
 | 15 | Feature: zstd-compressed PAKs (`DFPK` v2) | done, not merged | Engine.pak 3.15 MB → 0.66 MB, Sponza Game.pak 198.4 MB → 144.6 MB; gate blocked on `sponza/view2` baseline (stale cooked data, see log) |
-| 16 | Docs: README, conventions, roadmap | | |
+| 16 | Docs: README, conventions, roadmap | done | test counts, thread pool and PAK claims match the code; function-size rule documented |
 
 ## Log
 
@@ -329,3 +329,10 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
   and are what a fresh clone bakes. Step 14's merge commit, rebuilt and run on the new data, fails `view2` the same
   way, so the step-15 code is not the cause. The old files are gone, so the baseline needs the user's decision
   before this step merges.
+
+### Step 16: docs
+- README: test count (202 cases, 287,672 assertions), the thread pool described as work-stealing with what that means,
+  the VFS and dfcook lines mention zstd-compressed `DFPK` with the measured Sponza package size, and the roadmap item
+  says what is left of the renderer work (routing passes through the `RenderGraph`).
+- `Docs/conventions.md`: the 120-line function rule and its ratchet.
+- `Docs/roadmap.md`: one line pointing at this record.

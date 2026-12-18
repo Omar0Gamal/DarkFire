@@ -99,7 +99,7 @@
           "enablePCSS": true,
           "enableContactShadows": true,
           "enableSSAO": true,
-          "ssaoRadius": 1.2,
+          "ssaoRadius": 0.6,
           "ssaoBias": 0.02,
           "ssaoIntensity": 1.0,
           "ssaoDirectLightInfluence": 0.25,

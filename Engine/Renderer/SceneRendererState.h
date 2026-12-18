@@ -201,6 +201,7 @@ namespace df::renderer
 		ComputeKernel csHiZBuild;
 		ComputeKernel csDDGIRadianceGather;
 		ComputeKernel csConvolveIBL;
+		ComputeKernel csIrradianceReference;
 		ComputeKernel csDDGIDepthGather;
 		ComputeKernel csTileMax;
 		ComputeKernel csNeighborMax;
@@ -295,6 +296,16 @@ namespace df::renderer
 		math::Vector3 prevOrigin{0.0f, 0.0f, 0.0f};
 		math::Vector3 prevCounts{0.0f, 0.0f, 0.0f};
 		float prevSpacing = 0.0f;
+	};
+
+	// Path-traced irradiance reference (GIReferencePass.cpp), off unless enabled.
+	struct GIReferenceState
+	{
+		bool enabled = false;
+		uint32_t stride = 4;
+		uint32_t frames = 0;
+		TexturePtr accum; // RGBA32F: summed path estimates, path count
+		TexturePtr ddgi;  // RGBA32F: DDGI at the same points, DDGI weight
 	};
 
 	// Frame counters and previous-frame camera data for TAA, motion vectors and exposure.

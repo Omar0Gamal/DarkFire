@@ -82,6 +82,7 @@ namespace df::renderer
 		preserveDDGIHistory();
 		bindDDGIInputs(scene);
 		dispatchDDGIGather(totalProbes);
+		accumulateGIReference(scene);
 	}
 
 	void SceneRenderer::trackDDGIDepthInputs(uint32_t gpuPrimCount)
@@ -187,6 +188,14 @@ namespace df::renderer
 			m_context->updateSubresource(m_ddgi.probeOffsetsBuffer, probeOffsets.data(),
 				sizeof(math::Vector4) * kMaxDDGIProbes);
 
+			if (totalProbes > kMaxDDGIProbes)
+			{
+				DF_LOG_WARN("DDGI",
+					"Probe volume has {} probes ({}x{}x{}) but at most {} are supported; probes past the limit are "
+					"inactive and the areas they cover get no indirect light. Increase the spacing or reduce the "
+					"counts.",
+					totalProbes, countX, countY, countZ, kMaxDDGIProbes);
+			}
 			uint32_t inactive = 0u, relocated = 0u;
 			const uint32_t probeCount = std::min(totalProbes, kMaxDDGIProbes);
 			for (uint32_t i = 0; i < probeCount; ++i)

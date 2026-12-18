@@ -27,6 +27,8 @@ PlayerOptions parsePlayerOptions(int argc, char** argv)
 		else if (arg == "--sequence-step" && hasValue) o.sequenceStep = std::stoi(argv[++i]);
 		else if (arg == "--profile-out" && hasValue) o.profileOutPath = argv[++i];
 		else if (arg == "--profile-skip" && hasValue) o.profileSkipFrames = std::stoi(argv[++i]);
+		else if (arg == "--gi-reference" && hasValue) o.giReferenceDir = argv[++i];
+		else if (arg == "--gi-reference-stride" && hasValue) o.giReferenceStride = std::stoi(argv[++i]);
 		else if (arg == "--demo") o.launchOptions.emplace_back("demo.play", "1");
 		else if (arg == "--launch" && hasValue)
 		{

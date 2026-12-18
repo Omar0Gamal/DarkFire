@@ -16,6 +16,7 @@
 #include "Engine/Renderer/ShadowAtlasAllocator.h"
 #include "Engine/Renderer/SceneRendererState.h"
 #include "Engine/Renderer/SceneRendererTypes.h"
+#include <filesystem>
 #include <unordered_map>
 #include <memory>
 #include <vector>
@@ -146,6 +147,11 @@ namespace df::renderer
 
 		void resetDDGIHistory() noexcept { m_ddgi.historyValid = false; }
 
+		// Path-traced irradiance reference for checking DDGI: accumulates while enabled, then writes
+		// reference.pfm and ddgi.pfm (E/pi at a grid of visible points, one every `stride` pixels).
+		void enableGIReference(uint32_t stride);
+		bool saveGIReference(const std::filesystem::path& directory);
+
 		// Per-pass GPU timing (D3D11 timestamp queries). Off until enabled; returns false on the null RHI.
 		bool enableGpuPassTimer(uint32_t skipFrames);
 		[[nodiscard]] GpuPassTimer& getGpuPassTimer() noexcept { return m_gpuZones.timer; }
@@ -179,6 +185,7 @@ namespace df::renderer
 		TemporalState m_temporal;
 		RenderStats m_stats;
 		GpuProfilerZones m_gpuZones;
+		GIReferenceState m_giReference;
 
 		// Buildable Render Pipelines
 		RenderPipeline m_forwardPipeline{RenderPipelineType::ForwardPlus};
@@ -274,6 +281,7 @@ namespace df::renderer
 		void emitDDGIPrimitive(const DDGIScenePrimitive& prim, bool hasBVH, uint32_t& gpuPrimCount);
 		void trackDDGIDepthInputs(uint32_t gpuPrimCount);
 		const TexturePtr& accumulateSSAO(uint32_t width, uint32_t height);
+		void accumulateGIReference(const RenderScene& scene);
 		void uploadDDGIBVH(const std::vector<detail::DDGIBVHSourceMesh>& bvhSources);
 		CBDDGI buildDDGIConstants(const RenderScene& scene, uint32_t gpuPrimCount);
 		void relocateDDGIProbes(uint32_t gpuPrimCount, uint32_t countX, uint32_t countY, uint32_t countZ,

@@ -35,6 +35,10 @@ void beginPlayerCaptures(df::runtime::Application& app, const PlayerOptions& opt
 			log.warn("Player", "GPU pass timing is not available on this device; --profile-out is ignored.");
 		}
 	}
+	if (!opts.giReferenceDir.empty())
+	{
+		app.getRenderer().enableGIReference(static_cast<uint32_t>(std::max(opts.giReferenceStride, 1)));
+	}
 }
 
 bool finishPlayerCaptures(df::runtime::Application& app, const PlayerOptions& opts, const PlayerCaptureState& state)
@@ -66,6 +70,11 @@ bool finishPlayerCaptures(df::runtime::Application& app, const PlayerOptions& op
 		log.info("Player", "GPU frame {:.3f} ms over {} frames; profile written to '{}'", timer.getAverageFrameMs(),
 			timer.getResolvedFrameCount(), opts.profileOutPath);
 		ok = ok && timer.getResolvedFrameCount() > 0;
+	}
+	if (!opts.giReferenceDir.empty() && !app.getRenderer().saveGIReference(opts.giReferenceDir))
+	{
+		log.error("Player", "GI reference was not written (DDGI disabled or the shader failed to compile?).");
+		ok = false;
 	}
 	return ok;
 }

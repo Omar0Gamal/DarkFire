@@ -18,9 +18,6 @@
 1 Editor/Viewport/SceneViewportPanel.cpp
 1 Editor/Viewport/ViewportOverlays.cpp
 1 Engine/Audio/AudioVoiceManager.cpp
-1 Engine/Core/Reflection/ReflectionSerialization.cpp
-1 Engine/Core/Reflection/ReflectionSerializationEnvironment.cpp
-1 Engine/Core/Reflection/ReflectionSerializationWorld.cpp
 1 Engine/Network/NetworkSecurity.cpp
 1 Engine/Physics/AdvancedSolvers.cpp
 1 Engine/Physics/BVHSerialization.cpp

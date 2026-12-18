@@ -119,6 +119,9 @@ namespace df::renderer
 			m_context->setShaderResourceBufferCS(DF_SLOT_BUF_DDGI_OFFSETS, m_ddgi.probeOffsetsBuffer);
 		if (m_ddgi.radianceAtlas) m_context->setShaderResourceCS(DF_SLOT_TEX_DDGI_IRRADIANCE, m_ddgi.radianceAtlas);
 		if (m_ddgi.depthAtlas) m_context->setShaderResourceCS(DF_SLOT_TEX_DDGI_DEPTH, m_ddgi.depthAtlas);
+		const bool ssaoActive = scene.environment.enableSSAO && m_targets.ssaoBlurredTexture;
+		m_context->setShaderResourceCS(DF_SLOT_TEX_SSAO,
+			ssaoActive ? m_targets.ssaoBlurredTexture : m_defaults.whiteTexture);
 
 		struct
 		{
@@ -136,6 +139,7 @@ namespace df::renderer
 		m_context->setConstantBufferCS(0, nullptr);
 		m_context->setShaderResourceCS(DF_SLOT_TEX_DDGI_IRRADIANCE, nullptr);
 		m_context->setShaderResourceCS(DF_SLOT_TEX_DDGI_DEPTH, nullptr);
+		m_context->setShaderResourceCS(DF_SLOT_TEX_SSAO, nullptr);
 		m_context->setShaderResourceBufferCS(DF_SLOT_BUF_DDGI_PRIMITIVES, nullptr);
 		m_context->setShaderResourceBufferCS(DF_SLOT_BUF_DDGI_BVH_NODES, nullptr);
 		m_context->setShaderResourceBufferCS(DF_SLOT_BUF_DDGI_TRIANGLES, nullptr);
@@ -164,8 +168,15 @@ namespace df::renderer
 		}
 		std::error_code ec;
 		std::filesystem::create_directories(directory, ec);
+		std::vector<float> ao(ddgi.size());
+		for (size_t i = 0; i + 3 < ddgi.size(); i += 4)
+		{
+			ao[i] = ao[i + 1] = ao[i + 2] = ddgi[i + 3]; // the AO the lit pass applies at this point
+			ao[i + 3] = 1.0f;
+		}
 		const bool ok = writePfm(directory / "reference.pfm", accum, w, h, true) &&
-						writePfm(directory / "ddgi.pfm", ddgi, w2, h2, false);
+						writePfm(directory / "ddgi.pfm", ddgi, w2, h2, false) &&
+						writePfm(directory / "ao.pfm", ao, w2, h2, false);
 		DF_LOG_INFO("Renderer", "GI reference: {} paths per point ({} bounces), {}x{} points (stride {}) -> {}",
 			m_giReference.frames, kGIReferenceBounces, w, h, m_giReference.stride, directory.string());
 		return ok;

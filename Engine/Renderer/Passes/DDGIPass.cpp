@@ -63,6 +63,7 @@ namespace df::renderer
 		const uint32_t gpuPrimCount = packDDGIPrimitives(scene, bvhSources);
 
 		uploadDDGIBVH(bvhSources);
+		trackDDGIDepthInputs(gpuPrimCount);
 		CBDDGI cbDDGI = buildDDGIConstants(scene, gpuPrimCount);
 
 		if (!scene.environment.enableDDGI || !m_ddgi.radianceAtlas || !m_ddgi.depthAtlas ||
@@ -81,6 +82,27 @@ namespace df::renderer
 		preserveDDGIHistory();
 		bindDDGIInputs(scene);
 		dispatchDDGIGather(totalProbes);
+	}
+
+	void SceneRenderer::trackDDGIDepthInputs(uint32_t gpuPrimCount)
+	{
+		uint64_t h = 14695981039346656037ULL;
+		const auto* bytes = reinterpret_cast<const unsigned char*>(m_ddgi.cachedUploadPrimitives.data());
+		const size_t byteCount = static_cast<size_t>(gpuPrimCount) * sizeof(DDGIScenePrimitive);
+		for (size_t i = 0; i < byteCount; ++i)
+		{
+			h = (h ^ bytes[i]) * 1099511628211ULL;
+		}
+		h ^= gpuPrimCount;
+		if (!m_ddgi.historyValid)
+		{
+			m_ddgi.depthFramesRemaining = std::max(m_ddgi.depthFramesRemaining, 1u);
+		}
+		if (h != m_ddgi.depthPrimitiveHash)
+		{
+			m_ddgi.depthPrimitiveHash = h;
+			m_ddgi.depthFramesRemaining = 180u; // 0.96^180 < 0.1% of the old depth left
+		}
 	}
 
 	void SceneRenderer::uploadDDGIBVH(const std::vector<detail::DDGIBVHSourceMesh>& bvhSources)
@@ -127,10 +149,14 @@ namespace df::renderer
 		cbDDGI.gridCountsExtents = math::Vector4(scene.environment.ddgiProbeCounts.x,
 			scene.environment.ddgiProbeCounts.y, scene.environment.ddgiProbeCounts.z,
 			scene.environment.ddgiNormalBias > 0.001f ? scene.environment.ddgiNormalBias : 0.15f);
+		// Hysteresis: after a reset the probes take a running average of every frame so far (1 - 1/(n+1)), so
+		// each light bounce settles within a few frames; then the steady-state value takes over.
+		const float steadyHysteresis = std::clamp(
+			scene.environment.ddgiHysteresis > 0.0f ? scene.environment.ddgiHysteresis : 0.95f, 0.965f, 0.985f);
+		const float warmupHysteresis = 1.0f - 1.0f / static_cast<float>(m_ddgi.framesSinceReset + 1u);
 		cbDDGI.ddgiParams = math::Vector4(
 			scene.environment.ddgiEnergyPreservation > 0.0f ? scene.environment.ddgiEnergyPreservation : 0.85f,
-			m_ddgi.historyValid ? (scene.environment.ddgiHysteresis > 0.0f ? scene.environment.ddgiHysteresis : 0.95f)
-								: 0.0f,
+			m_ddgi.historyValid ? std::min(steadyHysteresis, warmupHysteresis) : 0.0f,
 			scene.environment.ddgiIntensity > 0.0f ? scene.environment.ddgiIntensity : 1.0f,
 			scene.environment.enableDDGI ? 1.0f : 0.0f);
 		cbDDGI.bounceParams = math::Vector4(std::max(scene.environment.ddgiAlbedoBoost, 1.0f),
@@ -187,8 +213,9 @@ namespace df::renderer
 				nativeCtx->CopyResource(static_cast<ID3D11Resource*>(m_ddgi.radianceHistory->getNativeHandle()),
 					static_cast<ID3D11Resource*>(m_ddgi.radianceAtlas->getNativeHandle()));
 			}
-			if (m_ddgi.depthHistory)
+			if (m_ddgi.depthHistory && m_ddgi.depthHistoryStale)
 			{
+				m_ddgi.depthHistoryStale = false;
 				nativeCtx->CopyResource(static_cast<ID3D11Resource*>(m_ddgi.depthHistory->getNativeHandle()),
 					static_cast<ID3D11Resource*>(m_ddgi.depthAtlas->getNativeHandle()));
 			}
@@ -238,17 +265,23 @@ namespace df::renderer
 		m_context->setShaderResourceCS(0, nullptr);
 		m_context->setShaderResourceCS(DF_SLOT_TEX_DDGI_AUX_DEPTH, nullptr);
 
-		// 2. Depth gather pass (16x16 threads per probe)
-		if (m_ddgi.depthHistory) m_context->setShaderResourceCS(0, m_ddgi.depthHistory);
-		m_shaders.csDDGIDepthGather.setOutput(*m_context, 0, m_ddgi.depthAtlas);
-		m_shaders.csDDGIDepthGather.dispatchGroups(*m_context, 1, 1, totalProbes);
-		m_context->setUnorderedAccessViewCS(0, nullptr);
-		m_context->setShaderResourceCS(0, nullptr);
+		// 2. Depth gather pass (16x16 threads per probe), only while not converged (see depthFramesRemaining)
+		if (m_ddgi.depthFramesRemaining > 0u)
+		{
+			if (m_ddgi.depthHistory) m_context->setShaderResourceCS(0, m_ddgi.depthHistory);
+			m_shaders.csDDGIDepthGather.setOutput(*m_context, 0, m_ddgi.depthAtlas);
+			m_shaders.csDDGIDepthGather.dispatchGroups(*m_context, 1, 1, totalProbes);
+			m_context->setUnorderedAccessViewCS(0, nullptr);
+			m_context->setShaderResourceCS(0, nullptr);
+			--m_ddgi.depthFramesRemaining;
+			m_ddgi.depthHistoryStale = true;
+		}
 		m_context->setShaderResourceBufferCS(DF_SLOT_BUF_DDGI_PRIMITIVES, nullptr);
 		m_context->setShaderResourceBufferCS(DF_SLOT_BUF_DDGI_BVH_NODES, nullptr);
 		m_context->setShaderResourceBufferCS(DF_SLOT_BUF_DDGI_TRIANGLES, nullptr);
 		m_context->setShaderResourceBufferCS(DF_SLOT_BUF_DDGI_OFFSETS, nullptr);
 
+		m_ddgi.framesSinceReset = m_ddgi.historyValid ? m_ddgi.framesSinceReset + 1u : 1u;
 		m_ddgi.historyValid = true;
 
 		if (m_lighting.lights) m_context->setShaderResourceBufferCS(DF_SLOT_BUF_LIGHTS, nullptr);

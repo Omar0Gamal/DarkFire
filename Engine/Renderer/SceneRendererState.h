@@ -274,6 +274,14 @@ namespace df::renderer
 		uint64_t cachedBVHHash = 0;
 		uint32_t cachedBVHNodeCount = 0;
 		bool historyValid = false;
+		// Depth moments use a fixed ray set, so in an unchanged scene the gather converges and can stop. After a
+		// history reset one gather is exact (no blending); after a proxy primitive change it re-runs long enough
+		// for the depth hysteresis (>= 0.96) to settle.
+		uint32_t depthFramesRemaining = 0;
+		// Frames gathered since the last history reset; drives the warm-up hysteresis (see buildDDGIConstants).
+		uint32_t framesSinceReset = 0;
+		bool depthHistoryStale = false;
+		uint64_t depthPrimitiveHash = 0;
 		math::Vector3 prevOrigin{0.0f, 0.0f, 0.0f};
 		math::Vector3 prevCounts{0.0f, 0.0f, 0.0f};
 		float prevSpacing = 0.0f;

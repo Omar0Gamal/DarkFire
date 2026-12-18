@@ -270,6 +270,7 @@ namespace df::renderer
 		void packDDGIMeshPrimitives(const RenderMeshInstance& mesh, float sceneAabbVolume, uint32_t& gpuPrimCount,
 			std::vector<detail::DDGIBVHSourceMesh>& bvhSources);
 		void emitDDGIPrimitive(const DDGIScenePrimitive& prim, bool hasBVH, uint32_t& gpuPrimCount);
+		void trackDDGIDepthInputs(uint32_t gpuPrimCount);
 		void uploadDDGIBVH(const std::vector<detail::DDGIBVHSourceMesh>& bvhSources);
 		CBDDGI buildDDGIConstants(const RenderScene& scene, uint32_t gpuPrimCount);
 		void relocateDDGIProbes(uint32_t gpuPrimCount, uint32_t countX, uint32_t countY, uint32_t countZ,

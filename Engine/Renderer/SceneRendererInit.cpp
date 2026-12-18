@@ -119,6 +119,7 @@ namespace df::renderer
 			{ShaderStage::VS, "FullscreenVS.hlsl", &m_shaders.vsFullscreen},
 			{ShaderStage::PS, "SkyPS.hlsl", &m_shaders.psSky}, {ShaderStage::PS, "SSAOPS.hlsl", &m_shaders.psSSAO},
 			{ShaderStage::PS, "SSAOBlurPS.hlsl", &m_shaders.psSSAOBlur},
+			{ShaderStage::PS, "SSAOTemporalPS.hlsl", &m_shaders.psSSAOTemporal},
 			{ShaderStage::PS, "BloomPrefilterPS.hlsl", &m_shaders.psBloomPrefilter},
 			{ShaderStage::PS, "BloomDownsamplePS.hlsl", &m_shaders.psBloomDownsample},
 			{ShaderStage::PS, "BloomUpsamplePS.hlsl", &m_shaders.psBloomUpsample},

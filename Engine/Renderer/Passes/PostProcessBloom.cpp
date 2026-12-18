@@ -14,9 +14,11 @@ namespace df::renderer
 		{
 			ssaoEnabled = view.overrides.enableSSAO;
 		}
-		if (!ssaoEnabled || !m_shaders.psSSAO || !m_shaders.psSSAOBlur || !m_targets.depthTexture ||
-			!m_targets.ssaoRawTexture || !m_targets.ssaoBlurredTexture)
+		if (!ssaoEnabled || !m_shaders.psSSAO || !m_shaders.psSSAOBlur || !m_shaders.psSSAOTemporal ||
+			!m_targets.depthTexture || !m_targets.ssaoRawTexture || !m_targets.ssaoBlurredTexture ||
+			!m_targets.ssaoHistory[0] || !m_targets.ssaoHistory[1])
 		{
+			m_targets.ssaoHistoryValid = false;
 			if (m_targets.ssaoRawTexture)
 				m_context->clearRenderTarget(m_targets.ssaoRawTexture, Color(1.0f, 1.0f, 1.0f, 1.0f));
 			if (m_targets.ssaoBlurredTexture)
@@ -61,6 +63,7 @@ namespace df::renderer
 		cbSSAO.power = 1.0f;     // GTAO output is already cosine-weighted visibility
 		cbSSAO.sampleCount = 16; // GTAO: 2 slices x 4 steps x 2 directions (kernel[] is unused)
 		cbSSAO.invResolution = math::Vector2(1.0f / fullW, 1.0f / fullH);
+		cbSSAO.frameIndex = m_temporal.frameIndex;
 
 		if (m_cb.ssao)
 		{
@@ -73,10 +76,12 @@ namespace df::renderer
 		m_context->setShaderResourcePS(DF_SLOT_TEX_DEPTH, nullptr);
 		m_context->setShaderResourcePS(DF_SLOT_TEX_NORMAL_ROUGHNESS, nullptr);
 
-		// Step B: Bilateral Blur
+		const auto& accumulated = accumulateSSAO(fullW, fullH);
+
+		// Step C: Bilateral Blur of the accumulated AO
 		m_context->setRenderTargets({m_targets.ssaoBlurredTexture}, nullptr);
 		m_context->setPixelShader(m_shaders.psSSAOBlur);
-		m_context->setShaderResourcePS(0, m_targets.ssaoRawTexture);
+		m_context->setShaderResourcePS(0, accumulated);
 		m_context->setShaderResourcePS(DF_SLOT_TEX_DEPTH, m_targets.depthTexture);
 		if (m_targets.normalRoughnessTexture)
 			m_context->setShaderResourcePS(DF_SLOT_TEX_NORMAL_ROUGHNESS, m_targets.normalRoughnessTexture);
@@ -111,6 +116,43 @@ namespace df::renderer
 		fullVp.minDepth = 0.0f;
 		fullVp.maxDepth = 1.0f;
 		m_context->setViewport(fullVp);
+	}
+
+	// Step B: blends this frame's raw GTAO into the reprojected history (see SSAOTemporalPS.hlsl) and returns
+	// the texture holding the result.
+	const TexturePtr& SceneRenderer::accumulateSSAO(uint32_t width, uint32_t height)
+	{
+		const uint32_t cur = m_targets.ssaoHistoryIndex;
+		const uint32_t prev = cur ^ 1u;
+		m_context->setRenderTargets({m_targets.ssaoHistory[cur]}, nullptr);
+		m_context->setPixelShader(m_shaders.psSSAOTemporal);
+		m_context->setShaderResourcePS(0, m_targets.ssaoRawTexture);
+		m_context->setShaderResourcePS(DF_SLOT_TEX_CUSTOM0, m_targets.ssaoHistory[prev]);
+		m_context->setShaderResourcePS(DF_SLOT_TEX_DEPTH, m_targets.depthTexture);
+		if (m_states.samplerPointClamp) m_context->setSamplerPS(DF_SLOT_SMP_POINT_CLAMP, m_states.samplerPointClamp);
+
+		// Steady-state blend 0.05: roughly the last 40 frames (~80 slice directions). New pixels average faster.
+		struct
+		{
+			math::Vector2 texelSize;
+			float blendNew;
+			float historyValid;
+		} cbTemporal{math::Vector2(1.0f / width, 1.0f / height), 0.05f, m_targets.ssaoHistoryValid ? 1.0f : 0.0f};
+		if (m_cb.ssaoBlur)
+		{
+			m_context->updateSubresource(m_cb.ssaoBlur, &cbTemporal, sizeof(cbTemporal));
+			m_context->setConstantBufferPS(DF_SLOT_CB_POST_PROCESS, m_cb.ssaoBlur);
+		}
+		m_context->draw(3, 0);
+		m_stats.drawCallCount++;
+		m_context->setShaderResourcePS(0, nullptr);
+		m_context->setShaderResourcePS(DF_SLOT_TEX_CUSTOM0, nullptr);
+		m_context->setShaderResourcePS(DF_SLOT_TEX_DEPTH, nullptr);
+		m_context->setRenderTargets({}, nullptr);
+
+		m_targets.ssaoHistoryValid = true;
+		m_targets.ssaoHistoryIndex = prev;
+		return m_targets.ssaoHistory[cur];
 	}
 
 	void SceneRenderer::passBloom(const RenderScene& scene)

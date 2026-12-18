@@ -40,6 +40,10 @@ namespace df::renderer
 		TexturePtr shadowMapTexture; // 2048x2048 D32_FLOAT shadow depth map
 		TexturePtr ssaoRawTexture;
 		TexturePtr ssaoBlurredTexture;
+		// Temporal GTAO accumulation (RGBA16F: AO, linear depth, frame count), ping-ponged each frame.
+		std::array<TexturePtr, 2> ssaoHistory;
+		uint32_t ssaoHistoryIndex = 0;
+		bool ssaoHistoryValid = false;
 		TexturePtr ldrIntermediateTexture;
 		std::array<TexturePtr, 5> bloomDown;
 		std::array<TexturePtr, 5> bloomUp;
@@ -156,6 +160,7 @@ namespace df::renderer
 		std::shared_ptr<rhi::IPixelShader> psSky;
 		std::shared_ptr<rhi::IPixelShader> psSSAO;
 		std::shared_ptr<rhi::IPixelShader> psSSAOBlur;
+		std::shared_ptr<rhi::IPixelShader> psSSAOTemporal;
 		std::shared_ptr<rhi::IPixelShader> psBloomPrefilter;
 		std::shared_ptr<rhi::IPixelShader> psBloomDownsample;
 		std::shared_ptr<rhi::IPixelShader> psBloomUpsample;

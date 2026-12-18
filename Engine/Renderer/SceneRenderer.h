@@ -271,6 +271,7 @@ namespace df::renderer
 			std::vector<detail::DDGIBVHSourceMesh>& bvhSources);
 		void emitDDGIPrimitive(const DDGIScenePrimitive& prim, bool hasBVH, uint32_t& gpuPrimCount);
 		void trackDDGIDepthInputs(uint32_t gpuPrimCount);
+		const TexturePtr& accumulateSSAO(uint32_t width, uint32_t height);
 		void uploadDDGIBVH(const std::vector<detail::DDGIBVHSourceMesh>& bvhSources);
 		CBDDGI buildDDGIConstants(const RenderScene& scene, uint32_t gpuPrimCount);
 		void relocateDDGIProbes(uint32_t gpuPrimCount, uint32_t countX, uint32_t countY, uint32_t countZ,

@@ -1,6 +1,8 @@
 #include "D3D11RHI.h"
 #include "D3D11FormatUtils.h"
 #include "Engine/Core/Log/Log.h"
+#include <chrono>
+#include <thread>
 
 namespace df::rhi
 {
@@ -96,6 +98,50 @@ namespace df::rhi
 				DF_LOG_ERROR("RHI", "D3D11SwapChain::present: Device removed or reset! HRESULT 0x{:08X}",
 					static_cast<uint32_t>(hr));
 			}
+			signalFrameFence();
+		}
+	}
+
+	void D3D11SwapChain::signalFrameFence()
+	{
+		if (!m_fenceContext && m_backBuffer)
+		{
+			ComPtr<ID3D11Device> device;
+			m_swapChain->GetDevice(IID_PPV_ARGS(device.GetAddressOf()));
+			if (device)
+			{
+				device->GetImmediateContext(m_fenceContext.GetAddressOf());
+				D3D11_QUERY_DESC desc{D3D11_QUERY_EVENT, 0};
+				for (auto& fence : m_frameFences)
+				{
+					if (FAILED(device->CreateQuery(&desc, fence.GetAddressOf())))
+					{
+						m_fenceContext.Reset();
+						break;
+					}
+				}
+			}
+		}
+		if (!m_fenceContext) return;
+		m_fenceContext->End(m_frameFences[m_presentCount % kFrameFenceCount].Get());
+		++m_presentCount;
+	}
+
+	void D3D11SwapChain::waitForGpuFrames(uint32_t timeoutMs)
+	{
+		// A maximum frame latency of L lets L frames sit between input and the display, counting the frame about
+		// to be built, so wait until all but L - 1 submitted frames have finished on the GPU.
+		const uint64_t inFlight = (m_maxFrameLatency > 0) ? m_maxFrameLatency - 1u : 0u;
+		if (!m_fenceContext || m_presentCount <= inFlight) return;
+		ID3D11Query* fence = m_frameFences[(m_presentCount - 1u - inFlight) % kFrameFenceCount].Get();
+		const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeoutMs);
+		BOOL done = FALSE;
+		for (;;)
+		{
+			const HRESULT hr = m_fenceContext->GetData(fence, &done, sizeof(done), 0);
+			if (FAILED(hr) || (hr == S_OK && done)) return; // finished, or the device is gone
+			if (std::chrono::steady_clock::now() > deadline) return;
+			std::this_thread::yield();
 		}
 	}
 
@@ -143,11 +189,12 @@ namespace df::rhi
 		{
 			return false;
 		}
+		bool ok = true;
 		if (m_waitableObject)
 		{
-			DWORD result = WaitForSingleObjectEx(m_waitableObject, timeoutMs, TRUE);
-			return (result == WAIT_OBJECT_0);
+			ok = (WaitForSingleObjectEx(m_waitableObject, timeoutMs, TRUE) == WAIT_OBJECT_0);
 		}
-		return true;
+		waitForGpuFrames(timeoutMs);
+		return ok;
 	}
 }

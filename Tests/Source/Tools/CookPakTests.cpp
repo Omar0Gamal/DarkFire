@@ -85,6 +85,9 @@ TEST_SUITE("Tools: dfcook")
 			CHECK(asset.hash == df::VirtualFileSystem::hashPath(asset.virtualPath));
 		}
 
+		// The repetitive mesh payload is stored compressed.
+		CHECK(std::filesystem::file_size(pakPath) < 4096);
+
 		{
 			df::VirtualFileSystem vfs;
 			REQUIRE(vfs.mountPak("/", pakPath));

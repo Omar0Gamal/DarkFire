@@ -17,27 +17,9 @@
 #include <thread>
 #include <atomic>
 
-// Shared PAK structures, hashing and path helpers for dfcook.
+// Hashing and path helpers for dfcook. The PAK layout itself is Engine/Core/VFS/PakFormat.h.
 namespace df::cook
 {
-#pragma pack(push, 1)
-	struct PakHeader
-	{
-		char magic[4];        // "DFPK"
-		uint32_t version;     // 1
-		uint32_t entryCount;  // Number of entries
-		uint64_t tableOffset; // Offset to entry table
-	};
-
-	struct PakDiskEntry
-	{
-		uint64_t pathHash;
-		uint64_t dataOffset;
-		uint64_t dataSize;
-		uint32_t pathLength;
-	};
-#pragma pack(pop)
-
 	static constexpr uint64_t FNV1A_OFFSET = 14695981039346656037ULL;
 	static constexpr uint64_t FNV1A_PRIME = 1099511628211ULL;
 	static constexpr uint32_t kCookerVersion = 3u;

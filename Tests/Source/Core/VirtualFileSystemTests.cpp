@@ -1,7 +1,10 @@
+#include "Engine/Core/VFS/PakFormat.h"
 #include "Engine/Core/VFS/VirtualFileSystem.h"
 
 #include <cstdint>
+#include <cstddef>
 #include <cstring>
+#include <iterator>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -101,6 +104,29 @@ namespace
 	{
 		std::ofstream out(path, std::ios::binary | std::ios::trunc);
 		out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+	}
+
+	std::vector<uint8_t> readBytes(const fs::path& path)
+	{
+		std::ifstream in(path, std::ios::binary);
+		return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+	}
+
+	// The table records of a version 2 archive, in file order.
+	std::vector<df::PakEntryV2> readV2Records(const std::vector<uint8_t>& pak)
+	{
+		df::PakHeader header{};
+		std::memcpy(&header, pak.data(), sizeof(header));
+		std::vector<df::PakEntryV2> records;
+		size_t pos = static_cast<size_t>(header.tableOffset);
+		for (uint32_t i = 0; i < header.entryCount; ++i)
+		{
+			df::PakEntryV2 record{};
+			std::memcpy(&record, pak.data() + pos, sizeof(record));
+			records.push_back(record);
+			pos += sizeof(record) + record.pathLength;
+		}
+		return records;
 	}
 
 	// Offset of the first table record's dataSize field in an archive built by buildPakV1.
@@ -275,5 +301,82 @@ TEST_SUITE("Core: virtual file system")
 		auto read = vfs.readBinaryFile("/a.txt");
 		CHECK(read.isErr());
 		CHECK_FALSE(read.error().empty());
+	}
+
+	TEST_CASE("version 2 PAKs compress what shrinks and store the rest as is")
+	{
+		ScratchDir dir("v2");
+		const fs::path pakPath = dir.path() / "v2.pak";
+		std::vector<uint8_t> noise(4096);
+		uint32_t x = 12345;
+		for (auto& b : noise)
+		{
+			x = x * 1664525u + 1013904223u;
+			b = static_cast<uint8_t>(x >> 24);
+		}
+		std::string text;
+		for (int i = 0; i < 400; ++i)
+		{
+			text += "float3 albedo = tex.Sample(s, uv).rgb; ";
+		}
+		std::vector<std::pair<std::string, std::vector<uint8_t>>> files = {{"/Shaders/Lit.hlsl", bytesOf(text)},
+			{"/Textures/Noise.bin", noise}, {"/Tiny.txt", bytesOf("hi")}};
+		REQUIRE(df::VirtualFileSystem::createPakArchive(pakPath, files));
+
+		const std::vector<uint8_t> pak = readBytes(pakPath);
+		df::PakHeader header{};
+		std::memcpy(&header, pak.data(), sizeof(header));
+		CHECK(header.version == df::kPakVersion2);
+		const std::vector<df::PakEntryV2> records = readV2Records(pak);
+		REQUIRE(records.size() == 3);
+		CHECK(records[0].codec == static_cast<uint32_t>(df::PakCodec::Zstd));
+		CHECK(records[0].storedSize < records[0].originalSize / 4);
+		CHECK(records[1].codec == static_cast<uint32_t>(df::PakCodec::None));
+		CHECK(records[1].storedSize == noise.size());
+		CHECK(records[2].codec == static_cast<uint32_t>(df::PakCodec::None));
+
+		df::VirtualFileSystem vfs;
+		REQUIRE(vfs.mountPak("/", pakPath));
+		for (const auto& [path, data] : files)
+		{
+			CAPTURE(path);
+			auto read = vfs.readBinaryFile(path);
+			REQUIRE(read.isOk());
+			CHECK(read.value() == data);
+		}
+	}
+
+	TEST_CASE("a corrupted compressed entry fails to read and an unknown codec is rejected")
+	{
+		ScratchDir dir("v2bad");
+		const fs::path pakPath = dir.path() / "good.pak";
+		std::string text(8000, 'a');
+		for (size_t i = 0; i < text.size(); i += 7)
+		{
+			text[i] = static_cast<char>('a' + (i % 13));
+		}
+		REQUIRE(df::VirtualFileSystem::createPakArchive(pakPath, {{"/Data/Text.txt", bytesOf(text)}}));
+		const std::vector<uint8_t> good = readBytes(pakPath);
+		const df::PakEntryV2 record = readV2Records(good).at(0);
+		REQUIRE(record.codec == static_cast<uint32_t>(df::PakCodec::Zstd));
+
+		std::vector<uint8_t> corrupt = good;
+		for (uint64_t i = record.storedSize / 2; i < record.storedSize; ++i)
+		{
+			corrupt[static_cast<size_t>(record.dataOffset + i)] ^= 0x5A;
+		}
+		writeBytes(dir.path() / "corrupt.pak", corrupt);
+		df::VirtualFileSystem vfs;
+		REQUIRE(vfs.mountPak("/", dir.path() / "corrupt.pak"));
+		auto read = vfs.readBinaryFile("/Data/Text.txt");
+		CHECK(read.isErr());
+		CHECK_FALSE(read.error().empty());
+
+		df::PakHeader header{};
+		std::memcpy(&header, good.data(), sizeof(header));
+		std::vector<uint8_t> unknownCodec = good;
+		patchPod(unknownCodec, static_cast<size_t>(header.tableOffset) + offsetof(df::PakEntryV2, codec), uint32_t{7});
+		writeBytes(dir.path() / "codec.pak", unknownCodec);
+		CHECK_FALSE(vfs.mountPak("/other", dir.path() / "codec.pak"));
 	}
 }

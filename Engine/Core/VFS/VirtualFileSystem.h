@@ -17,7 +17,9 @@ namespace df
 	{
 		uint64_t pathHash = 0;
 		uint64_t offset = 0;
-		uint64_t size = 0;
+		uint64_t size = 0;         // bytes stored in the archive
+		uint64_t originalSize = 0; // bytes after decoding
+		uint32_t codec = 0;        // PakCodec (Engine/Core/VFS/PakFormat.h)
 		std::string virtualPath;
 	};
 

@@ -1,5 +1,7 @@
 #include "CookPak.h"
 
+#include "Engine/Core/VFS/PakFormat.h"
+
 #include <iostream>
 #include <fstream>
 #include <algorithm>
@@ -42,9 +44,9 @@ namespace df::cook
 		{
 			std::ifstream f(pakPath, std::ios::binary);
 			if (!f.is_open()) return false;
-			PakHeader hdr{};
+			df::PakHeader hdr{};
 			if (!f.read(reinterpret_cast<char*>(&hdr), sizeof(hdr))) return false;
-			return std::memcmp(hdr.magic, "DFPK", 4) == 0 && hdr.version == 1u && hdr.entryCount == expectedEntries;
+			return df::hasPakMagic(hdr) && hdr.version == df::kPakCurrentVersion && hdr.entryCount == expectedEntries;
 		}
 
 		bool streamEntriesToPak(const std::filesystem::path& pakPath, const std::vector<PakSourceEntry>& entries)
@@ -60,58 +62,40 @@ namespace df::cook
 				return false;
 			}
 
-			PakHeader header{};
-			std::memcpy(header.magic, "DFPK", 4);
-			header.version = 1u;
-			header.entryCount = static_cast<uint32_t>(entries.size());
-			header.tableOffset = 0u;
+			df::PakHeader header = df::makePakHeader(static_cast<uint32_t>(entries.size()), 0);
 			outFile.write(reinterpret_cast<const char*>(&header), sizeof(header));
 
-			struct TableRow
-			{
-				uint64_t hash;
-				uint64_t offset;
-				uint64_t size;
-				std::string path;
-			};
-			std::vector<TableRow> table;
+			std::vector<df::PakEntryV2> table;
 			table.reserve(entries.size());
-
-			constexpr size_t kChunkSize = 1u << 20;
-			std::vector<char> ioBuf(kChunkSize);
+			std::vector<uint8_t> raw;
+			std::vector<uint8_t> encoded;
 
 			for (const auto& entry : entries)
 			{
-				const uint64_t pathHash = hashPath(entry.vpath);
-				const uint64_t offset = static_cast<uint64_t>(outFile.tellp());
-				uint64_t written = 0u;
-
+				raw.clear();
 				std::ifstream inFile(entry.diskPath, std::ios::binary);
 				if (inFile.is_open())
 				{
-					while (inFile.read(ioBuf.data(), static_cast<std::streamsize>(ioBuf.size())) || inFile.gcount() > 0)
-					{
-						const std::streamsize count = inFile.gcount();
-						if (count > 0)
-						{
-							outFile.write(ioBuf.data(), count);
-							written += static_cast<uint64_t>(count);
-						}
-					}
+					raw.assign(std::istreambuf_iterator<char>(inFile), std::istreambuf_iterator<char>());
 				}
-				table.push_back({pathHash, offset, written, entry.vpath});
+
+				df::PakEntryV2 record{};
+				record.pathHash = hashPath(entry.vpath);
+				record.dataOffset = static_cast<uint64_t>(outFile.tellp());
+				record.originalSize = raw.size();
+				record.codec = static_cast<uint32_t>(df::encodePakPayload(raw.data(), raw.size(), encoded));
+				record.storedSize = encoded.size();
+				record.pathLength = static_cast<uint32_t>(entry.vpath.size());
+				outFile.write(reinterpret_cast<const char*>(encoded.data()),
+					static_cast<std::streamsize>(encoded.size()));
+				table.push_back(record);
 			}
 
 			header.tableOffset = static_cast<uint64_t>(outFile.tellp());
-			for (const auto& row : table)
+			for (size_t i = 0; i < table.size(); ++i)
 			{
-				PakDiskEntry diskEntry{};
-				diskEntry.pathHash = row.hash;
-				diskEntry.dataOffset = row.offset;
-				diskEntry.dataSize = row.size;
-				diskEntry.pathLength = static_cast<uint32_t>(row.path.size());
-				outFile.write(reinterpret_cast<const char*>(&diskEntry), sizeof(diskEntry));
-				outFile.write(row.path.data(), diskEntry.pathLength);
+				outFile.write(reinterpret_cast<const char*>(&table[i]), sizeof(table[i]));
+				outFile.write(entries[i].vpath.data(), static_cast<std::streamsize>(entries[i].vpath.size()));
 			}
 
 			outFile.seekp(0, std::ios::beg);
@@ -201,38 +185,33 @@ namespace df::cook
 			return false;
 		}
 
-		PakHeader header{};
-		std::memcpy(header.magic, "DFPK", 4);
-		header.version = 1u;
-		header.entryCount = static_cast<uint32_t>(files.size());
-		header.tableOffset = 0u;
+		df::PakHeader header = df::makePakHeader(static_cast<uint32_t>(files.size()), 0);
 		outFile.write(reinterpret_cast<const char*>(&header), sizeof(header));
 
-		struct EntryInfo
-		{
-			uint64_t hash, offset, size;
-			std::string path;
-		};
-		std::vector<EntryInfo> entries;
-		entries.reserve(files.size());
+		std::vector<std::pair<df::PakEntryV2, std::string>> records;
+		records.reserve(files.size());
+		std::vector<uint8_t> encoded;
 
 		for (const auto& [vpath, data] : files)
 		{
 			std::string norm = normalizeVirtualPath(vpath);
-			uint64_t hash = hashPath(norm);
-			uint64_t offset = static_cast<uint64_t>(outFile.tellp());
-			uint64_t size = static_cast<uint64_t>(data.size());
-			if (!data.empty()) outFile.write(reinterpret_cast<const char*>(data.data()), size);
-			entries.push_back({hash, offset, size, norm});
-			manifestAssets.push_back({norm, size, hash});
+			df::PakEntryV2 record{};
+			record.pathHash = hashPath(norm);
+			record.dataOffset = static_cast<uint64_t>(outFile.tellp());
+			record.originalSize = data.size();
+			record.codec = static_cast<uint32_t>(df::encodePakPayload(data.data(), data.size(), encoded));
+			record.storedSize = encoded.size();
+			record.pathLength = static_cast<uint32_t>(norm.size());
+			outFile.write(reinterpret_cast<const char*>(encoded.data()), static_cast<std::streamsize>(encoded.size()));
+			manifestAssets.push_back({norm, data.size(), record.pathHash});
+			records.emplace_back(record, std::move(norm));
 		}
 
 		header.tableOffset = static_cast<uint64_t>(outFile.tellp());
-		for (const auto& entry : entries)
+		for (const auto& [record, path] : records)
 		{
-			PakDiskEntry diskEntry{entry.hash, entry.offset, entry.size, static_cast<uint32_t>(entry.path.size())};
-			outFile.write(reinterpret_cast<const char*>(&diskEntry), sizeof(diskEntry));
-			outFile.write(entry.path.data(), diskEntry.pathLength);
+			outFile.write(reinterpret_cast<const char*>(&record), sizeof(record));
+			outFile.write(path.data(), static_cast<std::streamsize>(path.size()));
 		}
 
 		outFile.seekp(0, std::ios::beg);

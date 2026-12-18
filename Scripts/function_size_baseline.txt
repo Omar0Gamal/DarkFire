@@ -20,7 +20,6 @@
 1 Engine/Audio/AudioVoiceManager.cpp
 1 Engine/Network/NetworkSecurity.cpp
 1 Engine/Physics/BVHSerialization.cpp
-1 Engine/Physics/PhysicsWorldReplay.cpp
 1 Engine/RHI/D3D11/D3D11Device.cpp
 1 Engine/RHI/D3D11/D3D11Resources.cpp
 1 Engine/Renderer/Animation/AnimationStateMachine.cpp

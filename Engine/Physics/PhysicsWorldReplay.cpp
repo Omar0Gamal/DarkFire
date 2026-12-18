@@ -192,32 +192,92 @@ namespace df::physics
 		m_manifolds.clear();
 	}
 
+	namespace
+	{
+		// 64-bit FNV-1a over the raw bytes of each value. Floats below 1e-7 hash as +0 so -0 and denormal noise
+		// don't change the hash.
+		struct StateHasher
+		{
+			static constexpr uint64_t kOffsetBasis = 14695981039346656037ULL;
+			static constexpr uint64_t kPrime = 1099511628211ULL;
+			uint64_t hash = kOffsetBasis;
+
+			void bytes(const void* data, size_t size)
+			{
+				const uint8_t* ptr = static_cast<const uint8_t*>(data);
+				for (size_t i = 0; i < size; ++i)
+				{
+					hash ^= ptr[i];
+					hash *= kPrime;
+				}
+			}
+			void f32(float val)
+			{
+				if (std::abs(val) < 1e-7f) val = 0.0f;
+				bytes(&val, sizeof(float));
+			}
+			void u64(uint64_t val) { bytes(&val, sizeof(uint64_t)); }
+			void u8(uint8_t val) { bytes(&val, sizeof(uint8_t)); }
+			void vec3(const Vector3& v)
+			{
+				f32(v.x);
+				f32(v.y);
+				f32(v.z);
+			}
+		};
+
+		void hashBody(StateHasher& h, entt::registry& reg, entt::entity entity)
+		{
+			h.u64(getEntityCanonicalUUID(reg, entity));
+
+			const auto& trans = reg.get<df::TransformComponent>(entity);
+			h.vec3(trans.position);
+			h.f32(trans.rotation.x);
+			h.f32(trans.rotation.y);
+			h.f32(trans.rotation.z);
+			h.f32(trans.rotation.w);
+
+			const auto* state = reg.try_get<df::RigidbodyRuntimeState>(entity);
+			if (state)
+			{
+				h.vec3(state->linearVelocity);
+				h.vec3(state->angularVelocity);
+				h.u8(state->isSleeping ? 1 : 0);
+				h.f32(state->sleepTimer);
+			}
+		}
+
+		void hashJoint(StateHasher& h, const JointConstraint& j)
+		{
+			h.u64(j.jointId);
+			h.u8(static_cast<uint8_t>(j.type));
+			h.u64(j.entityAUuid);
+			h.u64(j.entityBUuid);
+
+			h.vec3(j.localAnchorA);
+			h.vec3(j.localAnchorB);
+			h.vec3(j.localAxisA);
+			h.vec3(j.localAxisB);
+
+			h.f32(j.minDistance);
+			h.f32(j.maxDistance);
+			h.f32(j.springStiffness);
+			h.f32(j.springDamping);
+
+			h.u8(j.enableAngularLimits ? 1 : 0);
+			h.f32(j.minAngleRad);
+			h.f32(j.maxAngleRad);
+
+			h.u8(j.enableMotor ? 1 : 0);
+			h.f32(j.targetMotorVelocity);
+			h.f32(j.maxMotorTorque);
+		}
+	}
+
 	uint64_t PhysicsWorld::computeStateHash(df::Scene& scene) const
 	{
-		constexpr uint64_t FNV_OFFSET_BASIS = 14695981039346656037ULL;
-		constexpr uint64_t FNV_PRIME = 1099511628211ULL;
-
-		auto hashBytes = [](uint64_t hash, const void* data, size_t size) -> uint64_t
-		{
-			const uint8_t* ptr = static_cast<const uint8_t*>(data);
-			for (size_t i = 0; i < size; ++i)
-			{
-				hash ^= ptr[i];
-				hash *= FNV_PRIME;
-			}
-			return hash;
-		};
-
-		auto hashFloat = [&](uint64_t hash, float val) -> uint64_t
-		{
-			if (std::abs(val) < 1e-7f) val = 0.0f;
-			return hashBytes(hash, &val, sizeof(float));
-		};
-
-		auto hashU64 = [&](uint64_t hash, uint64_t val) -> uint64_t { return hashBytes(hash, &val, sizeof(uint64_t)); };
-
-		uint64_t hash = FNV_OFFSET_BASIS;
-		hash = hashU64(hash, m_tickIndex);
+		StateHasher h;
+		h.u64(m_tickIndex);
 
 		auto& reg = scene.getRegistry();
 		auto* arenaRes = df::EngineContext::get().frameArena.resource();
@@ -233,34 +293,7 @@ namespace df::physics
 
 		for (auto entity : bodies)
 		{
-			uint64_t uuid = getEntityCanonicalUUID(reg, entity);
-			hash = hashU64(hash, uuid);
-
-			const auto& trans = reg.get<df::TransformComponent>(entity);
-			hash = hashFloat(hash, trans.position.x);
-			hash = hashFloat(hash, trans.position.y);
-			hash = hashFloat(hash, trans.position.z);
-
-			hash = hashFloat(hash, trans.rotation.x);
-			hash = hashFloat(hash, trans.rotation.y);
-			hash = hashFloat(hash, trans.rotation.z);
-			hash = hashFloat(hash, trans.rotation.w);
-
-			const auto* state = reg.try_get<df::RigidbodyRuntimeState>(entity);
-			if (state)
-			{
-				hash = hashFloat(hash, state->linearVelocity.x);
-				hash = hashFloat(hash, state->linearVelocity.y);
-				hash = hashFloat(hash, state->linearVelocity.z);
-
-				hash = hashFloat(hash, state->angularVelocity.x);
-				hash = hashFloat(hash, state->angularVelocity.y);
-				hash = hashFloat(hash, state->angularVelocity.z);
-
-				uint8_t sleeping = state->isSleeping ? 1 : 0;
-				hash = hashBytes(hash, &sleeping, sizeof(uint8_t));
-				hash = hashFloat(hash, state->sleepTimer);
-			}
+			hashBody(h, reg, entity);
 		}
 
 		std::pmr::vector<JointConstraint> sortedJoints(arenaRes);
@@ -276,44 +309,9 @@ namespace df::physics
 
 		for (const auto& j : sortedJoints)
 		{
-			hash = hashU64(hash, j.jointId);
-			uint8_t typeVal = static_cast<uint8_t>(j.type);
-			hash = hashBytes(hash, &typeVal, sizeof(uint8_t));
-			hash = hashU64(hash, j.entityAUuid);
-			hash = hashU64(hash, j.entityBUuid);
-
-			hash = hashFloat(hash, j.localAnchorA.x);
-			hash = hashFloat(hash, j.localAnchorA.y);
-			hash = hashFloat(hash, j.localAnchorA.z);
-
-			hash = hashFloat(hash, j.localAnchorB.x);
-			hash = hashFloat(hash, j.localAnchorB.y);
-			hash = hashFloat(hash, j.localAnchorB.z);
-
-			hash = hashFloat(hash, j.localAxisA.x);
-			hash = hashFloat(hash, j.localAxisA.y);
-			hash = hashFloat(hash, j.localAxisA.z);
-
-			hash = hashFloat(hash, j.localAxisB.x);
-			hash = hashFloat(hash, j.localAxisB.y);
-			hash = hashFloat(hash, j.localAxisB.z);
-
-			hash = hashFloat(hash, j.minDistance);
-			hash = hashFloat(hash, j.maxDistance);
-			hash = hashFloat(hash, j.springStiffness);
-			hash = hashFloat(hash, j.springDamping);
-
-			uint8_t angLim = j.enableAngularLimits ? 1 : 0;
-			hash = hashBytes(hash, &angLim, sizeof(uint8_t));
-			hash = hashFloat(hash, j.minAngleRad);
-			hash = hashFloat(hash, j.maxAngleRad);
-
-			uint8_t motor = j.enableMotor ? 1 : 0;
-			hash = hashBytes(hash, &motor, sizeof(uint8_t));
-			hash = hashFloat(hash, j.targetMotorVelocity);
-			hash = hashFloat(hash, j.maxMotorTorque);
+			hashJoint(h, j);
 		}
 
-		return hash;
+		return h.hash;
 	}
 }

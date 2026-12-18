@@ -9,6 +9,20 @@ namespace df::renderer
 	void SceneRenderer::passOpaque(const RenderScene& scene)
 	{
 		DF_PROFILE_SCOPE("passOpaque");
+		beginOpaqueTargets(scene);
+		collectOpaqueDrawItems(scene);
+		if (m_drawCache.drawItems.empty()) return;
+
+		const bool useTessellation = bindOpaquePipeline(scene);
+		bindOpaqueLightingResources(scene);
+		bindOpaqueEnvironmentResources(scene);
+		prepareOpaqueBatches();
+		drawOpaqueBatches(useTessellation);
+		unbindOpaqueResources();
+	}
+
+	void SceneRenderer::beginOpaqueTargets(const RenderScene& scene)
+	{
 		std::shared_ptr<rhi::IGpuTexture> rtvs[] = {m_targets.hdrTexture, m_targets.entityIdTexture,
 			m_targets.normalRoughnessTexture, m_targets.albedoMetallicTexture, m_targets.velocityTexture};
 		m_context->setRenderTargets(std::span(rtvs), m_targets.depthTexture);
@@ -27,7 +41,10 @@ namespace df::renderer
 		m_context->clearRenderTarget(m_targets.entityIdTexture, Color(0.0f, 0.0f, 0.0f, 0.0f));
 		if (m_targets.velocityTexture)
 			m_context->clearRenderTarget(m_targets.velocityTexture, Color(0.0f, 0.0f, 0.0f, 0.0f));
+	}
 
+	void SceneRenderer::collectOpaqueDrawItems(const RenderScene& scene)
+	{
 		// Collect and sort Opaque and AlphaTest meshes
 		m_drawCache.drawItems.clear();
 
@@ -129,9 +146,10 @@ namespace df::renderer
 				}
 			}
 		}
+	}
 
-		if (m_drawCache.drawItems.empty()) return;
-
+	bool SceneRenderer::bindOpaquePipeline(const RenderScene& scene)
+	{
 		// Bind Pipeline State for Opaque pass (with hardware tessellation support)
 		bool useTessellation = scene.environment.enableTessellation && m_shaders.hsStandard && m_shaders.dsStandard;
 		m_context->setPrimitiveTopology(
@@ -153,7 +171,11 @@ namespace df::renderer
 		if (m_states.rsSolid) m_context->setRasterizerState(m_states.rsSolid);
 		if (m_states.dssOpaque) m_context->setDepthStencilState(m_states.dssOpaque, 0);
 		m_context->setBlendState(nullptr);
+		return useTessellation;
+	}
 
+	void SceneRenderer::bindOpaqueLightingResources(const RenderScene& scene)
+	{
 		// Bind Samplers
 		if (m_states.samplerLinearWrap) m_context->setSamplerPS(DF_SLOT_SMP_LINEAR_WRAP, m_states.samplerLinearWrap);
 		if (m_states.samplerAnisoWrap) m_context->setSamplerPS(DF_SLOT_SMP_ANISO_WRAP, m_states.samplerAnisoWrap);
@@ -204,7 +226,10 @@ namespace df::renderer
 		{
 			m_context->setShaderResourcePS(DF_SLOT_TEX_DEPTH, m_targets.depthCopyTexture);
 		}
+	}
 
+	void SceneRenderer::bindOpaqueEnvironmentResources(const RenderScene& scene)
+	{
 		// Bind Sky (slot 12), Specular IBL (slot 17), and Irradiance IBL (slot 18)
 		std::shared_ptr<rhi::IGpuTexture> skyTex = scene.environment.skyboxTexture;
 		if (!skyTex && !scene.environment.skyboxTexturePath.empty())
@@ -271,7 +296,10 @@ namespace df::renderer
 		if (m_defaults.defaultMRTexture)
 			m_context->setShaderResourcePS(DF_SLOT_TEX_METALLIC_ROUGHNESS, m_defaults.defaultMRTexture);
 		if (m_defaults.blackTexture) m_context->setShaderResourcePS(DF_SLOT_TEX_EMISSIVE, m_defaults.blackTexture);
+	}
 
+	void SceneRenderer::prepareOpaqueBatches()
+	{
 		// Sort and batch directly in-place with zero per-frame allocations
 		std::sort(m_drawCache.drawItems.begin(), m_drawCache.drawItems.end());
 
@@ -295,7 +323,10 @@ namespace df::renderer
 			m_context->updateSubresource(m_drawCache.gpuInstanceBuffer, m_drawCache.instances.data(),
 				m_drawCache.instances.size() * sizeof(InstanceData));
 		}
+	}
 
+	void SceneRenderer::drawOpaqueBatches(bool useTessellation)
+	{
 		const rhi::IGpuBuffer* lastVB = nullptr;
 		const rhi::IGpuBuffer* lastIB = nullptr;
 
@@ -416,7 +447,10 @@ namespace df::renderer
 				}
 			}
 		}
+	}
 
+	void SceneRenderer::unbindOpaqueResources()
+	{
 		m_context->setShaderResourceBufferVS(0, nullptr);
 
 		// Unbind DF_SLOT_TEX_DEPTH, HS, DS, and restore TriangleList at end of pass

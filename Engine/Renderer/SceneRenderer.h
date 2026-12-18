@@ -198,6 +198,14 @@ namespace df::renderer
 		void passDepthPrepass(const RenderScene& scene);
 		void passSSAO(const RenderScene& scene, const RenderView& view);
 		void passOpaque(const RenderScene& scene);
+		void beginOpaqueTargets(const RenderScene& scene);
+		void collectOpaqueDrawItems(const RenderScene& scene);
+		bool bindOpaquePipeline(const RenderScene& scene);
+		void bindOpaqueLightingResources(const RenderScene& scene);
+		void bindOpaqueEnvironmentResources(const RenderScene& scene);
+		void prepareOpaqueBatches();
+		void drawOpaqueBatches(bool useTessellation);
+		void unbindOpaqueResources();
 		void passGBuffer(const RenderScene& scene);
 		void passDecals(const RenderScene& scene, bool isDeferred);
 		void passDeferredLighting(const RenderScene& scene);

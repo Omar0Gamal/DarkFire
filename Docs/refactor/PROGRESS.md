@@ -22,21 +22,21 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
 
 | Metric | Before (2026-12-17, `fc27f1c`) | Now |
 | :--- | ---: | ---: |
-| Functions > 120 lines (heuristic) | 78 | 97 (line wrapping in step 3) |
-| Functions > 60 lines (heuristic) | 218 | 251 (line wrapping in step 3) |
+| Functions > 120 lines | 78 (heuristic); 100 by clang-tidy at the start of step 9 | 0 (clang-tidy `readability-function-size`, CI-enforced) |
+| Functions > 60 lines (heuristic) | 218 | 254 (the 120-line cap is the enforced rule) |
 | `SceneRenderer` `m_` fields | 226 | 29 (shared state grouped into 15 structs) |
-| Header function names PascalCase / camelCase (heuristic, includes constructors) | 535 / 2061 | 546 / 2085 |
+| Header function names PascalCase / camelCase (heuristic, includes constructors) | 535 / 2061 | 212 / 2506 (clang-tidy naming check: 0 violations) |
 | Top-level namespaces | Core, Editor, Physics, Runtime, Platform, dfcook, Audio | `df` (+ game templates) |
-| `try` / `throw` / `catch(...)` | 28 / 5 / 22 | 17 / 2 / 0 (the 2 throws are `std::bad_alloc` in the global `operator new`) |
+| `try` / `throw` / `catch(...)` | 28 / 5 / 22 | 17 / 3 / 0 (throws: `std::bad_alloc` in the global `operator new`) |
 | Upward includes from `Engine/Core` | 9 in 7 files | 0 (all modules: 0 layering violations, CI-checked) |
 | `Engine/Runtime` files including ImGui | 4 | 4 |
-| `EngineContext` users / `void*` in `EngineContext.h` | 29 / 6 | 29 / 6 |
-| `::Get()` singletons (Log, Application, EngineContext, MemorySystem) | 114, 41, 21, 20 | same |
-| `reinterpret_cast` / `const_cast` | 113 / 23 | 115 / 22 |
-| `shared_ptr<Scene>` | 39 | 39 |
+| `EngineContext` users / `void*` in `EngineContext.h` | 29 / 6 | 31 / 5 |
+| `::get()` singletons (Log, Application, EngineContext, MemorySystem) | 114, 41, 21, 20 | 111, 41, 22, 20 (policy in `Docs/conventions.md`) |
+| `reinterpret_cast` / `const_cast` | 113 / 23 | 112 / 21 |
+| `shared_ptr<Scene>` | 39 | 41 (kept: shared editor ownership, see step 11) |
 | Lines > 120 columns | 1352 | 0 |
 | Files clang-format would change | 361 / 364 | 0 / 370 |
-| Test cases / assertions | 177 / 287,466 | 177 / 287,466 |
+| Test cases / assertions | 177 / 287,466 | 203 / 287,683 |
 
 ## Steps
 
@@ -51,13 +51,13 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
 | 6 | Errors: no `catch(...)` / `throw` in first-party code | done | 0 `catch (...)`, enforced in CI |
 | 7 | Layering: `Engine/Core` depends on nothing above it | done | `check_layers.py` in CI |
 | 8 | `SceneRenderer` passes moved onto `RenderGraph` | partly | state grouped (29 fields); graph routing not done |
-| 9 | Long functions: none over 120 lines | partly | 12 longest split; 100 → 91 over 120 lines (clang-tidy); CI ratchet blocks new ones |
+| 9 | Long functions: none over 120 lines | done | 100 → 0 over 120 lines (clang-tidy); CI blocks new ones |
 | 10 | `EngineContext` and singletons | partly | `EditorContext` typed; singleton policy written down; no injection rewrite |
 | 11 | Ownership (`shared_ptr<Scene>`) and `const_cast` audit | done | audited; 1 `const_cast` removed, the rest are API boundaries; `shared_ptr<Scene>` kept (shared editor ownership) |
 | 12 | Tests organised by module | done | 43 files moved into 12 module folders; same 180 cases |
 | 13 | Test gaps: VFS, ThreadPool, dfcook, Audio, RenderGraph | done | 20 new test cases (180 → 200); audio bus routing was already covered |
 | 14 | Feature: work-stealing ThreadPool | done | per-worker deques + injection queue; fork tree 3.4x faster, nested parallelFor ~15% faster |
-| 15 | Feature: zstd-compressed PAKs (`DFPK` v2) | done, not merged | Engine.pak 3.15 MB → 0.66 MB, Sponza Game.pak 198.4 MB → 144.6 MB; gate blocked on `sponza/view2` baseline (stale cooked data, see log) |
+| 15 | Feature: zstd-compressed PAKs (`DFPK` v2) | done | Engine.pak 3.15 MB → 0.66 MB, Sponza Game.pak 198.4 MB → 144.6 MB; `sponza/view2` re-baselined (see log) |
 | 16 | Docs: README, conventions, roadmap | done | test counts, thread pool and PAK claims match the code; function-size rule documented |
 
 ## Log
@@ -190,7 +190,7 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
   the declarations from that, then review them.
 - Gate: first run passed (180/180 tests, 15/15 images exact); Debug-ASan 180/180; Dist builds.
 
-### Step 9: long functions (partly done)
+### Step 9: long functions
 - Measured with clang-tidy `readability-function-size` (120-line threshold) instead of the heuristic: 100 functions
   over 120 lines at the start of the step (15 of them doctest cases), 91 after.
 - Split (longest first, statements moved unchanged): `extractRenderScene` (457 lines, now one helper per component
@@ -203,8 +203,27 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
 - Ratchet: `Scripts/check_function_size.py` runs clang-tidy on the sources a change touches (CI step "Check Naming
   and Function Size"). `Scripts/function_size_baseline.txt` lists the remaining offenders per file; a file may not
   gain one, and its count must be lowered when one is split, so the list only shrinks.
-- Not done: the other 76 non-test functions over 120 lines (physics solver and step, G-buffer and foliage passes,
-  reflection registration, texture loaders, editor panels, dfcook). They are listed in the baseline.
+- Second pass (branch `refactor/17-function-size-2`): the remaining 76 non-test functions and 15 test cases, so
+  `function_size_baseline.txt` is now empty and any new function over 120 lines fails CI. Covered: physics solver and
+  step, the G-buffer and foliage passes, reflection registration, texture loaders, D3D11 device and texture creation,
+  audio, networking, `Application::run`, every editor panel, dfcook, the GraphicsTest3D benchmark and the tests.
+- Code the gate never runs was checked against the old build directly:
+  - dfcook: the old and new cooker, run on GraphicsTest3D with the same flags (`--no-cache --lighting --textures
+    --meshes --bake-quality fast`), wrote 107 byte-identical files. A temporary test dumped `simplifyMeshQEM` output
+    for 60 seeded meshes and ratios; old and new are identical.
+  - Network: the RFC 8439 Poly1305 vectors still pass after the `poly1305` split.
+  - Tests: same 203 cases and the same 287,683 assertions before and after the test splits.
+- Fixes found on the way, committed separately:
+  - `fix(renderer)`: `batchDrawItems` merged draw items on 16-bit material and mesh ids taken from pointer bits, so
+    two materials whose addresses shared those bits were drawn as one batch. That was the intermittent PBR matrix
+    validation failure (a few spheres with a neighbour's metallic/roughness). Batches now also require the same
+    resolved material and mesh.
+  - `fix(physics)`: every `boxCast` printed "point 3" to stdout.
+  - `fix(editor)`: the New C++ Script templates still used the removed `Core::` names and failed `/W4 /WX` game
+    builds with an unused trigger parameter.
+- `Scripts/audit_metrics.py` uses a brace-counting heuristic and still reports 21 "functions" over 120 lines; they
+  are parse errors (`static_assert`, `std::move`, a 7-line function after a long lambda table). clang-tidy is the
+  measure CI uses.
 - Finding: `sponza/lit` differs from its baseline by at most 2 levels in about 0.03% of pixels on every run, at the
   step-8 merge commit as well, and two runs of the same build differ by at most 1. Step 8's exact match was luck; the
   gate's thresholds already allow it.
@@ -327,8 +346,8 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
   `--force`, which re-baked the shared engine content in `Build/Engine/Cooked` (BRDF LUT, colour LUT, default IBL).
   The old files came from an older dfcook; the new ones are deterministic (two forced bakes give identical bytes)
   and are what a fresh clone bakes. Step 14's merge commit, rebuilt and run on the new data, fails `view2` the same
-  way, so the step-15 code is not the cause. The old files are gone, so the baseline needs the user's decision
-  before this step merges.
+  way, so the step-15 code is not the cause. The old files are gone; with the user's go-ahead `view2` was re-captured
+  (`test(baselines)` commit). The differing pixels are isolated texels of the raw SSAO view.
 
 ### Step 16: docs
 - README: test count (202 cases, 287,672 assertions), the thread pool described as work-stealing with what that means,

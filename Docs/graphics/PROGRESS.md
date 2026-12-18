@@ -157,3 +157,20 @@ So Sponza's dark look is not a GI error: indirect light is right for the light t
   (~100 klx sun, 15–25 klx sky).
 - Exposure stays at 14: the brightest 0.1% of pixels already reach 219/255 on the sunlit walls, so a brighter
   median would wash them out. Sponza lit view: median luma 44, 3.4% near-black (16.5% in December), 0% clipped.
+
+## Frame time
+
+Profiled the forward pass with one feature removed at a time: DDGI lookups cost 5.7 ms of its 10.3 ms;
+soft and contact shadows were cheap. Changes:
+
+- The diffuse and reflection-direction DDGI lookups now share one set of probe weights (one extra atlas fetch
+  per probe instead of a second full lookup). Forward pass about −1.3 ms.
+- The SSAO blur reads AO and linear depth from the temporal pass's output in one fetch per tap. About −0.3 ms.
+- Tried and rejected: a sparse 9-tap SSAO blur (−0.26 ms more) doubled flicker in the SSAO view (0.184 against
+  the 0.09 limit). The cloth back-side DDGI lookup (0.9 ms) stays: it carries light through the curtains and
+  needs probes on the other side.
+
+Interleaved A/B with the previous shaders, same machine state: 20.2 → 18.0 ms (−11%). The laptop's GPU timing
+drifts between runs with power state (the same build measured 16.6–17.7 ms over the session), so compare
+builds with interleaved runs. In the earlier, faster state the previous shaders measured 18.0 ms, which puts
+the new frame at about 16.0 ms, inside the 16.6 ms (60 fps) budget at 1080p, but without much margin.

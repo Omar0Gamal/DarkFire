@@ -65,8 +65,11 @@ float3x3 ddgiGetProbeRayRotation(uint probeIndex, uint frameIndex)
 	);
 }
 
-// Shared DDGI volume sampler used by Lighting.hlsli, DDGIRadianceGatherCS, and TonemapPS debug view 3.
-float3 ddgiSampleVolume(
+// Shared DDGI volume sampler. Probe weights (trilinear, normal wrap, Chebyshev visibility) are computed once
+// for the surface point and normal N; irradiance is fetched around N and, when sampleSecond is set, also
+// around secondDir from the same probes (lighting uses this for the reflection direction, which costs one
+// extra atlas fetch per probe instead of a second full lookup).
+float3 ddgiSampleVolumeTwoDirs(
 	Texture2D<float4> radAtlas,
 	Texture2D<float2> depthAtlas,
 	StructuredBuffer<float4> probeOffsets,
@@ -75,9 +78,13 @@ float3 ddgiSampleVolume(
 	float3 worldPos,
 	float3 N,
 	float3 V,
+	bool sampleSecond,
+	float3 secondDir,
+	out float3 outSecond,
 	out float outBlendWeight)
 {
 	outBlendWeight = 0.0f;
+	outSecond = float3(0.0f, 0.0f, 0.0f);
 	if (cbDDGI.ddgiParams.w < 0.5f)
 	{
 		return float3(0.0f, 0.0f, 0.0f);
@@ -122,7 +129,9 @@ float3 ddgiSampleVolume(
 	float2 invDepthAtlasSize = 1.0f / max(float2(depthWidth, depthHeight), float2(1.0f, 1.0f));
 
 	float2 octIrradUV = ddgiOctEncode(N);
+	float2 octSecondUV = sampleSecond ? ddgiOctEncode(secondDir) : octIrradUV;
 	float3 totalRadiance = float3(0.0f, 0.0f, 0.0f);
+	float3 totalSecond = float3(0.0f, 0.0f, 0.0f);
 	float totalWeight = 0.0f;
 
 	int maxX = (probeCounts.x > 1.5f) ? 1 : 0;
@@ -193,6 +202,11 @@ float3 ddgiSampleVolume(
 				{
 					totalRadiance += probeRadSample.rgb * weight;
 					totalWeight += weight;
+					if (sampleSecond)
+					{
+						float2 secondUV = (float2(tileX * 8u, tileY * 8u) + 1.0f + octSecondUV * 6.0f) * invRadAtlasSize;
+						totalSecond += radAtlas.SampleLevel(linearClampSmp, secondUV, 0).rgb * weight;
+					}
 				}
 			}
 		}
@@ -204,7 +218,25 @@ float3 ddgiSampleVolume(
 		return float3(0.0f, 0.0f, 0.0f);
 	}
 
+	outSecond = totalSecond / totalWeight;
 	return totalRadiance / totalWeight;
+}
+
+// Single-direction lookup, used by Lighting.hlsli, DDGIRadianceGatherCS, and TonemapPS debug view 3.
+float3 ddgiSampleVolume(
+	Texture2D<float4> radAtlas,
+	Texture2D<float2> depthAtlas,
+	StructuredBuffer<float4> probeOffsets,
+	SamplerState linearClampSmp,
+	CBDDGI cbDDGI,
+	float3 worldPos,
+	float3 N,
+	float3 V,
+	out float outBlendWeight)
+{
+	float3 unused;
+	return ddgiSampleVolumeTwoDirs(radAtlas, depthAtlas, probeOffsets, linearClampSmp, cbDDGI, worldPos, N, V,
+		false, N, unused, outBlendWeight);
 }
 
 struct DDGIRayHit

@@ -371,9 +371,13 @@ float3 evaluateDirectLighting(
 	float3 diffuseIBL = fallbackDiffuseIBL;
 	float ddgiWeight = 0.0f;
 	float3 ddgiIrradiance = float3(0.0f, 0.0f, 0.0f);
+	// DDGI irradiance around R (from the same probes) for the reflection normalization below.
+	float3 R = reflect(-V, N);
+	float3 ddgiIrradianceR = float3(0.0f, 0.0f, 0.0f);
 	if (g_DDGI.ddgiParams.w > 0.5f)
 	{
-		ddgiIrradiance = sampleDDGI(worldPos, bentN, ddgiWeight, V);
+		ddgiIrradiance = ddgiSampleVolumeTwoDirs(g_TextureDDGIRadiance, g_TextureDDGIDepth, g_DDGIProbeOffsets,
+			g_SamplerLinearClamp, g_DDGI, worldPos, bentN, V, true, R, ddgiIrradianceR, ddgiWeight);
 		if (ddgiWeight > 0.0001f)
 		{
 			float ddgiIntensity = max(g_DDGI.ddgiParams.z, 0.0f);
@@ -406,7 +410,6 @@ float3 evaluateDirectLighting(
 
 	// 2. Pre-Filtered Specular IBL (Split-Sum with Multi-Scattering Energy Compensation)
 	// Source: box-projected local probe where available (blending to the sky outside its box), else the sky.
-	float3 R = reflect(-V, N);
 	float3 R_lookup = R;
 	float specProbeBlend = 0.0f;
 	if (hasProbe)
@@ -447,11 +450,10 @@ float3 evaluateDirectLighting(
 	// around R), clamped to <= 1 so it can only occlude. Sealed rooms (DDGI = 0) receive no sky reflection.
 	if (g_DDGI.ddgiParams.w > 0.5f && ddgiWeight > 0.0001f)
 	{
-		float ddgiWeightR = 0.0f;
-		float3 ddgiIrradianceR = sampleDDGI(worldPos, R, ddgiWeightR, V) * max(g_DDGI.ddgiParams.z, 0.0f);
 		float envLum = dot(envIrradianceR, kLumWeights);
-		float localToEnv = (envLum > 1e-4f) ? saturate(dot(ddgiIrradianceR, kLumWeights) / envLum) : 0.0f;
-		envRadiance *= lerp(1.0f, localToEnv, ddgiWeight * ddgiWeightR);
+		float ddgiLumR = dot(ddgiIrradianceR, kLumWeights) * max(g_DDGI.ddgiParams.z, 0.0f);
+		float localToEnv = (envLum > 1e-4f) ? saturate(ddgiLumR / envLum) : 0.0f;
+		envRadiance *= lerp(1.0f, localToEnv, ddgiWeight);
 	}
 
 	float specOcclusion = (ao >= 0.999f)

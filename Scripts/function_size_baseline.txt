@@ -27,7 +27,6 @@
 1 Engine/Renderer/MeshLodGenerator.cpp
 1 Engine/Renderer/ObjMeshLoader.cpp
 1 Engine/Renderer/Passes/DDGIProbeRelocation.cpp
-1 Engine/Renderer/Passes/DepthPrepass.cpp
 1 Engine/Renderer/Passes/IBLProbePass.cpp
 1 Engine/Renderer/Passes/NatureTerrainPass.cpp
 1 Engine/Renderer/Passes/NatureWorldPass.cpp

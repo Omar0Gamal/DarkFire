@@ -32,19 +32,7 @@ namespace df::renderer
 		m_context->setPrimitiveTopology(rhi::PrimitiveTopology::TriangleList);
 		m_context->setRenderTargets({}, nullptr);
 
-		if (scene.environment.enableContactShadows && m_targets.depthCopyTexture && m_targets.depthTexture)
-		{
-			auto* nativeCtx = static_cast<ID3D11DeviceContext*>(m_device.getNativeContext());
-			if (nativeCtx)
-			{
-				auto* dstRes = static_cast<ID3D11Resource*>(m_targets.depthCopyTexture->getNativeHandle());
-				auto* srcRes = static_cast<ID3D11Resource*>(m_targets.depthTexture->getNativeHandle());
-				if (dstRes && srcRes)
-				{
-					nativeCtx->CopyResource(dstRes, srcRes);
-				}
-			}
-		}
+		copyDepthForContactShadows(scene);
 	}
 
 	// Clears the G-buffer, depth and HDR targets and binds them with the full-screen viewport.

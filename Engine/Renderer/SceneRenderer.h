@@ -211,6 +211,12 @@ namespace df::renderer
 		bool renderPointLightShadow(const RenderScene& scene, const RenderLight& l, uint32_t i, LightData& ld);
 		void renderShadowCasters(const RenderScene& scene, const math::Matrix& vp, uint32_t cascadeIdx);
 		void passDepthPrepass(const RenderScene& scene);
+		void drawMeshDepth(const RenderScene& scene, const RenderMeshInstance& mesh);
+		void drawSubmeshesDepth(const RenderScene& scene, const RenderMeshInstance& mesh,
+			const std::vector<Submesh>& submeshes);
+		void drawCutoutSubmeshDepth(Material* mat, const Submesh& sub);
+		void drawTerrainDepth(const RenderScene& scene);
+		void copyDepthForContactShadows(const RenderScene& scene);
 		void passSSAO(const RenderScene& scene, const RenderView& view);
 		void passOpaque(const RenderScene& scene);
 		void beginOpaqueTargets(const RenderScene& scene);

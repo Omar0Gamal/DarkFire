@@ -53,9 +53,8 @@ namespace df::reflection
 		std::function<void(const Scene&, entt::entity, void*)> ser,
 		std::function<void(Scene&, entt::entity, const void*)> deser)
 	{
-		if (const auto* constDesc = registry.findByName(name))
+		if (ComponentDesc* desc = registry.findByName(name))
 		{
-			auto* desc = const_cast<ComponentDesc*>(constDesc);
 			desc->serializeToJson = std::move(ser);
 			desc->deserializeFromJson = std::move(deser);
 		}

@@ -53,7 +53,7 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
 | 8 | `SceneRenderer` passes moved onto `RenderGraph` | partly | state grouped (29 fields); graph routing not done |
 | 9 | Long functions: none over 120 lines | partly | 12 longest split; 100 → 91 over 120 lines (clang-tidy); CI ratchet blocks new ones |
 | 10 | `EngineContext` and singletons | partly | `EditorContext` typed; singleton policy written down; no injection rewrite |
-| 11 | Ownership (`shared_ptr<Scene>`) and `const_cast` audit | | |
+| 11 | Ownership (`shared_ptr<Scene>`) and `const_cast` audit | done | audited; 1 `const_cast` removed, the rest are API boundaries; `shared_ptr<Scene>` kept (shared editor ownership) |
 | 12 | Tests organised by module | | |
 | 13 | Test gaps: VFS, ThreadPool, dfcook, Audio, RenderGraph | | |
 | 14 | Feature: work-stealing ThreadPool | | |
@@ -223,3 +223,18 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
   change; it is left out of this refactor.
 - Gate: first run failed only `validation/test2_pbr_matrix` (the known first-run flake; the change touches no
   renderer code), second run passed (180/180, 15/15).
+
+### Step 11: ownership and casts
+- `shared_ptr<Scene>` (42 occurrences in 13 files) is only in the editor and the runtime layer: the open scene is
+  shared by the hierarchy, inspector, viewport and world-settings panels, the play session (edit scene and its
+  runtime copy) and `SceneRuntimeLayer`. The convention bans `shared_ptr` for entities and gameplay assets; a scene is
+  neither, and replacing it with raw pointers would let a panel keep a dangling scene after a scene switch, in code the
+  gate does not exercise. Kept.
+- `const_cast` (22 before, 21 after):
+  - Removed: `attachSerializer` cast away the `const` of a descriptor it found through a mutable registry; the
+    registry now has a non-const `findByName`.
+  - Kept, API boundaries: 18 in `NullRHI.h`, where `const` getters must return the `void*` native handles the RHI
+    interface declares (the null backend returns its own storage); `Math.h` calls DirectXTK's `Matrix::Decompose`,
+    which is not marked `const` but does not modify the matrix.
+  - Kept, noted: `Scene::findEntityByUUID` / `findEntityByName` are `const` but return a mutable `Entity`. Fixing that
+    needs a read-only entity handle type; left for later.

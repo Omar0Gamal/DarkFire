@@ -39,6 +39,18 @@ namespace df
 		return nullptr;
 	}
 
+	ComponentDesc* ComponentRegistry::findByName(std::string_view name)
+	{
+		for (auto& desc : m_components)
+		{
+			if (desc.name == name)
+			{
+				return &desc;
+			}
+		}
+		return nullptr;
+	}
+
 	const ComponentDesc* ComponentRegistry::findByTypeId(uint64_t typeId) const
 	{
 		for (const auto& desc : m_components)

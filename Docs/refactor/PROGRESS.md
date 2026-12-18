@@ -56,7 +56,7 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
 | 11 | Ownership (`shared_ptr<Scene>`) and `const_cast` audit | done | audited; 1 `const_cast` removed, the rest are API boundaries; `shared_ptr<Scene>` kept (shared editor ownership) |
 | 12 | Tests organised by module | done | 43 files moved into 12 module folders; same 180 cases |
 | 13 | Test gaps: VFS, ThreadPool, dfcook, Audio, RenderGraph | done | 20 new test cases (180 → 200); audio bus routing was already covered |
-| 14 | Feature: work-stealing ThreadPool | | |
+| 14 | Feature: work-stealing ThreadPool | done | per-worker deques + injection queue; fork tree 3.4x faster, nested parallelFor ~15% faster |
 | 15 | Feature: zstd-compressed PAKs (`DFPK` v2) | | |
 | 16 | Docs: README, conventions, roadmap | | |
 
@@ -266,3 +266,33 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
 - Audio: bus routing on the null device was already covered by five cases in `Audio/AudioTests.cpp` (routing,
   cyclic-route rejection, solo/mute, JSON persistence, stress); the audit's file count undercounted it.
 - Gate: PASS, 200/200, 15/15 images.
+
+### Step 14: work-stealing ThreadPool
+- `Engine/Core/Jobs/ThreadPool.{h,cpp}`, same public API (`enqueue`, `parallelFor`, `getThreadCount`).
+  - Each worker owns a deque. Tasks submitted from a worker go to the back of its deque, and it pops newest first.
+  - Tasks from other threads go to a shared injection queue.
+  - An idle worker takes from its own deque, then the injection queue, then steals the oldest task from the others.
+  - Each deque has its own mutex.
+- Deviation from the plan: the deques are mutex-protected, not lock-free Chase–Lev deques. The owner/thief split and
+  LIFO/FIFO order are the same; the lock-free version is much harder to get right, and the measurements below did not
+  show lock contention as the limit. The docs describe it as it is.
+- `parallelFor` keeps its state on the heap, so helper tasks that start after all indices are claimed only touch that
+  block. The caller waits only for chunks already being run, so a nested `parallelFor` now runs in parallel; the old
+  pool ran it serially on worker threads.
+- Benchmark (`Tests/Source/Core/ThreadPoolBenchmarkTests.cpp`, skipped by default; run with
+  `Tests.exe -tc="ThreadPool benchmark" --no-skip`). Release, 8 workers, median of 7 repetitions, two runs each,
+  same machine:
+
+  | Scenario | Old pool | Work-stealing |
+  |:--|--:|--:|
+  | Fork tree, 65,535 tasks spawned by workers | 35.2–39.6 ms | 10.7–11.1 ms |
+  | Nested `parallelFor`, 64 × 4,096 items | 14.2–14.5 ms | 11.9–12.1 ms |
+  | `parallelFor`, 20 × 100k items | 98.8–107.9 ms | 95.7–96.6 ms |
+  | 100k small tasks from one external thread | 191–232 ms | 222–241 ms |
+
+  Only one engine pass uses the pool today (terrain chunk culling), so this does not change frame times. The external
+  submission case runs through one shared queue in both designs and stays in the same noisy range.
+- Checks: the step-13 pool tests ran 300 times in Release and 30 times under ASan (with a timeout to catch deadlocks),
+  with no failures; full suite 200/200 in Release and Debug-ASan.
+- Gate: first run failed only `Test 2` (PBR matrix, the known first-run flake); the next two runs passed (200/200,
+  6/6, 15/15).

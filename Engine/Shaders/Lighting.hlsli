@@ -352,7 +352,7 @@ float3 evaluateDirectLighting(
 	float3 skyDiffuseSample = skyHemi;
 	if (g_Pass.ambientLightColor.a > 0.0001f)
 	{
-		skyDiffuseSample = g_TextureSkyEquirect.SampleLevel(g_SamplerLinearWrap, diffEqUV, 5.0f).rgb;
+		skyDiffuseSample = g_TextureSkyEquirect.SampleLevel(g_SamplerLinearWrap, diffEqUV, kSkyIrradianceMip).rgb;
 	}
 	float3 diffuseKd = (matFlags & DF_MAT_FLAG_CLOTH) ? lerp(float3(1.0f, 1.0f, 1.0f), kD_env, metallic) : kD_env;
 	float3 skyDiffuse = skyDiffuseSample * g_Pass.ambientLightColor.a * albedo * diffuseKd * diffuseAO;
@@ -395,7 +395,7 @@ float3 evaluateDirectLighting(
 			if (g_DDGI.bounceParams.y > 0.0f)
 			{
 				float3 skyAverage = (g_Pass.ambientLightColor.a > 0.0001f)
-					? g_TextureSkyEquirect.SampleLevel(g_SamplerLinearWrap, float2(0.5f, 0.5f), 16.0f).rgb * g_Pass.ambientLightColor.a
+					? skyAverageRadiance() * g_Pass.ambientLightColor.a
 					: skyHemi;
 				diffuseIBL += skyAverage * albedo * diffuseKd * diffuseAO * saturate(g_DDGI.bounceParams.y) * ddgiWeight;
 			}
@@ -430,7 +430,7 @@ float3 evaluateDirectLighting(
 		: skyHemiSpec;
 	// Irradiance of the reflection source around R (lowest mip ~ cosine-convolved average radiance).
 	float3 envIrradianceR = hasSkyTexture
-		? g_TextureSkyEquirect.SampleLevel(g_SamplerLinearWrap, eqUV, 5.0f).rgb * g_Pass.ambientLightColor.a
+		? g_TextureSkyEquirect.SampleLevel(g_SamplerLinearWrap, eqUV, kSkyIrradianceMip).rgb * g_Pass.ambientLightColor.a
 		: skyHemiSpec;
 
 	if (hasProbe)

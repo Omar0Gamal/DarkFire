@@ -157,8 +157,8 @@ namespace df::renderer
 		if (m_states.samplerPointClamp) m_context->setSamplerPS(DF_SLOT_SMP_POINT_CLAMP, m_states.samplerPointClamp);
 		if (m_states.samplerShadow) m_context->setSamplerPS(DF_SLOT_SMP_SHADOW, m_states.samplerShadow);
 
-		// Bind Sky / Specular IBL Texture (slot 12)
-		std::shared_ptr<rhi::IGpuTexture> skyTex = resolveSkyTexture(scene);
+		// Bind the prefiltered sky for transparent surface lighting (slot 12)
+		std::shared_ptr<rhi::IGpuTexture> skyTex = resolveSkyLightingTexture(scene);
 		if (skyTex)
 		{
 			m_context->setShaderResourcePS(DF_SLOT_TEX_SKY_EQUIRECT, skyTex);

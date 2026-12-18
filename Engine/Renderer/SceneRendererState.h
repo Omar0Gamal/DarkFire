@@ -78,6 +78,10 @@ namespace df::renderer
 		TexturePtr specularIBLTexture;      // Slot 17: Local prefiltered reflection probe
 		TexturePtr irradianceIBLTexture;    // Slot 18: Diffuse irradiance probe
 		TexturePtr colorLutTexture;         // Slot 20: 3D Color grading LUT (32x32x32)
+		// Lighting copy of an HDRI sky (see SceneRenderer::resolveSkyLightingTexture): mips 0-5 GGX-prefiltered
+		// for roughness 0..1, mip 6 cosine-convolved irradiance. Rebuilt when the source texture changes.
+		TexturePtr skyLightingTexture;
+		TexturePtr skyLightingSource;
 		math::Vector4 cachedSkyZenith{-1.0f, -1.0f, -1.0f, -1.0f};
 		math::Vector4 cachedSkyHorizon{-1.0f, -1.0f, -1.0f, -1.0f};
 		math::Vector4 cachedSkyGround{-1.0f, -1.0f, -1.0f, -1.0f};
@@ -196,6 +200,7 @@ namespace df::renderer
 		ComputeKernel csCullInstances;
 		ComputeKernel csHiZBuild;
 		ComputeKernel csDDGIRadianceGather;
+		ComputeKernel csConvolveIBL;
 		ComputeKernel csDDGIDepthGather;
 		ComputeKernel csTileMax;
 		ComputeKernel csNeighborMax;

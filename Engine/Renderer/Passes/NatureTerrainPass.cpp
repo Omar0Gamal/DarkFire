@@ -62,7 +62,7 @@ namespace df::renderer
 			m_context->setShaderResourcePS(DF_SLOT_TEX_VOLUMETRIC_FOG, m_targets.volumetricFogIntegrated);
 
 		// Bind Sky / Specular IBL Texture (slot 12)
-		std::shared_ptr<rhi::IGpuTexture> skyTex = resolveSkyTexture(scene);
+		std::shared_ptr<rhi::IGpuTexture> skyTex = resolveSkyLightingTexture(scene);
 		if (skyTex) m_context->setShaderResourcePS(DF_SLOT_TEX_SKY_EQUIRECT, skyTex);
 		if (m_environment.brdfLutTexture)
 			m_context->setShaderResourcePS(DF_SLOT_TEX_BRDF_LUT, m_environment.brdfLutTexture);
@@ -326,7 +326,7 @@ namespace df::renderer
 			m_context->setShaderResourcePS(DF_SLOT_TEX_VOLUMETRIC_FOG, m_targets.volumetricFogIntegrated);
 
 		// Bind Sky / Specular IBL Texture (slot 12) & Reflection / DDGI GI
-		std::shared_ptr<rhi::IGpuTexture> skyTex = resolveSkyTexture(scene);
+		std::shared_ptr<rhi::IGpuTexture> skyTex = resolveSkyLightingTexture(scene);
 		if (skyTex) m_context->setShaderResourcePS(DF_SLOT_TEX_SKY_EQUIRECT, skyTex);
 
 		auto specProbe = m_environment.specularIBLTexture

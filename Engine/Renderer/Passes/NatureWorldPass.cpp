@@ -103,7 +103,7 @@ namespace df::renderer
 		m_context->setShaderResourcePS(DF_SLOT_TEX_DEPTH, m_targets.depthTexture);
 
 		// Bind Sky / Specular IBL Texture (slot 12)
-		std::shared_ptr<rhi::IGpuTexture> skyTex = resolveSkyTexture(scene);
+		std::shared_ptr<rhi::IGpuTexture> skyTex = resolveSkyLightingTexture(scene);
 		if (skyTex) m_context->setShaderResourcePS(DF_SLOT_TEX_SKY_EQUIRECT, skyTex);
 		if (m_environment.brdfLutTexture)
 			m_context->setShaderResourcePS(DF_SLOT_TEX_BRDF_LUT, m_environment.brdfLutTexture);
@@ -183,6 +183,68 @@ namespace df::renderer
 				m_environment.proceduralEnvIBLTexture ? m_environment.proceduralEnvIBLTexture : m_defaults.blackTexture;
 		}
 		return skyTex;
+	}
+
+	// Sky texture for surface lighting. The procedural sky is baked pre-convolved already; an HDRI is
+	// prefiltered once (GGX mips + irradiance) so specular and diffuse sample filtered radiance instead of the
+	// plain box-filtered mips of the source image.
+	std::shared_ptr<rhi::IGpuTexture> SceneRenderer::resolveSkyLightingTexture(const RenderScene& scene)
+	{
+		auto skyTex = resolveSkyTexture(scene);
+		if (!skyTex || skyTex == m_environment.proceduralEnvIBLTexture || skyTex == m_defaults.blackTexture)
+		{
+			return skyTex;
+		}
+		if (skyTex != m_environment.skyLightingSource)
+		{
+			m_environment.skyLightingTexture = prefilterSkyForLighting(skyTex);
+			m_environment.skyLightingSource = skyTex;
+		}
+		return m_environment.skyLightingTexture ? m_environment.skyLightingTexture : skyTex;
+	}
+
+	TexturePtr SceneRenderer::prefilterSkyForLighting(const TexturePtr& source)
+	{
+		if (!m_shaders.csConvolveIBL.isValid()) return nullptr;
+		constexpr uint32_t kMips = 7; // 0..5: GGX roughness mip/5, 6: irradiance
+		uint32_t width = 256;
+		while (width < 1024 && width * 2 <= source->getDesc().width) width *= 2;
+
+		rhi::GpuTextureDesc desc{};
+		desc.width = width;
+		desc.height = width / 2;
+		desc.mipLevels = kMips;
+		desc.format = rhi::PixelFormat::R16G16B16A16_FLOAT;
+		desc.bindFlags = rhi::BufferBindFlags::ShaderResource | rhi::BufferBindFlags::UnorderedAccess;
+		auto created = m_device.createTexture(desc);
+		if (!created.isOk())
+		{
+			DF_LOG_WARN("Renderer", "Sky prefilter: could not create the lighting texture.");
+			return nullptr;
+		}
+		TexturePtr out = *created;
+
+		auto& kernel = m_shaders.csConvolveIBL;
+		kernel.setInput(*m_context, 0, source);
+		if (m_states.samplerLinearWrap) m_context->setSamplerCS(0, m_states.samplerLinearWrap);
+		for (uint32_t mip = 0; mip < kMips; ++mip)
+		{
+			struct
+			{
+				uint32_t width;
+				uint32_t height;
+				float roughness;
+				uint32_t mode;
+			} cb{std::max(1u, desc.width >> mip), std::max(1u, desc.height >> mip),
+				static_cast<float>(std::min(mip, 5u)) / 5.0f, mip == kMips - 1 ? 1u : 0u};
+			kernel.setConstants(*m_context, cb);
+			kernel.setOutput(*m_context, 0, out, mip);
+			kernel.dispatchThreads(*m_context, cb.width, cb.height);
+			m_context->setUnorderedAccessViewCS(0, nullptr);
+		}
+		m_context->setShaderResourceCS(0, nullptr);
+		DF_LOG_INFO("Renderer", "Sky prefiltered for lighting: {}x{}, {} mips", desc.width, desc.height, kMips);
+		return out;
 	}
 
 	void SceneRenderer::passDebugLines([[maybe_unused]] const RenderScene& scene,

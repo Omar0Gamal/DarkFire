@@ -76,6 +76,12 @@ Texture2D g_TextureDepth              : HLSL_REG_T(DF_SLOT_TEX_DEPTH);
 Texture2D g_TextureBloom              : HLSL_REG_T(DF_SLOT_TEX_BLOOM);
 Texture2D g_TextureSSAO               : HLSL_REG_T(DF_SLOT_TEX_SSAO);
 Texture2D g_TextureSkyEquirect        : HLSL_REG_T(DF_SLOT_TEX_SKY_EQUIRECT);
+// Lighting passes bind a prefiltered sky at slot 12: mips 0-5 GGX for roughness 0..1, mip 6 cosine-convolved
+// irradiance (average incoming radiance). The baked procedural sky has only mips 0-5, so mip 6 clamps to 5.
+#ifndef DF_SKY_IRRADIANCE_MIP
+#define DF_SKY_IRRADIANCE_MIP
+static const float kSkyIrradianceMip = 6.0f;
+#endif
 Texture2D g_TextureShadowMap          : HLSL_REG_T(DF_SLOT_TEX_SHADOW_MAP);
 Texture2D g_TextureGBufferEmissiveAO  : HLSL_REG_T(DF_SLOT_TEX_GBUFFER_EMISSIVE_AO);
 Texture2D g_TextureNormalRoughness    : HLSL_REG_T(DF_SLOT_TEX_NORMAL_ROUGHNESS);
@@ -178,3 +184,21 @@ float3 safeNormalize(float3 v, float3 fallback = float3(0.0f, 1.0f, 0.0f))
 }
 
 #endif // DARKFIRE_COMMON_HLSLI
+
+#ifndef DF_SKY_AVERAGE_RADIANCE
+#define DF_SKY_AVERAGE_RADIANCE
+// Average sky radiance (SH band 0): the mean of the irradiance map over the six axis directions, where the
+// band 1 and band 2 terms cancel.
+float3 skyAverageRadiance()
+{
+	const float2 axisUV[6] = {float2(0.5f, 0.5f), float2(0.0f, 0.5f), float2(0.25f, 0.5f), float2(0.75f, 0.5f),
+		float2(0.5f, 0.0f), float2(0.5f, 1.0f)};
+	float3 sum = float3(0.0f, 0.0f, 0.0f);
+	[unroll]
+	for (uint i = 0u; i < 6u; ++i)
+	{
+		sum += g_TextureSkyEquirect.SampleLevel(g_SamplerLinearWrap, axisUV[i], kSkyIrradianceMip).rgb;
+	}
+	return sum / 6.0f;
+}
+#endif

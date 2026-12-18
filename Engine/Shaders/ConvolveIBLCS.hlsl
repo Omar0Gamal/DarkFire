@@ -1,5 +1,9 @@
 // DarkFire Engine - ConvolveIBLCS.hlsl
-// GGX Importance-Sampled Environment Map Convolution Compute Shader (cs_5_0)
+// Equirect environment convolution (cs_5_0), one output mip per dispatch:
+//   mode 0: GGX prefilter for split-sum specular (N = V = R), roughness from the constant buffer
+//   mode 1: cosine-weighted irradiance, stored as average incoming radiance (E / pi), for diffuse
+// Both use filtered importance sampling (source mip chosen from the sample's solid angle), so bright sources
+// such as the sun are integrated without fireflies and without clamping their energy away.
 
 Texture2D<float4> g_InputEnv      : register(t0);
 SamplerState      g_LinearSampler : register(s0);
@@ -8,7 +12,7 @@ cbuffer CBConvolve : register(b0)
 {
 	uint2 outputDims;
 	float roughness;
-	float pad;
+	uint  mode;
 };
 
 RWTexture2D<float4> g_OutputMip   : register(u0);
@@ -65,6 +69,36 @@ float3 EquirectUVToDir(float2 uv)
 	return float3(cosTheta * cos(phi), sin(theta), cosTheta * sin(phi));
 }
 
+// Cosine-weighted hemisphere integral of the environment around N, divided by pi: the average incoming
+// radiance that Lighting.hlsli multiplies by albedo (no extra 1/pi there).
+float3 convolveIrradiance(float3 N, float srcW, float srcH, float maxSrcMip)
+{
+	float3 up = abs(N.y) < 0.999f ? float3(0.0f, 1.0f, 0.0f) : float3(1.0f, 0.0f, 0.0f);
+	float3 tangent = normalize(cross(up, N));
+	float3 bitangent = cross(N, tangent);
+
+	const uint kNumSamples = 2048u;
+	float3 sum = float3(0.0f, 0.0f, 0.0f);
+	for (uint i = 0u; i < kNumSamples; ++i)
+	{
+		float2 Xi = Hammersley(i, kNumSamples);
+		float phi = TWO_PI * Xi.x;
+		float cosTheta = sqrt(1.0f - Xi.y);
+		float sinTheta = sqrt(Xi.y);
+		float3 L = tangent * (cos(phi) * sinTheta) + bitangent * (sin(phi) * sinTheta) + N * cosTheta;
+
+		// pdf = cos / pi; pick the source mip whose texel solid angle matches the sample's.
+		float pdf = max(cosTheta / PI, 1e-4f);
+		float saSample = 1.0f / (float(kNumSamples) * pdf);
+		float cosLat = max(sqrt(max(1.0f - L.y * L.y, 0.0f)), 0.08f);
+		float saTexel = (TWO_PI / max(srcW, 1.0f)) * (PI / max(srcH, 1.0f)) * cosLat;
+		float mipLevel = clamp(0.5f * log2(max(saSample / max(saTexel, 1e-9f), 1.0f)) + 1.0f, 0.0f, maxSrcMip);
+		sum += g_InputEnv.SampleLevel(g_LinearSampler, DirToEquirectUV(L), mipLevel).rgb;
+	}
+	// Monte Carlo estimate of (1/pi) * integral(L cos) with cosine sampling is the plain sample mean.
+	return sum / float(kNumSamples);
+}
+
 [numthreads(8, 8, 1)]
 void main(uint3 dispatchThreadId : SV_DispatchThreadID)
 {
@@ -76,29 +110,34 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
 	float2 uv = (float2(dispatchThreadId.xy) + 0.5f) / float2(outputDims);
 	float3 N = normalize(EquirectUVToDir(uv));
 
-	// If roughness is near zero, copy source directly
-	if (roughness < 0.005f)
-	{
-		float4 src = g_InputEnv.SampleLevel(g_LinearSampler, uv, 0);
-		g_OutputMip[dispatchThreadId.xy] = src;
-		return;
-	}
-
-	float3 R = N;
-	float3 V = R;
-
 	float srcW = float(outputDims.x);
 	float srcH = float(outputDims.y);
 	uint srcMips = 1u;
 	g_InputEnv.GetDimensions(0, srcW, srcH, srcMips);
 	float maxSrcMip = max(float(srcMips) - 1.0f, 0.0f);
 
+	if (mode == 1u)
+	{
+		g_OutputMip[dispatchThreadId.xy] = float4(convolveIrradiance(N, srcW, srcH, maxSrcMip), 1.0f);
+		return;
+	}
+
+	// Mirror reflection: resample the source at the mip that matches the output texel size.
+	if (roughness < 0.005f)
+	{
+		float srcMip = clamp(log2(max(srcW / float(outputDims.x), 1.0f)), 0.0f, maxSrcMip);
+		g_OutputMip[dispatchThreadId.xy] = float4(g_InputEnv.SampleLevel(g_LinearSampler, uv, srcMip).rgb, 1.0f);
+		return;
+	}
+
+	float3 R = N;
+	float3 V = R;
+
 	float3 prefilteredColor = float3(0.0f, 0.0f, 0.0f);
 	float totalWeight = 0.0f;
 
 	float a = roughness * roughness;
 	float a2 = a * a;
-	float maxAllowedLum = (roughness > 0.7f) ? lerp(64.0f, 12.0f, saturate((roughness - 0.7f) / 0.3f)) : 1000.0f;
 
 	const uint kNumSamples = 512u;
 	for (uint i = 0u; i < kNumSamples; ++i)
@@ -121,11 +160,6 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
 
 			float2 sampleUV = DirToEquirectUV(L);
 			float3 envSample = g_InputEnv.SampleLevel(g_LinearSampler, sampleUV, mipLevel).rgb;
-			float sampleLum = dot(envSample, float3(0.2126f, 0.7152f, 0.0722f));
-			if (sampleLum > maxAllowedLum)
-			{
-				envSample *= (maxAllowedLum / sampleLum);
-			}
 			prefilteredColor += envSample * NdotL;
 			totalWeight += NdotL;
 		}

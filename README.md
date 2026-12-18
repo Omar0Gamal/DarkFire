@@ -57,7 +57,7 @@ Latest run (2026-12-17, Release, NVIDIA GeForce RTX 3050 Ti Laptop GPU, 1280×72
 
 ## Tests
 
-`Scripts\Test.bat Release` runs the [doctest](https://github.com/doctest/doctest) suite in `Tests/`: **177 test cases, 287,466 assertions, all passing** (3 skipped; 2026-12-17). Most tests run headless through the `NullRHI` backend ([`Engine/RHI/Null/NullRHI.h`](Engine/RHI/Null/NullRHI.h)); a few boot a real D3D11 device.
+`Scripts\Test.bat Release` runs the [doctest](https://github.com/doctest/doctest) suite in `Tests/`: **202 test cases, 287,672 assertions, all passing** (4 skipped, one of them the thread-pool benchmark; 2026-12-18). Most tests run headless through the `NullRHI` backend ([`Engine/RHI/Null/NullRHI.h`](Engine/RHI/Null/NullRHI.h)); a few boot a real D3D11 device.
 
 ## Features
 
@@ -65,8 +65,8 @@ Latest run (2026-12-17, Release, NVIDIA GeForce RTX 3050 Ti Laptop GPU, 1280×72
 - ECS on [EnTT](https://github.com/skypjack/entt): [`Engine/Core/Scene/Scene.h`](Engine/Core/Scene/Scene.h)
 - Runtime reflection driving JSON scene serialization and the editor inspector: [`Engine/Core/Reflection/Reflection.h`](Engine/Core/Reflection/Reflection.h), [`Engine/Core/Serialization/SceneSerializer.cpp`](Engine/Core/Serialization/SceneSerializer.cpp)
 - Per-frame scratch allocator: [`Engine/Core/Memory/FrameArena.h`](Engine/Core/Memory/FrameArena.h)
-- Thread pool with `parallelFor`: [`Engine/Core/Jobs/ThreadPool.h`](Engine/Core/Jobs/ThreadPool.h)
-- Virtual file system mounting loose folders and `DFPK` archives with hashed path lookup: [`Engine/Core/VFS/VirtualFileSystem.cpp`](Engine/Core/VFS/VirtualFileSystem.cpp)
+- Work-stealing thread pool: per-worker deques, a shared queue for outside submitters, nestable `parallelFor`: [`Engine/Core/Jobs/ThreadPool.h`](Engine/Core/Jobs/ThreadPool.h)
+- Virtual file system mounting loose folders and `DFPK` archives (per-entry zstd compression; the Sponza package shrinks from 198 MB to 145 MB) with hashed path lookup: [`Engine/Core/VFS/VirtualFileSystem.cpp`](Engine/Core/VFS/VirtualFileSystem.cpp)
 - Game code as hot-loadable DLL modules: [`Engine/Runtime/GameModuleLoader.cpp`](Engine/Runtime/GameModuleLoader.cpp)
 
 **Rendering**
@@ -92,7 +92,7 @@ Latest run (2026-12-17, Release, NVIDIA GeForce RTX 3050 Ti Laptop GPU, 1280×72
 - Play-in-editor with scene state restore: [`Editor/PlaySession.cpp`](Editor/PlaySession.cpp)
 
 **Tooling**
-- `dfcook` asset cooker: shaders to `.cso`, textures to BCn `.dds` via DirectXTex, binary meshes, BRDF LUT / IBL baking, `DFPK` packing: [`Tools/dfcook/`](Tools/dfcook/)
+- `dfcook` asset cooker: shaders to `.cso`, textures to BCn `.dds` via DirectXTex, binary meshes, BRDF LUT / IBL baking, zstd-compressed `DFPK` packing: [`Tools/dfcook/`](Tools/dfcook/)
 - `Scripts\Package.bat <project>` builds a standalone, cooked game package
 
 ## Networking
@@ -103,7 +103,7 @@ The earlier version of the engine on [`archive/v1`](../../tree/archive/v1) has t
 
 ## Roadmap
 
-- **Render-pass and `SceneRenderer` refactor** into smaller, independently testable passes.
+- **Route `SceneRenderer` passes through the `RenderGraph`** (pass state is already grouped per pass; scheduling and resources still live in `SceneRenderer`).
 - **Per-pass tests** that extend the validation suite to individual passes.
 - **Measured performance numbers** (GPU timings per pass on reference scenes) in this README.
 - **Port the v1 TCP + UDP transport** onto the v2 networking layer.

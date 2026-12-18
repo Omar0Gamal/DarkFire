@@ -12,6 +12,7 @@
 * **Pointer Alignment:** Left aligned (`T* p`, not `T *p` or `T*p`).
 * **Line Length:** 120-column maximum.
 * **Enforcement:** `.clang-format` (clang-format 21), run by `python Scripts/check_format.py` (`--fix` to apply) and in CI.
+* **Function Size:** 120 lines at most, checked by clang-tidy (`readability-function-size`) through `python Scripts/check_function_size.py` in CI. Functions longer than that today are listed in `Scripts/function_size_baseline.txt`; a file may not gain one, and the list only shrinks.
 * **Line Endings:** CRLF.
 * **Encoding:** UTF-8 without BOM.
 

@@ -57,8 +57,8 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
 | 12 | Tests organised by module | done | 43 files moved into 12 module folders; same 180 cases |
 | 13 | Test gaps: VFS, ThreadPool, dfcook, Audio, RenderGraph | done | 20 new test cases (180 → 200); audio bus routing was already covered |
 | 14 | Feature: work-stealing ThreadPool | done | per-worker deques + injection queue; fork tree 3.4x faster, nested parallelFor ~15% faster |
-| 15 | Feature: zstd-compressed PAKs (`DFPK` v2) | | |
-| 16 | Docs: README, conventions, roadmap | | |
+| 15 | Feature: zstd-compressed PAKs (`DFPK` v2) | done, not merged | Engine.pak 3.15 MB → 0.66 MB, Sponza Game.pak 198.4 MB → 144.6 MB; gate blocked on `sponza/view2` baseline (stale cooked data, see log) |
+| 16 | Docs: README, conventions, roadmap | done | test counts, thread pool and PAK claims match the code; function-size rule documented |
 
 ## Log
 
@@ -296,3 +296,43 @@ rerun `Scripts\Gate.bat --rebaseline` on a known-good commit and commit the new 
   with no failures; full suite 200/200 in Release and Debug-ASan.
 - Gate: first run failed only `Test 2` (PBR matrix, the known first-run flake); the next two runs passed (200/200,
   6/6, 15/15).
+
+### Step 15: zstd-compressed PAKs (DFPK v2)
+- zstd v1.5.7 is a pinned submodule (`ThirdParty/zstd`), built as a static C library by `ThirdParty/Build/zstd.lua`
+  (assembly off for MSVC) and linked into the engine, dfcook and the tests. License in `Docs/Licenses/`.
+- `Engine/Core/VFS/PakFormat.h` holds the on-disk layout and the codec, shared by the engine's reader and writer and
+  by both dfcook writers. Before this, the engine and dfcook each had their own copy of the structs.
+- Version 2 records add the codec and the original size. Writers compress each payload at zstd level 9 and keep it
+  only when that saves at least 1/16; BC-compressed textures and tiny files stay raw. Readers accept v1 and v2,
+  reject unknown codecs, paths over 4 KiB and entries over 4 GiB at mount, and return an error when a payload does
+  not decode to its recorded size.
+- Tests (200 → 202): v2 round-trip with a compressible, an incompressible and a tiny entry (checking which codec each
+  got), a corrupted compressed payload failing to read, an unknown codec rejected at mount. The step-13 tests that
+  build v1 archives byte by byte still pass, so v1 stays readable; the dfcook round-trip now also checks the PAK
+  is smaller than its payload.
+- Sizes, same contents (the v1 size is computed from the v2 table and matches the old v1 `Engine.pak` byte for byte):
+
+  | Archive | v1 | v2 | Ratio |
+  |:--|--:|--:|--:|
+  | Engine.pak (76 entries, 70 compressed) | 3,148,778 B | 659,944 B | 0.21 |
+  | Playground3D Game.pak (16 entries, 9 compressed) | 19,031 B | 4,913 B | 0.26 |
+  | GraphicsTest3D (Sponza) Game.pak (203 entries, 88 compressed) | 198,414,752 B | 144,575,339 B | 0.73 |
+
+- Runtime check: packaged Playground3D and GraphicsTest3D builds, copied without their loose `Scenes` folders, mount
+  the v2 PAKs, load their start scenes (Sponza included) and run with no errors. The CI smoke test
+  (`Player --project ... --headless`) passes too, but it does not read PAKs: a dev-tree Player only mounts PAKs found
+  next to the exe or in the working directory. That predates this step.
+- Gate: tests 202/202 (Release and Debug-ASan), validation 6/6, Dist builds, 14 of 15 baseline images exact.
+  `sponza/view2` differs by max 23 in 0.089% of pixels on every run. Cause: measuring PAK sizes ran dfcook with
+  `--force`, which re-baked the shared engine content in `Build/Engine/Cooked` (BRDF LUT, colour LUT, default IBL).
+  The old files came from an older dfcook; the new ones are deterministic (two forced bakes give identical bytes)
+  and are what a fresh clone bakes. Step 14's merge commit, rebuilt and run on the new data, fails `view2` the same
+  way, so the step-15 code is not the cause. The old files are gone, so the baseline needs the user's decision
+  before this step merges.
+
+### Step 16: docs
+- README: test count (202 cases, 287,672 assertions), the thread pool described as work-stealing with what that means,
+  the VFS and dfcook lines mention zstd-compressed `DFPK` with the measured Sponza package size, and the roadmap item
+  says what is left of the renderer work (routing passes through the `RenderGraph`).
+- `Docs/conventions.md`: the 120-line function rule and its ratchet.
+- `Docs/roadmap.md`: one line pointing at this record.

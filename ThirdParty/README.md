@@ -18,4 +18,5 @@ Licenses are preserved in `Docs/Licenses/`.
 | **backward-cpp** | `v1.6` | Vendored | MIT | Header-only stack trace utility |
 | **miniaudio** | `0.11.21` | Vendored | MIT / Public Domain | Single-file audio playback & spatialization |
 | **ufbx** | `v0.14.3` | Vendored | MIT / Unlicense | Single-file fast FBX asset importer |
+| **zstd** | `v1.5.7` | Git Submodule | BSD-3-Clause (or GPLv2) | Compiled via `ThirdParty/Build/zstd.lua`; compresses DFPK v2 PAK entries |
 | **Premake5** | `5.0.0` | Vendored Tool | BSD-3-Clause | `ThirdParty/Premake/Windows/premake5.exe` |

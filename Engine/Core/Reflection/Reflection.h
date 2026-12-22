@@ -9,6 +9,7 @@
 #include <string_view>
 #include <cstdint>
 #include <entt/entt.hpp>
+#include <nlohmann/json_fwd.hpp>
 
 namespace df
 {
@@ -71,8 +72,10 @@ namespace df
 			copyComponent;
 
 		// Serialization interface (opaque JSON pointer to confine nlohmann/json to .cpp)
-		std::function<void(const Scene&, entt::entity, void* jsonNode)> serializeToJson;
-		std::function<void(Scene&, entt::entity, const void* jsonNode)> deserializeFromJson;
+		// Typed as ordered_json so that passing any other json type (different object_t layout) fails to compile.
+		// Serializers registered with void* parameters still convert.
+		std::function<void(const Scene&, entt::entity, nlohmann::ordered_json* jsonNode)> serializeToJson;
+		std::function<void(Scene&, entt::entity, const nlohmann::ordered_json* jsonNode)> deserializeFromJson;
 	};
 
 	class DF_API ComponentRegistry
@@ -200,10 +203,19 @@ namespace df
 		template<typename MemberType>
 		ComponentBuilder& field(std::string name, MemberType CompType::* member, FieldAttribute attr = {})
 		{
+			// Inspector drawers and serializers cast the member to the C++ type of its FieldType, so the sizes must
+			// match (catches e.g. a container mapped to Vec3).
+			constexpr FieldType kType = FieldTypeTraits<MemberType>::type;
+			static_assert((kType != FieldType::Vec2 || sizeof(MemberType) == sizeof(math::Vector2)) &&
+							  (kType != FieldType::Vec3 || sizeof(MemberType) == sizeof(math::Vector3)) &&
+							  (kType != FieldType::Vec4 || sizeof(MemberType) == sizeof(math::Vector4)) &&
+							  (kType != FieldType::Quat || sizeof(MemberType) == sizeof(math::Quaternion)) &&
+							  (kType != FieldType::Bool || sizeof(MemberType) == sizeof(bool)),
+				"FieldType does not match the member's size");
 			FieldDesc f{};
 			f.name = std::move(name);
 			f.attribute = attr;
-			f.type = FieldTypeTraits<MemberType>::type;
+			f.type = kType;
 			f.elementSize = sizeof(MemberType);
 			f.access = [member](void* comp) -> void* { return &(static_cast<CompType*>(comp)->*member); };
 			f.constAccess = [member](const void* comp) -> const void*
@@ -229,8 +241,8 @@ namespace df
 			return *this;
 		}
 
-		ComponentBuilder& serialize(std::function<void(const Scene&, entt::entity, void*)> ser,
-			std::function<void(Scene&, entt::entity, const void*)> deser)
+		ComponentBuilder& serialize(std::function<void(const Scene&, entt::entity, nlohmann::ordered_json*)> ser,
+			std::function<void(Scene&, entt::entity, const nlohmann::ordered_json*)> deser)
 		{
 			m_desc.serializeToJson = std::move(ser);
 			m_desc.deserializeFromJson = std::move(deser);

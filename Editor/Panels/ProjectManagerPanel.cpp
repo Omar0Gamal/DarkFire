@@ -1,5 +1,6 @@
 #include "Editor/Panels/ProjectManagerPanel.h"
 #include "Editor/FileDialogs.h"
+#include "Engine/Core/Log/Log.h"
 #include <imgui.h>
 #include <windows.h>
 #include <shellapi.h>
@@ -14,11 +15,17 @@ namespace df::editor
 
 		auto scanDir = [&](const std::filesystem::path& dir)
 		{
-			if (!std::filesystem::exists(dir)) return;
+			std::error_code ec;
+			if (!std::filesystem::exists(dir, ec)) return;
 
-			for (const auto& entry : std::filesystem::recursive_directory_iterator(dir))
+			// Non-throwing walk (including increment): an unreadable folder must not terminate the editor.
+			std::filesystem::recursive_directory_iterator it(dir,
+				std::filesystem::directory_options::skip_permission_denied, ec);
+			for (const std::filesystem::recursive_directory_iterator end; !ec && it != end; it.increment(ec))
 			{
-				if (entry.is_regular_file() && entry.path().extension() == ".dfproj")
+				const auto& entry = *it;
+				std::error_code typeEc;
+				if (entry.is_regular_file(typeEc) && entry.path().extension() == ".dfproj")
 				{
 					ProjectItem item;
 					item.path = entry.path();
@@ -341,9 +348,16 @@ namespace df::editor
 	void ProjectManagerPanel::createAndOpenNewProject()
 	{
 		std::filesystem::path destDir = m_newProjectPath;
-		std::filesystem::create_directories(destDir / "Scenes");
-		std::filesystem::create_directories(destDir / "Assets");
-		std::filesystem::create_directories(destDir / "Source");
+		std::error_code ec;
+		for (const char* sub : {"Scenes", "Assets", "Source"})
+		{
+			std::filesystem::create_directories(destDir / sub, ec);
+			if (ec)
+			{
+				DF_LOG_ERROR("Editor", "Cannot create project folder {}: {}", (destDir / sub).string(), ec.message());
+				return;
+			}
+		}
 
 		std::filesystem::path dfproj = destDir / "Project.dfproj";
 		{

@@ -144,60 +144,61 @@ namespace df::renderer
 	bool PBRTextureImporter::packORM(const std::filesystem::path& aoPath, const std::filesystem::path& roughnessPath,
 		const std::filesystem::path& metallicPath, const std::filesystem::path& outputPath)
 	{
-		DirectX::ScratchImage imgAO, imgRough, imgMetal;
-		bool hasAO = !aoPath.empty() && std::filesystem::exists(aoPath);
-		bool hasRough = !roughnessPath.empty() && std::filesystem::exists(roughnessPath);
-		bool hasMetal = !metallicPath.empty() && std::filesystem::exists(metallicPath);
+		// Each map is loaded on its own (a missing or unreadable one just uses its default), converted to RGBA8 and
+		// resized to the size of the first map that loaded, so every source is read inside its own bounds.
+		auto loadMap = [](const std::filesystem::path& path, DirectX::ScratchImage& out) -> bool
+		{
+			if (path.empty() || !std::filesystem::exists(path))
+			{
+				return false;
+			}
+			DirectX::ScratchImage loaded;
+			if (FAILED(DirectX::LoadFromWICFile(path.c_str(), DirectX::WIC_FLAGS_NONE, nullptr, loaded)) ||
+				!loaded.GetImage(0, 0, 0))
+			{
+				return false;
+			}
+			if (loaded.GetMetadata().format == DXGI_FORMAT_R8G8B8A8_UNORM)
+			{
+				out = std::move(loaded);
+				return true;
+			}
+			return SUCCEEDED(DirectX::Convert(*loaded.GetImage(0, 0, 0), DXGI_FORMAT_R8G8B8A8_UNORM,
+					   DirectX::TEX_FILTER_DEFAULT, DirectX::TEX_THRESHOLD_DEFAULT, out)) &&
+				   out.GetImage(0, 0, 0);
+		};
 
+		DirectX::ScratchImage roughConv, aoConv, metalConv;
+		const bool hasRough = loadMap(roughnessPath, roughConv);
+		const bool hasAO = loadMap(aoPath, aoConv);
+		const bool hasMetal = loadMap(metallicPath, metalConv);
 		if (!hasAO && !hasRough && !hasMetal)
 		{
 			return false;
 		}
 
-		size_t width = 1024, height = 1024;
+		const DirectX::ScratchImage& sizeSource = hasRough ? roughConv : (hasAO ? aoConv : metalConv);
+		const size_t width = sizeSource.GetMetadata().width;
+		const size_t height = sizeSource.GetMetadata().height;
 
-		if (hasRough &&
-			SUCCEEDED(DirectX::LoadFromWICFile(roughnessPath.c_str(), DirectX::WIC_FLAGS_NONE, nullptr, imgRough)))
+		auto matchSize = [width, height](DirectX::ScratchImage& img) -> bool
 		{
-			width = imgRough.GetMetadata().width;
-			height = imgRough.GetMetadata().height;
-		}
-		else if (hasAO && SUCCEEDED(DirectX::LoadFromWICFile(aoPath.c_str(), DirectX::WIC_FLAGS_NONE, nullptr, imgAO)))
+			if (img.GetMetadata().width == width && img.GetMetadata().height == height)
+			{
+				return true;
+			}
+			DirectX::ScratchImage resized;
+			if (FAILED(DirectX::Resize(*img.GetImage(0, 0, 0), width, height, DirectX::TEX_FILTER_DEFAULT, resized)))
+			{
+				return false;
+			}
+			img = std::move(resized);
+			return true;
+		};
+		if ((hasRough && !matchSize(roughConv)) || (hasAO && !matchSize(aoConv)) ||
+			(hasMetal && !matchSize(metalConv)))
 		{
-			width = imgAO.GetMetadata().width;
-			height = imgAO.GetMetadata().height;
-		}
-		else if (hasMetal &&
-				 SUCCEEDED(DirectX::LoadFromWICFile(metallicPath.c_str(), DirectX::WIC_FLAGS_NONE, nullptr, imgMetal)))
-		{
-			width = imgMetal.GetMetadata().width;
-			height = imgMetal.GetMetadata().height;
-		}
-
-		// Ensure all images are converted/resized to RGBA8 32bpp
-		DirectX::ScratchImage roughConv, aoConv, metalConv;
-		if (hasRough)
-		{
-			if (imgRough.GetMetadata().format != DXGI_FORMAT_R8G8B8A8_UNORM)
-				DirectX::Convert(*imgRough.GetImage(0, 0, 0), DXGI_FORMAT_R8G8B8A8_UNORM, DirectX::TEX_FILTER_DEFAULT,
-					DirectX::TEX_THRESHOLD_DEFAULT, roughConv);
-			else roughConv = std::move(imgRough);
-		}
-
-		if (hasAO)
-		{
-			if (imgAO.GetMetadata().format != DXGI_FORMAT_R8G8B8A8_UNORM)
-				DirectX::Convert(*imgAO.GetImage(0, 0, 0), DXGI_FORMAT_R8G8B8A8_UNORM, DirectX::TEX_FILTER_DEFAULT,
-					DirectX::TEX_THRESHOLD_DEFAULT, aoConv);
-			else aoConv = std::move(imgAO);
-		}
-
-		if (hasMetal)
-		{
-			if (imgMetal.GetMetadata().format != DXGI_FORMAT_R8G8B8A8_UNORM)
-				DirectX::Convert(*imgMetal.GetImage(0, 0, 0), DXGI_FORMAT_R8G8B8A8_UNORM, DirectX::TEX_FILTER_DEFAULT,
-					DirectX::TEX_THRESHOLD_DEFAULT, metalConv);
-			else metalConv = std::move(imgMetal);
+			return false;
 		}
 
 		DirectX::ScratchImage ormImage;
@@ -206,28 +207,24 @@ namespace df::renderer
 			return false;
 		}
 
-		const uint8_t* pAO = hasAO && aoConv.GetPixels() ? aoConv.GetPixels() : nullptr;
-		const uint8_t* pRough = hasRough && roughConv.GetPixels() ? roughConv.GetPixels() : nullptr;
-		const uint8_t* pMetal = hasMetal && metalConv.GetPixels() ? metalConv.GetPixels() : nullptr;
-		uint8_t* pDst = ormImage.GetPixels();
+		const DirectX::Image* imAO = hasAO ? aoConv.GetImage(0, 0, 0) : nullptr;
+		const DirectX::Image* imRough = hasRough ? roughConv.GetImage(0, 0, 0) : nullptr;
+		const DirectX::Image* imMetal = hasMetal ? metalConv.GetImage(0, 0, 0) : nullptr;
+		const DirectX::Image* imDst = ormImage.GetImage(0, 0, 0);
 
 		for (size_t y = 0; y < height; ++y)
 		{
+			const uint8_t* rowAO = imAO ? imAO->pixels + y * imAO->rowPitch : nullptr;
+			const uint8_t* rowRough = imRough ? imRough->pixels + y * imRough->rowPitch : nullptr;
+			const uint8_t* rowMetal = imMetal ? imMetal->pixels + y * imMetal->rowPitch : nullptr;
+			uint8_t* rowDst = imDst->pixels + y * imDst->rowPitch;
 			for (size_t x = 0; x < width; ++x)
 			{
-				size_t idx = (y * width + x) * 4;
-
-				// R = Ambient Occlusion (default 255)
-				uint8_t aoVal = pAO ? pAO[idx] : 255;
-				// G = Roughness (default 128)
-				uint8_t roughVal = pRough ? pRough[idx] : 128;
-				// B = Metallic (default 0)
-				uint8_t metalVal = pMetal ? pMetal[idx] : 0;
-
-				pDst[idx + 0] = aoVal;
-				pDst[idx + 1] = roughVal;
-				pDst[idx + 2] = metalVal;
-				pDst[idx + 3] = 255;
+				const size_t idx = x * 4;
+				rowDst[idx + 0] = rowAO ? rowAO[idx] : 255;		  // R = Ambient Occlusion (default 255)
+				rowDst[idx + 1] = rowRough ? rowRough[idx] : 128; // G = Roughness (default 128)
+				rowDst[idx + 2] = rowMetal ? rowMetal[idx] : 0;	  // B = Metallic (default 0)
+				rowDst[idx + 3] = 255;
 			}
 		}
 

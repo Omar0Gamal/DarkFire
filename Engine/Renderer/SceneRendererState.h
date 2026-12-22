@@ -143,6 +143,9 @@ namespace df::renderer
 		std::shared_ptr<rhi::IDepthStencilState> dssSky;
 		std::shared_ptr<rhi::IDepthStencilState> dssTransparent;
 		std::shared_ptr<rhi::IBlendState> bsAlphaBlend;
+		// Alpha-blends RGB but keeps the destination alpha: deferred decals draw into albedoMetallic, whose alpha
+		// is metallic, and must not replace it with the decal's coverage.
+		std::shared_ptr<rhi::IBlendState> bsDecalKeepAlpha;
 		std::shared_ptr<rhi::IBlendState> bsAdditive;
 		std::shared_ptr<rhi::IBlendState> bsPremultipliedAlpha;
 		std::shared_ptr<rhi::ISamplerState> samplerLinearWrap;
@@ -249,6 +252,9 @@ namespace df::renderer
 		bool clustersBuilt = false;
 		float prevClusterNearZ = 0.0f;
 		float prevClusterFarZ = 0.0f;
+		// Projection terms the cluster AABBs depend on (FOV/aspect scale, depth mapping, perspective vs ortho).
+		// The TAA jitter terms are left out so jitter does not force a rebuild every frame.
+		float prevClusterProjTerms[6] = {};
 		uint32_t prevClusterWidth = 0;
 		uint32_t prevClusterHeight = 0;
 	};
@@ -283,6 +289,8 @@ namespace df::renderer
 		std::vector<DDGIBVHNode> cachedBVHs;
 		std::vector<DDGITriangle> cachedTriangles;
 		uint64_t cachedBVHHash = 0;
+		uint64_t cachedBVHTopologyHash = 0;
+		uint32_t framesSinceBVHBuild = 0;
 		uint32_t cachedBVHNodeCount = 0;
 		bool historyValid = false;
 		// Depth moments use a fixed ray set, so in an unchanged scene the gather converges and can stop. After a

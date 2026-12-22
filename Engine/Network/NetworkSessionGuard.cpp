@@ -1,4 +1,5 @@
 #include "Engine/Network/NetworkProtocol.h"
+#include "Engine/Network/NetworkKeyExchange.h"
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -31,6 +32,7 @@ namespace df::net
 			p[6] = static_cast<uint8_t>((val >> 48) & 0xFF);
 			p[7] = static_cast<uint8_t>((val >> 56) & 0xFF);
 		}
+
 	}
 
 	// -------------------------------------------------------------------------
@@ -47,6 +49,36 @@ namespace df::net
 	HandshakeManager::HandshakeManager(const std::array<uint8_t, 32>& serverSecret)
 		: m_serverSecret(serverSecret)
 	{
+	}
+
+	HandshakeManager::~HandshakeManager()
+	{
+		if (m_clientEphemeralKey)
+		{
+			detail::destroyX25519Key(m_clientEphemeralKey);
+		}
+	}
+
+	HandshakeManager::HandshakeManager(HandshakeManager&& other) noexcept
+		: m_serverSecret(other.m_serverSecret)
+		, m_nextClientId(other.m_nextClientId)
+		, m_clientEphemeralKey(std::exchange(other.m_clientEphemeralKey, nullptr))
+	{
+	}
+
+	HandshakeManager& HandshakeManager::operator=(HandshakeManager&& other) noexcept
+	{
+		if (this != &other)
+		{
+			if (m_clientEphemeralKey)
+			{
+				detail::destroyX25519Key(m_clientEphemeralKey);
+			}
+			m_serverSecret = other.m_serverSecret;
+			m_nextClientId = other.m_nextClientId;
+			m_clientEphemeralKey = std::exchange(other.m_clientEphemeralKey, nullptr);
+		}
+		return *this;
 	}
 
 	HandshakeManager::ClientHelloMsg HandshakeManager::createClientHello()
@@ -73,50 +105,27 @@ namespace df::net
 		return cookieTag;
 	}
 
-	SessionKey256 HandshakeManager::deriveSessionKey(uint64_t clientNonce, uint64_t serverNonce,
-		const std::array<uint8_t, 16>& cookie, const std::string& publicIdentity) const
+	df::Result<SessionKey256, std::string> HandshakeManager::deriveClientSessionKey(const ClientAuthRequestMsg& req,
+		const ServerAuthResponseMsg& resp)
 	{
+		using R = df::Result<SessionKey256, std::string>;
+		if (!m_clientEphemeralKey)
+		{
+			return R::error("No pending client key pair (createAuthRequest was not called on this manager)");
+		}
+		std::array<uint8_t, 32> shared{};
+		const bool agreed = detail::agreeX25519(m_clientEphemeralKey, resp.serverPublicKey, shared);
+		// Ephemeral: one key pair per handshake.
+		detail::destroyX25519Key(m_clientEphemeralKey);
+		m_clientEphemeralKey = nullptr;
 		SessionKey256 key;
-		std::vector<uint8_t> kdfInput;
-		kdfInput.resize(32 + publicIdentity.size());
-		store64Le(kdfInput.data(), clientNonce);
-		store64Le(kdfInput.data() + 8, serverNonce);
-		std::memcpy(kdfInput.data() + 16, cookie.data(), 16);
-		if (!publicIdentity.empty())
+		const bool derived = agreed && detail::deriveHandshakeKey(shared, req, resp.serverPublicKey, key);
+		detail::secureZero(shared.data(), shared.size());
+		if (!derived)
 		{
-			std::memcpy(kdfInput.data() + 32, publicIdentity.data(), publicIdentity.size());
+			return R::error("X25519 key agreement failed");
 		}
-
-		uint8_t kdfKey[32];
-		for (size_t i = 0; i < 32; ++i)
-		{
-			kdfKey[i] = static_cast<uint8_t>((cookie[i % 16] ^ static_cast<uint8_t>(i * 73 + 0x3C)) + 0x5A);
-		}
-
-		uint8_t nonce[12] = {'D', 'F', '_', 'K', 'D', 'F', '_', 'S', 'E', 'S', 'S', 0};
-		uint8_t zeros[32] = {0};
-		PacketCipherAEAD::chacha20(kdfKey, 1, nonce, zeros, key.key.data(), 32);
-
-		// XOR with KDF input digest
-		std::array<uint8_t, 16> tag1{};
-		std::array<uint8_t, 16> tag2{};
-		PacketCipherAEAD::poly1305(kdfKey, kdfInput.data(), kdfInput.size(), tag1.data());
-		kdfKey[0] ^= 0xFF;
-		PacketCipherAEAD::poly1305(kdfKey, kdfInput.data(), kdfInput.size(), tag2.data());
-
-		for (size_t i = 0; i < 16; ++i)
-		{
-			key.key[i] ^= tag1[i];
-			key.key[i + 16] ^= tag2[i];
-		}
-
-		return key;
-	}
-
-	SessionKey256 HandshakeManager::deriveClientSessionKey(uint64_t clientNonce, uint64_t serverNonce,
-		const std::array<uint8_t, 16>& cookie, const std::string& publicIdentity)
-	{
-		return deriveSessionKey(clientNonce, serverNonce, cookie, publicIdentity);
+		return R::ok(key);
 	}
 
 	HandshakeManager::ServerChallengeMsg HandshakeManager::handleClientHello(const ClientHelloMsg& hello,
@@ -144,6 +153,21 @@ namespace df::net
 		req.timestampSec = challenge.timestampSec;
 		req.cookie = challenge.cookie;
 		req.clientPublicIdentity = publicIdentity;
+
+		if (m_clientEphemeralKey)
+		{
+			detail::destroyX25519Key(m_clientEphemeralKey);
+			m_clientEphemeralKey = nullptr;
+		}
+		void* key = detail::generateX25519KeyPair();
+		if (key && detail::exportX25519PublicKey(key, req.clientPublicKey))
+		{
+			m_clientEphemeralKey = key;
+		}
+		else if (key)
+		{
+			detail::destroyX25519Key(key);
+		}
 		return req;
 	}
 
@@ -164,10 +188,25 @@ namespace df::net
 				"Invalid or forged handshake cookie");
 		}
 
-		SessionKey256 sessionKey =
-			deriveSessionKey(req.clientNonce, req.serverNonce, req.cookie, req.clientPublicIdentity);
-
+		using R = df::Result<std::pair<ServerAuthResponseMsg, SessionKey256>, std::string>;
 		ServerAuthResponseMsg resp;
+		void* serverKey = detail::generateX25519KeyPair();
+		if (!serverKey || !detail::exportX25519PublicKey(serverKey, resp.serverPublicKey))
+		{
+			if (serverKey) detail::destroyX25519Key(serverKey);
+			return R::error("Could not create the server's ephemeral key pair");
+		}
+		std::array<uint8_t, 32> shared{};
+		const bool agreed = detail::agreeX25519(serverKey, req.clientPublicKey, shared);
+		detail::destroyX25519Key(serverKey);
+		SessionKey256 sessionKey;
+		const bool derived = agreed && detail::deriveHandshakeKey(shared, req, resp.serverPublicKey, sessionKey);
+		detail::secureZero(shared.data(), shared.size());
+		if (!derived)
+		{
+			return R::error("Invalid client public key");
+		}
+
 		resp.success = true;
 		resp.assignedClientId = ++m_nextClientId;
 		resp.serverAck = 1;

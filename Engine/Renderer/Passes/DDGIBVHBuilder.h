@@ -37,7 +37,10 @@ namespace df::renderer::detail
 	DF_API void buildDDGIBVH(std::vector<DDGITriangle>& tris, std::vector<DDGIBVHNode>& outNodes);
 
 	/// Computes a deterministic hash for scene BVH sources to detect transform/material/topology updates.
-	[[nodiscard]] uint64_t computeDDGIBVHSceneHash(const std::vector<DDGIBVHSourceMesh>& sources) noexcept;
+	[[nodiscard]] DF_API uint64_t computeDDGIBVHSceneHash(const std::vector<DDGIBVHSourceMesh>& sources) noexcept;
+	/// Like computeDDGIBVHSceneHash but without the world matrices: changes only when meshes, triangle counts or
+	/// materials change, not when something merely moves.
+	[[nodiscard]] DF_API uint64_t computeDDGIBVHTopologyHash(const std::vector<DDGIBVHSourceMesh>& sources) noexcept;
 
 	/// Builds or copies the world-space BVH across all imported BVH sources.
 	void assembleWorldDDGIBVH(const std::vector<DDGIBVHSourceMesh>& sources, std::vector<DDGITriangle>& outTris,

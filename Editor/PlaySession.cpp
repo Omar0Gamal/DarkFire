@@ -24,6 +24,7 @@ namespace df::editor
 	void PlaySession::onPlay(std::shared_ptr<df::Scene>& activeScene, std::function<void()> onSceneChanged)
 	{
 		if (m_playState == PlayState::Playing) return;
+		if (m_editorMode == EditorMode::Simulate) return; // stop the simulation first
 
 		if (m_playState == PlayState::Paused)
 		{
@@ -43,33 +44,46 @@ namespace df::editor
 		if (onSceneChanged) onSceneChanged();
 
 		// Start all attached scripts
-		auto view = activeScene->view<df::ScriptsComponent>();
-		for (auto handle : view)
-		{
-			auto& sc = view.get<df::ScriptsComponent>(handle);
-			for (auto& s : sc.scripts)
+		df::Scene* scene = activeScene.get();
+		scene->forEachScript(
+			[scene](entt::entity handle, df::ScriptInstance& s)
 			{
-				if (!s.instance && !s.scriptName.empty())
+				std::shared_ptr<df::ScriptableEntityBase> inst = s.instance;
+				const std::string fields = s.serializedFieldsJson;
+				if (!inst && !s.scriptName.empty())
 				{
-					s.instance = df::ScriptRegistry::get().instantiate(s.scriptName);
-					if (s.instance)
+					inst = df::ScriptRegistry::get().instantiate(s.scriptName);
+					s.instance = inst;
+					if (inst)
 					{
-						s.instance->bind(df::Entity(handle, activeScene.get()), activeScene.get());
-						s.instance->onCreate();
-						if (!s.serializedFieldsJson.empty())
+						inst->bind(df::Entity(handle, scene), scene);
+						inst->onCreate(); // may add scripts: do not touch s after this
+						if (!fields.empty())
 						{
-							s.instance->deserializeExposedFields(s.serializedFieldsJson);
+							inst->deserializeExposedFields(fields);
 						}
 					}
 				}
-
-				if (s.isEnabled && s.instance && !s.isStarted)
+				if (!inst)
 				{
-					s.instance->onStart();
-					s.isStarted = true;
+					return;
 				}
-			}
-		}
+				// Re-fetch the slot: onCreate may have reallocated the vector.
+				auto* sc = scene->getRegistry().try_get<df::ScriptsComponent>(handle);
+				if (!sc)
+				{
+					return;
+				}
+				for (auto& slot : sc->scripts)
+				{
+					if (slot.instance == inst && slot.isEnabled && !slot.isStarted)
+					{
+						slot.isStarted = true;
+						inst->onStart();
+						break;
+					}
+				}
+			});
 
 		df::audio::AudioSystem::get().init();
 		df::Log::get().info("Editor", "Play mode started.");
@@ -98,26 +112,25 @@ namespace df::editor
 			float dt = 1.0f / 60.0f;
 			df::runtime::Application::get().getPhysicsWorld().step(*activeScene, dt);
 
-			auto view = activeScene->view<df::ScriptsComponent>();
-			for (auto handle : view)
-			{
-				auto& sc = view.get<df::ScriptsComponent>(handle);
-				for (auto& s : sc.scripts)
+			activeScene->forEachScript(
+				[dt](entt::entity, df::ScriptInstance& s)
 				{
 					if (s.isEnabled && s.isStarted && s.instance)
 					{
-						s.instance->onFixedUpdate(dt);
-						s.instance->onUpdate(dt);
+						std::shared_ptr<df::ScriptableEntityBase> inst = s.instance;
+						inst->onFixedUpdate(dt);
+						inst->onUpdate(dt);
 					}
-				}
-			}
+				});
 			df::Log::get().info("Editor", "Stepped 1 frame (1/60s).");
 		}
 	}
 
 	void PlaySession::onSimulate(std::shared_ptr<df::Scene>& activeScene, std::function<void()> onSceneChanged)
 	{
-		if (m_editorMode == EditorMode::Simulate) return;
+		// Only start from Edit mode: in Play the active scene is already a copy, and taking it as the edit scene
+		// would drop the authored scene.
+		if (m_editorMode != EditorMode::Edit) return;
 		if (!activeScene) return;
 
 		m_editScene = activeScene;
@@ -137,19 +150,8 @@ namespace df::editor
 		// Destroy active scripts before restoring edit scene
 		if (activeScene)
 		{
-			auto view = activeScene->view<df::ScriptsComponent>();
-			for (auto handle : view)
-			{
-				auto& sc = view.get<df::ScriptsComponent>(handle);
-				for (auto& s : sc.scripts)
-				{
-					if (s.instance && s.isStarted)
-					{
-						s.instance->onDestroy();
-						s.isStarted = false;
-					}
-				}
-			}
+			// The play copy is about to be dropped: stop and release its scripts.
+			activeScene->releaseScriptInstances();
 		}
 
 		if (m_editScene)
@@ -177,18 +179,14 @@ namespace df::editor
 
 				if (m_editorMode == EditorMode::Play)
 				{
-					auto view = activeScene->view<df::ScriptsComponent>();
-					for (auto handle : view)
-					{
-						auto& sc = view.get<df::ScriptsComponent>(handle);
-						for (auto& s : sc.scripts)
+					activeScene->forEachScript(
+						[fixedDeltaTime](entt::entity, df::ScriptInstance& s)
 						{
 							if (s.isEnabled && s.isStarted && s.instance)
 							{
 								s.instance->onFixedUpdate(fixedDeltaTime);
 							}
-						}
-					}
+						});
 				}
 			}
 		}
@@ -198,19 +196,17 @@ namespace df::editor
 	{
 		if (m_editorMode == EditorMode::Play && m_playState == PlayState::Playing && activeScene)
 		{
-			auto view = activeScene->view<df::ScriptsComponent>();
-			for (auto handle : view)
-			{
-				auto& sc = view.get<df::ScriptsComponent>(handle);
-				for (auto& s : sc.scripts)
+			auto keepScene = activeScene;
+			keepScene->forEachScript(
+				[deltaTime](entt::entity, df::ScriptInstance& s)
 				{
 					if (s.isEnabled && s.isStarted && s.instance)
 					{
-						s.instance->onUpdate(deltaTime);
-						s.instance->onLateUpdate(deltaTime);
+						std::shared_ptr<df::ScriptableEntityBase> inst = s.instance;
+						inst->onUpdate(deltaTime);
+						inst->onLateUpdate(deltaTime);
 					}
-				}
-			}
+				});
 
 			df::audio::AudioSystem::get().update(*activeScene, deltaTime);
 		}

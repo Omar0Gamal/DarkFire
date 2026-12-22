@@ -40,6 +40,20 @@ namespace df::runtime
 		void startPendingScripts();
 		void stopActiveScripts();
 		bool loadSceneImmediate(const std::filesystem::path& scenePath);
+		void applyPendingSceneLoad();
+
+		struct FrameCallbackGuard
+		{
+			explicit FrameCallbackGuard(uint32_t& depth) noexcept
+				: m_depth(depth)
+			{
+				++m_depth;
+			}
+			~FrameCallbackGuard() { --m_depth; }
+			FrameCallbackGuard(const FrameCallbackGuard&) = delete;
+			FrameCallbackGuard& operator=(const FrameCallbackGuard&) = delete;
+			uint32_t& m_depth;
+		};
 		void drawQualityPresetButtons(df::PostProcessingComponent* pp, df::EnvironmentComponent* env);
 		void drawGameSettingsControls(df::PostProcessingComponent* pp, df::EnvironmentComponent* env);
 		void handleDebugHotkeys();
@@ -51,7 +65,7 @@ namespace df::runtime
 		std::shared_ptr<df::Scene> m_scene;
 		df::renderer::RenderScene m_renderScene;
 		std::unique_ptr<df::audio::AudioSystem> m_audioSystem;
-		bool m_isUpdatingScripts = false;
+		uint32_t m_frameCallbackDepth = 0; // > 0 while scripts, physics events or ImGui callbacks run
 		bool m_showEffectsMenu = false;
 		bool m_showDDGIProbesGizmo = false;
 		bool m_showReflectionProbeGizmo = false;

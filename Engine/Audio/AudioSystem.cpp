@@ -48,6 +48,9 @@ namespace df::audio
 			}
 		}
 
+		// ma_engine_init (re)initializes the listeners, so the handedness must be set after it.
+		configureListenerHandedness();
+
 		registerBus("Master", "");
 		registerBus("SFX", "Master");
 		registerBus("Ambient", "Master");
@@ -287,6 +290,41 @@ namespace df::audio
 	float AudioSystem::getSourcePitch(entt::entity entity) const noexcept
 	{
 		return m_impl->getSourcePitch(entity);
+	}
+
+	df::Vector3 AudioSystem::toListenerSpace(const df::Vector3& worldPos) const
+	{
+		return m_impl->toListenerSpace(worldPos);
+	}
+
+	// The engine is left-handed (+X right, +Y up, +Z forward). miniaudio listeners default to right-handed, which
+	// derives the right ear as cross(forward, up) = -X and mirrors every spatialized sound left/right.
+	void AudioSystemImpl::configureListenerHandedness()
+	{
+		const ma_uint32 count = ma_engine_get_listener_count(&engine);
+		for (ma_uint32 i = 0; i < count; ++i)
+		{
+			engine.listeners[i].config.handedness = ma_handedness_left;
+		}
+	}
+
+	df::Vector3 AudioSystemImpl::toListenerSpace(const df::Vector3& worldPos) const
+	{
+		if (!isInitialized)
+		{
+			return worldPos;
+		}
+		ma_spatializer_config cfg = ma_spatializer_config_init(1, 2);
+		ma_spatializer probe;
+		if (ma_spatializer_init(&cfg, nullptr, &probe) != MA_SUCCESS)
+		{
+			return worldPos;
+		}
+		ma_spatializer_set_position(&probe, worldPos.x, worldPos.y, worldPos.z);
+		ma_vec3f rel{};
+		ma_spatializer_get_relative_position_and_direction(&probe, &engine.listeners[0], &rel, nullptr);
+		ma_spatializer_uninit(&probe, nullptr);
+		return df::Vector3(rel.x, rel.y, rel.z);
 	}
 
 	AudioSystem& AudioSystem::get()

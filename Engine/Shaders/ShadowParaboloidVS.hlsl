@@ -1,14 +1,34 @@
 #include "Common.hlsli"
 #include "Shared/Bindings.h"
 
-cbuffer CBParaboloidShadowBuffer : register(b0)
+cbuffer CBParaboloidShadowBuffer : HLSL_REG_B(DF_SLOT_CB_PARABOLOID_SHADOW)
 {
 	CBParaboloidShadow g_Paraboloid;
 };
 
-PSInput main(VSInput input)
+struct GpuInstanceBufferData
 {
-	float4 worldPos = mul(float4(input.position, 1.0f), g_Object.worldMatrix);
+	float4x4 world;
+	float4x4 invWorld;
+	uint entityId;
+	float lodBlend;
+	float2 pad;
+};
+
+// Shadow batches draw N instances with their worlds in t0 (same path as ShadowVS); using only g_Object.worldMatrix
+// rasterized every instance at the first one's transform.
+StructuredBuffer<GpuInstanceBufferData> g_InstanceBuffer : register(t0);
+
+PSInput main(VSInput input, uint instanceId : SV_InstanceID)
+{
+	float4x4 world = g_Object.worldMatrix;
+	uint entityId = g_Object.entityId;
+	if (g_Object.useGpuInstanceBuffer != 0)
+	{
+		world = g_InstanceBuffer[g_Object.firstInstanceOffset + instanceId].world;
+		entityId = g_InstanceBuffer[g_Object.firstInstanceOffset + instanceId].entityId;
+	}
+	float4 worldPos = mul(float4(input.position, 1.0f), world);
 	float4 lightPos = mul(worldPos, g_Paraboloid.lightViewMatrix);
 
 	float L = length(lightPos.xyz);
@@ -31,7 +51,7 @@ PSInput main(VSInput input)
 	output.texcoord = input.texcoord;
 	output.tangentWS = float4(1.0f, 0.0f, 0.0f, 1.0f);
 	output.color = float4(normDepth, 0.0f, 0.0f, 1.0f);
-	output.entityId = g_Object.entityId;
+	output.entityId = entityId;
 	output.curPositionCS = output.positionCS;
 	output.prevPositionCS = output.positionCS;
 

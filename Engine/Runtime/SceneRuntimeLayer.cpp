@@ -49,19 +49,15 @@ namespace df::runtime
 	{
 		if (m_scene)
 		{
-			auto view = m_scene->view<df::ScriptsComponent>();
-			for (auto entity : view)
-			{
-				auto& sc = view.get<df::ScriptsComponent>(entity);
-				for (auto& s : sc.scripts)
+			m_scene->forEachScript(
+				[](entt::entity, df::ScriptInstance& s)
 				{
 					if (s.isStarted && s.instance)
 					{
-						s.instance->onDestroy();
 						s.isStarted = false;
+						s.instance->onDestroy();
 					}
-				}
-			}
+				});
 		}
 	}
 
@@ -77,7 +73,9 @@ namespace df::runtime
 
 	bool SceneRuntimeLayer::loadScene(const std::filesystem::path& scenePath)
 	{
-		if (m_isUpdatingScripts)
+		// Replacing m_scene frees the registry and the scripts of the running scene, so any request made from a
+		// frame callback (script hooks, physics events, ImGui) is applied at the start of the next update instead.
+		if (m_frameCallbackDepth > 0 || (m_scene && m_scene->isDispatchingScripts()))
 		{
 			m_pendingScenePath = scenePath;
 			return true;
@@ -170,37 +168,55 @@ namespace df::runtime
 			return;
 		}
 
-		auto view = m_scene->view<df::ScriptsComponent>();
-		for (auto entityHandle : view)
-		{
-			df::Entity entity(entityHandle, m_scene.get());
-			auto& sc = view.get<df::ScriptsComponent>(entityHandle);
-			for (auto& s : sc.scripts)
+		FrameCallbackGuard guard(m_frameCallbackDepth);
+		auto keepScene = m_scene;
+		df::Scene* scene = keepScene.get();
+		scene->forEachScript(
+			[scene](entt::entity entityHandle, df::ScriptInstance& s)
 			{
 				if (!s.instance)
 				{
 					s.instance = df::ScriptRegistry::get().instantiate(s.scriptName);
 					if (s.instance)
 					{
-						s.instance->bind(entity, m_scene.get());
+						s.instance->bind(df::Entity(entityHandle, scene), scene);
 					}
 				}
 
 				if (s.instance && !s.isStarted)
 				{
-					s.instance->onCreate();
-					if (s.isEnabled)
-					{
-						s.instance->onStart();
-					}
+					// Copy what the hooks need first: they may add scripts and reallocate the slot vector.
 					s.isStarted = true;
+					const bool enabled = s.isEnabled;
+					const std::string fields = s.serializedFieldsJson;
+					std::shared_ptr<df::ScriptableEntityBase> inst = s.instance;
+					inst->onCreate();
+					if (!fields.empty() && fields != "{}")
+					{
+						inst->deserializeExposedFields(fields);
+					}
+					if (enabled)
+					{
+						inst->onStart();
+					}
 				}
-			}
+			});
+	}
+
+	void SceneRuntimeLayer::applyPendingSceneLoad()
+	{
+		if (m_pendingScenePath.empty())
+		{
+			return;
 		}
+		std::filesystem::path nextScene = std::move(m_pendingScenePath);
+		m_pendingScenePath.clear();
+		loadSceneImmediate(nextScene);
 	}
 
 	void SceneRuntimeLayer::onFixedUpdate(float fixedDeltaTime)
 	{
+		applyPendingSceneLoad();
 		if (!m_scene)
 		{
 			return;
@@ -208,24 +224,22 @@ namespace df::runtime
 
 		startPendingScripts();
 
-		// 1. Physics Step
-		Application::get().getPhysicsWorld().step(*m_scene, fixedDeltaTime);
+		FrameCallbackGuard guard(m_frameCallbackDepth);
+		auto keepScene = m_scene;
+		df::Scene::ScriptDispatchScope dispatch(*keepScene);
+
+		// 1. Physics Step (collision/trigger callbacks run inside it)
+		Application::get().getPhysicsWorld().step(*keepScene, fixedDeltaTime);
 
 		// 2. FixedUpdate scripts
-		m_isUpdatingScripts = true;
-		auto view = m_scene->view<df::ScriptsComponent>();
-		for (auto entityHandle : view)
-		{
-			auto& sc = view.get<df::ScriptsComponent>(entityHandle);
-			for (auto& s : sc.scripts)
+		keepScene->forEachScript(
+			[fixedDeltaTime](entt::entity, df::ScriptInstance& s)
 			{
 				if (s.isEnabled && s.isStarted && s.instance)
 				{
 					s.instance->onFixedUpdate(fixedDeltaTime);
 				}
-			}
-		}
-		m_isUpdatingScripts = false;
+			});
 	}
 
 	void SceneRuntimeLayer::onUpdate(float deltaTime)
@@ -237,42 +251,41 @@ namespace df::runtime
 
 		if (!m_pendingScenePath.empty())
 		{
-			std::filesystem::path nextScene = std::move(m_pendingScenePath);
-			m_pendingScenePath.clear();
-			loadSceneImmediate(nextScene);
+			applyPendingSceneLoad();
 			return;
 		}
 
 		startPendingScripts();
 
-		// 1. Script onUpdate
-		m_isUpdatingScripts = true;
-		auto view = m_scene->view<df::ScriptsComponent>();
-		for (auto entityHandle : view)
 		{
-			auto& sc = view.get<df::ScriptsComponent>(entityHandle);
-			for (auto& s : sc.scripts)
-			{
-				if (s.isEnabled && s.isStarted && s.instance)
-				{
-					s.instance->onUpdate(deltaTime);
-				}
-			}
-		}
+			FrameCallbackGuard guard(m_frameCallbackDepth);
+			auto keepScene = m_scene;
+			df::Scene::ScriptDispatchScope dispatch(*keepScene);
 
-		// 2. Script onLateUpdate
-		for (auto entityHandle : view)
-		{
-			auto& sc = view.get<df::ScriptsComponent>(entityHandle);
-			for (auto& s : sc.scripts)
-			{
-				if (s.isEnabled && s.isStarted && s.instance)
+			// 1. Script onUpdate
+			keepScene->forEachScript(
+				[deltaTime](entt::entity, df::ScriptInstance& s)
 				{
-					s.instance->onLateUpdate(deltaTime);
-				}
-			}
+					if (s.isEnabled && s.isStarted && s.instance)
+					{
+						s.instance->onUpdate(deltaTime);
+					}
+				});
+
+			// 2. Script onLateUpdate
+			keepScene->forEachScript(
+				[deltaTime](entt::entity, df::ScriptInstance& s)
+				{
+					if (s.isEnabled && s.isStarted && s.instance)
+					{
+						s.instance->onLateUpdate(deltaTime);
+					}
+				});
 		}
-		m_isUpdatingScripts = false;
+		if (!m_scene)
+		{
+			return;
+		}
 
 		// 3. Update transforms, audio, and particle simulation
 		m_scene->updateTransforms();

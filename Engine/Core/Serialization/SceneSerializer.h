@@ -1,4 +1,5 @@
 #pragma once
+#include <unordered_map>
 
 #include "Engine/Core/Defines.h"
 #include "Engine/Core/Scene/Entity.h"
@@ -31,8 +32,10 @@ namespace df
 		Entity deserializeEntity(const std::string& jsonString);
 
 		std::string serializeEntities(std::span<const Entity> entities) const;
+		// With remapUuids every entity gets a fresh UUID; outUuidRemap (optional) receives original -> new.
 		std::vector<Entity> deserializeEntities(const std::string& jsonString, bool remapUuids = false,
-			const Vector3& positionOffset = Vector3(0.0f, 0.0f, 0.0f));
+			const Vector3& positionOffset = Vector3(0.0f, 0.0f, 0.0f),
+			std::unordered_map<uint64_t, uint64_t>* outUuidRemap = nullptr);
 
 		uint32_t getLastLoadedSchemaVersion() const noexcept { return m_lastLoadedSchemaVersion; }
 

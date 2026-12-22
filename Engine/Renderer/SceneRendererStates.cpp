@@ -95,6 +95,11 @@ namespace df::renderer
 			bsAlpha.blendOpAlpha = rhi::BlendOp::Add;
 			states.bsAlphaBlend = device.getOrCreateBlendState(bsAlpha);
 
+			rhi::BlendStateDesc bsDecal = bsAlpha;
+			bsDecal.srcBlendAlpha = rhi::BlendFactor::Zero;
+			bsDecal.destBlendAlpha = rhi::BlendFactor::One;
+			states.bsDecalKeepAlpha = device.getOrCreateBlendState(bsDecal);
+
 			rhi::BlendStateDesc bsAdd{};
 			bsAdd.blendEnable = true;
 			bsAdd.srcBlend = rhi::BlendFactor::One;

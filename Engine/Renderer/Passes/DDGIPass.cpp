@@ -113,13 +113,25 @@ namespace df::renderer
 		{
 			m_ddgi.cachedBVHNodeCount = 0u;
 			m_ddgi.cachedBVHHash = 0u;
+			m_ddgi.cachedBVHTopologyHash = 0u;
 			m_ddgi.cachedBVHs.clear();
 			m_ddgi.cachedTriangles.clear();
 		}
 		else
 		{
+			// A moving mesh changes only the transform hash. Rebuilding the SAH BVH and resetting the probes for that
+			// every frame meant GI never accumulated (and relocation + its log ran each frame). Transform-only
+			// changes are refit at most every kTransformRebuildInterval frames and keep the probe history;
+			// relocation and the history reset are kept for real topology changes.
+			constexpr uint32_t kTransformRebuildInterval = 15;
 			const uint64_t sceneHash = detail::computeDDGIBVHSceneHash(bvhSources);
-			if (sceneHash != m_ddgi.cachedBVHHash || !m_ddgi.bvhNodesBuffer || !m_ddgi.trianglesBuffer)
+			const uint64_t topologyHash = detail::computeDDGIBVHTopologyHash(bvhSources);
+			const bool buffersMissing = !m_ddgi.bvhNodesBuffer || !m_ddgi.trianglesBuffer;
+			const bool topologyChanged = topologyHash != m_ddgi.cachedBVHTopologyHash;
+			const bool transformsChanged = sceneHash != m_ddgi.cachedBVHHash;
+			if (m_ddgi.framesSinceBVHBuild < UINT32_MAX) ++m_ddgi.framesSinceBVHBuild;
+			if (buffersMissing || topologyChanged ||
+				(transformsChanged && m_ddgi.framesSinceBVHBuild >= kTransformRebuildInterval))
 			{
 				detail::assembleWorldDDGIBVH(bvhSources, m_ddgi.cachedTriangles, m_ddgi.cachedBVHs);
 				uploadDDGIStructuredBuffer(m_device, *m_context, m_ddgi.bvhNodesBuffer, m_ddgi.bvhNodeCapacity,
@@ -128,7 +140,12 @@ namespace df::renderer
 					m_ddgi.cachedTriangles);
 				m_ddgi.cachedBVHNodeCount = static_cast<uint32_t>(m_ddgi.cachedBVHs.size());
 				m_ddgi.cachedBVHHash = sceneHash;
-				m_ddgi.historyValid = false;
+				m_ddgi.framesSinceBVHBuild = 0;
+				if (buffersMissing || topologyChanged)
+				{
+					m_ddgi.historyValid = false;
+				}
+				m_ddgi.cachedBVHTopologyHash = topologyHash;
 			}
 		}
 

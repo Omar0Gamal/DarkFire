@@ -19,38 +19,42 @@ namespace df::physics
 		std::span<const std::pair<uint64_t, uint64_t>> currentCollisions,
 		std::span<const std::pair<uint64_t, uint64_t>> currentTriggers)
 	{
+		// Destroys requested by callbacks are deferred until every event of this step has been dispatched.
+		df::Scene::ScriptDispatchScope dispatchScope(scene);
+
 		auto dispatchScriptPair = [&](uint64_t uuid1, uint64_t uuid2, bool isCollision, bool isEnter)
 		{
 			df::Entity entity1 = findEntityByCanonicalUUID(scene, uuid1);
 			df::Entity entity2 = findEntityByCanonicalUUID(scene, uuid2);
 
-			if (!entity1.isValid() || !entity2.isValid())
-			{
-				return;
-			}
+			auto alive = [&scene](const df::Entity& e)
+			{ return e.isValid() && !scene.isPendingDestroy(e.getHandle()); };
 
 			auto invokeScripts = [&](df::Entity self, df::Entity other)
 			{
-				auto* sc = self.tryGetComponent<df::ScriptsComponent>();
-				if (sc)
+				// Re-validated per call: an earlier callback may have destroyed either entity.
+				if (!alive(self) || !alive(other))
 				{
-					for (auto& s : sc->scripts)
-					{
-						if (s.isEnabled && s.instance)
-						{
-							if (isCollision)
-							{
-								if (isEnter) s.instance->onCollisionEnter(other);
-								else s.instance->onCollisionExit(other);
-							}
-							else
-							{
-								if (isEnter) s.instance->onTriggerEnter(other);
-								else s.instance->onTriggerExit(other);
-							}
-						}
-					}
+					return;
 				}
+				scene.forEachScriptOn(self.getHandle(),
+					[&](entt::entity, df::ScriptInstance& s)
+					{
+						if (!s.isEnabled || !s.instance)
+						{
+							return;
+						}
+						if (isCollision)
+						{
+							if (isEnter) s.instance->onCollisionEnter(other);
+							else s.instance->onCollisionExit(other);
+						}
+						else
+						{
+							if (isEnter) s.instance->onTriggerEnter(other);
+							else s.instance->onTriggerExit(other);
+						}
+					});
 			};
 
 			invokeScripts(entity1, entity2);

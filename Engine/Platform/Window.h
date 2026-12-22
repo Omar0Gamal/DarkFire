@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Engine/Core/Defines.h"
+#include "Engine/Platform/KeyCodes.h"
 #include <string>
 #include <cstdint>
 #include <functional>
@@ -61,6 +62,13 @@ namespace df::platform
 		void setTitle(const std::string& title);
 		void setResizeCallback(ResizeCallback callback) { m_resizeCallback = std::move(callback); }
 		void setCloseCallback(CloseCallback callback) { m_closeCallback = std::move(callback); }
+
+		// Win32 key messages report the generic VK_SHIFT/VK_CONTROL/VK_MENU; KeyCode only has the left/right codes,
+		// so the side is recovered from the scancode (Shift) or the extended-key bit (Ctrl/Alt).
+		static KeyCode translateKeyMessage(WPARAM wParam, LPARAM lParam) noexcept;
+		// Handles WM_KEYDOWN/WM_SYSKEYDOWN/WM_KEYUP/WM_SYSKEYUP by forwarding the translated key to Input. Returns
+		// false for any other message. Used by the window procedure and by tests.
+		static bool dispatchKeyMessage(UINT msg, WPARAM wParam, LPARAM lParam) noexcept;
 
 		// Raw input hooks for Input subsystem
 		void onKeyMessage(uint16_t vkCode, bool isDown);

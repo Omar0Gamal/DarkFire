@@ -5,9 +5,12 @@
 
 namespace df::renderer
 {
-	uint32_t SceneRenderer::readEntityId(uint32_t x, uint32_t y) const
+	uint32_t SceneRenderer::readEntityId(uint32_t x, uint32_t y, uint32_t viewSlot) const
 	{
-		if (!m_targets.entityIdTexture || x >= m_width || y >= m_height)
+		uint32_t slotWidth = 0;
+		uint32_t slotHeight = 0;
+		const FrameTargets& targets = getSlotTargets(viewSlot, slotWidth, slotHeight);
+		if (!targets.entityIdTexture || x >= slotWidth || y >= slotHeight)
 		{
 			return 0;
 		}
@@ -50,7 +53,7 @@ namespace df::renderer
 		srcBox.front = 0;
 		srcBox.back = 1;
 
-		auto* srcTex = static_cast<ID3D11Resource*>(m_targets.entityIdTexture->getNativeHandle());
+		auto* srcTex = static_cast<ID3D11Resource*>(targets.entityIdTexture->getNativeHandle());
 		if (!srcTex) return 0;
 
 		nativeCtx->CopySubresourceRegion(staging, 0, 0, 0, 0, srcTex, 0, &srcBox);

@@ -239,6 +239,7 @@ namespace df::net
 			uint32_t timestampSec = 0;
 			std::array<uint8_t, 16> cookie{};
 			std::string clientPublicIdentity;
+			std::array<uint8_t, 32> clientPublicKey{}; // client's ephemeral X25519 public key
 		};
 
 		struct ServerAuthResponseMsg
@@ -246,34 +247,45 @@ namespace df::net
 			bool success = false;
 			uint64_t assignedClientId = 0;
 			uint32_t serverAck = 0;
+			std::array<uint8_t, 32> serverPublicKey{}; // server's ephemeral X25519 public key
 		};
 
 		HandshakeManager();
 		explicit HandshakeManager(const std::array<uint8_t, 32>& serverSecret);
+		~HandshakeManager();
+		HandshakeManager(const HandshakeManager&) = delete;
+		HandshakeManager& operator=(const HandshakeManager&) = delete;
+		HandshakeManager(HandshakeManager&& other) noexcept;
+		HandshakeManager& operator=(HandshakeManager&& other) noexcept;
 
 		ClientHelloMsg createClientHello();
 
 		ServerChallengeMsg handleClientHello(const ClientHelloMsg& hello, uint64_t clientEndpointId,
 			uint32_t currentTimestampSec);
 
+		// Client side: generates this session's ephemeral X25519 key pair (kept until deriveClientSessionKey) and
+		// puts its public half in the request.
 		ClientAuthRequestMsg createAuthRequest(const ServerChallengeMsg& challenge, const std::string& publicIdentity);
 
+		// Server side: verifies the cookie, then derives the session key from an ephemeral X25519 exchange with the
+		// client's public key. The response carries the server's ephemeral public key.
 		df::Result<std::pair<ServerAuthResponseMsg, SessionKey256>, std::string> handleAuthRequest(
 			const ClientAuthRequestMsg& req, uint64_t clientEndpointId, uint32_t currentTimestampSec,
 			uint32_t cookieMaxAgeSec = 10);
 
-		SessionKey256 deriveClientSessionKey(uint64_t clientNonce, uint64_t serverNonce,
-			const std::array<uint8_t, 16>& cookie, const std::string& publicIdentity);
+		// Client side: derives the same key from the server's public key and the private key made by
+		// createAuthRequest. Everything sent on the wire is public, so an observer of the handshake (who lacks either
+		// private key) cannot compute the key. Fails if this manager did not create the request.
+		df::Result<SessionKey256, std::string> deriveClientSessionKey(const ClientAuthRequestMsg& req,
+			const ServerAuthResponseMsg& resp);
 
 	private:
 		std::array<uint8_t, 16> generateCookie(uint64_t clientEndpointId, uint64_t clientNonce, uint64_t serverNonce,
 			uint32_t timestampSec) const;
 
-		SessionKey256 deriveSessionKey(uint64_t clientNonce, uint64_t serverNonce,
-			const std::array<uint8_t, 16>& cookie, const std::string& publicIdentity) const;
-
 		std::array<uint8_t, 32> m_serverSecret{};
 		uint64_t m_nextClientId = 1000;
+		void* m_clientEphemeralKey = nullptr; // BCRYPT_KEY_HANDLE of the pending client key pair
 	};
 
 	class DF_API ReplayWindow

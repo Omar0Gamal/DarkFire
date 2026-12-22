@@ -157,7 +157,10 @@ namespace df
 		}
 
 		SceneSerializer serializer(&scene);
-		auto entities = serializer.deserializeEntities(jsonStr, false);
+		// Fresh UUIDs per instance: reusing the template's would collide with any earlier instance (the entity map
+		// silently overwritten, the first instance unreachable, destroying one unmapping the other).
+		std::unordered_map<uint64_t, uint64_t> uuidRemap;
+		auto entities = serializer.deserializeEntities(jsonStr, true, Vector3(0.0f, 0.0f, 0.0f), &uuidRemap);
 		if (entities.empty())
 		{
 			return Result<Entity, std::string>::error("Failed to deserialize prefab entities");
@@ -179,6 +182,11 @@ namespace df
 		}
 		auto& prefabComp = rootEntity.getComponent<PrefabComponent>();
 		prefabComp.prefabGuid = prefabGuid;
+		prefabComp.instanceUuidByTemplateUuid.clear();
+		for (const auto& [templateUuid, instanceUuid] : uuidRemap)
+		{
+			prefabComp.instanceUuidByTemplateUuid[UUID(templateUuid)] = UUID(instanceUuid);
+		}
 
 		if (overrides)
 		{
@@ -196,9 +204,23 @@ namespace df
 
 	void NestedPrefabSystem::applyOverrides(Scene& scene, Entity prefabRoot, const PrefabOverrideMap& overrides)
 	{
+		const auto* prefabComp = prefabRoot.isValid() ? prefabRoot.tryGetComponent<PrefabComponent>() : nullptr;
 		for (const auto& [key, val] : overrides.overrides)
 		{
-			Entity target = scene.findEntityByUUID(key.targetEntityUuid);
+			// Keys use template UUIDs: translate to this instance's entity.
+			Entity target;
+			if (prefabComp)
+			{
+				auto it = prefabComp->instanceUuidByTemplateUuid.find(key.targetEntityUuid);
+				if (it != prefabComp->instanceUuidByTemplateUuid.end())
+				{
+					target = scene.findEntityByUUID(it->second);
+				}
+			}
+			if (!target.isValid())
+			{
+				target = scene.findEntityByUUID(key.targetEntityUuid);
+			}
 			if (!target.isValid() && prefabRoot.isValid() && prefabRoot.getUUID() == key.targetEntityUuid)
 			{
 				target = prefabRoot;
@@ -237,11 +259,12 @@ namespace df
 				{
 					try
 					{
-						nlohmann::json node;
+						// Must be ordered_json: the component serializers read and write that type.
+						nlohmann::ordered_json node;
 						if (desc->serializeToJson)
 						{
 							desc->serializeToJson(scene, target.getHandle(), &node);
-							node[key.propertyName] = nlohmann::json::parse(val.serializedValueJson);
+							node[key.propertyName] = nlohmann::ordered_json::parse(val.serializedValueJson);
 							if (desc->deserializeFromJson)
 							{
 								desc->deserializeFromJson(scene, target.getHandle(), &node);

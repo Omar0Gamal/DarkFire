@@ -49,6 +49,8 @@ namespace df::audio
 		[[nodiscard]] float getSourcePitch(entt::entity entity) const noexcept;
 		[[nodiscard]] df::Vector3 getSourceVelocity(entt::entity entity) const noexcept;
 		[[nodiscard]] df::Vector3 getListenerVelocity() const noexcept;
+		// A world position in listener 0's space as miniaudio pans it: +X is the right ear, -Z is straight ahead.
+		[[nodiscard]] df::Vector3 toListenerSpace(const df::Vector3& worldPos) const;
 
 		static AudioSystem& get();
 

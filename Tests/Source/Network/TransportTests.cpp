@@ -261,10 +261,10 @@ namespace
 		CHECK(respMsg.success);
 		CHECK(respMsg.assignedClientId >= 1000);
 
-		// Client derives session key
-		auto clientSessionKey =
-			client.deriveClientSessionKey(authReq.clientNonce, authReq.serverNonce, authReq.cookie, identity);
-		CHECK(clientSessionKey == serverSessionKey);
+		// Client derives session key from the server's ephemeral public key and its own private key
+		auto clientSessionKey = client.deriveClientSessionKey(authReq, respMsg);
+		REQUIRE(clientSessionKey.isOk());
+		CHECK(clientSessionKey.value() == serverSessionKey);
 
 		// Verify forged cookie is rejected
 		auto forgedReq = authReq;

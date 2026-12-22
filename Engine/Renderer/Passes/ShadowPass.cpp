@@ -428,7 +428,7 @@ namespace df::renderer
 			if (m_cb.paraboloidShadow)
 			{
 				m_context->updateSubresource(m_cb.paraboloidShadow, &cbPara, sizeof(cbPara));
-				m_context->setConstantBufferVS(0, m_cb.paraboloidShadow);
+				m_context->setConstantBufferVS(DF_SLOT_CB_PARABOLOID_SHADOW, m_cb.paraboloidShadow);
 			}
 
 			m_context->setVertexShader(m_shaders.vsShadowParaboloid);

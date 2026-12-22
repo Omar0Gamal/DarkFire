@@ -151,6 +151,40 @@ namespace df::platform
 		return DefWindowProcW(hwnd, msg, wParam, lParam);
 	}
 
+	KeyCode Window::translateKeyMessage(WPARAM wParam, LPARAM lParam) noexcept
+	{
+		const uint32_t scanCode = static_cast<uint32_t>((lParam >> 16) & 0xFF);
+		const bool extended = ((lParam >> 24) & 0x1) != 0;
+		switch (wParam)
+		{
+			case VK_SHIFT:
+				return (scanCode == 0x36) ? KeyCode::RightShift : KeyCode::LeftShift; // 0x36: right shift scancode
+			case VK_CONTROL:
+				return extended ? KeyCode::RightControl : KeyCode::LeftControl;
+			case VK_MENU:
+				return extended ? KeyCode::RightAlt : KeyCode::LeftAlt;
+			default:
+				return static_cast<KeyCode>(wParam);
+		}
+	}
+
+	bool Window::dispatchKeyMessage(UINT msg, WPARAM wParam, LPARAM lParam) noexcept
+	{
+		switch (msg)
+		{
+			case WM_KEYDOWN:
+			case WM_SYSKEYDOWN:
+				Input::onKeyDown(translateKeyMessage(wParam, lParam));
+				return true;
+			case WM_KEYUP:
+			case WM_SYSKEYUP:
+				Input::onKeyUp(translateKeyMessage(wParam, lParam));
+				return true;
+			default:
+				return false;
+		}
+	}
+
 	LRESULT Window::handleMessage(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 	{
 		if (ImGui_ImplWin32_WndProcHandler(hwnd, msg, wParam, lParam))
@@ -201,21 +235,20 @@ namespace df::platform
 				return 0;
 			case WM_KILLFOCUS:
 				m_isFocused = false;
+				// The key-up of a modifier released in another window never reaches us; without this a stuck Ctrl
+				// would turn plain N/S/Z into New Scene/Save/Undo.
+				for (KeyCode modifier : {KeyCode::LeftShift, KeyCode::RightShift, KeyCode::LeftControl,
+						 KeyCode::RightControl, KeyCode::LeftAlt, KeyCode::RightAlt})
+				{
+					Input::onKeyUp(modifier);
+				}
 				return 0;
 			case WM_KEYDOWN:
 			case WM_SYSKEYDOWN:
-			{
-				auto key = static_cast<KeyCode>(wParam);
-				Input::onKeyDown(key);
-				return 0;
-			}
 			case WM_KEYUP:
 			case WM_SYSKEYUP:
-			{
-				auto key = static_cast<KeyCode>(wParam);
-				Input::onKeyUp(key);
+				dispatchKeyMessage(msg, wParam, lParam);
 				return 0;
-			}
 			case WM_LBUTTONDOWN:
 				Input::onMouseButtonDown(MouseCode::Left);
 				return 0;

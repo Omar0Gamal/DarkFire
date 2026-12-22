@@ -110,6 +110,8 @@ namespace df::audio
 		bool init();
 		void shutdown();
 		void update(df::Scene& scene, float deltaTime);
+		void configureListenerHandedness();
+		df::Vector3 toListenerSpace(const df::Vector3& worldPos) const;
 
 		// Mix Bus management
 		void initBusSoundGroup(AudioBusNode& node);

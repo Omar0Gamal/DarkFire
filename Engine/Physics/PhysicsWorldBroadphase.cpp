@@ -40,6 +40,19 @@ namespace df::physics
 
 		std::pmr::unordered_map<uint64_t, std::pmr::vector<size_t>> grid(arenaResource);
 
+		// Colliders spanning more than kMaxSpan cells on any axis (large ground planes, level meshes) are not put in
+		// the grid; they are tested against every collider by AABB below. Clamping them to the first kMaxSpan cells
+		// would drop every contact beyond that region.
+		struct ColliderBounds
+		{
+			Vector3 minPt;
+			Vector3 maxPt;
+			bool excluded = false;
+		};
+		std::pmr::vector<ColliderBounds> bounds(arenaResource);
+		bounds.resize(numColliders);
+		std::pmr::vector<size_t> oversized(arenaResource);
+
 		for (size_t i = 0; i < numColliders; ++i)
 		{
 			auto ent = outColliderEntities[i];
@@ -48,6 +61,26 @@ namespace df::physics
 
 			Vector3 minPt, maxPt;
 			computeColliderWorldAABB(col, trans, minPt, maxPt);
+			bounds[i] = {minPt, maxPt, false};
+
+			// Checked in float before any cast to int (casting NaN or out-of-range values is UB).
+			constexpr float kMaxCoord = 1.0e8f;
+			auto isFinite = [](const Vector3& v)
+			{ return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z); };
+			auto inRange = [](const Vector3& v)
+			{ return std::abs(v.x) < kMaxCoord && std::abs(v.y) < kMaxCoord && std::abs(v.z) < kMaxCoord; };
+			if (!isFinite(minPt) || !isFinite(maxPt))
+			{
+				// A NaN/inf transform cannot produce a meaningful contact and would spread NaN into every body it
+				// touched: leave it out of pairing entirely.
+				bounds[i].excluded = true;
+				continue;
+			}
+			if (!inRange(minPt) || !inRange(maxPt))
+			{
+				oversized.push_back(i);
+				continue;
+			}
 
 			int minX = static_cast<int>(std::floor(minPt.x * invCellSize));
 			int minY = static_cast<int>(std::floor(minPt.y * invCellSize));
@@ -56,9 +89,11 @@ namespace df::physics
 			int maxY = static_cast<int>(std::floor(maxPt.y * invCellSize));
 			int maxZ = static_cast<int>(std::floor(maxPt.z * invCellSize));
 
-			maxX = std::min(maxX, minX + kMaxSpan - 1);
-			maxY = std::min(maxY, minY + kMaxSpan - 1);
-			maxZ = std::min(maxZ, minZ + kMaxSpan - 1);
+			if (maxX - minX >= kMaxSpan || maxY - minY >= kMaxSpan || maxZ - minZ >= kMaxSpan)
+			{
+				oversized.push_back(i);
+				continue;
+			}
 
 			for (int z = minZ; z <= maxZ; ++z)
 			{
@@ -93,6 +128,24 @@ namespace df::physics
 				}
 			}
 		}
+		auto overlaps = [&bounds](size_t a, size_t b)
+		{
+			const auto& A = bounds[a];
+			const auto& B = bounds[b];
+			return !(A.maxPt.x < B.minPt.x || B.maxPt.x < A.minPt.x || A.maxPt.y < B.minPt.y ||
+					 B.maxPt.y < A.minPt.y || A.maxPt.z < B.minPt.z || B.maxPt.z < A.minPt.z);
+		};
+		for (size_t big : oversized)
+		{
+			for (size_t other = 0; other < numColliders; ++other)
+			{
+				if (other != big && !bounds[other].excluded && overlaps(big, other))
+				{
+					outCandidatePairs.emplace_back(std::min(big, other), std::max(big, other));
+				}
+			}
+		}
+
 		std::sort(outCandidatePairs.begin(), outCandidatePairs.end());
 		outCandidatePairs.erase(std::unique(outCandidatePairs.begin(), outCandidatePairs.end()),
 			outCandidatePairs.end());

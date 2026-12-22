@@ -123,6 +123,7 @@ namespace df::editor
 			entity.hasComponent<df::PrefabComponent>() ? &entity.getComponent<df::PrefabComponent>() : nullptr;
 
 		drawTransformSection(entity, prefabComp, treeNodeFlags);
+		const df::UUID overrideKey = prefabComp ? prefabComp->overrideKeyFor(entity.getUUID()) : entity.getUUID();
 
 		// 3. Dynamic Reflection-Driven Components
 		std::string compToRemove;
@@ -139,7 +140,7 @@ namespace df::editor
 			{
 				for (const auto& field : desc.fields)
 				{
-					if (prefabComp->overrides.hasOverride(entity.getUUID(), desc.name, field.name))
+					if (prefabComp->overrides.hasOverride(overrideKey, desc.name, field.name))
 					{
 						hasCompOverride = true;
 						break;
@@ -163,7 +164,7 @@ namespace df::editor
 				if (hasCompOverride && ImGui::MenuItem("Revert Component Overrides"))
 				{
 					for (const auto& field : desc.fields)
-						prefabComp->overrides.removeOverride(entity.getUUID(), desc.name, field.name);
+						prefabComp->overrides.removeOverride(overrideKey, desc.name, field.name);
 				}
 				if (ImGui::MenuItem("Remove Component")) compToRemove = desc.name;
 				ImGui::EndPopup();
@@ -238,11 +239,12 @@ namespace df::editor
 		// 2. Transform Component (Dedicated XYZ handles & undo/redo tracking)
 		if (entity.hasComponent<df::TransformComponent>())
 		{
+			const df::UUID overrideKey = prefabComp ? prefabComp->overrideKeyFor(entity.getUUID()) : entity.getUUID();
 			bool hasTransformOverride =
 				prefabComp &&
-				(prefabComp->overrides.hasOverride(entity.getUUID(), "TransformComponent", "position") ||
-					prefabComp->overrides.hasOverride(entity.getUUID(), "TransformComponent", "rotation") ||
-					prefabComp->overrides.hasOverride(entity.getUUID(), "TransformComponent", "scale"));
+				(prefabComp->overrides.hasOverride(overrideKey, "TransformComponent", "position") ||
+					prefabComp->overrides.hasOverride(overrideKey, "TransformComponent", "rotation") ||
+					prefabComp->overrides.hasOverride(overrideKey, "TransformComponent", "scale"));
 
 			std::string transformTitle = hasTransformOverride ? "Transform [Override]" : "Transform";
 			if (hasTransformOverride) ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.4f, 0.8f, 1.0f, 1.0f));
@@ -254,9 +256,9 @@ namespace df::editor
 			{
 				if (hasTransformOverride && ImGui::MenuItem("Revert Transform Overrides"))
 				{
-					prefabComp->overrides.removeOverride(entity.getUUID(), "TransformComponent", "position");
-					prefabComp->overrides.removeOverride(entity.getUUID(), "TransformComponent", "rotation");
-					prefabComp->overrides.removeOverride(entity.getUUID(), "TransformComponent", "scale");
+					prefabComp->overrides.removeOverride(overrideKey, "TransformComponent", "position");
+					prefabComp->overrides.removeOverride(overrideKey, "TransformComponent", "rotation");
+					prefabComp->overrides.removeOverride(overrideKey, "TransformComponent", "scale");
 				}
 				ImGui::EndPopup();
 			}

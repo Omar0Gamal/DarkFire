@@ -351,6 +351,20 @@ namespace df::renderer::detail
 		return h;
 	}
 
+	uint64_t computeDDGIBVHTopologyHash(const std::vector<DDGIBVHSourceMesh>& sources) noexcept
+	{
+		uint64_t h = 14695981039346656037ULL;
+		for (const auto& src : sources)
+		{
+			hashBytes(h, src.meshPath.data(), src.meshPath.size());
+			const uint32_t triCount = src.gpu ? static_cast<uint32_t>(src.gpu->ddgiTriangles.size()) : 0u;
+			hashBytes(h, &triCount, sizeof(triCount));
+			hashBytes(h, &src.hasMaterialOverride, sizeof(src.hasMaterialOverride));
+			hashBytes(h, &src.materialIdentity, sizeof(src.materialIdentity));
+		}
+		return h;
+	}
+
 	void assembleWorldDDGIBVH(const std::vector<DDGIBVHSourceMesh>& sources, std::vector<DDGITriangle>& outTris,
 		std::vector<DDGIBVHNode>& outNodes)
 	{

@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 
 #include "Engine/Core/Defines.h"
 #include "Engine/Core/Math/Math.h"
@@ -64,7 +65,9 @@ namespace df::renderer
 		void render(const RenderScene& scene, const RenderView& view);
 
 		// Entity Picking & Reversed-Z Ray Unprojection
-		[[nodiscard]] uint32_t readEntityId(uint32_t x, uint32_t y) const;
+		// Reads the entity id under (x, y) of the given view slot's last frame (slot 0: the editor scene view).
+		[[nodiscard]] uint32_t readEntityId(uint32_t x, uint32_t y, uint32_t viewSlot = 0) const;
+		[[nodiscard]] uint32_t getActiveViewSlot() const noexcept { return m_activeViewSlot; }
 		static math::Ray unprojectRayReversedZ(float screenX, float screenY, float viewportWidth, float viewportHeight,
 			const math::Matrix& invViewProj) noexcept;
 
@@ -169,6 +172,21 @@ namespace df::renderer
 
 		uint32_t m_width = 1280;
 		uint32_t m_height = 720;
+
+		// Saved state of the inactive view slots (see RenderView::viewSlot).
+		struct ViewSlotState
+		{
+			FrameTargets targets;
+			TemporalState temporal;
+			uint32_t width = 0;
+			uint32_t height = 0;
+			bool valid = false;
+		};
+		static constexpr uint32_t kMaxViewSlots = 4;
+		std::array<ViewSlotState, kMaxViewSlots> m_viewSlots{};
+		uint32_t m_activeViewSlot = 0;
+		void activateViewSlot(uint32_t slot);
+		const FrameTargets& getSlotTargets(uint32_t slot, uint32_t& width, uint32_t& height) const;
 
 		// Shared state, grouped by purpose (SceneRendererState.h)
 		FrameTargets m_targets;

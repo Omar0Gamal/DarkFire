@@ -66,6 +66,9 @@
 #define DF_SLOT_CB_DDGI           8
 #define DF_SLOT_CB_SSS            8
 #define DF_SLOT_CB_VOLUMETRIC_FOG 8
+// Point-light paraboloid shadows. Its own slot: binding it at b0 overwrote CBPerFrame, which is bound once per
+// frame before the shadow pass, so later passes (grass/water VS) read the light matrix as g_Frame.time.
+#define DF_SLOT_CB_PARABOLOID_SHADOW 9
 
 // Sampler Slots
 #define DF_SLOT_SMP_LINEAR_WRAP  0

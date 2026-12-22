@@ -45,6 +45,38 @@ namespace df
 			return ::new (mem) T(std::forward<Args>(args)...);
 		}
 
+		// Rewind point for work that runs several times per frame (physics substeps, rollback ticks). Everything
+		// allocated after the mark must be dead before rewind().
+		size_t getMark() const noexcept { return m_used; }
+		void rewind(size_t mark) noexcept
+		{
+			if (mark <= m_used) m_used = mark;
+		}
+
+		class ScopedMark
+		{
+		public:
+			explicit ScopedMark(FrameArena& arena) noexcept
+				: m_arena(arena)
+				, m_mark(arena.getMark())
+			{
+			}
+			~ScopedMark() { m_arena.rewind(m_mark); }
+			ScopedMark(const ScopedMark&) = delete;
+			ScopedMark& operator=(const ScopedMark&) = delete;
+
+		private:
+			FrameArena& m_arena;
+			size_t m_mark;
+		};
+
+		bool owns(const void* ptr) const noexcept
+		{
+			const auto* p = static_cast<const uint8_t*>(ptr);
+			return m_buffer && p >= m_buffer && p < m_buffer + m_capacity;
+		}
+		size_t getOverflowAllocationCount() const noexcept { return m_overflowAllocations; }
+
 		size_t getUsedBytes() const noexcept { return m_used; }
 		size_t getHighWaterMark() const noexcept { return m_highWaterMark; }
 		size_t getCapacity() const noexcept { return m_capacity; }
@@ -53,8 +85,17 @@ namespace df
 		uint8_t* getBuffer() noexcept { return m_buffer; }
 		const uint8_t* getBuffer() const noexcept { return m_buffer; }
 
+	protected:
+		// std::pmr requires a non-null result: when the arena is full the request is served by the heap (and
+		// do_deallocate gives it back), so pmr containers never write through nullptr.
+		void* do_allocate(size_t bytes, size_t alignment) override;
+		void do_deallocate(void* ptr, size_t bytes, size_t alignment) override;
+
 	private:
+		void* tryAllocate(size_t bytes, size_t alignment) noexcept;
+
 		uint8_t* m_buffer = nullptr;
+		size_t m_overflowAllocations = 0;
 		size_t m_capacity = 0;
 		size_t m_totalReserved = 0;
 		size_t m_committedBytes = 0;

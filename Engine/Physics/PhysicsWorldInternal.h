@@ -142,6 +142,31 @@ namespace df::physics
 			return trans.position + dir * 0.5f;
 		};
 
+		// Mesh colliders have no analytic support point, and their pivot can be tens of metres from the contact
+		// (a level mesh at the origin), which would give a huge lever arm. Take the point from the primitive side.
+		auto isMesh = [](const df::ColliderComponent& col)
+		{ return col.shape == df::ColliderShape::TriangleMesh || col.shape == df::ColliderShape::ConvexMesh; };
+		const bool meshA = isMesh(colA);
+		const bool meshB = isMesh(colB);
+		if (meshA && meshB)
+		{
+			// No primitive side: use the centre of the overlap of the two world AABBs.
+			Vector3 minA, maxA, minB, maxB;
+			computeColliderWorldAABB(colA, transA, minA, maxA);
+			computeColliderWorldAABB(colB, transB, minB, maxB);
+			const Vector3 lo(std::max(minA.x, minB.x), std::max(minA.y, minB.y), std::max(minA.z, minB.z));
+			const Vector3 hi(std::min(maxA.x, maxB.x), std::min(maxA.y, maxB.y), std::min(maxA.z, maxB.z));
+			return (lo + hi) * 0.5f;
+		}
+		if (meshA)
+		{
+			return getSurfacePoint(colB, transB, -normal) + normal * (penetration * 0.5f);
+		}
+		if (meshB)
+		{
+			return getSurfacePoint(colA, transA, normal) + normal * (penetration * 0.5f);
+		}
+
 		if (dynamicA && !dynamicB)
 		{
 			Vector3 surfB = getSurfacePoint(colB, transB, -normal);

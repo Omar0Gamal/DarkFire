@@ -1,4 +1,5 @@
 #include "Engine/Core/Memory/FrameArena.h"
+#include "Engine/Core/Log/Log.h"
 #include <algorithm>
 #include <utility>
 
@@ -92,8 +93,40 @@ namespace df
 		{
 			return nullptr;
 		}
+		void* p = tryAllocate(bytes, alignment);
+		DF_ASSERT(p != nullptr, "FrameArena out of memory! Capacity exceeded.");
+		return p;
+	}
 
+	void* FrameArena::do_allocate(size_t bytes, size_t alignment)
+	{
+		if (void* p = tryAllocate(bytes == 0 ? 1 : bytes, alignment))
+		{
+			return p;
+		}
+		if (m_overflowAllocations++ == 0)
+		{
+			DF_LOG_WARN("Memory", "FrameArena exhausted ({} of {} bytes used); falling back to the heap.", m_used,
+				m_capacity);
+		}
+		return std::pmr::new_delete_resource()->allocate(bytes == 0 ? 1 : bytes, alignment);
+	}
+
+	void FrameArena::do_deallocate(void* ptr, size_t bytes, size_t alignment)
+	{
+		if (ptr && !owns(ptr))
+		{
+			std::pmr::new_delete_resource()->deallocate(ptr, bytes == 0 ? 1 : bytes, alignment);
+		}
+	}
+
+	void* FrameArena::tryAllocate(size_t bytes, size_t alignment) noexcept
+	{
 		DF_ASSERT(alignment > 0 && (alignment & (alignment - 1)) == 0, "Alignment must be a power of 2!");
+		if (!m_buffer)
+		{
+			return nullptr;
+		}
 
 		uintptr_t currentPtr = reinterpret_cast<uintptr_t>(m_buffer + m_used);
 		uintptr_t alignedPtr = (currentPtr + (alignment - 1)) & ~(alignment - 1);
@@ -102,7 +135,6 @@ namespace df
 
 		if (m_used + totalBytes > m_capacity)
 		{
-			DF_ASSERT(false, "FrameArena out of memory! Capacity exceeded.");
 			return nullptr;
 		}
 

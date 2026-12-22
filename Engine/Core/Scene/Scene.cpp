@@ -1,6 +1,7 @@
 #include "Scene.h"
 #include "Engine/Core/Reflection/Reflection.h"
 #include "Engine/Core/EngineContext.h"
+#include "Engine/Core/Scene/ScriptableEntityBase.h"
 #include <algorithm>
 #include <memory_resource>
 
@@ -23,8 +24,21 @@ namespace df
 
 	Entity Scene::createEntityWithUUID(UUID uuid, const std::string& name)
 	{
-		DF_ASSERT(uuid.isValid(), "Attempted to create entity with invalid UUID!");
-		DF_ASSERT(m_entityMap.find(uuid) == m_entityMap.end(), "Entity with UUID already exists in scene!");
+		if (!uuid.isValid())
+		{
+			uuid = UUID();
+		}
+		if (m_entityMap.find(uuid) != m_entityMap.end())
+		{
+			// Checked at runtime (not only by DF_ASSERT): overwriting the map entry would orphan the first entity.
+			const UUID requested = uuid;
+			do
+			{
+				uuid = UUID();
+			} while (m_entityMap.find(uuid) != m_entityMap.end());
+			DF_LOG_WARN("Scene", "Entity '{}' requested duplicate UUID {}; assigned {} instead.", name,
+				requested.value(), uuid.value());
+		}
 
 		entt::entity handle = m_registry.create();
 		Entity entity(handle, this);
@@ -42,14 +56,122 @@ namespace df
 	{
 		if (!entity.isValid()) return;
 
-		entt::entity handle = entity.getHandle();
+		const entt::entity handle = entity.getHandle();
+		if (!isPendingDestroy(handle))
+		{
+			m_pendingDestroy.push_back(handle);
+		}
+		if (m_dispatchDepth == 0)
+		{
+			flushPendingDestroys();
+		}
+	}
+
+	bool Scene::isPendingDestroy(entt::entity handle) const noexcept
+	{
+		return !m_pendingDestroy.empty() &&
+			   std::find(m_pendingDestroy.begin(), m_pendingDestroy.end(), handle) != m_pendingDestroy.end();
+	}
+
+	void Scene::flushPendingDestroys()
+	{
+		while (!m_pendingDestroy.empty())
+		{
+			// onDestroy callbacks run inside a dispatch scope, so destroys they request land in m_pendingDestroy
+			// and are handled by the next iteration instead of freeing entities this loop is still visiting.
+			std::vector<entt::entity> batch = std::move(m_pendingDestroy);
+			m_pendingDestroy.clear();
+			++m_dispatchDepth;
+			for (entt::entity e : batch)
+			{
+				if (m_registry.valid(e))
+				{
+					notifyScriptsDestroyed(e);
+				}
+			}
+			--m_dispatchDepth;
+			for (entt::entity e : batch)
+			{
+				if (m_registry.valid(e))
+				{
+					destroyEntityNow(e);
+				}
+			}
+		}
+	}
+
+	void Scene::releaseScriptInstances()
+	{
+		{
+			ScriptDispatchScope scope(*this);
+			forEachScript(
+				[](entt::entity, ScriptInstance& s)
+				{
+					if (s.isStarted && s.instance)
+					{
+						s.isStarted = false;
+						std::shared_ptr<ScriptableEntityBase> inst = s.instance;
+						inst->onDestroy();
+					}
+				});
+		}
+		for (auto e : m_registry.view<ScriptsComponent>())
+		{
+			for (auto& s : m_registry.get<ScriptsComponent>(e).scripts)
+			{
+				s.instance.reset();
+				s.isStarted = false;
+			}
+		}
+	}
+
+	void Scene::notifyScriptsDestroyed(entt::entity handle)
+	{
+		if (const auto* h = m_registry.try_get<HierarchyComponent>(handle))
+		{
+			const auto children = h->children;
+			for (entt::entity child : children)
+			{
+				if (m_registry.valid(child))
+				{
+					notifyScriptsDestroyed(child);
+				}
+			}
+		}
+		for (size_t i = 0;; ++i)
+		{
+			if (!m_registry.valid(handle))
+			{
+				break;
+			}
+			auto* sc = m_registry.try_get<ScriptsComponent>(handle);
+			if (!sc || i >= sc->scripts.size())
+			{
+				break;
+			}
+			auto& slot = sc->scripts[i];
+			if (!slot.isStarted || !slot.instance)
+			{
+				continue;
+			}
+			slot.isStarted = false;
+			std::shared_ptr<ScriptableEntityBase> keepAlive = slot.instance;
+			keepAlive->onDestroy();
+		}
+	}
+
+	void Scene::destroyEntityNow(entt::entity handle)
+	{
 		auto& h = m_registry.get<HierarchyComponent>(handle);
 
 		// Recursively destroy all children
 		auto childrenCopy = h.children;
 		for (auto child : childrenCopy)
 		{
-			destroyEntity(Entity(child, this));
+			if (m_registry.valid(child))
+			{
+				destroyEntityNow(child);
+			}
 		}
 
 		// Detach from parent
@@ -63,8 +185,12 @@ namespace df
 			}
 		}
 
-		UUID id = entity.getUUID();
-		m_entityMap.erase(id);
+		const UUID id = m_registry.get<IdentityComponent>(handle).id;
+		auto mapIt = m_entityMap.find(id);
+		if (mapIt != m_entityMap.end() && mapIt->second == handle)
+		{
+			m_entityMap.erase(mapIt);
+		}
 		m_registry.destroy(handle);
 	}
 
@@ -174,13 +300,10 @@ namespace df
 	{
 		DF_PROFILE_SCOPE("Scene::updateTransforms");
 
-		struct TransformWorkItem
-		{
-			Matrix parentWorld;
-			entt::entity entity;
-		};
-
-		std::pmr::vector<TransformWorkItem> worklist(EngineContext::get().frameArena.resource());
+		// Member worklist: this runs many times per frame (every reparent with keepWorld, every deserialize), so a
+		// frame-arena allocation per call could exhaust the arena; the member keeps its capacity instead.
+		auto& worklist = m_transformWorklist;
+		worklist.clear();
 		worklist.reserve(m_entityMap.size());
 
 		Matrix identity = DirectX::XMMatrixIdentity();

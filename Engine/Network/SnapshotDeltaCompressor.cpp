@@ -183,6 +183,15 @@ namespace df::net
 		}
 
 		uint32_t count = countRes.value();
+		// The count comes from the packet: every entity needs at least a 64-bit UUID and 8 bits of flags, so a count
+		// the remaining payload cannot hold is rejected before it reaches reserve() (0xFFFFFFFF * sizeof(state)
+		// would throw length_error/bad_alloc and terminate the process).
+		constexpr size_t kMinBitsPerEntity = 64 + 8;
+		if (static_cast<size_t>(count) > reader.getRemainingBits() / kMinBitsPerEntity)
+		{
+			return df::Result<std::vector<EntityReplicationState>, std::string>::error(
+				"World snapshot entity count exceeds the payload size");
+		}
 		std::vector<EntityReplicationState> outEntities;
 		outEntities.reserve(count);
 

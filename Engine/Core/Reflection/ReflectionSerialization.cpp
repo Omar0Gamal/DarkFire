@@ -214,9 +214,14 @@ namespace df
 					{
 						for (const auto& item : j["scripts"])
 						{
+							if (!item.is_object() || !item.contains("name") || !item["name"].is_string())
+							{
+								DF_LOG_WARN("Serialization", "Skipping script entry without a name");
+								continue;
+							}
 							std::string name = item["name"].get<std::string>();
 							bool enabled = item.value("enabled", true);
-							std::string fields = item.value("fields", "");
+							std::string fields = item.value("fields", std::string());
 							comp.scripts.push_back(ScriptInstance{name, nullptr, enabled, false, fields});
 						}
 					}
@@ -225,6 +230,10 @@ namespace df
 					{
 						for (const auto& item : j["missingScripts"])
 						{
+							if (!item.is_object() || !item.contains("name") || !item["name"].is_string())
+							{
+								continue;
+							}
 							MissingScriptData mData;
 							mData.scriptName = item["name"].get<std::string>();
 							mData.rawJson = item.value("rawJson", "");

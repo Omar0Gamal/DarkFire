@@ -16,12 +16,42 @@ namespace df::physics
 	{
 		const Vector3 kUp = Vector3(0.0f, 1.0f, 0.0f);
 
+		// Sweeps the character capsule. The pivot (entity position) is the centre of the bottom hemisphere; the
+		// capsule's segment runs up to pivot + (height - 2*radius). The capsule is covered by spheres of the
+		// capsule radius spaced at most one radius apart along the segment, and the nearest hit wins, so the whole
+		// body height is collision-checked (a lone sphere at the feet let the character walk through low beams).
+		bool capsuleCast(df::Scene& scene, PhysicsWorld& physics, const CharacterControllerParams& params,
+			const Vector3& origin, const Vector3& dir, float maxDist, SweepHit& outHit, uint16_t mask)
+		{
+			const float radius = (std::max)(params.radius, 1e-3f);
+			const float segLen = (std::max)(0.0f, params.height - 2.0f * radius);
+			const int steps = (segLen > 0.0f) ? static_cast<int>(std::ceil(segLen / radius)) : 0;
+			bool any = false;
+			for (int k = 0; k <= steps; ++k)
+			{
+				const float t = (steps > 0) ? static_cast<float>(k) / static_cast<float>(steps) : 0.0f;
+				SweepHit hit;
+				if (physics.sphereCast(scene, origin + kUp * (segLen * t), radius, dir, maxDist, hit, mask) &&
+					hit.hasHit)
+				{
+					const bool better = !any || (hit.startPenetrating && !outHit.startPenetrating) ||
+										(hit.startPenetrating == outHit.startPenetrating && hit.distance < outHit.distance);
+					if (better)
+					{
+						outHit = hit;
+						any = true;
+					}
+				}
+			}
+			return any;
+		}
+
 		// Pushes the capsule out of anything it already overlaps (at most depenetrationMax, capped at 5 cm).
 		void depenetrate(df::Scene& scene, PhysicsWorld& physics, const CharacterControllerParams& params,
 			uint16_t mask, Vector3& currentPos)
 		{
 			SweepHit depenHit;
-			if (physics.sphereCast(scene, currentPos, params.radius, Vector3(0.0f, -1.0f, 0.0f), 0.001f, depenHit,
+			if (capsuleCast(scene, physics, params, currentPos, Vector3(0.0f, -1.0f, 0.0f), 0.001f, depenHit,
 					mask))
 			{
 				if (depenHit.startPenetrating)
@@ -60,20 +90,20 @@ namespace df::physics
 
 			SweepHit stepUpHit;
 			// Check ceiling clearance
-			if (physics.sphereCast(scene, currentPos, params.radius, kUp, stepH, stepUpHit, mask))
+			if (capsuleCast(scene, physics, params, currentPos, kUp, stepH, stepUpHit, mask))
 			{
 				return false;
 			}
 			// Sweep horizontally at step height
 			SweepHit stepFwdHit;
-			if (physics.sphereCast(scene, stepUpPos, params.radius, moveDir, forwardDist, stepFwdHit, mask))
+			if (capsuleCast(scene, physics, params, stepUpPos, moveDir, forwardDist, stepFwdHit, mask))
 			{
 				return false;
 			}
 			const Vector3 stepFwdPos = stepUpPos + moveDir * forwardDist;
 			SweepHit stepDownHit;
 			// Sweep back down
-			if (physics.sphereCast(scene, stepFwdPos, params.radius, -kUp, stepH + params.skinWidth, stepDownHit, mask))
+			if (capsuleCast(scene, physics, params, stepFwdPos, -kUp, stepH + params.skinWidth, stepDownHit, mask))
 			{
 				const float landCos = std::clamp(stepDownHit.normal.Dot(kUp), -1.0f, 1.0f);
 				if (std::acos(landCos) <= params.maxSlopeAngleRad)
@@ -129,7 +159,7 @@ namespace df::physics
 				const float checkDist = remainingLen + params.skinWidth;
 
 				SweepHit hit;
-				const bool hasHit = physics.sphereCast(scene, currentPos, params.radius, moveDir, checkDist, hit, mask);
+				const bool hasHit = capsuleCast(scene, physics, params, currentPos, moveDir, checkDist, hit, mask);
 
 				if (!hasHit || !hit.hasHit)
 				{
@@ -188,7 +218,7 @@ namespace df::physics
 		{
 			SweepHit groundHit;
 			const float adhesionDist = m_params.groundAdhesionDistance + m_params.skinWidth;
-			if (physics.sphereCast(scene, currentPos, m_params.radius, -up, adhesionDist, groundHit, mask))
+			if (capsuleCast(scene, physics, m_params, currentPos, -up, adhesionDist, groundHit, mask))
 			{
 				const float cosGround = std::clamp(groundHit.normal.Dot(up), -1.0f, 1.0f);
 				const float groundSlope = std::acos(cosGround);

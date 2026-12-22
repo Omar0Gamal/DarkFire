@@ -64,7 +64,24 @@ namespace df
 	struct DF_API PrefabComponent
 	{
 		AssetGuid prefabGuid = AssetGuid::Empty;
-		PrefabOverrideMap overrides;
+		PrefabOverrideMap overrides; // keyed by the template's entity UUIDs
+		// Each instance gets fresh entity UUIDs; this maps template UUID -> this instance's UUID so overrides
+		// resolve to the right entity.
+		std::unordered_map<UUID, UUID> instanceUuidByTemplateUuid;
+
+		// The key overrides for this instance's entity are stored under: its template UUID when known, otherwise the
+		// entity's own UUID. Editor lookups by entity.getUUID() must go through this.
+		UUID overrideKeyFor(UUID instanceUuid) const
+		{
+			for (const auto& [templateUuid, mappedUuid] : instanceUuidByTemplateUuid)
+			{
+				if (mappedUuid == instanceUuid)
+				{
+					return templateUuid;
+				}
+			}
+			return instanceUuid;
+		}
 	};
 
 	class DF_API NestedPrefabSystem

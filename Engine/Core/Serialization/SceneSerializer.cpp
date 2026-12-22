@@ -4,12 +4,17 @@
 #include "Engine/Core/Reflection/Reflection.h"
 #include <nlohmann/json.hpp>
 #include "Engine/Core/Log/Log.h"
+#include "Engine/Core/Serialization/SceneJsonValidation.h"
 #include <fstream>
 #include <vector>
 #include <algorithm>
 
 namespace df
 {
+	using detail::deserializeComponentSafe;
+	using detail::readSchemaVersion;
+	using detail::validateEntitiesArray;
+
 	SceneSerializer::SceneSerializer(Scene* scene)
 		: m_scene(scene)
 	{
@@ -83,9 +88,15 @@ namespace df
 		std::filesystem::path tempPath = filepath;
 		tempPath += ".tmp";
 
+		std::error_code ec;
 		if (filepath.has_parent_path())
 		{
-			std::filesystem::create_directories(filepath.parent_path());
+			std::filesystem::create_directories(filepath.parent_path(), ec);
+			if (ec)
+			{
+				DF_LOG_ERROR("Scene", "Cannot create directory for {}: {}", filepath.string(), ec.message());
+				return false;
+			}
 		}
 
 		{
@@ -93,16 +104,31 @@ namespace df
 			if (!out.is_open()) return false;
 			out << jsonStr;
 			out.flush();
+			if (!out)
+			{
+				// Short write (e.g. disk full): never let a truncated temp file replace the scene.
+				out.close();
+				std::error_code removeEc;
+				std::filesystem::remove(tempPath, removeEc);
+				DF_LOG_ERROR("Scene", "Failed to write {}", tempPath.string());
+				return false;
+			}
 		}
 
-		std::error_code ec;
 		std::filesystem::rename(tempPath, filepath, ec);
 		if (ec)
 		{
-			std::filesystem::copy_file(tempPath, filepath, std::filesystem::copy_options::overwrite_existing, ec);
-			std::filesystem::remove(tempPath, ec);
+			std::error_code copyEc;
+			std::filesystem::copy_file(tempPath, filepath, std::filesystem::copy_options::overwrite_existing, copyEc);
+			std::error_code removeEc; // separate code: a successful remove must not hide a failed copy
+			std::filesystem::remove(tempPath, removeEc);
+			if (copyEc)
+			{
+				DF_LOG_ERROR("Scene", "Failed to save {}: {} ({})", filepath.string(), copyEc.message(), ec.message());
+				return false;
+			}
 		}
-		return !ec;
+		return true;
 	}
 
 	bool SceneSerializer::deserializeFromString(const std::string& jsonString)
@@ -120,18 +146,24 @@ namespace df
 		}
 
 		uint32_t schemaVer = 1;
-		if (root.contains("schemaVersion"))
+		const char* versionKey = root.contains("schemaVersion") ? "schemaVersion" : "scene_version";
+		if (!readSchemaVersion(root, versionKey, schemaVer))
 		{
-			schemaVer = root["schemaVersion"].get<uint32_t>();
-		}
-		else if (root.contains("scene_version"))
-		{
-			schemaVer = root["scene_version"].get<uint32_t>();
+			DF_LOG_ERROR("SceneSerializer", "Scene '{}' is not an unsigned number", versionKey);
+			return false;
 		}
 
 		if (schemaVer == 0 || schemaVer > kCurrentSceneSchemaVersion)
 		{
 			DF_LOG_ERROR("SceneSerializer", "Unsupported scene schema version: {}", schemaVer);
+			return false;
+		}
+
+		std::string shapeError;
+		if (!validateEntitiesArray(root["entities"], shapeError))
+		{
+			// Validated before the current scene is cleared, so a bad file leaves it untouched.
+			DF_LOG_ERROR("SceneSerializer", "Invalid scene data: {}", shapeError);
 			return false;
 		}
 
@@ -156,8 +188,8 @@ namespace df
 		for (const auto& entityNode : entitiesArray)
 		{
 			uint64_t uuidVal = entityNode["uuid"].get<uint64_t>();
-			std::string name = entityNode.value("name", "Entity");
-			std::string tag = entityNode.value("tag", "Default");
+			std::string name = entityNode.value("name", std::string("Entity"));
+			std::string tag = entityNode.value("tag", std::string("Default"));
 			bool isActive = entityNode.value("isActive", true);
 
 			Entity entity = m_scene->createEntityWithUUID(UUID(uuidVal), name);
@@ -181,7 +213,7 @@ namespace df
 					const auto* desc = registry.findByName(compName);
 					if (desc && desc->deserializeFromJson)
 					{
-						desc->deserializeFromJson(*m_scene, entity.getHandle(), &it.value());
+						deserializeComponentSafe(*desc, *m_scene, entity.getHandle(), it.value());
 					}
 				}
 			}
@@ -269,7 +301,7 @@ namespace df
 	}
 
 	std::vector<Entity> SceneSerializer::deserializeEntities(const std::string& jsonString, bool remapUuids,
-		const Vector3& positionOffset)
+		const Vector3& positionOffset, std::unordered_map<uint64_t, uint64_t>* outUuidRemap)
 	{
 		std::vector<Entity> result;
 		nlohmann::ordered_json root = nlohmann::ordered_json::parse(jsonString, nullptr, false);
@@ -281,13 +313,11 @@ namespace df
 
 		nlohmann::ordered_json entitiesArray;
 		uint32_t schemaVer = 1;
-		if (root.is_object() && root.contains("schemaVersion"))
+		const char* versionKey = (root.is_object() && root.contains("schemaVersion")) ? "schemaVersion" : "version";
+		if (!readSchemaVersion(root, versionKey, schemaVer))
 		{
-			schemaVer = root["schemaVersion"].get<uint32_t>();
-		}
-		else if (root.is_object() && root.contains("version"))
-		{
-			schemaVer = root["version"].get<uint32_t>();
+			DF_LOG_ERROR("SceneSerializer", "Entities '{}' is not an unsigned number", versionKey);
+			return result;
 		}
 
 		if (schemaVer == 0 || schemaVer > kCurrentSceneSchemaVersion)
@@ -310,6 +340,14 @@ namespace df
 			return result;
 		}
 
+		// Clipboard text and prefab files are untrusted: check the shape before creating anything.
+		std::string shapeError;
+		if (!validateEntitiesArray(entitiesArray, shapeError))
+		{
+			DF_LOG_ERROR("SceneSerializer", "Invalid entity data: {}", shapeError);
+			return result;
+		}
+
 		std::unordered_map<uint64_t, uint64_t> uuidMap;
 		if (remapUuids)
 		{
@@ -317,6 +355,10 @@ namespace df
 			{
 				uint64_t oldUuid = node["uuid"].get<uint64_t>();
 				uuidMap[oldUuid] = UUID().value();
+			}
+			if (outUuidRemap)
+			{
+				*outUuidRemap = uuidMap;
 			}
 		}
 
@@ -332,8 +374,8 @@ namespace df
 		{
 			uint64_t origUuid = node["uuid"].get<uint64_t>();
 			uint64_t actualUuid = remapUuids ? uuidMap[origUuid] : origUuid;
-			std::string name = node.value("name", "Entity");
-			std::string tag = node.value("tag", "Default");
+			std::string name = node.value("name", std::string("Entity"));
+			std::string tag = node.value("tag", std::string("Default"));
 
 			Entity ent = m_scene->createEntityWithUUID(UUID(actualUuid), name);
 			ent.getComponent<IdentityComponent>().tag = tag;
@@ -362,7 +404,7 @@ namespace df
 					const auto* desc = registry.findByName(it.key());
 					if (desc && desc->deserializeFromJson)
 					{
-						desc->deserializeFromJson(*m_scene, ent.getHandle(), &it.value());
+						deserializeComponentSafe(*desc, *m_scene, ent.getHandle(), it.value());
 					}
 				}
 			}

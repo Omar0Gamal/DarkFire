@@ -84,21 +84,15 @@ namespace df::editor
 	void EditorLayer::unloadGameModule()
 	{
 		if (!m_gameModule || !m_gameModule->isLoaded()) return;
+		// Instances (started or not, e.g. created by the inspector) live in the DLL: drop all of them first, in the
+		// active scene and in the authored scene PlaySession keeps during Play/Simulate.
 		if (m_activeScene)
 		{
-			auto view = m_activeScene->view<df::ScriptsComponent>();
-			for (auto e : view)
-			{
-				auto& sc = view.get<df::ScriptsComponent>(e);
-				for (auto& s : sc.scripts)
-				{
-					if (s.instance && s.isStarted)
-					{
-						s.instance->onDestroy();
-						s.instance.reset();
-					}
-				}
-			}
+			m_activeScene->releaseScriptInstances();
+		}
+		if (df::Scene* editScene = m_playSession.getEditScene())
+		{
+			editScene->releaseScriptInstances();
 		}
 		m_gameModule->unload();
 		m_gameModule.reset();
@@ -185,15 +179,31 @@ namespace df::editor
 		updateWindowTitle();
 	}
 
+	void EditorLayer::onActiveSceneReplaced()
+	{
+		m_selectionContext.clear();
+		m_commandHistory.clear();
+		m_hierarchyPanel.setContext(m_activeScene, &m_selectionContext, &m_commandHistory);
+		m_inspectorPanel.setContext(m_activeScene);
+		m_worldSettingsPanel.setScene(m_activeScene);
+		updateWindowTitle();
+	}
+
 	void EditorLayer::newScene()
 	{
+		if (m_playSession.getEditorMode() == EditorMode::Play || m_playSession.getEditorMode() == EditorMode::Simulate)
+		{
+			onStop();
+		}
+		if (m_activeScene)
+		{
+			m_activeScene->releaseScriptInstances();
+		}
 		m_activeScene = std::make_shared<df::Scene>();
 		m_currentScenePath.clear();
 		m_isSceneDirty = false;
 
-		m_hierarchyPanel.setContext(m_activeScene, &m_selectionContext, &m_commandHistory);
-		m_inspectorPanel.setContext(m_activeScene);
-		m_worldSettingsPanel.setScene(m_activeScene);
+		onActiveSceneReplaced();
 
 		// Default World Environment entity with Environment & PostProcessing
 		auto env = m_activeScene->createEntity("World Environment");
@@ -283,7 +293,7 @@ namespace df::editor
 
 	void EditorLayer::openScene(const std::filesystem::path& path)
 	{
-		if (m_playSession.getEditorMode() != EditorMode::Edit)
+		if (m_playSession.getEditorMode() == EditorMode::Play || m_playSession.getEditorMode() == EditorMode::Simulate)
 		{
 			onStop();
 		}
@@ -292,13 +302,14 @@ namespace df::editor
 		df::SceneSerializer serializer(newScenePtr.get());
 		if (serializer.deserializeFromFile(path))
 		{
+			if (m_activeScene)
+			{
+				m_activeScene->releaseScriptInstances();
+			}
 			m_activeScene = newScenePtr;
 			m_currentScenePath = path;
 			m_isSceneDirty = false;
-			m_hierarchyPanel.setContext(m_activeScene, &m_selectionContext, &m_commandHistory);
-			m_inspectorPanel.setContext(m_activeScene);
-			m_worldSettingsPanel.setScene(m_activeScene);
-			updateWindowTitle();
+			onActiveSceneReplaced();
 			df::Log::get().info("Editor", "Loaded scene: {}", path.string());
 		}
 		else
@@ -341,14 +352,14 @@ namespace df::editor
 
 	void EditorLayer::onPlay()
 	{
+		if (m_playSession.isPaused())
+		{
+			// Resuming keeps the same play scene: do not treat it as a scene swap.
+			m_playSession.onPause([this]() { updateWindowTitle(); });
+			return;
+		}
 		m_playSession.onPlay(m_activeScene,
-			[this]()
-			{
-				m_hierarchyPanel.setContext(m_activeScene, &m_selectionContext, &m_commandHistory);
-				m_inspectorPanel.setContext(m_activeScene);
-				m_worldSettingsPanel.setScene(m_activeScene);
-				updateWindowTitle();
-			});
+			[this]() { onActiveSceneReplaced(); });
 	}
 
 	void EditorLayer::onPause()
@@ -364,25 +375,13 @@ namespace df::editor
 	void EditorLayer::onSimulate()
 	{
 		m_playSession.onSimulate(m_activeScene,
-			[this]()
-			{
-				m_hierarchyPanel.setContext(m_activeScene, &m_selectionContext, &m_commandHistory);
-				m_inspectorPanel.setContext(m_activeScene);
-				m_worldSettingsPanel.setScene(m_activeScene);
-				updateWindowTitle();
-			});
+			[this]() { onActiveSceneReplaced(); });
 	}
 
 	void EditorLayer::onStop()
 	{
 		m_playSession.onStop(m_activeScene,
-			[this]()
-			{
-				m_hierarchyPanel.setContext(m_activeScene, &m_selectionContext, &m_commandHistory);
-				m_inspectorPanel.setContext(m_activeScene);
-				m_worldSettingsPanel.setScene(m_activeScene);
-				updateWindowTitle();
-			});
+			[this]() { onActiveSceneReplaced(); });
 	}
 
 	void EditorLayer::onPlayStandalone()

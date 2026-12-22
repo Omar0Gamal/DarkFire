@@ -31,6 +31,7 @@ namespace df::runtime
 	{
 		if (!m_scene || !ImGui::GetCurrentContext()) return;
 
+		FrameCallbackGuard guard(m_frameCallbackDepth); // loadScene() from here is deferred to the next update
 		handleDebugHotkeys();
 		drawHudTelemetry();
 		drawGraphicsOptionsWindow();

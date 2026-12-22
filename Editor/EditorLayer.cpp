@@ -70,11 +70,11 @@ namespace df::editor
 
 	void EditorLayer::onDetach()
 	{
-		if (m_gameModule && m_gameModule->isLoaded())
-		{
-			m_gameModule->unload();
-			m_gameModule.reset();
-		}
+		// Script instances (and their vtables) live in the game DLL: release them, in every scene that holds any,
+		// before the module goes away. The scenes themselves are destroyed later with the layer.
+		unloadGameModule();
+		m_selectionContext.clear();
+		m_commandHistory.clear();
 
 		m_viewportTexture.reset();
 		m_gameViewportTexture.reset();
@@ -205,7 +205,7 @@ namespace df::editor
 		}
 		if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F6)) onPause();
 		if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F7)) buildAndReloadGameModule();
-		if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F8)) onSimulate();
+		if (!shiftHeld && df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F8)) onSimulate();
 		if (df::platform::Input::isKeyJustPressed(df::platform::KeyCode::F10)) onStep();
 	}
 
@@ -283,6 +283,7 @@ namespace df::editor
 			gameView.height = gh;
 			gameView.targetTexture = m_gameViewportTexture;
 			gameView.isEditorView = false;
+			gameView.viewSlot = 1; // own targets and history: the scene view (slot 0) usually has another size
 
 			df::runtime::Application::get().getRenderer().render(gameRenderScene, gameView);
 		}

@@ -215,6 +215,9 @@ namespace df::editor
 		void onFixedUpdate(std::shared_ptr<df::Scene>& activeScene, float fixedDeltaTime);
 		void onUpdate(std::shared_ptr<df::Scene>& activeScene, float deltaTime);
 
+		// The authored scene saved while Play/Simulate runs on a copy (null in Edit mode).
+		df::Scene* getEditScene() const noexcept { return m_editScene.get(); }
+
 	private:
 		EditorMode m_editorMode = EditorMode::Edit;
 		PlayState m_playState = PlayState::Stopped;

@@ -34,6 +34,55 @@ namespace df::renderer
 		}
 	}
 
+	void SceneRenderer::activateViewSlot(uint32_t slot)
+	{
+		if (slot == m_activeViewSlot)
+		{
+			return;
+		}
+		ViewSlotState& current = m_viewSlots[m_activeViewSlot];
+		current.targets = m_targets;
+		current.temporal = m_temporal;
+		current.width = m_width;
+		current.height = m_height;
+		current.valid = true;
+
+		ViewSlotState& next = m_viewSlots[slot];
+		if (next.valid)
+		{
+			m_targets = next.targets;
+			m_temporal = next.temporal;
+			m_width = next.width;
+			m_height = next.height;
+		}
+		else
+		{
+			// First use: keep sharing the size-independent resources (shadow atlas, froxel volumes) and force
+			// render() to resize, which gives this slot its own size-dependent targets (the saved slot keeps
+			// the old ones). History starts empty.
+			m_width = 0;
+			m_height = 0;
+			m_temporal.prevViewProjMatrix = math::Matrix::Identity;
+			m_temporal.prevCameraViewMatrix = math::Matrix::Identity;
+			m_temporal.frameIndex = 0;
+		}
+		m_activeViewSlot = slot;
+		m_lighting.clustersBuilt = false; // the cluster AABB buffer is shared and was built for the other view
+	}
+
+	const FrameTargets& SceneRenderer::getSlotTargets(uint32_t slot, uint32_t& width, uint32_t& height) const
+	{
+		if (slot == m_activeViewSlot || slot >= kMaxViewSlots || !m_viewSlots[slot].valid)
+		{
+			width = m_width;
+			height = m_height;
+			return m_targets;
+		}
+		width = m_viewSlots[slot].width;
+		height = m_viewSlots[slot].height;
+		return m_viewSlots[slot].targets;
+	}
+
 	void SceneRenderer::resize(uint32_t width, uint32_t height)
 	{
 		if (width == 0 || height == 0) return;

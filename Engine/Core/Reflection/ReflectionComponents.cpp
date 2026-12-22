@@ -6,12 +6,6 @@ namespace df
 {
 	using TypeRegistry = ComponentRegistry;
 
-	template<>
-	struct FieldTypeTraits<std::vector<Vector3>>
-	{
-		static constexpr FieldType type = FieldType::Vec3;
-	};
-
 	namespace
 	{
 		// Identity, transform, camera, mesh renderer, light, rigidbody and collider.
@@ -361,9 +355,9 @@ namespace df
 				.field("extents", &DecalComponent::extents)
 				.registerSelf();
 
-			// 23. SplineComponent
+			// 23. SplineComponent. controlPoints is a std::vector, which no FieldType describes: it is saved by the
+			// custom serializer (ReflectionSerializationEnvironment.cpp) and is not exposed as a reflected field.
 			ComponentBuilder<SplineComponent>("SplineComponent")
-				.field("controlPoints", &SplineComponent::controlPoints)
 				.field("isClosedLoop", &SplineComponent::isClosedLoop)
 				.registerSelf();
 		}

@@ -80,6 +80,9 @@ namespace df::editor
 		void renderSceneViewport(float deltaTime);
 		void renderGameViewport();
 		void unloadGameModule();
+		// Every path that replaces m_activeScene calls this: undo commands and selections hold raw Scene*/Entity
+		// handles into the previous scene, which may be freed or hidden after the swap.
+		void onActiveSceneReplaced();
 		void mountProjectFileSystem(const std::filesystem::path& projectDir);
 		std::filesystem::path resolveGameModulePath(const std::filesystem::path& projectDir) const;
 		void loadGameModule(const std::filesystem::path& projectDir);

@@ -16,6 +16,7 @@ namespace df::renderer
 	void SceneRenderer::render(const RenderScene& scene, const RenderView& view)
 	{
 		DF_PROFILE_SCOPE("SceneRenderer::Render");
+		activateViewSlot(std::min(view.viewSlot, kMaxViewSlots - 1));
 		if (view.width != m_width || view.height != m_height)
 		{
 			resize(view.width, view.height);
@@ -300,8 +301,21 @@ namespace df::renderer
 			return;
 		}
 
-		// 1. Rebuild Cluster AABBs if viewport dimensions or near/far planes changed
-		bool needBuild = !m_lighting.clustersBuilt || m_lighting.prevClusterWidth != view.width ||
+		// 1. Rebuild Cluster AABBs if the viewport or the projection changed. The AABBs come from the inverse
+		// projection, so FOV, aspect and ortho/perspective changes matter as much as near/far.
+		const math::Matrix& proj = scene.camera.projMatrix;
+		const float projTerms[6] = {proj._11, proj._22, proj._33, proj._43, proj._34, proj._44};
+		bool projChanged = false;
+		for (int t = 0; t < 6; ++t)
+		{
+			const float a = projTerms[t];
+			const float b = m_lighting.prevClusterProjTerms[t];
+			if (std::abs(a - b) > 1e-5f * std::max(1.0f, std::abs(b)))
+			{
+				projChanged = true;
+			}
+		}
+		bool needBuild = !m_lighting.clustersBuilt || projChanged || m_lighting.prevClusterWidth != view.width ||
 						 m_lighting.prevClusterHeight != view.height ||
 						 std::abs(m_lighting.prevClusterNearZ - scene.camera.nearZ) > 0.001f ||
 						 std::abs(m_lighting.prevClusterFarZ - scene.camera.farZ) > 0.001f;
@@ -325,6 +339,7 @@ namespace df::renderer
 			m_lighting.prevClusterHeight = view.height;
 			m_lighting.prevClusterNearZ = scene.camera.nearZ;
 			m_lighting.prevClusterFarZ = scene.camera.farZ;
+			std::copy(std::begin(projTerms), std::end(projTerms), std::begin(m_lighting.prevClusterProjTerms));
 		}
 
 		// 2. Assign dynamic lights to clusters

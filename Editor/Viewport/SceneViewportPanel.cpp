@@ -141,10 +141,10 @@ namespace df::editor
 		ImGui::PopStyleColor();
 	}
 
-	// F8 ejects from play-in-editor; F frames the primary selection.
+	// Shift+F8 ejects from play-in-editor (plain F8 is Simulate); F frames the primary selection.
 	void SceneViewportPanel::handleViewportKeys(EditorCamera& camera, SelectionContext& selectionContext)
 	{
-		if (ImGui::IsKeyPressed(ImGuiKey_F8))
+		if (ImGui::IsKeyPressed(ImGuiKey_F8) && ImGui::GetIO().KeyShift)
 		{
 			togglePIEEject();
 		}

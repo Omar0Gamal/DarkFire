@@ -14,28 +14,29 @@ namespace df::editor
 	{
 		df::Log::get().info("Editor", "Starting C++ Project Build & Hot-Reload (F7)...");
 
-		// 1. Unload existing Game Module safely
+		// 1. Unload the existing Game Module. Every instance in the active scene and in PlaySession's authored scene
+		// was created by the DLL and must go first; exposed fields are saved so the rebind can restore them.
+		auto teardown = [](df::Scene& scene)
+		{
+			scene.forEachScript(
+				[](entt::entity, df::ScriptInstance& s)
+				{
+					if (s.instance)
+					{
+						s.serializedFieldsJson = s.instance->serializeExposedFields();
+					}
+				});
+			scene.releaseScriptInstances();
+		};
 		if (m_gameModule && m_gameModule->isLoaded())
 		{
 			if (m_activeScene)
 			{
-				auto view = m_activeScene->view<df::ScriptsComponent>();
-				for (auto e : view)
-				{
-					auto& sc = view.get<df::ScriptsComponent>(e);
-					for (auto& s : sc.scripts)
-					{
-						if (s.instance)
-						{
-							s.serializedFieldsJson = s.instance->serializeExposedFields();
-							if (s.isStarted)
-							{
-								s.instance->onDestroy();
-							}
-							s.instance.reset();
-						}
-					}
-				}
+				teardown(*m_activeScene);
+			}
+			if (df::Scene* editScene = m_playSession.getEditScene())
+			{
+				teardown(*editScene);
 			}
 			m_gameModule->unload();
 			m_gameModule.reset();
@@ -54,8 +55,9 @@ namespace df::editor
 		int exitCode = std::system(buildCmd.c_str());
 		if (exitCode != 0)
 		{
-			df::Log::get().error("Editor", "Build failed with exit code: {}", exitCode);
-			return;
+			// The DLL cannot be rebuilt while it is loaded, so it was unloaded above; reload the previous binary
+			// (still on disk after a failed link) so the scene keeps its scripts.
+			df::Log::get().error("Editor", "Build failed with exit code: {}. Reloading the previous module.", exitCode);
 		}
 
 		// 3. Reload Game Module
@@ -94,27 +96,40 @@ namespace df::editor
 				df::Log::get().info("Editor", "Hot-reloaded Module '{}' successfully! ({} scripts registered)",
 					m_gameModule->getInfo().name, df::ScriptRegistry::get().getRegisteredNames().size());
 
-				// 4. Re-bind instances on scene
+				// 4. Re-bind instances on the active scene. In Play mode they must also be started, or onUpdate
+				// would run on objects whose onStart never did.
 				if (m_activeScene)
 				{
-					auto view = m_activeScene->view<df::ScriptsComponent>();
-					for (auto e : view)
-					{
-						auto& sc = view.get<df::ScriptsComponent>(e);
-						for (auto& s : sc.scripts)
+					const bool playing = m_playSession.getEditorMode() == EditorMode::Play;
+					df::Scene* scene = m_activeScene.get();
+					scene->forEachScript(
+						[scene, playing](entt::entity e, df::ScriptInstance& s)
 						{
-							s.instance = df::ScriptRegistry::get().instantiate(s.scriptName);
-							if (s.instance)
+							std::shared_ptr<df::ScriptableEntityBase> inst =
+								df::ScriptRegistry::get().instantiate(s.scriptName);
+							s.instance = inst;
+							s.isStarted = false;
+							if (!inst)
 							{
-								s.instance->bind(df::Entity(e, m_activeScene.get()), m_activeScene.get());
-								s.instance->onCreate();
-								if (!s.serializedFieldsJson.empty())
-								{
-									s.instance->deserializeExposedFields(s.serializedFieldsJson);
-								}
+								return;
 							}
-						}
-					}
+							const bool start = playing && s.isEnabled;
+							if (start)
+							{
+								s.isStarted = true; // set before the hooks: they may reallocate the slot vector
+							}
+							const std::string fields = s.serializedFieldsJson;
+							inst->bind(df::Entity(e, scene), scene);
+							inst->onCreate();
+							if (!fields.empty())
+							{
+								inst->deserializeExposedFields(fields);
+							}
+							if (start)
+							{
+								inst->onStart();
+							}
+						});
 				}
 			}
 			else

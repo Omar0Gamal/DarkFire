@@ -286,6 +286,10 @@ namespace df::renderer
 		std::shared_ptr<rhi::IGpuTexture> targetTexture; // Offscreen target or null for backbuffer
 		std::shared_ptr<rhi::ISwapChain> swapChain;      // Optional swapchain
 		bool isEditorView = false;
+		// Views rendered by the same SceneRenderer at different sizes (editor scene + game viewports) use
+		// different slots. Each slot keeps its own size-dependent targets and temporal history, so alternating views
+		// neither reallocates every target each frame nor reprojects one camera's history into the other.
+		uint32_t viewSlot = 0;
 		RenderViewOverrides overrides{};
 	};
 }

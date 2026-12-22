@@ -337,6 +337,10 @@ namespace df::physics
 	void PhysicsWorld::step(df::Scene& scene, float fixedTimeStep)
 	{
 		DF_PROFILE_SCOPE("PhysicsWorld::Step");
+		// step() runs several times per frame (substeps, rollback resimulation); give its scratch memory back on
+		// exit so repeated steps do not accumulate in the frame arena. Declared first, so it rewinds after every
+		// arena-backed local below has been destroyed.
+		df::FrameArena::ScopedMark arenaMark(df::EngineContext::get().frameArena);
 		++m_tickIndex;
 
 		auto& reg = scene.getRegistry();

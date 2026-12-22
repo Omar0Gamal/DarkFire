@@ -54,7 +54,11 @@ namespace df::renderer
 		else if (m_states.rsSolid) m_context->setRasterizerState(m_states.rsSolid);
 
 		m_context->setDepthStencilState(nullptr, 0); // No hardware depth test since DSV is nullptr
-		if (m_states.bsAlphaBlend) m_context->setBlendState(m_states.bsAlphaBlend);
+		// Deferred: albedoMetallic.a is metallic, so keep it (alpha blending would write the decal coverage there and
+		// turn decaled dielectrics metallic).
+		const auto& decalBlend = (isDeferred && m_states.bsDecalKeepAlpha) ? m_states.bsDecalKeepAlpha
+																			 : m_states.bsAlphaBlend;
+		if (decalBlend) m_context->setBlendState(decalBlend);
 
 		if (m_states.samplerLinearWrap) m_context->setSamplerPS(DF_SLOT_SMP_LINEAR_WRAP, m_states.samplerLinearWrap);
 		if (m_states.samplerPointClamp) m_context->setSamplerPS(DF_SLOT_SMP_POINT_CLAMP, m_states.samplerPointClamp);

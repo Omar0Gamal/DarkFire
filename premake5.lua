@@ -137,19 +137,19 @@ workspace "DarkFire"
 				}
 
 			filter "configurations:Debug"
-				defines { "DEBUG", "_DEBUG", "DF_DEBUG", "TRACY_ENABLE" }
+				defines { "DEBUG", "_DEBUG", "DF_DEBUG", "TRACY_ENABLE", "TRACY_ON_DEMAND" }
 				runtime "Debug"
 				symbols "On"
 
 			filter "configurations:Debug-ASan"
-				defines { "DEBUG", "_DEBUG", "DF_DEBUG", "DF_ASAN", "TRACY_ENABLE" }
+				defines { "DEBUG", "_DEBUG", "DF_DEBUG", "DF_ASAN", "TRACY_ENABLE", "TRACY_ON_DEMAND" }
 				runtime "Debug"
 				symbols "On"
 				buildoptions { "/fsanitize=address" }
 				links { "clang_rt.asan_dynamic-x86_64.lib", "clang_rt.asan_dynamic_runtime_thunk-x86_64.lib" }
 
 			filter "configurations:Release"
-				defines { "NDEBUG", "RELEASE", "DF_RELEASE", "TRACY_ENABLE" }
+				defines { "NDEBUG", "RELEASE", "DF_RELEASE", "TRACY_ENABLE", "TRACY_ON_DEMAND" }
 				runtime "Release"
 				optimize "On"
 				symbols "On"
